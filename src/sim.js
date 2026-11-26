@@ -5183,6 +5183,11 @@ function computeWindows(targetId, fromAbs, count){
 /* ---------- M3b: launch windows ---------- */
 function absMonth(){ return (state.year-1942)*12+state.month; }
 function windowsFor(missionId){
+  /* 2026-11-26: the cache was computed once and never refreshed — 4 windows (~8 years for Mars) after a mission was first
+     viewed, every window had closed and the mission could never be flown again (found while teaching the bot Mars). Recompute
+     when fewer than two upcoming windows remain. Dates come from the ephemeris, so a committed future window keeps its date. */
+  const cached=state.windows[missionId], now=absDay();
+  if(cached && cached.filter(w=>w.abs>now).length<2) delete state.windows[missionId];
   if(!state.windows[missionId]){
     // E4.1: real phase-geometry windows for this mission's target body, replacing the
     // old fixed-cadence + random-quality synthesis. Keeps the {abs, quality} shape and

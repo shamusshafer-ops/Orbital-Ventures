@@ -2047,7 +2047,18 @@ Open, in descending impact (eval §6):
       cruise, one in flight per kind). The Moon's contracts stay on the shared board. Not bot-measured: the bot can't
       size interplanetary missions yet (next item). Suite: `test-base-customers.js` incl. a deferred Mars cargo paying on
       arrival.)*
-- [ ] Bot sizes interplanetary missions (`autoSizePlan`) so Mars/Jupiter pacing can be measured.
+- [x] Bot sizes interplanetary missions (`autoSizePlan`) so Mars/Jupiter pacing can be measured.
+      *(2026-11-26: the sizer was never the blocker — with a window committed the bot's greedy profile sizer closes Mars at
+      $72–155M. Four timing faults were. GAME BUG: `windowsFor` cached four windows forever, so ~8 years after a mission was
+      first viewed every window had closed and it could never fly (fixed: recompute when <2 upcoming remain; ephemeris dates,
+      so a committed window keeps its date; `test-window-refresh.js`). Bot: no cached design miss for an uncommitted window;
+      commit the earliest window the design's own build+prep+launch lead can make (it used the bench rocket's); recommit a
+      parked hull's mission after a miss; judge a parked hull by its own spec (`hullCanLaunch`, as `launchFromHangar` does).
+      Staffed bot, seeds 2/4/5/6/8 → 2010 (hire / lean station): Mars flyby 10/10 (1961–76), Mars orbit 10/10 (1966–81),
+      Mars landing 6/10 (1970–96), Jupiter flyby 7/10, Jupiter orbit 3/10, Saturn orbit 7/10, Titan landing 1/10; missed
+      windows 0–6 per run (was 8–23, and none reached Mars orbit before). Cash: hire $2.5–5.4B, lean station $4.4–7.8B vs
+      floor $2.6–3.4B — Mars payouts now land. FINDING for the owner: history compresses hard — Mars orbit by 1966–70 and a
+      Mars landing by 1970–77 in half the runs.)*
 - [ ] Retire or repurpose the ~15 reliability-only nodes outside the Testing track.
 - [ ] Part-level "proven vs advanced" trade-offs (tank materials are the template).
 - [ ] Station tiers (lab → depot → shipyard) so each assembly flight unlocks a capability.

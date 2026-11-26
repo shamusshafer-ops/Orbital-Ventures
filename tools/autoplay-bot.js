@@ -77,6 +77,7 @@ function shapeKey(m){ return [m.proc?'proc':m.id, m.reqDv, m.payload, m.crew, m.
 function design(m){
   if((state.activeFlights||[]).some(f=>f&&(f.mission===m.id||f.missionId===m.id))) return null; // already en route: wait for it rather than launch copies
   if([...buildQueueList(),...hangarList()].some(h=>h&&h.missionId===m.id)) return null; // a vehicle for it is already built or building
+  if(m.window&&!(state.committedWindow&&state.committedWindow.missionId===m.id)) return null; // no window yet: not a design failure, don't cache it (2026-11-26)
   const key=shapeKey(m)+'@'+techKey(); if(_designMiss[key]) return null;
   if(_designHit[key]){ const d=_designHit[key]; return d; }
   const d=_design(m); if(!d) _designMiss[key]=true; else _designHit[key]=d; return d;
@@ -146,6 +147,9 @@ function _design(m){
   const sv=JSON.parse(save); Object.assign(state,{stages:sv.stages,boosters:sv.boosters,activeMission:sv.am,transfer:sv.transfer,descent:sv.descent,ascent:sv.ascent});
   return best;
 }
+// can this parked hull fly now? Judge the hull's own design, as launchFromHangar does — the bench may hold anything
+// (2026-11-26: the bot judged the bench rocket, decided a Mars hull "falls short", and let its windows pass)
+function hullCanLaunch(h,m){ state.activeMission=m.id; loadOrderSpec(h.spec); return canLaunch(computeVehicle(),m,m.profile?simulateMission(m):null,true,h.spec&&h.spec.docking); }
 function answerLaunch(){
   closeAnim();
   for(let g=0; g<8 && (state.launchTxn||(typeof animState!=='undefined'&&animState)); g++){
@@ -319,7 +323,21 @@ while(state.year<YEAR_END && stats.turns<4000){
     let m=rec.missionId?missionById(rec.missionId):null;
     if(!m){ const no=nextObjective(); if(no&&flyableB(no.mission)) m=no.mission; }
     if(m&&m.window&&!(state.committedWindow&&state.committedWindow.missionId===m.id)){
-      try{ const ws=windowsFor(m.id); const lead=(buildMonths(m)+2)*30; const i=ws.findIndex(w=>w.abs>absDay()+lead); if(i>=0){ commitWindow(m.id,i); acts.push('commit window '+m.id+' '+dayToDate(ws[i].abs)); } }catch(e){ bump(stats.stuck,'window-err'); } }
+      /* 2026-11-26: size the vehicle first (against the farthest window), then commit the earliest window that vehicle's own
+         build + prep + launch lead can make — the old lead came from whatever rocket was on the bench, so the bot committed
+         windows it could not build for, missed them, and retried for decades. Never take the window from a hull already
+         built or building for another mission. */
+      const cw0=state.committedWindow, held=cw0&&[...buildQueueList(),...hangarList()].some(h=>h&&h.missionId===cw0.missionId);
+      const own=[...buildQueueList(),...hangarList()].find(h=>h&&h.missionId===m.id);
+      if(!held&&own){ try{ const ws=windowsFor(m.id), lead=own.monthsLeft!=null?(own.monthsLeft+2)*31:75; const i=ws.findIndex(w=>w.abs>absDay()+lead); if(i>=0){ commitWindow(m.id,i); acts.push('recommit window '+m.id+' '+dayToDate(ws[i].abs)); } }catch(e){ bump(stats.stuck,'window-err'); } }
+      else if(!held){ try{ const ws=windowsFor(m.id), far=ws[ws.length-1]; state.committedWindow={missionId:m.id, abs:far.abs, quality:far.quality};
+        const d0=design(m); state.committedWindow=cw0||null;
+        if(d0){ const sv=JSON.stringify({stages:state.stages,transfer:state.transfer,descent:state.descent,ascent:state.ascent,am:state.activeMission});
+          state.stages=d0.stages; state.transfer=d0.transfer; state.descent=d0.descent; state.ascent=d0.ascent; state.activeMission=m.id;
+          let lead=240; try{ const q=launchCommitmentQuote(m,computeVehicle(),simulateMission(m),false); lead=q.buildDays+q.preparationDays+q.launchDays+45; }catch(e){}
+          const o=JSON.parse(sv); Object.assign(state,{stages:o.stages,transfer:o.transfer,descent:o.descent,ascent:o.ascent,activeMission:o.am});
+          const i=ws.findIndex(w=>w.abs>absDay()+lead); if(i>=0){ commitWindow(m.id,i); acts.push('commit window '+m.id+' '+dayToDate(ws[i].abs)); } } }catch(e){ bump(stats.stuck,'window-err'); } }
+      else bump(stats.stuck,'window-held:'+m.id); }
     if(!m||!flyableB(m)){
       const val=x=>x.proc?x.payout:estMissionPayout(x);
       const pool=MISSIONS.filter(x=>flyableB(x)&&(!x.window||(state.committedWindow&&state.committedWindow.missionId===x.id))&&!x.stationVisit&&!x.tanker)
@@ -350,12 +368,13 @@ while(state.year<YEAR_END && stats.turns<4000){
   try{ for(const d of PASSIVE_CONTRACT_DEFS){ const svcLoad=(state.passiveContracts||[]).filter(c=>c.service).reduce((a,c)=>a+1/(passiveDef(c.id).service.every),0); if(isServiceContract(d)&&svcLoad+1/d.service.every>0.45) continue; if(passiveStatus(d.id)==='available'&&state.money>passiveSetupCost(d)*2.5){ if(signPassiveContract(d.id)){ stats.contractsSigned++; acts.push('sign '+d.id); } } } }catch(e){}
   // a committed window that has passed: drop it so the next turn recommits to a later one
   if(state.committedWindow&&absDay()+20>state.committedWindow.abs){ const cw=state.committedWindow, h=hangarList().find(x=>x.missionId===cw.missionId);
-    let ok=false; if(h){ try{ const m=missionById(cw.missionId); state.activeMission=m.id; ok=canLaunch(computeVehicle(),m,m.profile?simulateMission(m):null,true).ok; }catch(e){} }
-    if(!ok){ try{ cancelWindow(); }catch(e){} bump(stats.stuck,'missed-window:'+cw.missionId);
+    let ok=false; if(h){ try{ const m=missionById(cw.missionId); state.activeMission=m.id; ok=hullCanLaunch(h,m).ok; }catch(e){} }
+    if(!ok){ { let why='no hull'; const q=buildQueueList().find(x=>x.missionId===cw.missionId); if(q) why='still building ('+(q.monthsLeft||0)+' mo left)'; else if(h){ try{ const m=missionById(cw.missionId); why=(hullCanLaunch(h,m).why||'?').slice(0,70); }catch(e){ why='throw'; } } stats.missedWhy=stats.missedWhy||{}; bump(stats.missedWhy, why); }
+      try{ cancelWindow(); }catch(e){} bump(stats.stuck,'missed-window:'+cw.missionId);
       try{ const ws=windowsFor(cw.missionId); const i=ws.findIndex(w=>w.abs>absDay()+60); if(i>=0) commitWindow(cw.missionId,i); }catch(e){} } }
   // a hull waiting for its committed window: step day by day into the launch range rather than jumping past it
   { const cw=state.committedWindow, h=cw&&hangarList().find(x=>x.missionId===cw.missionId);
-    if(h&&cw.abs-absDay()<=150&&cw.abs>=absDay()){ let g=0; while(g++<160&&!state.over){ const m=missionById(cw.missionId); state.activeMission=m.id; let ok=false; try{ ok=canLaunch(computeVehicle(),m,m.profile?simulateMission(m):null,true).ok; }catch(e){} if(ok||absDay()>cw.abs) break; advance(1); answerPending(); }
+    if(h&&cw.abs-absDay()<=150&&cw.abs>=absDay()){ let g=0; while(g++<160&&!state.over){ const m=missionById(cw.missionId); state.activeMission=m.id; let ok=false; try{ ok=hullCanLaunch(h,m).ok; }catch(e){} if(ok||absDay()>cw.abs) break; advance(1); answerPending(); }
       if(state.committedWindow){ const before=state.flights||0; try{ launchFromHangar(h.id,h.hullId,R()); }catch(e){} answerLaunch(); if((state.flights||0)>before){ stats.launches++; acts.push('launch '+cw.missionId+' (window)'); } }
       if(state.committedWindow&&absDay()>state.committedWindow.abs){ try{ cancelWindow(); }catch(e){} bump(stats.stuck,'missed-window:'+h.missionId); } } }
   // advance one "turn" exactly as the button does
@@ -395,7 +414,7 @@ if(process.env.BOT_STATION){ const fs=typeof facilityState==='function'?facility
   const flown=(FLIGHT_LOG||[]).filter(f=>/^sv_/.test(f.mid||'')); 
   console.log(JSON.stringify({station:Object.assign({}, stats.station, {built:!!(fs&&fs.built), modules:fs?facilityModuleList(fs):[], supplyNow:fs?+facilitySupply('leo_station').toFixed(1):null,
     visitsFlown:flown.length, visitsSucceeded:flown.filter(f=>f.ok).length, science:Math.round(state.science||0)})})); }
-console.log(JSON.stringify({politicalPerYear:+(polit/Math.max(1,state.year-1942)).toFixed(2),politicalKinds:{mandate:stats.modals.mandate||0,review:stats.modals.review||0,hearing:stats.modals.hearing||0},objectives:(stats.objMet||0)+'/'+(stats.objTotal||0),objKinds:stats.objKinds||{},rivalClaims:RIVAL_CLAIMS,crash:stats.crash||0,serviceFlown:stats.serviceFlown||0,firstInsolvency:stats.firstInsolvency?+stats.firstInsolvency.toFixed(2):null,decisionsPerLaunch:+(decisionStops/Math.max(1,stats.launches)).toFixed(2),decisionKinds:Object.fromEntries(Object.entries(stats.modals).filter(([k])=>k.startsWith('launch:'))),maxPerDecade:maxDecade,thinWindows:thin.length,thinRuns,procFlown:stats.procFlown||0,topRepeats:Object.entries(repeats).sort((a,b)=>b[1]-a[1]).slice(0,4),eraAt:ERAS[eraIndex(currentEra())].id,programsDone:PROGRAMS.filter(p=>p.missions.every(id=>state.completed[id])).map(p=>p.id)}));
+console.log(JSON.stringify({politicalPerYear:+(polit/Math.max(1,state.year-1942)).toFixed(2),politicalKinds:{mandate:stats.modals.mandate||0,review:stats.modals.review||0,hearing:stats.modals.hearing||0},objectives:(stats.objMet||0)+'/'+(stats.objTotal||0),objKinds:stats.objKinds||{},rivalClaims:RIVAL_CLAIMS,crash:stats.crash||0,serviceFlown:stats.serviceFlown||0,firstInsolvency:stats.firstInsolvency?+stats.firstInsolvency.toFixed(2):null,decisionsPerLaunch:+(decisionStops/Math.max(1,stats.launches)).toFixed(2),decisionKinds:Object.fromEntries(Object.entries(stats.modals).filter(([k])=>k.startsWith('launch:'))),maxPerDecade:maxDecade,thinWindows:thin.length,thinRuns,procFlown:stats.procFlown||0,missedWhy:stats.missedWhy||{},topRepeats:Object.entries(repeats).sort((a,b)=>b[1]-a[1]).slice(0,4),eraAt:ERAS[eraIndex(currentEra())].id,programsDone:PROGRAMS.filter(p=>p.missions.every(id=>state.completed[id])).map(p=>p.id)}));
 console.log(JSON.stringify({diff:DIFF,seed:SEED,endYear:state.year,over:!!state.over,money:Math.round(state.money),rep:Math.round(state.rep),flights:state.flights,
   turns:stats.turns,idleTurns:stats.idleTurns,daysPerTurnMedian:med(stats.daysPerTurn),daysPerTurnMean:Math.round(sum(stats.daysPerTurn)/stats.turns),
   turnsPerYear:Math.round(stats.turns/Math.max(1,state.year-1942)),research:stats.research,researchedNodes:Object.keys(state.research).length,contracts:stats.contractsSigned,
