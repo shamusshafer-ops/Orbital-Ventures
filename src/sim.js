@@ -1581,7 +1581,8 @@ function contractOfferReferenced(id){
     // months; an offer that expired under either left the launch unable to resolve (it needs its mission),
     // and an open launch blocks every later one — a soft-lock found by the bot (2026-11-16).
     || !!(state.launchTxn&&state.launchTxn.missionId===id&&state.launchTxn.phase!=='resolved'&&state.launchTxn.phase!=='rolled-back')
-    || (state.activeFlights||[]).some(f=>f&&(f.mission===id||f.missionId===id));
+    || (state.activeFlights||[]).some(f=>f&&(f.mission===id||f.missionId===id))
+    || !!(state.committedWindow&&state.committedWindow.missionId===id); // eval #2: a Mars base contract you committed a window to
 }
 function tickContractOffers(){
   state.contractOffers=(state.contractOffers||[]).filter(o=>{
@@ -1591,8 +1592,9 @@ function tickContractOffers(){
     log('note',`${o.name}: contract window closed — the client went elsewhere.`);
     return false;
   });
-  tickStationCustomers();
-  if(state.contractOffers.filter(o=>!o.service&&!o.stationCustomer).length>=contractOfferCap()) return; // step 5a: service flights don't take board slots (nor, 2026-11-26, station customers)
+  for(const k in (state.windows||{})) if(/^pc_/.test(k)&&!(state.contractOffers||[]).some(o=>o.id===k)) delete state.windows[k]; // a lapsed offer's window cache
+  tickOutpostCustomers();
+  if(state.contractOffers.filter(o=>!o.service&&!o.customer).length>=contractOfferCap()) return; // step 5a: service flights don't take board slots (nor, 2026-11-26, station customers)
   if(Math.random()>0.4) return; // arrives every few months, not like clockwork
   const eraIdx=eraIndex(currentEra());
   const pool=CONTRACT_ARCHETYPES.filter(a=>!a.lane && eraIdx>=a.minEra && a.req(state));
@@ -1610,19 +1612,30 @@ function tickContractOffers(){
    were rare and crowded out (one flown in a whole bot game). Each lane archetype keeps at most one open offer; a new one
    arrives each month with a chance that grows with the station's labs. Your own station's customers can't be snatched. */
 function stationCustomerChance(){ const n=stationCustomerLabs(); return n?Math.min(0.5, 0.15+0.1*n):0; }
-function tickStationCustomers(){
-  const n=stationCustomerLabs(); if(!n) return;
+/* eval follow-up #2: a Research Base beyond the Moon draws customers too — 15% a month at tier 2, +5% per tier (30% at a Logistics Hub) */
+function baseCustomerChance(fid){ if(!facilityBuilt(fid)||facilityMothballed(fid)||facilityStarved(fid)) return 0; const t=baseTier(fid); return t>=2?0.05+0.05*t:0; }
+function customerChance(a){ return a.lane==='station'?stationCustomerChance():a.lane==='base'?baseCustomerChance(a.facility):0; }
+/* a windowed offer stays open through the first transfer window at least six months out (time to build), plus a month */
+function customerOfferExpiry(a, offer){
+  if(!a.window) return absMonth()+(a.lead||CONTRACT_OFFER_LEAD);
+  const ws=windowsFor(offer.id), w=ws.find(x=>x.abs>absDay()+180)||ws[ws.length-1];
+  return absMonth()+Math.ceil(Math.max(0,w.abs-absDay())/DAYS_PER_MONTH)+1;
+}
+function tickOutpostCustomers(){
   const eraIdx=eraIndex(currentEra());
   for(const a of CONTRACT_ARCHETYPES){
-    if(a.lane!=='station' || eraIdx<a.minEra || !a.req(state)) continue;
-    if((state.contractOffers||[]).some(o=>o.stationCustomer===a.kind)) continue;
-    if(Math.random()>=stationCustomerChance()) continue;
+    if(!a.lane || eraIdx<a.minEra || !a.req(state)) continue;
+    if((state.contractOffers||[]).some(o=>o.customer===a.kind)) continue;
+    const p=customerChance(a); if(!p || Math.random()>=p) continue;
     state.procSeq=(state.procSeq||0)+1;
-    const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, stationCustomer:a.kind, expiresAbs:absMonth()+CONTRACT_OFFER_LEAD}, a.build(eraIdx));
+    const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, customer:a.kind}, a.build(eraIdx));
+    offer.expiresAbs=customerOfferExpiry(a, offer);
     (state.contractOffers=state.contractOffers||[]).push(offer);
-    log('note',`Station customer: ${offer.name} — ${fM(offer.payout)}, open ${CONTRACT_OFFER_LEAD} months.`);
+    const left=offer.expiresAbs-absMonth();
+    log('note',`${a.lane==='station'?'Station':'Base'} customer: ${offer.name} — ${fM(offer.payout)}, open ${left} months${offer.window?' (through the next Mars window)':''}.`);
   }
 }
+function tickStationCustomers(){ return tickOutpostCustomers(); } // 2026-11-26 name, kept for callers/tests
 /* ---------- E1.1: rivals bid on your procedural contract offers ----------
    A surging rival can snatch an open, uncommitted contract offer out from under you — a two-beat
    warning (bid placed) then take (offer lost) unless you commit to it first. Committing is the whole
@@ -1645,7 +1658,7 @@ function tickRivalSnatch(){
     }
   }
   if(Math.random()>0.5) return; // loose cadence, matching the other monthly rolls in this block
-  const candidates=(state.contractOffers||[]).filter(o=>!o.rivalBid && !o.service && !o.stationCustomer && !contractOfferReferenced(o.id)); // step 5a: your own service flights can't be snatched
+  const candidates=(state.contractOffers||[]).filter(o=>!o.rivalBid && !o.service && !o.customer && !contractOfferReferenced(o.id)); // step 5a: your own service flights can't be snatched
   if(!candidates.length) return;
   const surging=RIVALS.filter(r=>rivalMomentumOf(r)>=RIVAL_SNATCH_MOM_THRESHOLD);
   if(!surging.length) return;
@@ -2901,6 +2914,7 @@ function stationCustomerLabs(){
   const list=facilityModuleList(facilityState(id)); if(!list.includes('can_std')) return 0;
   return Math.min(STATION_CUSTOMER_LAB_CAP, list.filter(m=>m==='lab_mod').length);
 }
+function baseCustomerTierMult(fid){ return 1+0.1*Math.max(0,baseTier(fid)-2); }
 function stationCustomerMult(){ const n=stationCustomerLabs(); return n?1+STATION_CUSTOMER_PER_LAB*(n-1):0; }
 function facilityFoundCost(id){ const def=facilityById(id); return def?round2(def.foundCost*(1-hubDiscountFor(id))):0; }
 function checkBaseTiers(){
@@ -5209,7 +5223,7 @@ function commitWindow(missionId, idx){
   if(!guardOrdinaryAction('Transfer-window commitments')) return false;
   const w=windowsFor(missionId)[idx];
   state.committedWindow={missionId, abs:w.abs, quality:w.quality};
-  log('note',`Committed to the ${dayToDate(w.abs)} window for ${MISSIONS.find(x=>x.id===missionId).name}. Build and test before it closes.`);
+  log('note',`Committed to the ${dayToDate(w.abs)} window for ${(missionById(missionId)||{name:missionId}).name}. Build and test before it closes.`);
   render();
 }
 function cancelWindow(){ if(!guardOrdinaryAction('Transfer-window commitments')) return false; state.committedWindow=null; render(); }

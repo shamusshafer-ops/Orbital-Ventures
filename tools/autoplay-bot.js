@@ -311,7 +311,7 @@ while(state.year<YEAR_END && stats.turns<4000){
     if((state.flights||0)>before){ stats.launches++; acts.push('launch '+m.id); stats.lastYearSucc=(stats.lastYearSucc||0)+1; }
   }
   // build toward the advisor's target, else repeat a profitable flyable mission
-  const openService=(state.contractOffers||[]).filter(o=>(o.service||o.stationCustomer)&&!contractOfferReferenced(o.id)).length; /* station customers ride the service line (2026-11-26) */
+  const openService=(state.contractOffers||[]).filter(o=>(o.service||o.customer)&&!contractOfferReferenced(o.id)).length; /* station customers ride the service line (2026-11-26) */
   const longBuild=buildQueueList().some(o=>o.kind!=='station-module'&&(o.monthsLeft||0)>6)||hangarList().some(h=>{ const hm=missionById(h.missionId); return hm&&hm.window; }); /* a human keeps flying while a multi-year deep-space build is on the line or a hull waits for its window */
   if(buildQueueList().filter(o=>o.kind!=='station-module').length<(openService||longBuild?2:1)&&hangarList().filter(h=>!(missionById(h.missionId)||{}).window).length<1&&!state.launchTxn){ // hulls parked for a launch window don't stop other work; a second line when service flights are waiting
     let rec=recommendedAction();
@@ -329,7 +329,7 @@ while(state.year<YEAR_END && stats.turns<4000){
       if(m&&m.proc) stats.procFlown=(stats.procFlown||0)+1;
     }
     if(m&&needsTrackingNetwork(m)&&trackingStationCount()<1){ const st=TRACKING_STATIONS.find(x=>canBuildStation(x.id).ok); if(st){ buildTrackingStation(st.id); acts.push('build tracking '+st.id); } }
-    { const sv=(state.contractOffers||[]).filter(o=>(o.service||(o.stationCustomer&&(!o.reqResearch||state.research[o.reqResearch])))&&!contractOfferReferenced(o.id)).map(o=>[o,netValue(o)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];
+    { const sv=(state.contractOffers||[]).filter(o=>(o.service||(o.customer&&(!o.reqResearch||state.research[o.reqResearch])))&&!contractOfferReferenced(o.id)).map(o=>[o,netValue(o)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];
       if(sv&&(!m||state.completed[m.id]||buildQueueList().length)) { m=sv[0]; stats.serviceFlown=(stats.serviceFlown||0)+1; } }
     if(stationVisitPick){ const dv=design(stationVisitPick); if(dv){ m=stationVisitPick; stats.station.visitsBuilt++; } else bump(stats.stuck,'no-design:station-visit'); }
     let d=m?design(m):null;

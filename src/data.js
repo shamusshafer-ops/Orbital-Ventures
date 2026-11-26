@@ -1666,7 +1666,7 @@ const CONTRACT_ARCHETYPES=[
         blurb:'Instrument racks and experiment hardware for the labs at your lunar base — one-way to the base shuttle in lunar orbit. Your base\'s own industry makes these flights cheaper to build.' }; } },
   // Station customers (2026-11-26): the LEO station's version of the base demand above. A staffed station with a lab
   // draws partner-agency crews and commercial experiment racks; each lab past the first raises what they pay 15%.
-  // lane:'station' — dealt by tickStationCustomers (sim.js) on their own stream, never from the shared board.
+  // lane:'station' — dealt by tickOutpostCustomers (sim.js) on their own stream, never from the shared board.
   { kind:'station_crew', label:'Station Crew Exchange', lane:'station', minEra:2, reqResearch:'crew_capsule',
     req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1 && !!(st.research&&st.research.crew_capsule),
     weight:st=>1+0.5*stationCustomerLabs(),
@@ -1681,6 +1681,42 @@ const CONTRACT_ARCHETYPES=[
       return { name:'Microgravity Lab Cargo', reqDv:9400, payload, crew:0, days:1, minRep:0, body:'earth',
         payout:round2((10+1.5*eraIdx)*0.6*stationCustomerMult()+payload*1.5), rep:4,
         blurb:'Commercial experiment racks — crystal growth, biology, alloys — rented by the month in your station\'s labs. Fly the hardware up; the customers pay for the rack time.' }; } },
+  // Base customers beyond the Moon (2026-11-26, eval follow-up #2; owner's choices: Mars gets cargo + crew, the outer
+  // worlds cargo only; Mars offers share the single committed transfer window). lane:'base' — dealt by tickOutpostCustomers
+  // on their own stream once the base is a Research Base (tier 2), paying +10% per tier above that, like the Moon's.
+  // Priced so the expected profit is positive at the bot sizer's rocket costs (1975–95: Mars cargo ≈$61M, crew ≈$84M, Callisto
+  // and Titan cargo ≈$74M), and the crew exchange beats re-flying Mars Orbit. Mars offers stay open through the first window at least six months out.
+  { kind:'mars_cargo', label:'Mars Base Science Cargo', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
+    req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
+    build:eraIdx=>{ const payload=round2(3+0.5*Math.floor(Math.random()*7));
+      return { name:'Mars Base Science Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.mars, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
+        modules:['lv','transfer'],
+        profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'}],
+        payout:round2((140+10*eraIdx)*0.6*baseCustomerTierMult('mars_base')+payload*3), rep:10,
+        blurb:'Instruments, sample-return kits and lab consumables for the scientists at your Mars base — one way, on the next transfer window, to the base shuttle in Mars orbit. It uses your one committed window.' }; } },
+  { kind:'mars_crew', label:'Mars Base Crew Exchange', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
+    req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
+    build:eraIdx=>({ name:'Mars Base Crew Exchange', reqDv:9400, payload:0, crew:2, days:520, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
+        modules:['lv','transfer','crew'],
+        profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
+        payout:round2((220+12*eraIdx)*0.6*baseCustomerTierMult('mars_base')), rep:20, /* above a Mars Orbit re-flight (40% of 340), below its first flight */
+        blurb:'A partner agency has bought an expedition at your Mars base — fly their crew out on the transfer window, swap them for the outgoing team at the base shuttle in orbit, and bring that team home a year and a half later. It uses your one committed window.' }) },
+  { kind:'callisto_cargo', label:'Callisto Outpost Cargo', lane:'base', facility:'callisto_base', minEra:2, reqResearch:'rad_shielding', lead:12,
+    req:st=>typeof baseTier==='function' && baseTier('callisto_base')>=2,
+    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(Math.random()*5));
+      return { name:'Callisto Outpost Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.callisto, minRep:0, reqResearch:'rad_shielding', body:'callisto',
+        modules:['lv','transfer'],
+        profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Jupiter Injection', dv:6300, by:'transfer'},{name:'Jovian Orbit Insertion', dv:1000, by:'transfer'}],
+        payout:round2((230+12*eraIdx)*0.6*baseCustomerTierMult('callisto_base')+payload*5), rep:14,
+        blurb:'Radiation-hardened experiment racks and ice-drilling spares for the outpost on Callisto — a three-year cruise to the base shuttle in Jovian orbit. The customers pay on delivery.' }; } },
+  { kind:'titan_cargo', label:'Titan Station Cargo', lane:'base', facility:'titan_base', minEra:2, reqResearch:'nuclear_electric', lead:12,
+    req:st=>typeof baseTier==='function' && baseTier('titan_base')>=2,
+    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(Math.random()*5));
+      return { name:'Titan Station Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.titan, minRep:0, reqResearch:'nuclear_electric', body:'titan',
+        modules:['lv','transfer'],
+        profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Saturn Injection', dv:7000, by:'transfer'},{name:'Saturn System Capture', dv:1100, by:'transfer'}],
+        payout:round2((300+15*eraIdx)*0.6*baseCustomerTierMult('titan_base')+payload*5), rep:16,
+        blurb:'Cryogenic sample kits and lake-probe hardware for Titan Station — a four-year cruise to the base shuttle in the Saturn system. The customers pay on delivery.' }; } },
 ];
 
 /* ---------- Newspaper "below the fold" filler briefs (Slice C, 2026-07-12) ----------

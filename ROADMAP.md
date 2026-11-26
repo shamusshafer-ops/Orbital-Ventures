@@ -2037,7 +2037,16 @@ Open, in descending impact (eval §6):
       lean station $0.85–1.3B +1 bust → $3.1–5.3B; flown-resupply station $0.2–0.8B +2 busts → $1.8–3.3B +1 bust (the
       bust is the bot's deep-space overspend, not the station); lunar base $3.5B → $5.5–6.0B. Customers alone (advisor fix
       held fixed): lean +$0.6B mean; flown-resupply within seed noise. Suite: `test-station-customers.js`.)*
-- [ ] Mars / Callisto / Titan base demand (base contracts exist only for the Moon).
+- [x] Mars / Callisto / Titan base demand (base contracts exist only for the Moon).
+      *(2026-11-26, owner choices: Mars gets cargo + crew exchange, Callisto/Titan cargo only; Mars offers share the one
+      committed transfer window. `mars_cargo` / `mars_crew` / `callisto_cargo` / `titan_cargo` on the outpost lane
+      (`tickOutpostCustomers`, lane:'base') once the base is a Research Base: 15% a month at tier 2, +5%/tier; pay +10%/tier.
+      A Mars offer stays open through the first window ≥6 months out, and a committed window keeps it alive
+      (`contractOfferReferenced`). Priced against the bot sizer's rockets (1975–95: Mars cargo ≈$61M → pays ≈$100–115M,
+      crew ≈$84M → ≈$150–170M, above a Mars Orbit re-flight; Callisto/Titan ≈$74M → ≈$180M/≈$225M after a 3–4 yr
+      cruise, one in flight per kind). The Moon's contracts stay on the shared board. Not bot-measured: the bot can't
+      size interplanetary missions yet (next item). Suite: `test-base-customers.js` incl. a deferred Mars cargo paying on
+      arrival.)*
 - [ ] Bot sizes interplanetary missions (`autoSizePlan`) so Mars/Jupiter pacing can be measured.
 - [ ] Retire or repurpose the ~15 reliability-only nodes outside the Testing track.
 - [ ] Part-level "proven vs advanced" trade-offs (tank materials are the template).

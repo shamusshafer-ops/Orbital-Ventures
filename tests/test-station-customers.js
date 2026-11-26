@@ -49,16 +49,16 @@ check('the station build discount reaches the offer', facilityBonus(state.contra
 { const r0=Math.random; let a=12345; Math.random=()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
   fs=setupStation(['power_truss','lab_mod','lab_mod']); const seen={}; let boardStation=0, maxOpen=0;
   for(let i=0;i<200;i++){ state.contractOffers=[]; tickContractOffers();
-    (state.contractOffers||[]).forEach(o=>{ if(o.stationCustomer) seen[o.stationCustomer]=1; else if(/Station Crew|Microgravity/.test(o.name)) boardStation++; }); }
+    (state.contractOffers||[]).forEach(o=>{ if(o.customer) seen[o.customer]=1; else if(/Station Crew|Microgravity/.test(o.name)) boardStation++; }); }
   check('the station lane deals both kinds', seen.station_crew && seen.station_cargo);
   check('the shared board never deals them', boardStation===0);
-  state.contractOffers=[]; for(let i=0;i<60;i++){ state.contractOffers=state.contractOffers.filter(o=>!o.stationCustomer||absMonth()<=o.expiresAbs); tickStationCustomers(); maxOpen=Math.max(maxOpen, state.contractOffers.filter(o=>o.stationCustomer==='station_crew').length); }
+  state.contractOffers=[]; for(let i=0;i<60;i++){ state.contractOffers=state.contractOffers.filter(o=>!o.customer||absMonth()<=o.expiresAbs); tickStationCustomers(); maxOpen=Math.max(maxOpen, state.contractOffers.filter(o=>o.customer==='station_crew').length); }
   check('at most one open offer per kind', maxOpen===1);
   check('arrival odds grow with labs and cap at 50%', near(stationCustomerChance(),0.35) && (setupStation(['lab_mod','lab_mod','lab_mod','lab_mod']), near(stationCustomerChance(),0.5)));
   const far=absMonth()+99; state.contractOffers=[{id:'x1',proc:true,name:'A',expiresAbs:far},{id:'x2',proc:true,name:'B',expiresAbs:far},{id:'x3',proc:true,name:'C',expiresAbs:far}];
   for(let i=0;i<40;i++) tickContractOffers();
-  check('a full board still gets station customers, and they leave its slots alone', state.contractOffers.some(o=>o.stationCustomer) && state.contractOffers.filter(o=>!o.stationCustomer).length===3);
-  state.contractOffers=state.contractOffers.filter(o=>o.stationCustomer).slice(0,1).map(o=>Object.assign(o,{id:'s1'}));
+  check('a full board still gets station customers, and they leave its slots alone', state.contractOffers.some(o=>o.customer) && state.contractOffers.filter(o=>!o.customer).length===3);
+  state.contractOffers=state.contractOffers.filter(o=>o.customer).slice(0,1).map(o=>Object.assign(o,{id:'s1'}));
   state.year=1975; state.rivalStates=state.rivalStates||{}; const before=JSON.stringify(state.contractOffers.find(o=>o.id==='s1'));
   for(let i=0;i<50;i++) tickRivalSnatch();
   check('rivals never bid on your station\'s customers', !(state.contractOffers.find(o=>o.id==='s1')||{}).rivalBid);

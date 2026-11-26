@@ -293,7 +293,7 @@ function outlinerItems(){
   (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=(o.expiresAbs-nowM+1)*30;
     push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); });
   // committed launch window
-  if(state.committedWindow){ const m=MISSIONS.find(x=>x.id===state.committedWindow.missionId);
+  if(state.committedWindow){ const m=missionById(state.committedWindow.missionId);
     push('☄', 'Window: '+(m?m.name:'mission'), state.committedWindow.abs-nowD, ()=>setTab('map'), 'var(--readout)'); }
   // P1 1.2c: live in-flight missions — day-by-day cruise progress (% climbs, ETA counts down); the
   // outcome lands on arrival. Being outliner items, arrivals also become "next event" stop points.
@@ -14020,7 +14020,7 @@ function upcomingEvents(){
   if(ar){ const r=RESEARCH.find(x=>x.id===ar.id); if(r) out.push({icon:'⚛', msg:`R&D: ${r.name} · ${fmtTimeLeft(ar.monthsLeft)} left`, nav:'rnd', cat:'research'}); }
   (state.buildQueue||[]).forEach(o=>{ out.push({icon:'🔧', msg:(o.started?`Build: ${o.missionName||o.name} · ${fmtTimeLeft(o.monthsLeft)} left`:`Queued: ${o.missionName||o.name}`), nav:'command', cat:'launch'}); });
   const cw=state.committedWindow;
-  if(cw){ const m=MISSIONS.find(x=>x.id===cw.missionId); out.push({icon:'🪟', msg:`Window: ${m?m.name:cw.missionId} opens ${dayToDate(cw.abs)}`, nav:'map', cat:'launch'}); }
+  if(cw){ const m=missionById(cw.missionId); out.push({icon:'🪟', msg:`Window: ${m?m.name:cw.missionId} opens ${dayToDate(cw.abs)}`, nav:'map', cat:'launch'}); }
   return out;
 }
 // #29: coarse topic buckets for the timeline's category filter + per-entry icon. Heuristic
