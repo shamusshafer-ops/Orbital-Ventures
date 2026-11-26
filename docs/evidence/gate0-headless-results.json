@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-11-15T13:45:18.971Z",
+  "capturedAt": "2026-11-26T15:38:20.647Z",
   "baseCommit": {
     "exitCode": 0,
-    "stdout": "94dec961e087257811b4d4c40f80697942c89aaf",
+    "stdout": "f34b54a2e9861df9de61c47338dbc8c3cc8648c8",
     "stderr": ""
   },
   "worktree": {
     "exitCode": 0,
-    "stdout": "## graphics-pass-2\n M src/render.js\n M tests/test-graphics-pass2-2026-11.js",
+    "stdout": "## main...origin/main\n M docs/evidence/gate0-headless-results.json\n M src/data.js\n M src/render.js\n M src/sim.js\n M tools/autoplay-bot.js\n?? tests/test-station-customers.js",
     "stderr": ""
   },
   "environment": {
@@ -21,14 +21,14 @@
   "contentFingerprint": {
     "algorithm": "sha256",
     "scope": "authoritative source/tests/assets and Gate 1-3/5 contracts; generated evidence excluded",
-    "digest": "5252b115fecffee9063a4216849122866f26a87b7a6fed07605c91e7338f6846",
-    "fileCount": 229,
-    "totalBytes": 16443285,
+    "digest": "fb9861f75ccf63d416e612910fb4c716c5b581146ea41d8f145764bc57c5e941",
+    "fileCount": 256,
+    "totalBytes": 20096007,
     "entries": [
       {
         "path": "assets/CREDITS.md",
-        "bytes": 2808,
-        "sha256": "ddbba71e960fd3a4049fd94d4df5ced8c372a3595af25e93111b6d4462442e6c"
+        "bytes": 3737,
+        "sha256": "6487a72bfa060c9ceaa42d639f91ed76b869f8fb7217124cde33eae34cc7f357"
       },
       {
         "path": "assets/cape-ground-albedo.png",
@@ -46,9 +46,29 @@
         "sha256": "3095f7e2c8264e1971f601a2662b24d10d6693173832e5523ac019999fefcc5b"
       },
       {
+        "path": "assets/texture-earth-clouds-4k.jpg",
+        "bytes": 1709432,
+        "sha256": "b80387750c2ec5cf4ea86f3e9cd3eb1b7f267e1c3341adacbd5f877b91ad663a"
+      },
+      {
+        "path": "assets/texture-earth-day-4k.jpg",
+        "bytes": 832151,
+        "sha256": "2445483ff5830ec95dd05cfc7fd74336728cb644cc85e22c13bf452c8c98485b"
+      },
+      {
         "path": "assets/texture-earth-daymap.jpg",
         "bytes": 463087,
         "sha256": "767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c"
+      },
+      {
+        "path": "assets/texture-earth-night-4k.jpg",
+        "bytes": 450813,
+        "sha256": "24e898d5f23115d44e606dd93009a49f9ded93d9a854d0b9402ce51fcda3c0b1"
+      },
+      {
+        "path": "assets/texture-earth-ocean-2k.png",
+        "bytes": 121966,
+        "sha256": "8f94c654699abec546d11c4b790db15d2de359bd8924be2b9a9a642177ef9e06"
       },
       {
         "path": "assets/texture-jupiter.jpg",
@@ -97,8 +117,8 @@
       },
       {
         "path": "build.js",
-        "bytes": 6185,
-        "sha256": "c8192517dbbacb0800b418e514f9eaf81a618048416eb7d5a3a0e4c1d7c98700"
+        "bytes": 6590,
+        "sha256": "dca40b7c7fc79382565557390cec031b37e1c4ab957ad06dcdcd92863a465603"
       },
       {
         "path": "docs/GATE-1-CONTRACTS.md",
@@ -122,18 +142,18 @@
       },
       {
         "path": "docs/SAVE-VERSIONS.md",
-        "bytes": 23159,
-        "sha256": "4b1fb2f95f18deb7d17d33d8901e762526b910add52a09ffd966c75c3ec00adc"
+        "bytes": 26804,
+        "sha256": "07b1b6783c7733a11fca2573b83bd330591d52098aa6a67c595c156186783071"
       },
       {
         "path": "src/data.js",
-        "bytes": 281574,
-        "sha256": "b2c7ed80e8fff08ccacd66ce302ca1b0ec9f3643815c4ad807be672a7afeec3c"
+        "bytes": 295489,
+        "sha256": "eca776b973f494bd5efc629006a5bdd5abd2fd6979a36434fc821a68a0a02f49"
       },
       {
         "path": "src/flight.js",
-        "bytes": 231133,
-        "sha256": "d8cb0231f3fe6f49234bbb5e454b98676ffce90ed7eff16c31866ea570c94b3f"
+        "bytes": 237128,
+        "sha256": "5e6c522e360415ae9803b164b7dd527155ca7ef1c0973d0380be580cde85b8f6"
       },
       {
         "path": "src/main.js",
@@ -147,33 +167,33 @@
       },
       {
         "path": "src/render.js",
-        "bytes": 934486,
-        "sha256": "9829e22f042968804004dc3c03d5673f86a0379964329d3c92bc3e1286871edd"
+        "bytes": 1159081,
+        "sha256": "83bccf0e4071cd625136adcdf936389f52a4840bed3657cea047ce73e2ad39a0"
       },
       {
         "path": "src/reorganization.js",
-        "bytes": 45787,
-        "sha256": "ce04ef57e4f0195fafbbd2a4ed773e65d65d782a58e44a8e119c4d53dcf1e635"
+        "bytes": 45850,
+        "sha256": "a1dd2d485dd2fb085c0ce33f665c55aededf2cecb548bc90f1b458c000d8bd1d"
       },
       {
         "path": "src/save.js",
-        "bytes": 52376,
-        "sha256": "3e0312b8018e6574b3ed6fbf6016b2615ea76b5aa2799f95f420b87a55d894fa"
+        "bytes": 52415,
+        "sha256": "85c6f82b47870a3f4db97d952d6acae36cf96e5bfcef1af3564ce4a31dc8fde0"
       },
       {
         "path": "src/shell.html",
-        "bytes": 238499,
-        "sha256": "f36e0507a9c1df638c01eded29f1738e060bf8085887cd8ebc7071960954e35a"
+        "bytes": 240926,
+        "sha256": "128f0883325c973de79d3b877dcc28ae2d658e163900504197b870f3a151f51c"
       },
       {
         "path": "src/shell.js",
-        "bytes": 60631,
-        "sha256": "23ce43774e871fbf53783f75a957733a40ef21036e4f1e9b7c3d39807373de7b"
+        "bytes": 61923,
+        "sha256": "11e45379486dd514e2d02141c2c041b1cd82542faddd2b03d06c4c08bb982c73"
       },
       {
         "path": "src/sim.js",
-        "bytes": 684566,
-        "sha256": "70eda44b81bc01518eaabfd82305394ae8445037cc26d0e3920c75acd8784c20"
+        "bytes": 775718,
+        "sha256": "a89f19fc8674c3c30ab58afd2ef484a36bfd9ce0a7eba237285a2a9ef667da45"
       },
       {
         "path": "tests/README.md",
@@ -311,6 +331,11 @@
         "sha256": "250ca90c13cf4e354b394fa43ec31e0646d33b072792cbda1ed85404318f61a6"
       },
       {
+        "path": "tests/test-annual-review.js",
+        "bytes": 5165,
+        "sha256": "b8661d019aaac9e0d533cd1486236178109dfae2cb590109d1accce2628c0fe4"
+      },
+      {
         "path": "tests/test-anomaly-pool.js",
         "bytes": 11705,
         "sha256": "4be9f43a73dd330a8c33d9397ef4291d4c7d2d800589c1138509de8998efe876"
@@ -322,8 +347,8 @@
       },
       {
         "path": "tests/test-assembly3d.js",
-        "bytes": 7439,
-        "sha256": "09428df8e4464c01c8456cc6113b260d8477fe9c7b562c5684ce3f42634c96b2"
+        "bytes": 16258,
+        "sha256": "21cdb7dd13081a8e9dbff2b3ccfa664a2639d259b9c9564b1f0c1a937ff5b85e"
       },
       {
         "path": "tests/test-astronaut-log.js",
@@ -332,8 +357,8 @@
       },
       {
         "path": "tests/test-base-bench.js",
-        "bytes": 5038,
-        "sha256": "1d52ba3a5c8497411a61772c8ba9b9c533bc51207373c1d72b3e4ad89480b546"
+        "bytes": 5093,
+        "sha256": "75d782d903a84b9fd73a3245c97f783eb0cd57a460bf800920b5a563ea6566d2"
       },
       {
         "path": "tests/test-base-draft.js",
@@ -357,8 +382,8 @@
       },
       {
         "path": "tests/test-cape-terrain-cleanup.js",
-        "bytes": 1835,
-        "sha256": "94ef3ebdc70c84acb8d270e6ea4c5d6986a40faa3918c483906e830179b150eb"
+        "bytes": 1749,
+        "sha256": "0ccaabb3ea8db71156da1f4a0f473d27082cd276c9e35da41cd75143f2f07421"
       },
       {
         "path": "tests/test-cape-zoom.js",
@@ -367,8 +392,8 @@
       },
       {
         "path": "tests/test-cape3d-foundation.js",
-        "bytes": 2451,
-        "sha256": "c3d9636a64f930a55e61a216cace3695f2c04147f3b34a278edc6f377bd1e9bc"
+        "bytes": 4268,
+        "sha256": "5c0e5fd6cf5cd4ee4c48efb2ca728ece2d41ec93a63c9fa7963796dfbfc5c33d"
       },
       {
         "path": "tests/test-cc-atmosphere.js",
@@ -381,6 +406,11 @@
         "sha256": "fcdea9a0fdba34b5516ff0aee10f69903aed02745b7cf14a4dc8fe351f3acc8f"
       },
       {
+        "path": "tests/test-cinematic-launch.js",
+        "bytes": 26061,
+        "sha256": "b267354028656017bc210fa691eeae3f5f1d8436349676b4a4852f5af59c6b41"
+      },
+      {
         "path": "tests/test-command-hero-layout.js",
         "bytes": 6045,
         "sha256": "7d693b55f29c140b00d507549cc78c6deedef483818d3cc506bf263c09b795f9"
@@ -389,6 +419,16 @@
         "path": "tests/test-command-mode.js",
         "bytes": 816,
         "sha256": "d740c6e81f6a88a9bbff2644684360ce05f649d205623193db6faa05156299c7"
+      },
+      {
+        "path": "tests/test-comprehensive-bases.js",
+        "bytes": 8014,
+        "sha256": "f2d4ef1eec3618500669fd8b122cc339c94ba917b0dd4662169aa2400121253b"
+      },
+      {
+        "path": "tests/test-comprehensive-p1.js",
+        "bytes": 9731,
+        "sha256": "acaa67d6850ef82d54aa97d67de7949078091b6a92fad7f70d38348b3adf34dd"
       },
       {
         "path": "tests/test-contract-popout.js",
@@ -421,9 +461,14 @@
         "sha256": "b53b10392c3a8233b3962c3d05a940e1f94739bad1a978f2504e94db276d9fa5"
       },
       {
+        "path": "tests/test-decision-loop-phase0.js",
+        "bytes": 9469,
+        "sha256": "bd1d3acbe1d3538b922ef625dff4b9ed0e6d655593a61032e807e4efc6afd894"
+      },
+      {
         "path": "tests/test-decision-panel.js",
-        "bytes": 15098,
-        "sha256": "44dbbde125025b9cad1679e2bfa18f4dca605762cf8a37378b0bd812b550c255"
+        "bytes": 15421,
+        "sha256": "bb58a98a20b3c283644f281afa386c3462603efb60fd12a39f5d1223e743ecbf"
       },
       {
         "path": "tests/test-depart-b.js",
@@ -487,8 +532,8 @@
       },
       {
         "path": "tests/test-docking-transfer.js",
-        "bytes": 5571,
-        "sha256": "eb851984c02d4119775f1b0316f98d113b29c5d22103aecb6a283d5d13313eb9"
+        "bytes": 5654,
+        "sha256": "1bafd9501db36a66f5a7b5b8eabd2eae64e4abff07d48c9aed8c1575b96b1d14"
       },
       {
         "path": "tests/test-duration-floors.js",
@@ -509,6 +554,11 @@
         "path": "tests/test-ephemeris.js",
         "bytes": 8543,
         "sha256": "61d079ab156503a4f08b92ee12119dd7f96977e12f3aa122b76d2fc5e34e3baa"
+      },
+      {
+        "path": "tests/test-era-costs-crash.js",
+        "bytes": 4513,
+        "sha256": "b9b1bcc3fcf2a939d3c5fcc808a14dc68b0253a3d233dad5e22e5991d5a88d48"
       },
       {
         "path": "tests/test-era-visual.js",
@@ -536,6 +586,11 @@
         "sha256": "8d222405f941d4c44d3e0ab1fc291e79b1c11d1372d0d412577d4c487719a700"
       },
       {
+        "path": "tests/test-failure-learning.js",
+        "bytes": 10837,
+        "sha256": "70da2e233bbab0a32a4ea966f8bb6a9421d5f098b6db46701ddb6fb7d780ce25"
+      },
+      {
         "path": "tests/test-fleet-registry.js",
         "bytes": 9643,
         "sha256": "6ce4e054920580d396cf3ef93b8a67b0693e3fc1974df83b23e50e0904b81b27"
@@ -544,6 +599,11 @@
         "path": "tests/test-flight-markers.js",
         "bytes": 7997,
         "sha256": "b8a3ee7166cf81caf50df2960392e7bc09ebeffa625aa7110a780522f46d0b18"
+      },
+      {
+        "path": "tests/test-flight-teams.js",
+        "bytes": 7751,
+        "sha256": "f8c20f85561621df6e96531b92960d5b0e03ee6bc93f75d240832b575079fa6b"
       },
       {
         "path": "tests/test-flight3d-cislunar-reentry.js",
@@ -562,8 +622,8 @@
       },
       {
         "path": "tests/test-flight3d-sepbeat.js",
-        "bytes": 3271,
-        "sha256": "2498f6422b54bc01614a5e87a6c0346e37e0c15e3c9456794777bf7b61e02e8f"
+        "bytes": 3385,
+        "sha256": "98a4f1052ce9ba433913c7f5e057300ba6e81f667734880ac3f4e7ee3d0ce5c8"
       },
       {
         "path": "tests/test-flight3d-staging.js",
@@ -586,14 +646,19 @@
         "sha256": "1987aa5a2d27649c92ff906521bc63b1e32865b8120b09b02d387f442b457259"
       },
       {
+        "path": "tests/test-frontier-era.js",
+        "bytes": 8080,
+        "sha256": "5d906ac1df85a15604cf5ed8bed8bd5bfdcbf01c7fb30be2a38b23e7a65c1ddd"
+      },
+      {
         "path": "tests/test-gate1-interaction-contract.js",
         "bytes": 4996,
         "sha256": "dc7336b21048e287af538f6f07b9e321b9c621182b79c066616aa89629098da2"
       },
       {
         "path": "tests/test-gate1-lifecycle-regressions.js",
-        "bytes": 8191,
-        "sha256": "c5ec52e63b5f21b4e477c27e5da2a23bbda9caffbb42a50d8656ca3455702288"
+        "bytes": 8514,
+        "sha256": "6ac8154244c6bf52659532e627e5eedc5ebda26618f0e14af498db672300bc87"
       },
       {
         "path": "tests/test-gate1-quote-contract.js",
@@ -612,8 +677,8 @@
       },
       {
         "path": "tests/test-gate2-resume-contract.js",
-        "bytes": 8031,
-        "sha256": "3a920c01b707e58917eed0470b04f73e4a2347a2abd476d14376a6df230b4ebd"
+        "bytes": 8354,
+        "sha256": "3f154cfa98d5969d23e3122b9ce9e728eabcc93afc56887cb86f38cf4b2d5b1f"
       },
       {
         "path": "tests/test-gate2-settlement-contract.js",
@@ -622,8 +687,8 @@
       },
       {
         "path": "tests/test-gate2-transaction-contract.js",
-        "bytes": 3176,
-        "sha256": "bfd86279b3fa1aa66761ac76315e686c991073e42f680d77cadb25df0bf9ca7f"
+        "bytes": 3499,
+        "sha256": "375107249072bba47228e9cb2d6c8726a56996e7eefa47cedc4781541521e377"
       },
       {
         "path": "tests/test-gate3-opening-economy.js",
@@ -641,14 +706,24 @@
         "sha256": "1a89193590dfa53673202d3b08df9e2337602393b0c92ecde90e5b9451ea2bd0"
       },
       {
+        "path": "tests/test-go-no-go.js",
+        "bytes": 7088,
+        "sha256": "69d5c2885e24541e9f2303d735dabf01dd8bb6a5be7d12ab90ce442426d6721b"
+      },
+      {
         "path": "tests/test-graphics-pass-2026-11.js",
-        "bytes": 5680,
-        "sha256": "611187098aafea04a8d487b72079bdd110bd21846bb49d8d97bb15cebd5040be"
+        "bytes": 5894,
+        "sha256": "1ca28eca901dc2a437b3e967e809f2a59d1161b137ee283e02becafd91a405f4"
       },
       {
         "path": "tests/test-graphics-pass2-2026-11.js",
-        "bytes": 7289,
-        "sha256": "06f41097955e7ce811af9ed582836a359cde974bab960fdcee013941157f9751"
+        "bytes": 6740,
+        "sha256": "109dd724b917fbdbfe41b5d7124017c361d67c256ec8eed3516333acdf87064e"
+      },
+      {
+        "path": "tests/test-graphics-pass3-2026-11.js",
+        "bytes": 13006,
+        "sha256": "cc1369aa3b4fd82a8396658945c5c2053e1ad09e122c596f1ffe1401cf670233"
       },
       {
         "path": "tests/test-gregorian-calendar.js",
@@ -706,6 +781,11 @@
         "sha256": "37d455646c8970cb0a82e3775dee8e150309b4f59b411f953b10b0fbf3023020"
       },
       {
+        "path": "tests/test-launch-policy.js",
+        "bytes": 6528,
+        "sha256": "2f4996144e46f40423e468bbfd5e91295f5bce04755a98b4c293b68bb4b9423a"
+      },
+      {
         "path": "tests/test-layout-pass.js",
         "bytes": 6660,
         "sha256": "9b5f1ac67373e7852068fb0aa0754f2884c0d3319c24c4405fa2ea5f4f38c4ab"
@@ -717,8 +797,8 @@
       },
       {
         "path": "tests/test-live-call-freq.js",
-        "bytes": 3952,
-        "sha256": "506c0134075963f338f877d473754581a944a21abd723a4788f7d45afc199aaf"
+        "bytes": 4275,
+        "sha256": "5b9a1e9c35f8a3a8d4197e1c79ad09c9fc09251db5a2496ea6489f6bdcd0c22e"
       },
       {
         "path": "tests/test-livery-esc.js",
@@ -812,8 +892,18 @@
       },
       {
         "path": "tests/test-onboarding.js",
-        "bytes": 10880,
-        "sha256": "4b65d7b31668834ba2ae094e090a7a64ff682535579ed106814644ed7d68f585"
+        "bytes": 10870,
+        "sha256": "f3a17edabac3730d76cbbace16fcf85b8251aaa2e60c6e16cf10d7e63d5a9c5a"
+      },
+      {
+        "path": "tests/test-one-more-launch.js",
+        "bytes": 8145,
+        "sha256": "fa044f37ae959f4f99a77349876aa624329a7dc3815939753725319d32ab3037"
+      },
+      {
+        "path": "tests/test-opening-fix.js",
+        "bytes": 2778,
+        "sha256": "ff7b284dc9445336275af2d449cc0e813239b0883c7a439f0cdd30e5c59ebaa8"
       },
       {
         "path": "tests/test-ops-friction.js",
@@ -827,13 +917,18 @@
       },
       {
         "path": "tests/test-orbital-maneuvers.js",
-        "bytes": 3618,
-        "sha256": "329258315899949c09caf67eb81c81041a5c83a6b97f016496b3493c7d653da6"
+        "bytes": 3941,
+        "sha256": "c7e4cc33d8da8ed019cbb457b27dd41c8a2197f3fbbd1b02b110304661cfd9c5"
       },
       {
         "path": "tests/test-outer-bases.js",
-        "bytes": 8081,
-        "sha256": "f368a9b50f3158c5630da9d9f5833b1389a5ff75e76028ccf3924902cb639bef"
+        "bytes": 8211,
+        "sha256": "2c4d44bb06d0b537b01b1ea169e40c12032403f7383a5767776b730220f5af7b"
+      },
+      {
+        "path": "tests/test-outposts-tab.js",
+        "bytes": 3676,
+        "sha256": "add63d8257a1e194c9981b673f86b18d64feab3eea868909727698443d2fa421"
       },
       {
         "path": "tests/test-pad-a.js",
@@ -936,6 +1031,11 @@
         "sha256": "9a304ad7a65f81a6d258d49272c9103223b1c7909e8130702ba6964c003c43cf"
       },
       {
+        "path": "tests/test-reflight-saturation.js",
+        "bytes": 4472,
+        "sha256": "cc17243a3bb49b002503475913c681bbaf2ab260248c18f0eb2b60c39399aa7c"
+      },
+      {
         "path": "tests/test-regression.js",
         "bytes": 2873,
         "sha256": "9d052d41cffc5d83fb7e2449c48a9d38f243f7fa45be88e9d441888f5a4398e6"
@@ -952,8 +1052,8 @@
       },
       {
         "path": "tests/test-research-era-gate.js",
-        "bytes": 6301,
-        "sha256": "97b79cc8f26d111e73e407842f7d98dac574bfa788c6d5ee1d959ee2ab127912"
+        "bytes": 6382,
+        "sha256": "65dd15e95d2ba285047625423d20fea46b2a47b61cea1f99ae40be4d4faf3d42"
       },
       {
         "path": "tests/test-research-goal.js",
@@ -976,9 +1076,14 @@
         "sha256": "263890af0dc32aa113b66ca1bb650e444aa4b39d33c131f00c82e1498558232e"
       },
       {
+        "path": "tests/test-rival-world-clock.js",
+        "bytes": 4083,
+        "sha256": "938e47e6633cff860508fafb918f0b00171ff31d249cdd3046324a25b8184be1"
+      },
+      {
         "path": "tests/test-rivals-e11.js",
-        "bytes": 6489,
-        "sha256": "b061a703d0a4df41436e2c469bcb98ee37c15cd01f9e85ab0e519279d0e7e335"
+        "bytes": 6620,
+        "sha256": "879fbd3486d2dd765dcb071f6c614b0bafb325fcb8be68218e9166d8bdb83bce"
       },
       {
         "path": "tests/test-roster.js",
@@ -987,8 +1092,8 @@
       },
       {
         "path": "tests/test-sample-decision.js",
-        "bytes": 5924,
-        "sha256": "7544fb4a13a6c685d8f9fcdcb9f9ed1a3335ccebb526e97165e65ee46aba486d"
+        "bytes": 5740,
+        "sha256": "51d7808e3426d8db2743145b2c1cfc612f7d79729a98c52675269490248b1963"
       },
       {
         "path": "tests/test-save-ring.js",
@@ -1012,13 +1117,18 @@
       },
       {
         "path": "tests/test-scene-shell-contract.js",
-        "bytes": 2674,
-        "sha256": "0e5c49ec0d1a2da0b88c9e3cb4be5488ae1e132f3c726fbc85793c2b6b4bebfe"
+        "bytes": 2776,
+        "sha256": "b9bb74b32308bfe93e30111de5bfabf138d461e929b185824b7039d7df3eb25d"
       },
       {
         "path": "tests/test-science-program.js",
         "bytes": 6611,
         "sha256": "8796f51b7bdffc0adb76d758ab5706bdb70154961dbf8a15a9efd7fcce70bcce"
+      },
+      {
+        "path": "tests/test-service-contracts.js",
+        "bytes": 6607,
+        "sha256": "8984e1d96ccb6cdb7758b4b67450ba7ddee1221b0c1080a5c55ebbfd46fea6f0"
       },
       {
         "path": "tests/test-sethtml.js",
@@ -1027,8 +1137,8 @@
       },
       {
         "path": "tests/test-shell-consolidation.js",
-        "bytes": 3049,
-        "sha256": "86a09a57a3f13ac5f317f50eddcba40c23294791eafce97b73ad57ede1779b42"
+        "bytes": 3143,
+        "sha256": "8c90a18de706824e752f0729a71d8774815094e3404f004b28398c4783082988"
       },
       {
         "path": "tests/test-solar-conjunction.js",
@@ -1041,9 +1151,24 @@
         "sha256": "f2afed0b9336ba2087d584a3e7fd40424e6e8778abffeb442508ec352b61adf1"
       },
       {
+        "path": "tests/test-spine-step8.js",
+        "bytes": 6944,
+        "sha256": "bc7b6d7240cfd8e7f4ba98deefd0200cc3ecff7b8e026e4e5a3f33e5e1c44e95"
+      },
+      {
+        "path": "tests/test-station-customers.js",
+        "bytes": 7049,
+        "sha256": "e4db3db4d63164be81abda21571429d9ad79806df45a02c85eb3bd807bb557f3"
+      },
+      {
         "path": "tests/test-station-docking.js",
         "bytes": 4465,
         "sha256": "de2c3098979dbd7f7b21cc457439c3126b65467705ec1c559030ac0c6026bf6d"
+      },
+      {
+        "path": "tests/test-station-economics.js",
+        "bytes": 6998,
+        "sha256": "35e5092621845b4e98dca9931f662b8beb43927f5391d3371bb519b7862bb664"
       },
       {
         "path": "tests/test-station-module-queue.js",
@@ -1062,13 +1187,13 @@
       },
       {
         "path": "tests/test-station-slice1.js",
-        "bytes": 8571,
-        "sha256": "e2dead8a866a6066ddae9407be1b21e78afcc3b4a1fdb2278e3c34d77c781182"
+        "bytes": 8754,
+        "sha256": "274100029c0b33db5e91c33a1fecde5903b43bb696c49a48f91df9f1684422f6"
       },
       {
         "path": "tests/test-station-slice2.js",
-        "bytes": 10862,
-        "sha256": "01d7d09bcf2bf51413c923028fef31bee454517135ff6e567004aa93729eb254"
+        "bytes": 10846,
+        "sha256": "7afe1c27971e6565b2be672235315d773edc0dd57e33fba655d24de4d2f9fc22"
       },
       {
         "path": "tests/test-station-slice3.js",
@@ -1099,6 +1224,11 @@
         "path": "tests/test-tech-guidance-merge.js",
         "bytes": 4327,
         "sha256": "00f0119b25cf87847b4a8042f40efb4d80d0e5361d8ad06328de641ff953ce7a"
+      },
+      {
+        "path": "tests/test-tech-options.js",
+        "bytes": 8720,
+        "sha256": "68254309a7a6799c9e4e18f40312775cbfee8d846e246d2855e59e2a6279adb7"
       },
       {
         "path": "tests/test-tech-structures-merge.js",
@@ -1141,6 +1271,11 @@
         "sha256": "8b1eb983a3f55aea653d5f225239ca61ca01ebf045c9b00277946c16c28c3bae"
       },
       {
+        "path": "tests/test-ui-cohesion.js",
+        "bytes": 5272,
+        "sha256": "0fea92960378b171c6998f71284613a35b480edcd137480e35e2126edf3532fe"
+      },
+      {
         "path": "tests/test-ui-layer-button.js",
         "bytes": 4242,
         "sha256": "fc2bc5a31bea9e0786d3b6c32b113324fcab9d77a3baeaa543f2715ad1c1e6a4"
@@ -1180,8 +1315,8 @@
       ],
       "exitCode": 0,
       "signal": null,
-      "elapsedMs": 262,
-      "stdout": "build ok:\n  orbital-ventures.html 19204547 bytes\n  build/game.js         2376102 bytes\n  index.html            238818 bytes\n",
+      "elapsedMs": 337,
+      "stdout": "build ok:\n  orbital-ventures.html 23696673 bytes\n  build/game.js         2713153 bytes\n  index.html            241245 bytes\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1194,7 +1329,7 @@
       ],
       "exitCode": 0,
       "signal": null,
-      "elapsedMs": 229,
+      "elapsedMs": 307,
       "stdout": "build parity ok\n",
       "stderr": "",
       "spawnError": null,
@@ -1207,7 +1342,7 @@
       ],
       "exitCode": 0,
       "signal": null,
-      "elapsedMs": 37,
+      "elapsedMs": 40,
       "stdout": "3/3 build parity checks passed\n2/2 texture-embed split checks passed\n",
       "stderr": "",
       "spawnError": null,
@@ -1220,7 +1355,7 @@
       ],
       "exitCode": 0,
       "signal": null,
-      "elapsedMs": 210,
+      "elapsedMs": 274,
       "stdout": "Gate 0 quarantine: 0 reproduced, 0 unexpected\n",
       "stderr": "",
       "spawnError": null,
@@ -1237,9 +1372,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-afford-estimate.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-afford-estimate.js"
       ],
-      "elapsedMs": 146,
+      "elapsedMs": 149,
       "summary": [
         "39/39 checks passed"
       ],
@@ -1257,9 +1392,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-anim-speed.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-anim-speed.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 113,
       "summary": [
         "12/12 checks passed"
       ],
@@ -1277,13 +1412,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-annals-archive.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-annals-archive.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 115,
       "summary": [
         "28/28 checks passed"
       ],
       "stdout": "28/28 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-annual-review.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-annual-review.js"
+      ],
+      "elapsedMs": 155,
+      "summary": [
+        "22/22 checks passed"
+      ],
+      "stdout": "22/22 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1297,9 +1452,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-anomaly-pool.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-anomaly-pool.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 119,
       "summary": [
         "25/25 checks passed"
       ],
@@ -1317,9 +1472,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-assembly-shell.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-assembly-shell.js"
       ],
-      "elapsedMs": 104,
+      "elapsedMs": 121,
       "summary": [
         "10/10 checks passed"
       ],
@@ -1337,13 +1492,13 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-assembly3d.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-assembly3d.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 118,
       "summary": [
-        "36/36 checks passed"
+        "61/61 checks passed"
       ],
-      "stdout": "\n36/36 checks passed\n",
+      "stdout": "\n61/61 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1357,9 +1512,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-astronaut-log.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-astronaut-log.js"
       ],
-      "elapsedMs": 123,
+      "elapsedMs": 144,
       "summary": [
         "9/9 checks passed"
       ],
@@ -1377,9 +1532,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-base-bench.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-base-bench.js"
       ],
-      "elapsedMs": 105,
+      "elapsedMs": 122,
       "summary": [
         "22/22 checks passed"
       ],
@@ -1397,9 +1552,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-base-draft.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-base-draft.js"
       ],
-      "elapsedMs": 131,
+      "elapsedMs": 160,
       "summary": [
         "23/23 checks passed"
       ],
@@ -1419,7 +1574,7 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-build-parity.js"
       ],
-      "elapsedMs": 34,
+      "elapsedMs": 37,
       "summary": [
         "3/3 build parity checks passed",
         "2/2 texture-embed split checks passed"
@@ -1438,9 +1593,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-calendar-windows.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-calendar-windows.js"
       ],
-      "elapsedMs": 130,
+      "elapsedMs": 140,
       "summary": [
         "Calendar Stage 2 — mission windows",
         "24 passed, 0 failed"
@@ -1459,9 +1614,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-cape-ascent-continuity.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cape-ascent-continuity.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 109,
       "summary": [
         "17/17 checks passed"
       ],
@@ -1479,13 +1634,13 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-cape-terrain-cleanup.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cape-terrain-cleanup.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 112,
       "summary": [
-        "10/10 checks passed"
+        "9/9 checks passed"
       ],
-      "stdout": "10/10 checks passed\n",
+      "stdout": "9/9 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1499,9 +1654,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-cape-zoom.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cape-zoom.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 111,
       "summary": [
         "11/11 checks passed"
       ],
@@ -1519,13 +1674,13 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-cape3d-foundation.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cape3d-foundation.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 120,
       "summary": [
-        "17/17 checks passed"
+        "26/26 checks passed"
       ],
-      "stdout": "17/17 checks passed\n",
+      "stdout": "26/26 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1539,9 +1694,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-cc-atmosphere.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cc-atmosphere.js"
       ],
-      "elapsedMs": 115,
+      "elapsedMs": 128,
       "summary": [
         "14/14 checks passed"
       ],
@@ -1559,13 +1714,35 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-chronicle-bookends.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-chronicle-bookends.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 118,
       "summary": [
         "22/22 checks passed"
       ],
       "stdout": "22/22 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-cinematic-launch.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-cinematic-launch.js"
+      ],
+      "elapsedMs": 612,
+      "summary": [
+        "  sound counts 1x {\"sfxSep\":2,\"sfxCutoff\":2,\"sfxIgnitionBurst\":2,\"sfxBoom\":0} 50x {\"sfxSep\":2,\"sfxCutoff\":2,\"sfxIgnitionBurst\":2,\"sfxBoom\":0}",
+        "  reentry sound counts 1x {\"sep\":4,\"splash\":1,\"burn\":2} 50x {\"sep\":4,\"splash\":1,\"burn\":2}",
+        "120/120 checks passed"
+      ],
+      "stdout": "  sound counts 1x {\"sfxSep\":2,\"sfxCutoff\":2,\"sfxIgnitionBurst\":2,\"sfxBoom\":0} 50x {\"sfxSep\":2,\"sfxCutoff\":2,\"sfxIgnitionBurst\":2,\"sfxBoom\":0}\n  reentry sound counts 1x {\"sep\":4,\"splash\":1,\"burn\":2} 50x {\"sep\":4,\"splash\":1,\"burn\":2}\n120/120 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1579,9 +1756,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-command-hero-layout.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-command-hero-layout.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 120,
       "summary": [
         "23/23 checks passed"
       ],
@@ -1599,13 +1776,53 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-command-mode.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-command-mode.js"
       ],
-      "elapsedMs": 96,
+      "elapsedMs": 120,
       "summary": [
         "3/3 checks passed"
       ],
       "stdout": "3/3 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-comprehensive-bases.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-comprehensive-bases.js"
+      ],
+      "elapsedMs": 188,
+      "summary": [
+        "35/35 checks passed"
+      ],
+      "stdout": "35/35 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-comprehensive-p1.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-comprehensive-p1.js"
+      ],
+      "elapsedMs": 147,
+      "summary": [
+        "36/36 checks passed"
+      ],
+      "stdout": "36/36 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1619,9 +1836,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-contract-popout.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-contract-popout.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 113,
       "summary": [
         "8/8 checks passed"
       ],
@@ -1639,9 +1856,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-contracts.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-contracts.js"
       ],
-      "elapsedMs": 118,
+      "elapsedMs": 137,
       "summary": [
         "33/33 checks passed"
       ],
@@ -1659,9 +1876,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-crew-escape.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-crew-escape.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 111,
       "summary": [
         "12/12 checks passed"
       ],
@@ -1679,9 +1896,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-crisis-pool.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-crisis-pool.js"
       ],
-      "elapsedMs": 97,
+      "elapsedMs": 114,
       "summary": [
         "43/43 checks passed"
       ],
@@ -1699,9 +1916,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-crisis-proximity.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-crisis-proximity.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 123,
       "summary": [
         "30/30 checks passed"
       ],
@@ -1721,12 +1938,32 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-dead-tokens.js"
       ],
-      "elapsedMs": 25,
+      "elapsedMs": 34,
       "summary": [
         "Gate 6 — dead token cleanup",
         "4 passed, 0 failed"
       ],
       "stdout": "Gate 6 — dead token cleanup\n\n4 passed, 0 failed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-decision-loop-phase0.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-decision-loop-phase0.js"
+      ],
+      "elapsedMs": 270,
+      "summary": [
+        "36/36 checks passed"
+      ],
+      "stdout": "36/36 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -1740,9 +1977,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-decision-panel.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-decision-panel.js"
       ],
-      "elapsedMs": 452,
+      "elapsedMs": 481,
       "summary": [
         "49/49 checks passed"
       ],
@@ -1760,9 +1997,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-depart-b.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-depart-b.js"
       ],
-      "elapsedMs": 280,
+      "elapsedMs": 303,
       "summary": [
         "39/39 checks passed"
       ],
@@ -1780,9 +2017,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-depot-phasing.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-depot-phasing.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 115,
       "summary": [
         "17/17 checks passed"
       ],
@@ -1800,9 +2037,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-dept-a.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-dept-a.js"
       ],
-      "elapsedMs": 443,
+      "elapsedMs": 943,
       "summary": [
         "42/42 checks passed"
       ],
@@ -1820,9 +2057,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-dept-b.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-dept-b.js"
       ],
-      "elapsedMs": 466,
+      "elapsedMs": 961,
       "summary": [
         "27/27 checks passed"
       ],
@@ -1840,9 +2077,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-dept-c.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-dept-c.js"
       ],
-      "elapsedMs": 381,
+      "elapsedMs": 944,
       "summary": [
         "30/30 checks passed"
       ],
@@ -1860,9 +2097,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-dev-menu.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-dev-menu.js"
       ],
-      "elapsedMs": 209,
+      "elapsedMs": 454,
       "summary": [
         "30/30"
       ],
@@ -1880,9 +2117,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-compatibility.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-compatibility.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 122,
       "summary": [
         "31/31 checks passed"
       ],
@@ -1900,9 +2137,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-mission-phase.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-mission-phase.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 133,
       "summary": [
         "31/31 checks passed"
       ],
@@ -1920,9 +2157,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-operations.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-operations.js"
       ],
-      "elapsedMs": 179,
+      "elapsedMs": 249,
       "summary": [
         "21/21 checks passed"
       ],
@@ -1940,9 +2177,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-presentation.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-presentation.js"
       ],
-      "elapsedMs": 140,
+      "elapsedMs": 181,
       "summary": [
         "17/17 checks passed"
       ],
@@ -1960,9 +2197,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-reservations.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-reservations.js"
       ],
-      "elapsedMs": 97,
+      "elapsedMs": 121,
       "summary": [
         "21/21 checks passed"
       ],
@@ -1980,9 +2217,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-services.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-services.js"
       ],
-      "elapsedMs": 176,
+      "elapsedMs": 240,
       "summary": [
         "13/13 checks passed"
       ],
@@ -2000,9 +2237,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-docking-transfer.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-docking-transfer.js"
       ],
-      "elapsedMs": 155,
+      "elapsedMs": 203,
       "summary": [
         "20/20 checks passed"
       ],
@@ -2020,9 +2257,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-duration-floors.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-duration-floors.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 123,
       "summary": [
         "Calendar Stage 3 — day-scale duration floors (4c)",
         "21 passed, 0 failed"
@@ -2041,9 +2278,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-e05-retention.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-e05-retention.js"
       ],
-      "elapsedMs": 107,
+      "elapsedMs": 122,
       "summary": [
         "27/27 checks passed"
       ],
@@ -2061,9 +2298,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-econ-balance-2026-07.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-econ-balance-2026-07.js"
       ],
-      "elapsedMs": 123,
+      "elapsedMs": 164,
       "summary": [
         "40 passed, 0 failed"
       ],
@@ -2081,13 +2318,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-ephemeris.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ephemeris.js"
       ],
-      "elapsedMs": 118,
+      "elapsedMs": 147,
       "summary": [
         "54/54 checks passed"
       ],
       "stdout": "54/54 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-era-costs-crash.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-era-costs-crash.js"
+      ],
+      "elapsedMs": 137,
+      "summary": [
+        "26/26 checks passed"
+      ],
+      "stdout": "26/26 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2101,9 +2358,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-era-visual.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-era-visual.js"
       ],
-      "elapsedMs": 98,
+      "elapsedMs": 128,
       "summary": [
         "(skipped built-HTML check — orbital-ventures.html not found relative to tests/: ENOENT: no such file or directory, open '/tmp/orbital-ventures.html' )",
         "39/39 checks passed"
@@ -2122,9 +2379,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-esc.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-esc.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 120,
       "summary": [
         "36/36 checks passed"
       ],
@@ -2142,9 +2399,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-eval-bugfixes-2026-11.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-eval-bugfixes-2026-11.js"
       ],
-      "elapsedMs": 130,
+      "elapsedMs": 161,
       "summary": [
         "22/22 checks passed"
       ],
@@ -2162,9 +2419,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-facility-decay-flavor.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-facility-decay-flavor.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 119,
       "summary": [
         "5/5 checks passed"
       ],
@@ -2182,13 +2439,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-facility-module-integrity.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-facility-module-integrity.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 117,
       "summary": [
         "15/15 checks passed"
       ],
       "stdout": "15/15 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-failure-learning.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-failure-learning.js"
+      ],
+      "elapsedMs": 243,
+      "summary": [
+        "37/37 checks passed"
+      ],
+      "stdout": "37/37 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2202,9 +2479,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-fleet-registry.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-fleet-registry.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 125,
       "summary": [
         "41/41 checks passed"
       ],
@@ -2222,13 +2499,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight-markers.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight-markers.js"
       ],
-      "elapsedMs": 104,
+      "elapsedMs": 128,
       "summary": [
         "38/38 checks passed"
       ],
       "stdout": "38/38 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-flight-teams.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight-teams.js"
+      ],
+      "elapsedMs": 248,
+      "summary": [
+        "26/26 checks passed"
+      ],
+      "stdout": "26/26 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2242,9 +2539,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-cislunar-reentry.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-cislunar-reentry.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 128,
       "summary": [
         "8/8 checks passed"
       ],
@@ -2262,9 +2559,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-deepfail.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-deepfail.js"
       ],
-      "elapsedMs": 102,
+      "elapsedMs": 128,
       "summary": [
         "26/26 checks passed"
       ],
@@ -2282,9 +2579,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-foundation.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-foundation.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 140,
       "summary": [
         "58/58 checks passed"
       ],
@@ -2302,9 +2599,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-sepbeat.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-sepbeat.js"
       ],
-      "elapsedMs": 107,
+      "elapsedMs": 138,
       "summary": [
         "10/10 checks passed"
       ],
@@ -2322,9 +2619,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-staging.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-staging.js"
       ],
-      "elapsedMs": 156,
+      "elapsedMs": 176,
       "summary": [
         "35/35 checks passed"
       ],
@@ -2342,9 +2639,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-trajectory.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-trajectory.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 126,
       "summary": [
         "31/31 checks passed"
       ],
@@ -2362,9 +2659,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-flight3d-vehicle-sync.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-flight3d-vehicle-sync.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 119,
       "summary": [
         "20/20 checks passed"
       ],
@@ -2382,13 +2679,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-focus-trap.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-focus-trap.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 117,
       "summary": [
         "31/31 checks passed"
       ],
       "stdout": "\n31/31 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-frontier-era.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-frontier-era.js"
+      ],
+      "elapsedMs": 136,
+      "summary": [
+        "33/33 checks passed"
+      ],
+      "stdout": "33/33 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2402,9 +2719,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate1-interaction-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate1-interaction-contract.js"
       ],
-      "elapsedMs": 119,
+      "elapsedMs": 149,
       "summary": [
         "18/18 checks passed"
       ],
@@ -2422,9 +2739,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate1-lifecycle-regressions.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate1-lifecycle-regressions.js"
       ],
-      "elapsedMs": 134,
+      "elapsedMs": 175,
       "summary": [
         "15/15 checks passed"
       ],
@@ -2442,9 +2759,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate1-quote-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate1-quote-contract.js"
       ],
-      "elapsedMs": 112,
+      "elapsedMs": 134,
       "summary": [
         "22/22 checks passed"
       ],
@@ -2462,9 +2779,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate1-state-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate1-state-contract.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 122,
       "summary": [
         "22/22 checks passed"
       ],
@@ -2482,9 +2799,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate1-truth-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate1-truth-contract.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 126,
       "summary": [
         "25/25 checks passed"
       ],
@@ -2502,9 +2819,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate2-resume-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate2-resume-contract.js"
       ],
-      "elapsedMs": 159,
+      "elapsedMs": 203,
       "summary": [
         "24/24 checks passed"
       ],
@@ -2522,9 +2839,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate2-settlement-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate2-settlement-contract.js"
       ],
-      "elapsedMs": 143,
+      "elapsedMs": 180,
       "summary": [
         "13/13 checks passed"
       ],
@@ -2542,9 +2859,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate2-transaction-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate2-transaction-contract.js"
       ],
-      "elapsedMs": 132,
+      "elapsedMs": 155,
       "summary": [
         "12/12 checks passed"
       ],
@@ -2562,9 +2879,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate3-opening-economy.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate3-opening-economy.js"
       ],
-      "elapsedMs": 120,
+      "elapsedMs": 147,
       "summary": [
         "22/22 checks passed"
       ],
@@ -2582,9 +2899,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate3-reorganization-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate3-reorganization-contract.js"
       ],
-      "elapsedMs": 369,
+      "elapsedMs": 397,
       "summary": [
         "44/44 checks passed"
       ],
@@ -2602,13 +2919,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gate3-state-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gate3-state-contract.js"
       ],
-      "elapsedMs": 111,
+      "elapsedMs": 131,
       "summary": [
         "30/30 checks passed"
       ],
       "stdout": "30/30 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-go-no-go.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-go-no-go.js"
+      ],
+      "elapsedMs": 229,
+      "summary": [
+        "46/46 checks passed"
+      ],
+      "stdout": "46/46 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2622,9 +2959,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-graphics-pass-2026-11.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-graphics-pass-2026-11.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 121,
       "summary": [
         "34/34 checks passed"
       ],
@@ -2642,13 +2979,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-graphics-pass2-2026-11.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-graphics-pass2-2026-11.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 117,
       "summary": [
-        "44/44 checks passed"
+        "39/39 checks passed"
       ],
-      "stdout": "44/44 checks passed\n",
+      "stdout": "39/39 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-graphics-pass3-2026-11.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-graphics-pass3-2026-11.js"
+      ],
+      "elapsedMs": 129,
+      "summary": [
+        "61/61 checks passed"
+      ],
+      "stdout": "61/61 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2662,9 +3019,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-gregorian-calendar.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-gregorian-calendar.js"
       ],
-      "elapsedMs": 117,
+      "elapsedMs": 129,
       "summary": [
         "Gregorian calendar foundation",
         "46 passed, 0 failed"
@@ -2683,9 +3040,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-ground-track.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ground-track.js"
       ],
-      "elapsedMs": 102,
+      "elapsedMs": 118,
       "summary": [
         "12/12 checks passed"
       ],
@@ -2703,9 +3060,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-header-tooltips.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-header-tooltips.js"
       ],
-      "elapsedMs": 106,
+      "elapsedMs": 118,
       "summary": [
         "13/13 checks passed"
       ],
@@ -2723,9 +3080,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-hidden-tab.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-hidden-tab.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 112,
       "summary": [
         "34/34 checks passed"
       ],
@@ -2743,9 +3100,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-hotkeys.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-hotkeys.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 115,
       "summary": [
         "31/31 checks passed"
       ],
@@ -2763,9 +3120,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-hull-registry.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-hull-registry.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 115,
       "summary": [
         "9/9 checks passed"
       ],
@@ -2783,9 +3140,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-icon-set.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-icon-set.js"
       ],
-      "elapsedMs": 97,
+      "elapsedMs": 120,
       "summary": [
         "27/27 checks passed"
       ],
@@ -2803,9 +3160,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-inclination-missions.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-inclination-missions.js"
       ],
-      "elapsedMs": 95,
+      "elapsedMs": 113,
       "summary": [
         "10/10 checks passed"
       ],
@@ -2823,9 +3180,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-inclination.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-inclination.js"
       ],
-      "elapsedMs": 96,
+      "elapsedMs": 112,
       "summary": [
         "21/21 checks passed"
       ],
@@ -2843,9 +3200,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-investor-confidence.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-investor-confidence.js"
       ],
-      "elapsedMs": 159,
+      "elapsedMs": 176,
       "summary": [
         "27 passed, 0 failed"
       ],
@@ -2863,13 +3220,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-launch-camera.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-launch-camera.js"
       ],
-      "elapsedMs": 102,
+      "elapsedMs": 115,
       "summary": [
         "46/46 checks passed"
       ],
       "stdout": "46/46 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-launch-policy.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-launch-policy.js"
+      ],
+      "elapsedMs": 196,
+      "summary": [
+        "28/28 checks passed"
+      ],
+      "stdout": "28/28 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -2883,9 +3260,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-layout-pass.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-layout-pass.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 130,
       "summary": [
         "25/25 checks passed"
       ],
@@ -2903,9 +3280,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-light-lag.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-light-lag.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 126,
       "summary": [
         "22/22 checks passed"
       ],
@@ -2923,9 +3300,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-live-call-freq.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-live-call-freq.js"
       ],
-      "elapsedMs": 116,
+      "elapsedMs": 133,
       "summary": [
         "10/10 checks passed"
       ],
@@ -2943,9 +3320,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-livery-esc.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-livery-esc.js"
       ],
-      "elapsedMs": 107,
+      "elapsedMs": 123,
       "summary": [
         "10/10 checks passed"
       ],
@@ -2963,9 +3340,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map-shell-slots.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map-shell-slots.js"
       ],
-      "elapsedMs": 113,
+      "elapsedMs": 119,
       "summary": [
         "8/8 checks passed"
       ],
@@ -2983,9 +3360,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map-slice-a.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map-slice-a.js"
       ],
-      "elapsedMs": 113,
+      "elapsedMs": 117,
       "summary": [
         "21 passed, 0 failed"
       ],
@@ -3003,9 +3380,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map-slice-b.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map-slice-b.js"
       ],
-      "elapsedMs": 127,
+      "elapsedMs": 140,
       "summary": [
         "25 passed, 0 failed"
       ],
@@ -3023,9 +3400,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map-slice-c.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map-slice-c.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 125,
       "summary": [
         "16 passed, 0 failed"
       ],
@@ -3045,7 +3422,7 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-map-sm1-sm5-source.js"
       ],
-      "elapsedMs": 35,
+      "elapsedMs": 39,
       "summary": [
         "26/26 checks passed"
       ],
@@ -3063,9 +3440,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-orient.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-orient.js"
       ],
-      "elapsedMs": 98,
+      "elapsedMs": 112,
       "summary": [
         "map3d-orient: 35 passed, 0 failed"
       ],
@@ -3083,9 +3460,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-overlay.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-overlay.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 135,
       "summary": [
         "map3d-overlay: 34 passed, 0 failed"
       ],
@@ -3103,9 +3480,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-roster.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-roster.js"
       ],
-      "elapsedMs": 125,
+      "elapsedMs": 141,
       "summary": [
         "map3d-roster: 29 passed, 0 failed"
       ],
@@ -3123,9 +3500,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-scale.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-scale.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 118,
       "summary": [
         "map3d-scale: 48 passed, 0 failed"
       ],
@@ -3143,9 +3520,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-shell.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-shell.js"
       ],
-      "elapsedMs": 111,
+      "elapsedMs": 125,
       "summary": [
         "32/32 checks passed"
       ],
@@ -3163,9 +3540,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-map3d-window.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-map3d-window.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 128,
       "summary": [
         "map3d-window: 36 passed, 0 failed"
       ],
@@ -3183,9 +3560,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-materials.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-materials.js"
       ],
-      "elapsedMs": 148,
+      "elapsedMs": 243,
       "summary": [
         "46/46 checks passed"
       ],
@@ -3203,9 +3580,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-maxq-fairing.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-maxq-fairing.js"
       ],
-      "elapsedMs": 144,
+      "elapsedMs": 173,
       "summary": [
         "18/18 checks passed"
       ],
@@ -3223,9 +3600,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-memorial.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-memorial.js"
       ],
-      "elapsedMs": 146,
+      "elapsedMs": 173,
       "summary": [
         "13/13 checks passed"
       ],
@@ -3243,9 +3620,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-mission-mass-accounting.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-mission-mass-accounting.js"
       ],
-      "elapsedMs": 112,
+      "elapsedMs": 131,
       "summary": [
         "21/21 checks passed"
       ],
@@ -3263,9 +3640,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-near-miss.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-near-miss.js"
       ],
-      "elapsedMs": 141,
+      "elapsedMs": 170,
       "summary": [
         "33/33 checks passed"
       ],
@@ -3283,9 +3660,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-night-launch.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-night-launch.js"
       ],
-      "elapsedMs": 111,
+      "elapsedMs": 124,
       "summary": [
         "9/9 checks passed"
       ],
@@ -3303,13 +3680,53 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-onboarding.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-onboarding.js"
       ],
-      "elapsedMs": 193,
+      "elapsedMs": 251,
       "summary": [
-        "57/57 checks passed"
+        "56/56 checks passed"
       ],
-      "stdout": "57/57 checks passed\n",
+      "stdout": "56/56 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-one-more-launch.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-one-more-launch.js"
+      ],
+      "elapsedMs": 244,
+      "summary": [
+        "41/41 checks passed"
+      ],
+      "stdout": "41/41 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-opening-fix.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-opening-fix.js"
+      ],
+      "elapsedMs": 124,
+      "summary": [
+        "14/14 checks passed"
+      ],
+      "stdout": "14/14 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -3323,9 +3740,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-ops-friction.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ops-friction.js"
       ],
-      "elapsedMs": 118,
+      "elapsedMs": 142,
       "summary": [
         "36/36"
       ],
@@ -3343,9 +3760,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-orbit-assets.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-orbit-assets.js"
       ],
-      "elapsedMs": 143,
+      "elapsedMs": 176,
       "summary": [
         "14/14 checks passed"
       ],
@@ -3363,9 +3780,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-orbital-maneuvers.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-orbital-maneuvers.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 137,
       "summary": [
         "orbital maneuvers: 14/14"
       ],
@@ -3383,13 +3800,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-outer-bases.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-outer-bases.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 132,
       "summary": [
         "72/72 checks passed"
       ],
       "stdout": "72/72 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-outposts-tab.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-outposts-tab.js"
+      ],
+      "elapsedMs": 151,
+      "summary": [
+        "15/15 checks passed"
+      ],
+      "stdout": "15/15 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -3403,9 +3840,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-pad-a.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-pad-a.js"
       ],
-      "elapsedMs": 355,
+      "elapsedMs": 404,
       "summary": [
         "36/36 checks passed"
       ],
@@ -3423,9 +3860,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-pad-abort.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-pad-abort.js"
       ],
-      "elapsedMs": 118,
+      "elapsedMs": 138,
       "summary": [
         "32 passed, 0 failed"
       ],
@@ -3443,9 +3880,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-attach.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-attach.js"
       ],
-      "elapsedMs": 132,
+      "elapsedMs": 119,
       "summary": [
         "29/29 checks passed"
       ],
@@ -3463,9 +3900,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-bridge.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-bridge.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 115,
       "summary": [
         "31/31 checks passed"
       ],
@@ -3483,9 +3920,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-gate.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-gate.js"
       ],
-      "elapsedMs": 114,
+      "elapsedMs": 117,
       "summary": [
         "27/27 checks passed"
       ],
@@ -3503,9 +3940,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-migration.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-migration.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 116,
       "summary": [
         "28/28 checks passed"
       ],
@@ -3523,9 +3960,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-physics.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-physics.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 119,
       "summary": [
         "17/17 checks passed"
       ],
@@ -3543,9 +3980,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-polish.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-polish.js"
       ],
-      "elapsedMs": 113,
+      "elapsedMs": 146,
       "summary": [
         "18/18 checks passed"
       ],
@@ -3563,9 +4000,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-pp1-propulsion.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-pp1-propulsion.js"
       ],
-      "elapsedMs": 104,
+      "elapsedMs": 130,
       "summary": [
         "120/120 checks passed"
       ],
@@ -3583,9 +4020,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-pp3-structural.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-pp3-structural.js"
       ],
-      "elapsedMs": 111,
+      "elapsedMs": 122,
       "summary": [
         "53/53 checks passed"
       ],
@@ -3603,9 +4040,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-render.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-render.js"
       ],
-      "elapsedMs": 103,
+      "elapsedMs": 119,
       "summary": [
         "45/45 checks passed"
       ],
@@ -3623,9 +4060,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-staging.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-staging.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 117,
       "summary": [
         "31/31 checks passed"
       ],
@@ -3643,9 +4080,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-ui.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-ui.js"
       ],
-      "elapsedMs": 122,
+      "elapsedMs": 144,
       "summary": [
         "23/23 checks passed"
       ],
@@ -3663,9 +4100,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-parts-wiring.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-parts-wiring.js"
       ],
-      "elapsedMs": 143,
+      "elapsedMs": 167,
       "summary": [
         "40/40 checks passed"
       ],
@@ -3683,9 +4120,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-persistent-satellites.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-persistent-satellites.js"
       ],
-      "elapsedMs": 133,
+      "elapsedMs": 188,
       "summary": [
         "#116-A — persistent satellites",
         "40 passed, 0 failed"
@@ -3704,9 +4141,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-personnel-retirement.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-personnel-retirement.js"
       ],
-      "elapsedMs": 127,
+      "elapsedMs": 166,
       "summary": [
         "39 passed, 0 failed"
       ],
@@ -3724,9 +4161,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-plume-visual-language.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-plume-visual-language.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 112,
       "summary": [
         "16/16 checks passed"
       ],
@@ -3744,9 +4181,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-popout-sizing.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-popout-sizing.js"
       ],
-      "elapsedMs": 127,
+      "elapsedMs": 136,
       "summary": [
         "19/19 checks passed"
       ],
@@ -3764,9 +4201,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-progress-unify.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-progress-unify.js"
       ],
-      "elapsedMs": 100,
+      "elapsedMs": 122,
       "summary": [
         "SKIP: F4 forward test (unfinished feature — set RUN_F4=1 to run)",
         "0/0 checks passed"
@@ -3785,14 +4222,34 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-reduced-motion.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-reduced-motion.js"
       ],
-      "elapsedMs": 282,
+      "elapsedMs": 215,
       "summary": [
         "Gate 6 — reduced motion",
         "24 passed, 0 failed"
       ],
       "stdout": "Gate 6 — reduced motion\n\n24 passed, 0 failed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-reflight-saturation.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-reflight-saturation.js"
+      ],
+      "elapsedMs": 145,
+      "summary": [
+        "20/20 checks passed"
+      ],
+      "stdout": "20/20 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -3806,9 +4263,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-regression.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-regression.js"
       ],
-      "elapsedMs": 266,
+      "elapsedMs": 180,
       "summary": [
         "18/18 checks passed"
       ],
@@ -3826,9 +4283,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-render-regions.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-render-regions.js"
       ],
-      "elapsedMs": 403,
+      "elapsedMs": 240,
       "summary": [
         "24/24 checks passed"
       ],
@@ -3846,9 +4303,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-research-effect-gates.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-research-effect-gates.js"
       ],
-      "elapsedMs": 114,
+      "elapsedMs": 126,
       "summary": [
         "12/12 checks passed"
       ],
@@ -3866,9 +4323,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-research-era-gate.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-research-era-gate.js"
       ],
-      "elapsedMs": 99,
+      "elapsedMs": 141,
       "summary": [
         "25/25 checks passed"
       ],
@@ -3886,9 +4343,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-research-goal.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-research-goal.js"
       ],
-      "elapsedMs": 115,
+      "elapsedMs": 134,
       "summary": [
         "27/27 checks passed"
       ],
@@ -3906,9 +4363,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-research-notice.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-research-notice.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 113,
       "summary": [
         "14/14 checks passed"
       ],
@@ -3926,9 +4383,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-rival-intel.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-rival-intel.js"
       ],
-      "elapsedMs": 113,
+      "elapsedMs": 128,
       "summary": [
         "29/29 checks passed"
       ],
@@ -3946,13 +4403,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-rival-strip.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-rival-strip.js"
       ],
-      "elapsedMs": 105,
+      "elapsedMs": 120,
       "summary": [
         "22/22 checks passed"
       ],
       "stdout": "22/22 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-rival-world-clock.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-rival-world-clock.js"
+      ],
+      "elapsedMs": 119,
+      "summary": [
+        "16/16 checks passed"
+      ],
+      "stdout": "16/16 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -3966,9 +4443,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-rivals-e11.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-rivals-e11.js"
       ],
-      "elapsedMs": 143,
+      "elapsedMs": 163,
       "summary": [
         "24/24 checks passed"
       ],
@@ -3986,9 +4463,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-roster.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-roster.js"
       ],
-      "elapsedMs": 155,
+      "elapsedMs": -1642,
       "summary": [
         "12/12 checks passed"
       ],
@@ -4006,13 +4483,13 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-sample-decision.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-sample-decision.js"
       ],
-      "elapsedMs": 119,
+      "elapsedMs": 121,
       "summary": [
-        "29/29 checks passed"
+        "28/28 checks passed"
       ],
-      "stdout": "29/29 checks passed\n",
+      "stdout": "28/28 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4026,9 +4503,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-save-ring.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-save-ring.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 116,
       "summary": [
         "42/42 checks passed"
       ],
@@ -4046,9 +4523,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-save-slots.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-save-slots.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 122,
       "summary": [
         "69/69 checks passed"
       ],
@@ -4066,9 +4543,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-save.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-save.js"
       ],
-      "elapsedMs": 139,
+      "elapsedMs": 148,
       "summary": [
         "34/34 checks passed"
       ],
@@ -4086,9 +4563,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-scene-math.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-scene-math.js"
       ],
-      "elapsedMs": 110,
+      "elapsedMs": 117,
       "summary": [
         "35/35 checks passed"
       ],
@@ -4106,9 +4583,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-scene-shell-contract.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-scene-shell-contract.js"
       ],
-      "elapsedMs": 114,
+      "elapsedMs": 127,
       "summary": [
         "10/10 checks passed"
       ],
@@ -4126,13 +4603,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-science-program.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-science-program.js"
       ],
-      "elapsedMs": 108,
+      "elapsedMs": 127,
       "summary": [
         "22/22 checks passed"
       ],
       "stdout": "22/22 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-service-contracts.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-service-contracts.js"
+      ],
+      "elapsedMs": 138,
+      "summary": [
+        "31/31 checks passed"
+      ],
+      "stdout": "31/31 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4146,9 +4643,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-sethtml.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-sethtml.js"
       ],
-      "elapsedMs": 111,
+      "elapsedMs": 116,
       "summary": [
         "9/9 checks passed"
       ],
@@ -4166,9 +4663,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-shell-consolidation.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-shell-consolidation.js"
       ],
-      "elapsedMs": 117,
+      "elapsedMs": 129,
       "summary": [
         "10/10 checks passed"
       ],
@@ -4186,9 +4683,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-solar-conjunction.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-solar-conjunction.js"
       ],
-      "elapsedMs": 119,
+      "elapsedMs": 131,
       "summary": [
         "19/19 checks passed"
       ],
@@ -4206,13 +4703,53 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-sound.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-sound.js"
       ],
-      "elapsedMs": 132,
+      "elapsedMs": 144,
       "summary": [
         "12/12 checks passed"
       ],
       "stdout": "12/12 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-spine-step8.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-spine-step8.js"
+      ],
+      "elapsedMs": 157,
+      "summary": [
+        "35/35 checks passed"
+      ],
+      "stdout": "35/35 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-station-customers.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-customers.js"
+      ],
+      "elapsedMs": 190,
+      "summary": [
+        "station-customers: 25/25"
+      ],
+      "stdout": "station-customers: 25/25\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4226,13 +4763,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-docking.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-docking.js"
       ],
-      "elapsedMs": 147,
+      "elapsedMs": 175,
       "summary": [
         "18/18 checks passed"
       ],
       "stdout": "18/18 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-station-economics.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-economics.js"
+      ],
+      "elapsedMs": 265,
+      "summary": [
+        "28/28 checks passed"
+      ],
+      "stdout": "28/28 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4246,9 +4803,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-module-queue.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-module-queue.js"
       ],
-      "elapsedMs": 152,
+      "elapsedMs": 151,
       "summary": [
         "#119 — station module build queue",
         "32 passed, 0 failed"
@@ -4267,9 +4824,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-operations.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-operations.js"
       ],
-      "elapsedMs": 144,
+      "elapsedMs": 155,
       "summary": [
         "18/18 checks passed"
       ],
@@ -4287,9 +4844,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-popout.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-popout.js"
       ],
-      "elapsedMs": 116,
+      "elapsedMs": 119,
       "summary": [
         "20/20 checks passed"
       ],
@@ -4307,13 +4864,13 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-slice1.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-slice1.js"
       ],
-      "elapsedMs": 203,
+      "elapsedMs": 211,
       "summary": [
-        "32/32 checks passed"
+        "33/33 checks passed"
       ],
-      "stdout": "32/32 checks passed\n",
+      "stdout": "33/33 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4327,9 +4884,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-slice2.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-slice2.js"
       ],
-      "elapsedMs": 158,
+      "elapsedMs": 201,
       "summary": [
         "28/28 checks passed"
       ],
@@ -4347,9 +4904,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-station-slice3.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-station-slice3.js"
       ],
-      "elapsedMs": 430,
+      "elapsedMs": 408,
       "summary": [
         "30/30 checks passed"
       ],
@@ -4367,9 +4924,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-support-breakdown.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-support-breakdown.js"
       ],
-      "elapsedMs": 117,
+      "elapsedMs": 121,
       "summary": [
         "#53 — public support decomposition",
         "25 passed, 0 failed"
@@ -4388,9 +4945,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-surface-modules.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-surface-modules.js"
       ],
-      "elapsedMs": 144,
+      "elapsedMs": 151,
       "summary": [
         "34/34 checks passed"
       ],
@@ -4408,9 +4965,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tech-capstones.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-capstones.js"
       ],
-      "elapsedMs": 114,
+      "elapsedMs": 112,
       "summary": [
         "13/13 checks passed"
       ],
@@ -4428,9 +4985,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tech-combustion-merge.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-combustion-merge.js"
       ],
-      "elapsedMs": 116,
+      "elapsedMs": 113,
       "summary": [
         "21/21 checks passed"
       ],
@@ -4448,13 +5005,33 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tech-guidance-merge.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-guidance-merge.js"
       ],
-      "elapsedMs": 136,
+      "elapsedMs": 110,
       "summary": [
         "18/18 checks passed"
       ],
       "stdout": "18/18 checks passed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-tech-options.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-options.js"
+      ],
+      "elapsedMs": 150,
+      "summary": [
+        "37/37 checks passed"
+      ],
+      "stdout": "37/37 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4468,9 +5045,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tech-structures-merge.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-structures-merge.js"
       ],
-      "elapsedMs": 115,
+      "elapsedMs": 111,
       "summary": [
         "21/21 checks passed"
       ],
@@ -4488,9 +5065,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tech-testing-merge.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tech-testing-merge.js"
       ],
-      "elapsedMs": 121,
+      "elapsedMs": 112,
       "summary": [
         "28/28 checks passed"
       ],
@@ -4510,7 +5087,7 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-theme-palettes.js"
       ],
-      "elapsedMs": 39,
+      "elapsedMs": 31,
       "summary": [
         "Gate 6 — theme/era palette contracts",
         "275 passed, 0 failed"
@@ -4529,9 +5106,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-theme-sync.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-theme-sync.js"
       ],
-      "elapsedMs": 115,
+      "elapsedMs": 117,
       "summary": [
         "177/177 checks passed"
       ],
@@ -4551,7 +5128,7 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-themeable-surfaces.js"
       ],
-      "elapsedMs": 36,
+      "elapsedMs": 41,
       "summary": [
         "Gate 6 — themeable surface migration",
         "20 passed, 0 failed"
@@ -4570,9 +5147,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-three-guard.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-three-guard.js"
       ],
-      "elapsedMs": 136,
+      "elapsedMs": 119,
       "summary": [
         "9/9 checks passed"
       ],
@@ -4590,9 +5167,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-tracking-stations.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-tracking-stations.js"
       ],
-      "elapsedMs": 133,
+      "elapsedMs": 129,
       "summary": [
         "49/49 checks passed"
       ],
@@ -4612,12 +5189,32 @@
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
         "tests/test-typography.js"
       ],
-      "elapsedMs": 34,
+      "elapsedMs": 32,
       "summary": [
         "Gate 6 -- typography (bundled webfont)",
         "23 passed, 0 failed"
       ],
       "stdout": "Gate 6 -- typography (bundled webfont)\n\n23 passed, 0 failed\n",
+      "stderr": "",
+      "spawnError": null,
+      "timedOut": false
+    },
+    {
+      "name": "test-ui-cohesion.js",
+      "mode": "harness",
+      "classification": "pass",
+      "partialPass": [],
+      "exitCode": 0,
+      "signal": null,
+      "command": [
+        "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ui-cohesion.js"
+      ],
+      "elapsedMs": 170,
+      "summary": [
+        "19/19 checks passed"
+      ],
+      "stdout": "19/19 checks passed\n",
       "stderr": "",
       "spawnError": null,
       "timedOut": false
@@ -4631,9 +5228,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-ui-layer-button.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ui-layer-button.js"
       ],
-      "elapsedMs": 131,
+      "elapsedMs": 144,
       "summary": [
         "19/19 checks passed"
       ],
@@ -4651,9 +5248,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-ui-scale.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-ui-scale.js"
       ],
-      "elapsedMs": 101,
+      "elapsedMs": 112,
       "summary": [
         "48/48 checks passed"
       ],
@@ -4671,9 +5268,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-vehicle-dimensions.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-vehicle-dimensions.js"
       ],
-      "elapsedMs": 109,
+      "elapsedMs": 114,
       "summary": [
         "12/12 checks passed"
       ],
@@ -4691,9 +5288,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-vehicle-docking.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-vehicle-docking.js"
       ],
-      "elapsedMs": 173,
+      "elapsedMs": 219,
       "summary": [
         "21/21 checks passed"
       ],
@@ -4711,9 +5308,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-vehicle-fin-scaling.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-vehicle-fin-scaling.js"
       ],
-      "elapsedMs": 106,
+      "elapsedMs": 110,
       "summary": [
         "12/12 checks passed"
       ],
@@ -4731,9 +5328,9 @@
       "signal": null,
       "command": [
         "/home/sshaf/.nvm/versions/node/v22.22.1/bin/node",
-        "/tmp/ov-gate0-sweep-9dVdxe/test-workspace-shell.js"
+        "/tmp/ov-gate0-sweep-2hFpVd/test-workspace-shell.js"
       ],
-      "elapsedMs": 98,
+      "elapsedMs": 115,
       "summary": [
         "10/10 checks passed"
       ],
@@ -4744,25 +5341,25 @@
     }
   ],
   "artifacts": {
-    "orbital-ventures.html": 19204547,
-    "index.html": 238818,
-    "build/game.js": 2376102,
+    "orbital-ventures.html": 23696673,
+    "index.html": 241245,
+    "build/game.js": 2713153,
     "trackedBytes": {
-      "src": 2614601,
-      "tests": 1231955,
-      "assets": 12523297
+      "src": 2954079,
+      "tests": 1418809,
+      "assets": 15638588
     },
     "worktreeBytes": {
-      "src": 2614601,
-      "tests": 1231955,
-      "assets": 12523297
+      "src": 2954079,
+      "tests": 1425858,
+      "assets": 15638588
     },
     "godotPathsPresent": []
   },
   "overall": {
     "ok": true,
-    "totalSuites": 175,
-    "passedSuites": 174,
+    "totalSuites": 198,
+    "passedSuites": 197,
     "knownRedSuites": [],
     "knownSkippedSuites": [
       "test-progress-unify.js"

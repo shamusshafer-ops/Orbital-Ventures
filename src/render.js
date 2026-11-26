@@ -1087,7 +1087,8 @@ function recommendedAction(){
       if(st) return {kind:'tracking', title:`Build: ${st.name}`, detail:`${mm.name} flies beyond Earth orbit — it needs a tracking station first (${fM(st.setup)} setup, ${fM(st.upkeep)}/mo).`, tab:null, action:canBuildStation(st.id).ok?`buildTrackingStation('${st.id}')`:null};
     }
     if(missionFlyable(mm) && !crewReadiness(mm).ok){ /* spine step 8: crewed objective, no flight-ready astronaut */
-      const hasAstro=(state.staff||[]).some(s=>roleOf(s.id)==='astro');
+      /* 2026-11-26: an astronaut posted to a station can't fly either — with everyone posted the advisor used to go quiet */
+      const hasAstro=(state.staff||[]).some(s=>roleOf(s.id)==='astro' && !stationCrewAssigned(s.id) && !stationVisitorCrewAssigned(s.id));
       const pick=!hasAstro && availablePool().filter(p=>roleOf(p.id)==='astro').sort((a,b)=>b.skill-a.skill)[0];
       if(pick) return {kind:'crew', title:`Hire: ${pick.name}`, detail:`${mm.name} is crewed — astronauts train ${ASTRO_TRAIN_MONTHS} months before they fly. Build the vehicle while they train.`, tab:'personnel', action:`hirePersonnel('${pick.id}')`};
     }

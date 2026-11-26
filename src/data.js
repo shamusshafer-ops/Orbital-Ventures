@@ -1664,6 +1664,23 @@ const CONTRACT_ARCHETYPES=[
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'}],
         payout:round2((16+2.5*eraIdx)*0.6*(1+0.1*(baseTier('lunar_base')-2))+payload*1.5), rep:6,
         blurb:'Instrument racks and experiment hardware for the labs at your lunar base — one-way to the base shuttle in lunar orbit. Your base\'s own industry makes these flights cheaper to build.' }; } },
+  // Station customers (2026-11-26): the LEO station's version of the base demand above. A staffed station with a lab
+  // draws partner-agency crews and commercial experiment racks; each lab past the first raises what they pay 15%.
+  // lane:'station' — dealt by tickStationCustomers (sim.js) on their own stream, never from the shared board.
+  { kind:'station_crew', label:'Station Crew Exchange', lane:'station', minEra:2, reqResearch:'crew_capsule',
+    req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1 && !!(st.research&&st.research.crew_capsule),
+    weight:st=>1+0.5*stationCustomerLabs(),
+    build:eraIdx=>{ const days=2+Math.floor(Math.random()*3), crew=2;
+      return { name:'Station Crew Exchange', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'crew_capsule', body:'earth',
+        payout:round2((20+2.5*eraIdx)*0.6*stationCustomerMult()), rep:6,
+        blurb:'A partner agency has bought an expedition aboard your station — fly their two-person crew up to it and bring the outgoing pair home. The more laboratories you run, the more they pay for the seat.' }; } },
+  { kind:'station_cargo', label:'Microgravity Lab Cargo', lane:'station', minEra:2,
+    req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1,
+    weight:st=>1+0.5*stationCustomerLabs(),
+    build:eraIdx=>{ const payload=round2(1+0.5*Math.floor(Math.random()*5));
+      return { name:'Microgravity Lab Cargo', reqDv:9400, payload, crew:0, days:1, minRep:0, body:'earth',
+        payout:round2((10+1.5*eraIdx)*0.6*stationCustomerMult()+payload*1.5), rep:4,
+        blurb:'Commercial experiment racks — crystal growth, biology, alloys — rented by the month in your station\'s labs. Fly the hardware up; the customers pay for the rack time.' }; } },
 ];
 
 /* ---------- Newspaper "below the fold" filler briefs (Slice C, 2026-07-12) ----------

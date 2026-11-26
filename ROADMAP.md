@@ -2027,8 +2027,16 @@ policy fix · ✅ "Earn first" advisor · ✅ two-flight checklist reserve · �
 18/21 → 8/21; flights at the reliability cap 81–94% → 26–53%.
 
 Open, in descending impact (eval §6):
-- [ ] Infrastructure pays in cash, not only reputation — the floor strategy (no staff/stations/crew) still ends richest
+- [x] Infrastructure pays in cash, not only reputation — the floor strategy (no staff/stations/crew) still ends richest
       ($2.6–3.4B vs $0.6–1.5B). Target: infrastructure strategy within ~25% of the floor's cash.
+      *(2026-11-26: mostly a measurement artifact. With its only astronaut posted to the station, the bot's crewed hull sat
+      in the hangar for years — the advisor only suggested a hire when the corps was empty. Fixed in the advisor (also a
+      real gap for players) and the bot (hires when a parked hull can't be commanded). Owner chose station customers for
+      the station's cash side: `station_crew` / `station_cargo` on their own lane (`tickStationCustomers`, not board slots,
+      not snatchable, ≤1 open per kind, odds and pay grow with labs). Bot, seeds 2/4/5/6/8 → 2010: floor $2.6–3.4B;
+      lean station $0.85–1.3B +1 bust → $3.1–5.3B; flown-resupply station $0.2–0.8B +2 busts → $1.8–3.3B +1 bust (the
+      bust is the bot's deep-space overspend, not the station); lunar base $3.5B → $5.5–6.0B. Customers alone (advisor fix
+      held fixed): lean +$0.6B mean; flown-resupply within seed noise. Suite: `test-station-customers.js`.)*
 - [ ] Mars / Callisto / Titan base demand (base contracts exist only for the Moon).
 - [ ] Bot sizes interplanetary missions (`autoSizePlan`) so Mars/Jupiter pacing can be measured.
 - [ ] Retire or repurpose the ~15 reliability-only nodes outside the Testing track.

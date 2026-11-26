@@ -1591,10 +1591,11 @@ function tickContractOffers(){
     log('note',`${o.name}: contract window closed — the client went elsewhere.`);
     return false;
   });
-  if(state.contractOffers.filter(o=>!o.service).length>=contractOfferCap()) return; // step 5a: service flights don't take board slots
+  tickStationCustomers();
+  if(state.contractOffers.filter(o=>!o.service&&!o.stationCustomer).length>=contractOfferCap()) return; // step 5a: service flights don't take board slots (nor, 2026-11-26, station customers)
   if(Math.random()>0.4) return; // arrives every few months, not like clockwork
   const eraIdx=eraIndex(currentEra());
-  const pool=CONTRACT_ARCHETYPES.filter(a=>eraIdx>=a.minEra && a.req(state));
+  const pool=CONTRACT_ARCHETYPES.filter(a=>!a.lane && eraIdx>=a.minEra && a.req(state));
   if(!pool.length) return;
   const totalW=pool.reduce((s,a)=>s+a.weight(state),0);
   let r=Math.random()*totalW, pick=pool[pool.length-1];
@@ -1604,6 +1605,23 @@ function tickContractOffers(){
   const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, expiresAbs:absMonth()+CONTRACT_OFFER_LEAD}, built);
   (state.contractOffers=state.contractOffers||[]).push(offer);
   log('note',`New contract offer: ${offer.name} — ${fM(offer.payout)}, open ${CONTRACT_OFFER_LEAD} months.`);
+}
+/* Station customers (2026-11-26): the station's own demand stream. Measured: dealt from the shared board, station offers
+   were rare and crowded out (one flown in a whole bot game). Each lane archetype keeps at most one open offer; a new one
+   arrives each month with a chance that grows with the station's labs. Your own station's customers can't be snatched. */
+function stationCustomerChance(){ const n=stationCustomerLabs(); return n?Math.min(0.5, 0.15+0.1*n):0; }
+function tickStationCustomers(){
+  const n=stationCustomerLabs(); if(!n) return;
+  const eraIdx=eraIndex(currentEra());
+  for(const a of CONTRACT_ARCHETYPES){
+    if(a.lane!=='station' || eraIdx<a.minEra || !a.req(state)) continue;
+    if((state.contractOffers||[]).some(o=>o.stationCustomer===a.kind)) continue;
+    if(Math.random()>=stationCustomerChance()) continue;
+    state.procSeq=(state.procSeq||0)+1;
+    const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, stationCustomer:a.kind, expiresAbs:absMonth()+CONTRACT_OFFER_LEAD}, a.build(eraIdx));
+    (state.contractOffers=state.contractOffers||[]).push(offer);
+    log('note',`Station customer: ${offer.name} — ${fM(offer.payout)}, open ${CONTRACT_OFFER_LEAD} months.`);
+  }
 }
 /* ---------- E1.1: rivals bid on your procedural contract offers ----------
    A surging rival can snatch an open, uncommitted contract offer out from under you — a two-beat
@@ -1627,7 +1645,7 @@ function tickRivalSnatch(){
     }
   }
   if(Math.random()>0.5) return; // loose cadence, matching the other monthly rolls in this block
-  const candidates=(state.contractOffers||[]).filter(o=>!o.rivalBid && !o.service && !contractOfferReferenced(o.id)); // step 5a: your own service flights can't be snatched
+  const candidates=(state.contractOffers||[]).filter(o=>!o.rivalBid && !o.service && !o.stationCustomer && !contractOfferReferenced(o.id)); // step 5a: your own service flights can't be snatched
   if(!candidates.length) return;
   const surging=RIVALS.filter(r=>rivalMomentumOf(r)>=RIVAL_SNATCH_MOM_THRESHOLD);
   if(!surging.length) return;
@@ -2872,6 +2890,18 @@ function baseTierFor(def, fs){
 function baseTier(id){ const def=facilityById(id), fs=facilityState(id); return facilityBuilt(id)?baseTierFor(def,fs):0; }
 function baseTierResupplyMult(t){ return t>=4?0.5:t>=3?0.75:1; }
 function hubDiscountFor(id){ const def=facilityById(id); if(!isSurfaceBase(def)) return 0; return FACILITY_DEFS.some(f=>f.id!==id&&isSurfaceBase(f)&&baseTier(f.id)>=5)?0.3:0; }
+/* Station customers (2026-11-26): the LEO station's cash side. Measured with the bot (seeds 2/5/8 → 2010): a lunar
+   base nets ≈ +$0.6B over a game, while an LEO station nets ≈ −$1.7B because its modules earn $0.3–0.5M/mo against
+   $0.45M/mo of running cost and nothing turned its science into money. As at a Research Base on the Moon, partner
+   agencies and labs now buy seats and rack space at a staffed laboratory station; the offers (data.js station_crew /
+   station_cargo) pay more per lab. A mothballed or starved station has no customers. */
+const STATION_CUSTOMER_LAB_CAP=4, STATION_CUSTOMER_PER_LAB=0.15;
+function stationCustomerLabs(){
+  const id='leo_station'; if(!facilityBuilt(id)||facilityMothballed(id)||facilityStarved(id)) return 0;
+  const list=facilityModuleList(facilityState(id)); if(!list.includes('can_std')) return 0;
+  return Math.min(STATION_CUSTOMER_LAB_CAP, list.filter(m=>m==='lab_mod').length);
+}
+function stationCustomerMult(){ const n=stationCustomerLabs(); return n?1+STATION_CUSTOMER_PER_LAB*(n-1):0; }
 function facilityFoundCost(id){ const def=facilityById(id); return def?round2(def.foundCost*(1-hubDiscountFor(id))):0; }
 function checkBaseTiers(){
   for(const fid in (state.facilities||{})){
