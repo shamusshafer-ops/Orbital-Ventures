@@ -6577,7 +6577,7 @@ function subsystemFragilities(m,v,sim,crewed,dockingCapability){
   }
   const qm=qaFragMult(); // #7→#16: a QA-heavy line catches manufacturing defects, so mfg-subsystem failures lose share of the residual risk (avionics/life-support/deep-prop unchanged — QA can't fix software or radiation)
   if(qm<1) for(const e of list) if(QA_MFG_SUBSYS.has(e.key)) e.weight*=qm;
-  if(hazardModsActive()) for(const e of list) e.weight*=subsysHazardMult(e.key,_hazardTruth); /* Phase 2: flaws, redesigns, test credits */
+  if(hazardModsActive()) for(const e of list) e.weight*=subsysHazardMult(e.key,_hazardTruth,m); /* Phase 2: flaws, redesigns, test credits */
   return list;
 }
 // distribute the mission failure probability across subsystems so the product of
@@ -8655,9 +8655,29 @@ const INV_PROGRAMS={
   redesign:{icon:'🛠', label:'Redesign',             months:3, costFrac:0.70, floor:0.8},
 };
 let _hazardTruth=false; /* true only while resolveFlight rolls an outcome */
-function hazardModsActive(){ const st=state; if(teamConsoleActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
-function subsysHazardMult(sub, truth){
+function hazardModsActive(){ const st=state; if(teamConsoleActive()||researchHazardActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
+/* Eval follow-up #4 (2026-11-26): eleven "Improvement" nodes outside the Testing track used to add a flat +2–3% to process
+   reliability, which is capped by the end of Early Orbital — measured, they changed nothing on most flights. Each now cuts
+   the failure hazard of ONE subsystem (effect.hazard {sub, mult, when}), applied after the cap through the same Σw·k/Σw
+   ratio as flaws and test credit, and only when the flight carries what the node improves. Stacking floors at ×0.5. */
+const RESEARCH_HAZARD_FLOOR=0.5;
+const HAZARD_NODES=RESEARCH.filter(r=>r.effect&&r.effect.hazard);
+function hazardCondMet(when,m){
+  if(!when) return true;
+  const p=((ENGINES[state.transfer&&state.transfer.eng]||{}).prop)||'', xfer=usesTransfer(m);
+  if(when==='deep') return !!(m&&m.profile);
+  if(when==='nuclear') return xfer&&/nuclear/.test(p);
+  if(when==='ntr') return xfer&&/nuclear-thermal/.test(p);
+  if(when==='solar_electric') return xfer&&/solar-electric/.test(p);
+  if(when==='hydrolox_transfer') return xfer&&/^LH₂\/LOX/.test(p);
+  if(when==='methalox_lv') return (state.stages||[]).some(st=>/^CH₄/.test((ENGINES[st.eng]||{}).prop||''));
+  return false;
+}
+function researchHazardMult(sub,m){ let k=1; for(const r of HAZARD_NODES){ const h=r.effect.hazard; if(h.sub===sub&&state.research[r.id]&&hazardCondMet(h.when,m)) k*=h.mult; } return Math.max(RESEARCH_HAZARD_FLOOR,k); }
+function researchHazardActive(){ return HAZARD_NODES.some(r=>state.research[r.id]); }
+function subsysHazardMult(sub, truth, m){
   let k=1; const st=state;
+  k*=researchHazardMult(sub,m); /* eval #4: known, so it counts in the planner's belief and in the roll alike */
   if(truth){ if(st.flaws&&st.flaws[sub]) k*=FLAW_MULT; }
   else { const b=st.flawBelief&&st.flawBelief[sub]||0; if(b>0) k*=1+b*(FLAW_MULT-1); }
   if(st.subsysTrim&&st.subsysTrim[sub]) k*=st.subsysTrim[sub];
@@ -8669,7 +8689,7 @@ function subsysHazardMult(sub, truth){
 function subsysHazardRatio(m,v,sim,crewed,dockingCapability){
   if(!hazardModsActive()) return 1;
   const list=subsystemFragilities(m,v,sim,crewed,dockingCapability); let wk=0, w=0;
-  for(const f of list){ const k=subsysHazardMult(f.key,_hazardTruth)||1; wk+=f.weight; w+=f.weight/k; }
+  for(const f of list){ const k=subsysHazardMult(f.key,_hazardTruth,m)||1; wk+=f.weight; w+=f.weight/k; }
   return w>0?wk/w:1;
 }
 function flawEstimate(sub){

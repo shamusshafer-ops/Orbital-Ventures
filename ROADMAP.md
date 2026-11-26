@@ -2059,7 +2059,15 @@ Open, in descending impact (eval §6):
       windows 0–6 per run (was 8–23, and none reached Mars orbit before). Cash: hire $2.5–5.4B, lean station $4.4–7.8B vs
       floor $2.6–3.4B — Mars payouts now land. FINDING for the owner: history compresses hard — Mars orbit by 1966–70 and a
       Mars landing by 1970–77 in half the runs.)*
-- [ ] Retire or repurpose the ~15 reliability-only nodes outside the Testing track.
+- [x] Retire or repurpose the ~15 reliability-only nodes outside the Testing track.
+      *(2026-11-26: repurposed — no merges, per the owner's Phase 3 call. The 11 reliability-only Improvement nodes now cut one
+      subsystem's hazard (`effect.hazard {sub, mult, when}`, ×0.8–0.85) through the Phase 2 Σw·k/Σw ratio, so they count at
+      the cap and only on flights carrying what they improve (deep-space, nuclear / solar-electric / hydrolox transfer,
+      methalox LV, crewed); stacking floors at ×0.5. The 5 option nodes keep their flat numbers (owner, Phase 3); Testing
+      untouched. R&D tooltip states the cut; the Last Flight card now offers the node that cuts the failed subsystem on
+      that kind of flight. Bot, seeds 2/4/5/6/8 → 2010: research nodes 74.8→73.4 (hire) / 96.0→96.4 (lean), fail rate
+      0.162→0.155 / 0.147→0.144, firsts 16.4→15.8 / 21.0→21.8, no busts — pace within the Phase 3 ±10% band. Suite:
+      `test-hazard-research.js`.)*
 - [ ] Part-level "proven vs advanced" trade-offs (tank materials are the template).
 - [ ] Station tiers (lab → depot → shipyard) so each assembly flight unlocks a capability.
 - [ ] Opening: 4/30 Engineer openings still need reorganization; smooth the First Satellite cost cliff if wanted.

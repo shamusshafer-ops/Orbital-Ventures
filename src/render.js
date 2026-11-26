@@ -7654,6 +7654,13 @@ function debriefReliabilityResearch(sub){
   c.sort((a,b)=>((tracks.includes(b.track)?1:0)-(tracks.includes(a.track)?1:0)) || (b.effect.reliability/rdCostOf(b))-(a.effect.reliability/rdCostOf(a)));
   return c[0]||null;
 }
+/* eval #4: a node that cuts the failed subsystem's hazard on this kind of flight beats a generic reliability node — it
+   still counts at the reliability cap, where the flat ones no longer do */
+function debriefHazardResearch(sub,m){
+  const c=RESEARCH.filter(r=>!state.research[r.id]&&r.effect&&r.effect.hazard&&r.effect.hazard.sub===sub&&hazardCondMet(r.effect.hazard.when,m)&&reqsMet(r)&&researchEraMet(r)&&!(state.activeResearch&&state.activeResearch.id===r.id));
+  c.sort((a,b)=>(a.effect.hazard.mult-b.effect.hazard.mult)||(rdCostOf(a)-rdCostOf(b)));
+  return c[0]||null;
+}
 function debriefSpecialistHire(sub){
   const specs=SUBSYS_SPECIALISTS[sub]; if(!specs||bestSpecialistSkill(sub)>0) return null;
   return availablePool().filter(p=>roleOf(p.id)==='eng'&&specs.includes(p.specialty)).sort((a,b)=>a.salary-b.salary)[0]||null;
@@ -7689,9 +7696,9 @@ function debriefNextMoves(d){
   if(wantsTest&&m&&tier>0&&!capped&&(state.testLevel||0)<tier){ const t=TEST_LEVELS[tier]; add({icon:'🔥', label:`${tier>1?'Fly an uncrewed test of':'Static-fire'} the ${m.name} build`,
     detail:`+${Math.round(t.rel*100)}% reliability on that flight${relNow!=null?` (${relNow*100|0}% → ${Math.min(diff().relCap,relNow+t.rel)*100|0}%)`:''} · ${fM(t.cost)}, +${t.months} mo`, action:`setTestLevel(${tier})`}); }
   if(failed){
-    const r=debriefReliabilityResearch(sub);
+    const hz=debriefHazardResearch(sub,m), r=hz||debriefReliabilityResearch(sub);
     if(r){ const afford=state.money-rdCostOf(r)>=keep, startable=!state.activeResearch&&afford&&sciGateMet(r); /* keep enough to fly again */
-      add({icon:'🔬', label:`${startable?'Research':'Plan'}: ${r.name}`, detail:`+${Math.round(r.effect.reliability*100)}% reliability on every flight · ${fM(rdCostOf(r))}${sciGateCost(r)?` + ${sciGateCost(r)} ⚛`:''} · ${r.months} mo${startable?'':state.activeResearch?' — after the current project':!afford?` — start it once you can still keep ${fM(keep)} to fly again`:''}`,
+      add({icon:'🔬', label:`${startable?'Research':'Plan'}: ${r.name}`, detail:`${hz?`−${Math.round((1-hz.effect.hazard.mult)*100)}% ${subName} failure risk on flights like this`:`+${Math.round(r.effect.reliability*100)}% reliability on every flight`} · ${fM(rdCostOf(r))}${sciGateCost(r)?` + ${sciGateCost(r)} ⚛`:''} · ${r.months} mo${startable?'':state.activeResearch?' — after the current project':!afford?` — start it once you can still keep ${fM(keep)} to fly again`:''}`,
         action:startable?`buyResearch('${r.id}')`:`selectResearch('${r.id}');setTab('rnd')`}); }
     const e=debriefSpecialistHire(sub);
     if(e) add({icon:'👷', label:`Hire ${e.name}`, detail:`${e.specialty} engineer — your ${subName} has no specialist · ${fM(e.salary)}/mo`, action:`hirePersonnel('${e.id}')`});
@@ -13815,6 +13822,7 @@ function techModifierText(r){
   if(e.isp) bits.push(`<b>+${Math.round(e.isp*100)}% Isp</b> on the launch vehicle (more Δv)`);
   if(e.thrust) bits.push(`<b>+${Math.round(e.thrust*100)}% liftoff thrust</b> (higher TWR)`);
   if(e.reliability) bits.push(`<b>+${Math.round(e.reliability*100)}%</b> launch reliability`);
+  if(e.hazard){ const H=e.hazard, W={deep:'on deep-space flights',nuclear:'with a nuclear transfer engine',ntr:'with a nuclear-thermal transfer engine',solar_electric:'with a solar-electric transfer engine',hydrolox_transfer:'with a hydrolox transfer engine',methalox_lv:'with methalox launch engines'}; bits.push(`<b>−${Math.round((1-H.mult)*100)}%</b> ${(SUBSYS_LABEL[H.sub]||H.sub).toLowerCase()} failure risk${H.when?' '+(W[H.when]||''):''} — counts even at the reliability cap`); }
   if(e.sigma) bits.push(`Structural coefficient σ → <b>${e.sigma}</b> (lighter tanks, better mass ratio)`);
   if(e.buildCostCut) bits.push(`<b>−${Math.round(e.buildCostCut*100)}%</b> vehicle build cost`);
   if(e.launchCostCut) bits.push(`<b>−${Math.round(e.launchCostCut*100)}%</b> launch-ops cost`);

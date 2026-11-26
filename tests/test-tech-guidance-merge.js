@@ -39,9 +39,11 @@ for(const gone of ['radio_guidance','inertial_nav','star_trackers']){
 
 // ---------- 5. reliability total is preserved exactly (no stealth buff/nerf) ----------
 {
-  const total=['digital_computer','autonomous_navigation','quantum_navigation'].reduce((s,id)=>s+(byId[id].effect.reliability||0),0);
-  // old chain: 0.02+0.02+0.03+0.03+0.03+0.02 = 0.15
-  check('the collapsed chain preserves the exact 0.15 reliability total', Math.abs(total-0.15)<1e-9);
+  const total=['digital_computer','autonomous_navigation'].reduce((s,id)=>s+(byId[id].effect.reliability||0),0);
+  // old chain: 0.02+0.02+0.03+0.03+0.03+0.02 = 0.15. Eval follow-up #4 (2026-11-26) deliberately moved quantum_navigation's
+  // +0.02 (it sat above the capped process number) into a deep-space avionics hazard cut; the two option nodes keep 0.13.
+  check('the collapsed chain keeps 0.13 flat reliability on its two option nodes', Math.abs(total-0.13)<1e-9);
+  check('quantum_navigation now cuts deep-space avionics hazard instead', byId.quantum_navigation.effect.hazard && byId.quantum_navigation.effect.hazard.sub==='avionics' && !byId.quantum_navigation.effect.reliability);
 }
 
 // ---------- 6. each surviving node is now a MEANINGFUL step, not a +0.02 shrug ----------
