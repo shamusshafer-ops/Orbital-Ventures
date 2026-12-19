@@ -12,7 +12,7 @@ check('a new campaign starts on the bench step', cur()==='bench');
 onboardingMark('bench');
 check('after the bench comes the build, not research', cur()==='commit');
 _gameStarted=true;
-check('the "Then:" list reads in the new order', /Then: Wait for rollout → Launch → Read the debrief → Put the payout to work/.test(coachHTML()));
+check('the "Then:" list reads in the new order', /Then: Wait for rollout → Launch → Read the debrief → Plan the next flight/.test(coachHTML()));
 
 // the reserve and the pick
 const attempt=onboardingAttemptCost();

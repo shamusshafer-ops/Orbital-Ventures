@@ -570,7 +570,9 @@ function reorganizationOfferHTML(ins){
         <div class="dim" style="font-size:12px">−${penalties.repLoss} reputation · −${penalties.supportLoss} support · −${penalties.legacyLoss} legacy<br>${debt.renegotiatedNow?`One-time creditor workout: ${fM(debt.interestBefore)}/mo → ${fM(debt.interestAfter)}/mo`:'The one-time creditor workout has already been used.'}</div>
         <button class="btn launch" style="width:100%" onclick="confirmReorganization('${ins.id}')">Review reorganization terms</button></div>`;
   const failure=failed?`<div class="flag warn" style="margin-bottom:10px"><b>Return-to-flight attempt unsuccessful</b><br>${esc(failed.mission.hullId||'The sponsored article')} settled as ${esc(failed.outcome&&failed.outcome.kind||'non-success')}. ${fM(failed.escrow.spent)} was consumed and ${fM(failed.escrow.returned)} of unused authority was closed. A new cycle starts from the beginning.</div>`:'';
-  return `<h2 style="color:var(--bad)">${failed?'Program remains insolvent':'Out of capital'}</h2>${failure}<p>The venture cannot meet its obligations. Choose optional credit, review sponsor administration, or start over.</p>${loan}${reorg}<button class="btn ghost" onclick="showStartup()" style="width:100%;margin-top:8px">Start over · choose new-game rules</button>`;
+  const deficit=Math.max(0,-state.money);
+  const balance=deficit>0?`The venture is ${deficit<0.005?'less than '+fM(0.01):fM(deficit)} below zero.`:'The venture cannot meet its obligations.';
+  return `<h2 style="color:var(--bad)">${failed?'Program remains insolvent':'Out of capital'}</h2>${failure}<p>${balance}${usesLeft>0?' Review the loan terms.':''}${rules.ironman?'':' Program Reorganization keeps this campaign playable.'}</p>${loan}${reorg}<button class="btn ghost" onclick="showStartup()" style="width:100%;margin-top:8px">Start over · choose new-game rules</button>`;
 }
 function showInsolvencyContinuityModal(){
   const ins=state.insolvency||createInsolvencyRecord(null,state.money); state.over=true;

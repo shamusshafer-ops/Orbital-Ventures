@@ -56,6 +56,8 @@ _gameStarted=true;
   let guard=0; while(!hangarFor(missionById(OB_MISSION)).length && guard++<400) advanceDays(1);
   check('step 4: done when the rocket reaches the hangar', stepOf('rollout').done && !stepOf('launch').done);
   const h=hangarFor(missionById(OB_MISSION))[0];
+  // This case exercises the success handoff. Other results have their own guidance suite.
+  _devForceOutcome='success';
   launchFromHangar(h.id,h.hullId,'ob-fly');
   // a launch can stop on a weather hold or a live press-on/abort call (random); answer them as a player would
   const pendingKind=()=>state.launchTxn&&state.launchTxn.decision&&state.launchTxn.decision.selected==null?state.launchTxn.decision.kind:null;

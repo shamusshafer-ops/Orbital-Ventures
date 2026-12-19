@@ -1145,6 +1145,97 @@ function onboardingResearchPick(){
   if(ok(tp)) return tp;
   return RESEARCH.filter(ok).sort((a,b)=>rdCostOf(a)-rdCostOf(b))[0]||null;
 }
+// OV-C1.2. Both the guide and the bench use the settled result. Only point
+// at existing controls here. Never buy, launch, borrow or accept risk on render.
+function settlementSummary(d){
+  const amount=d.revenue>0?`Received ${fM(d.revenue)}.`:'No payment.';
+  if(d.success) return amount;
+  const result=d.kind==='partial'?'Partial delivery. Objective incomplete.':
+    d.kind==='scrub'?'Flight aborted.':d.kind==='loss'?'Vehicle lost.':'Objective incomplete.';
+  const points=Math.round(earlyLessonRel()*100);
+  return `${result} ${amount} ${fM(state.money)} available.`+
+    (points?` Learning credit +${points} points before risk adjustments.`:'');
+}
+
+// Test an earning alternative against an actual quote. A previous attempt
+// price alone cannot establish that the current design can do the work.
+function recoveryIncomeJob(m){
+  const prior=state.activeMission;
+  // Prefer a paid hull. Then try the advisor's smaller job on the current draft.
+  const ids=new Set(hangarList().map(h=>h.missionId));
+  const suggestion=earnFirstFor(m);
+  if(suggestion) ids.add(suggestion.missionId);
+  try{
+    for(const id of ids){
+      const job=missionById(id);
+      if(!job||id===m.id||!missionFlyable(job)||job.crew||job.window||job.profile) continue;
+      if(!hangarFor(job).length && (buildQueueList().length>=QUEUE_MAX||buildQueueList().some(o=>o.missionId===id))) continue;
+      state.activeMission=id;
+      const view=primaryLaunchActionView();
+      if(!view?.check.ok || view.quote.endToEndRunway>state.money) continue;
+      const e=view.economics||missionNetEconomics(job,view.vehicle,view.simulation,view.quote);
+      if(e.net>0 && e.payout>e.remainingCost) return {id,name:job.name,net:e.net};
+    }
+    return null;
+  }finally{ state.activeMission=prior; }
+}
+function postFlightPlan(d){
+  if(!d||state.launchTxn||state.over||ordinaryActionsSuspended()) return null;
+  const m=curMission();
+  // First success moves the bench to the next payload automatically. Check
+  // its funding before suggesting research. A new job supersedes a past loss.
+  if(!m) return null;
+  if(d.success){
+    if(state.flights!==1||d.missionId!==OB_MISSION||hangarFor(m).length||buildQueueList().length) return null;
+  }else if(m.id!==d.missionId) return null;
+  const summary=settlementSummary(d);
+  const plan=(show,title,detail,action)=>({kind:'recovery',show,title,detail:summary+' '+detail,action});
+  const wait=detail=>plan('wait','Advance to next event',detail,'runToNextEvent()');
+  const inv=d.invId&&investigationById(d.invId);
+  if(inv?.status==='open'&&inv.program)
+    return wait(`${INV_PROGRAMS[inv.program.kind].label} in progress. Results ${dayToDate(inv.program.doneAbs)}.`);
+  const ready=hangarFor(m)[0];
+  if(!ready&&buildQueueList().some(o=>o.missionId===m.id))
+    return wait(`${m.name} is in production. Wait for rollout.`);
+  if(!ready && !m.window && buildQueueList().length>=QUEUE_MAX) return wait('The production queue is full.');
+  const view=primaryLaunchActionView(), q=view.quote;
+  const need=q.endToEndRunway;
+  if(need>state.money){
+    const gap=`Short ${fM(need-state.money)} of ${fM(need)} to fly.`;
+    if(!ready && (state.testLevel||state.rehearsal)){
+      const basic=debriefFlightQuote(m,0,false);
+      if(basic.endToEndRunway<=state.money)
+        return plan('options','Compare flight options',`${gap} Without tests or rehearsal the estimate is ${fM(basic.endToEndRunway)}. Review the risk.`,"setTab('bench');coachPulse('#goNoGo')");
+    }
+    const job=recoveryIncomeJob(m);
+    if(job) return plan('earn',`Review ${job.name}`,`${gap} A success could add ${fM(job.net)}.`,`selectMission(${JSON.stringify(job.id)})`);
+    const net=liveRecurringEconomy().net;
+    const path=net>0?`Current income adds ${fM(net)}/mo.`:
+      state.campaignRules?.ironman?'Reduce costs before capital runs out.':
+      'Review expenses. If capital goes negative, Standard reorganization can fund a recovery flight.';
+    return plan('funds','Review finances',gap+' '+path,'showFinancesModal()');
+  }
+  if(d.success) return null;
+  const odds=`Current attempt ${fM(need)} · ${Math.round(q.successProbability*100)}% estimated success.`;
+  if(!view.check.ok) return plan('blocked','Review flight requirements',view.check.why,"setTab('bench');coachPulse('#goNoGo')");
+  if(ready) return plan('fly',`Review ${ready.hullId}`,odds,"setTab('bench');coachPulse('[data-action-id^=fly]')");
+  let evidence='';
+  if(inv?.status==='open'){
+    const known=inv.finding==='flaw';
+    evidence=known?'Design flaw confirmed.':`Flaw estimate ${Math.round(inv.est*100)}%. Cause unconfirmed.`;
+    const remedy=investigationActions(inv).find(a=>a.kind===(known?'redesign':'inspect'));
+    if(remedy && state.money>=need+remedy.cost+operatingMonthlyBurn()*remedy.months){
+      return plan(remedy.kind,known?'Review redesign':'Review inspection',
+        `${evidence} ${fM(remedy.cost)} · ${fmtTimeLeft(remedy.months)}. ${odds}`,
+        "setTab('bench');coachPulse('.investigation')");
+    }
+    evidence+=' Protect the retry budget.';
+  }
+  return plan('retry','Review another attempt',`${evidence} ${odds}`,"setTab('bench');coachPulse('[data-action-id^=commit]')");
+}
+function recoveryButton(plan){
+  return `<button type="button" class="btn coach-go" onclick="${esc(plan.action)}">${esc(plan.title)}</button>`;
+}
 function onboardingSteps(){
   const o=onboarding(), m=missionById(OB_MISSION);
   const flown=(state.flights||0)>0;
@@ -1171,7 +1262,7 @@ function onboardingSteps(){
       detail:'After the flight, the debrief explains what worked and what failed. Close it to bank the result.',
       done:legacy||(flown&&!!o.seen.debrief&&!inFlight), show:null}, // !inFlight: never while a launch is still resolving
     // Step 4: research comes AFTER the first flight, paid for by the payout, never at the cost of the next attempt.
-    {key:'research', title:'Put the payout to work',
+    {key:'research', title:'Plan the next flight',
       detail: rp
         ? (rp.id==='test_program'
           ? `Start Static Fire Test Program (${fM(rdCostOf(rp))}) — it lifts reliability for every flight (your rocket is ${Math.round((computeVehicleSafe()||{}).reliability*100||0)}% today). R&D runs in the background while you build the next one.`
@@ -1179,6 +1270,25 @@ function onboardingSteps(){
         : `Research when you can afford it: keep ${fM(onboardingReserve())} back for ${state.completed&&state.completed[OB_MISSION]?'two more flights':'two more tries at First Flight'}. A green company that can't fly again is finished.`,
       done:legacy||researched, show:rp?'research':null},
   ];
+  const d=state.lastDebrief, last=steps[steps.length-1];
+  const weather=inFlight && state.launchTxn.decision?.kind==='weather' && state.launchTxn.decision.selected==null;
+  if(weather){
+    const hold=steps.find(s=>s.key==='launch');
+    Object.assign(hold,{done:false,title:'Weather hold',show:null,
+      detail:'Resolve the weather call on the pad. Standing down keeps the same vehicle and waits for clearance.'});
+  }
+  if(!last.done && flown && d && !inFlight){
+    const plan=postFlightPlan(d);
+    if(plan) Object.assign(last,plan,{key:'recovery',plan});
+    else if(d.success && rp){
+      last.title=d.revenue>0?'Put the payout to work':'Plan research';
+      last.detail=settlementSummary(d)+' '+last.detail;
+    }else{
+      // No research fits, or the player has already chosen another job.
+      // Hand off to the regular advisor instead of leaving a dead checklist.
+      last.done=true;
+    }
+  }
   const cur=steps.findIndex(s=>!s.done);
   steps.forEach((s,i)=>{ s.current=i===cur; });
   return steps;
@@ -1190,7 +1300,7 @@ function coachMode(){
   if(!state||state.over||(typeof _gameStarted!=='undefined'&&!_gameStarted)) return null;
   const o=onboarding();
   if(!onboardingComplete()) return o.dismissed?null:'checklist';
-  return (uiLayer()==='basic'&&!o.nextDismissed)?'next':null;
+  return (!state.launchTxn&&uiLayer()==='basic'&&!o.nextDismissed)?'next':null;
 }
 let _coachTarget=null; // {sel, until} — re-applied after every render so a rebuilt control keeps its pulse
 function coachPulse(sel){
@@ -1233,6 +1343,8 @@ function onboardingAdvanceToRollout(){
 // The Next step card: recommendedAction(), except that "Launch: X" becomes "Fix the design" when the rocket
 // on the bench can't fly X — the same canLaunch() shortfall/TWR test the Design Bench tab badge uses.
 function coachNextAction(){
+  const plan=postFlightPlan(state.lastDebrief);
+  if(plan) return plan;
   const rec=recommendedAction();
   if(rec.kind==='launch'&&rec.missionId&&rec.missionId===state.activeMission){
     try{
@@ -1259,12 +1371,14 @@ function coachHTML(){
   if(mode==='next'){
     const rec=coachNextAction();
     if(o.collapsed) return `<button class="coach-pill" type="button" onclick="toggleCoach()">▶ Next step: ${esc(rec.title)}</button>`;
+    if(rec.kind==='recovery') return `${head('Next step')}<div class="coach-body"><div class="coach-why">${esc(rec.detail)}</div>${recoveryButton(rec)}</div>`;
     return `${head('Next step')}<div class="coach-body"><div class="coach-why">${rec.detail}</div>
       <button class="btn launch coach-go" type="button" onclick="${advisorClick(rec)}">▸ ${esc(rec.title)}</button></div>`;
   }
   const steps=onboardingSteps(), n=steps.filter(s=>s.done).length;
   if(o.collapsed) return `<button class="coach-pill" type="button" onclick="toggleCoach()">▶ First Flight · ${n}/${steps.length}</button>`;
   const btns=s=>{
+    if(s.plan) return recoveryButton(s.plan);
     if(s.key==='rollout') return `<button class="btn launch coach-go" type="button" onclick="onboardingAdvanceToRollout()">▸ Advance to rollout</button>`;
     return s.show?`<button class="btn coach-go" type="button" onclick="coachShow('${s.show}')">Show me</button>`:'';
   };
@@ -1273,7 +1387,7 @@ function coachHTML(){
   const cur=steps.find(s=>s.current), later=steps.filter(s=>!s.done&&!s.current);
   return `${head('First Flight',`${n}/${steps.length}`)}
     <div class="coach-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${n}"><span style="width:${Math.round(n/steps.length*100)}%"></span></div>
-    ${cur?`<div class="coach-cur"><div class="coach-step-t"><span class="coach-tick" aria-hidden="true">●</span> ${n+1}. ${cur.title}</div><div class="coach-why">${cur.detail}</div>${btns(cur)}</div>`:''}
+    ${cur?`<div class="coach-cur"><div class="coach-step-t"><span class="coach-tick" aria-hidden="true">●</span> ${n+1}. ${esc(cur.title)}</div><div class="coach-why">${cur.plan?esc(cur.detail):cur.detail}</div>${btns(cur)}</div>`:''}
     ${later.length?`<div class="coach-later">Then: ${later.map(s=>s.title).join(' → ')}</div>`:''}`;
 }
 function renderCoach(){
@@ -7667,6 +7781,14 @@ function debriefSpecialistHire(sub){
 }
 // cash to keep back so the agency can still build and fly the bench rocket — the checklist's reserve formula
 function debriefKeepToFly(m){ return m?round2(flightAttemptCost(m)):0; } /* Phase 1: the go/no-go block's runway */
+// Re-price the proposed build, including the calendar cost of its extra work.
+function debriefFlightQuote(m,level,rehearsal){
+  const prior=state.testLevel, previousRehearsal=state.rehearsal;
+  try{
+    state.testLevel=level; state.rehearsal=rehearsal;
+    return launchCommitmentQuote(m,computeVehicle(),m.profile?simulateMission(m):null,false);
+  }finally{ state.testLevel=prior; state.rehearsal=previousRehearsal; }
+}
 function debriefNextMoves(d){
   const moves=[]; if(!d) return moves;
   const add=x=>{ if(x&&moves.length<3) moves.push(x); };
@@ -7680,16 +7802,16 @@ function debriefNextMoves(d){
   const wantsTest=failed||(d.nearMiss&&d.nearMiss.margin<0.05);
   const keep=debriefKeepToFly(m);
   let tier=Math.min(TEST_LEVELS.length-1, failed&&(d.testLevel||0)>=1?(d.testLevel||0)+1:1); /* already static-fired and still lost it → the next tier */
-  while(tier>1&&(state.money<TEST_LEVELS[tier].cost+keep||!testLevelUnlocked(tier))) tier--; /* never suggest a campaign you can't pay for and still fly */
-  if(state.money<TEST_LEVELS[tier].cost+keep) tier=0;
+  if(!wantsTest||!m) tier=0;
+  while(tier>0 && (!testLevelUnlocked(tier)||debriefFlightQuote(m,tier,state.rehearsal).endToEndRunway>state.money)) tier--;
   /* an anomaly call that cost the objective: hardware testing doesn't touch those odds — rehearsal and a
      flight director do (flightReadiness / ctrlAnomScore, the same numbers the Flight plan shows) */
   if(failed&&d.anomaly&&d.anomaly.decided&&!sub){
     let rd=null; try{ rd=m?flightReadiness(m):null; }catch(e){}
-    if(m&&rd&&rd.anomaly>0&&!state.rehearsal&&!d.rehearsed&&state.money>=rehearsalCost(m)+keep)
+    if(m&&rd&&rd.anomaly>0&&!state.rehearsal&&!d.rehearsed&&state.money>=debriefFlightQuote(m,state.testLevel,true).endToEndRunway)
       add({icon:'📋', label:`Rehearse the next ${m.name}`, detail:`in-flight anomaly odds ${Math.round(rd.anomaly*100)}% → ${Math.round(rd.anomalyRehearsed*100)}% · ${fM(rehearsalCost(m))}, +${REHEARSAL_MONTHS} mo`, action:'toggleRehearsal()'});
     let fd=null; try{ fd=ctrlAnomScore()>0?null:availablePool().filter(p=>roleOf(p.id)==='controller').sort((a,b)=>a.salary-b.salary)[0]||null; }catch(e){}
-    if(fd) add({icon:'🎧', label:`Hire ${fd.name}`, detail:`flight director — nobody in Mission Control to head off anomalies or steady the calls · ${fM(fd.salary)}/mo`, action:`hirePersonnel('${fd.id}')`});
+    if(fd && state.money>=keep+fd.salary) add({icon:'🎧', label:`Hire ${fd.name}`, detail:`flight director — nobody in Mission Control to head off anomalies or steady the calls · ${fM(fd.salary)}/mo`, action:`hirePersonnel('${fd.id}')`});
     return moves;
   }
   const capped=relNow!=null&&Math.min(diff().relCap,relNow+TEST_LEVELS[Math.max(1,tier)].rel)-relNow<0.01; /* already at the cap: a test buys nothing */
@@ -7701,7 +7823,7 @@ function debriefNextMoves(d){
       add({icon:'🔬', label:`${startable?'Research':'Plan'}: ${r.name}`, detail:`${hz?`−${Math.round((1-hz.effect.hazard.mult)*100)}% ${subName} failure risk on flights like this`:`+${Math.round(r.effect.reliability*100)}% reliability on every flight`} · ${fM(rdCostOf(r))}${sciGateCost(r)?` + ${sciGateCost(r)} ⚛`:''} · ${r.months} mo${startable?'':state.activeResearch?' — after the current project':!afford?` — start it once you can still keep ${fM(keep)} to fly again`:''}`,
         action:startable?`buyResearch('${r.id}')`:`selectResearch('${r.id}');setTab('rnd')`}); }
     const e=debriefSpecialistHire(sub);
-    if(e) add({icon:'👷', label:`Hire ${e.name}`, detail:`${e.specialty} engineer — your ${subName} has no specialist · ${fM(e.salary)}/mo`, action:`hirePersonnel('${e.id}')`});
+    if(e && state.money>=keep+e.salary) add({icon:'👷', label:`Hire ${e.name}`, detail:`${e.specialty} engineer — your ${subName} has no specialist · ${fM(e.salary)}/mo`, action:`hirePersonnel('${e.id}')`});
   }else{
     const open=(d.opened||[]).map(id=>missionById(id)).filter(x=>x&&(!m||x.id!==m.id))[0];
     if(open) add({icon:'★', label:`Now open: ${open.name}`, detail:`${fM(open.payout)} · +${open.rep} rep — this flight's reputation unlocked it`, action:`selectMission('${open.id}')`});
@@ -7753,11 +7875,13 @@ function investigationsHTML(){
   const open=(state.investigations||[]).filter(x=>x.status==='open'); if(!open.length) return '';
   /* the last flight's other remedies (research, a specialist) ride along as links on its investigation; the
      go/no-go block's test buttons cover the bench test campaign */
-  const d=state.lastDebrief, extra=d&&d.invId?debriefNextMoves(d).filter(x=>!/setTestLevel/.test(x.action)).slice(0,2):[];
+  const d=state.lastDebrief, extra=d&&d.invId&&!state.over&&!state.launchTxn?debriefNextMoves(d).filter(x=>!/setTestLevel/.test(x.action)).slice(0,2):[];
   return open.slice(-2).reverse().map(x=>investigationHTML(x, d&&x.id===d.invId?extra:null)).join('');
 }
 function lastFlightCardHTML(){
-  const d=state.lastDebrief; if(!d||d.dismissed) return '';
+  const d=state.lastDebrief; if(!d||d.dismissed||state.over||ordinaryActionsSuspended()) return '';
+  const plan=postFlightPlan(d);
+  const followUp=plan?`<div class="recovery-plan" style="margin-top:5px">${esc(plan.detail)}<br>${recoveryButton(plan)}</div>`:'';
   const soft=d.kind==='partial'||d.kind==='scrub'||d.kind==='abort'; /* the vehicle or the crew came home */
   const failed=!d.success, col=d.success?'var(--ok)':soft?'var(--warn)':'var(--bad)';
   const sub=d.subsystem?(SUBSYS_LABEL[d.subsystem]||d.subsystem):null, subL=(sub||'vehicle').toLowerCase(), ph=d.phase?` · ${d.phase}`:'';
@@ -7768,11 +7892,15 @@ function lastFlightCardHTML(){
     :d.kind==='abort'?`${subL} failure${ph} — crew escaped`
     :d.kind==='strand'?`${subL} failure${ph} — crew stranded`
     :`${subL} failure${ph}${d.crewed?' — crew lost':''}`;
-  const gains=[d.revenue>0?`<span style="color:var(--ok)">+${fM(d.revenue)}</span>`:'', d.rep?`<span style="color:${d.rep>0?'var(--readout)':'var(--bad)'}">${d.rep>0?'+':''}${d.rep} rep</span>`:'', d.sci>0?`+${Math.round(d.sci)} ⚛`:''].filter(Boolean).join(' · ');
+  const gains=[!plan&&d.revenue>0?`<span style="color:var(--ok)">+${fM(d.revenue)}</span>`:'', d.rep?`<span style="color:${d.rep>0?'var(--readout)':'var(--bad)'}">${d.rep>0?'+':''}${d.rep} rep</span>`:'', d.sci>0?`+${Math.round(d.sci)} ⚛`:''].filter(Boolean).join(' · ');
   const why=failed&&d.story?`<div style="font-size:12px;margin-top:4px;color:var(--ink)">${esc(d.story)}</div>`
     :(d.success&&d.nearMiss&&d.nearMiss.margin<0.05?`<div style="font-size:12px;margin-top:4px;color:var(--warn)">Close call — the ${esc(String(d.nearMiss.label||'').toLowerCase())} came within ${Math.max(1,Math.round(d.nearMiss.margin*100))}% of failing.</div>`:'');
   const inv=d.invId?investigationById(d.invId):null;
-  const moves=inv&&inv.status==='open'?[]:debriefNextMoves(d); /* Phase 2: with an investigation open, its block is the one remedy flow */
+  const moves=state.launchTxn || (inv&&inv.status==='open') || (plan&&plan.show!=='retry') ? [] : debriefNextMoves(d); /* Phase 2: with an investigation open, its block is the one remedy flow */
+  if(d.success&&!plan&&!state.launchTxn&&state.flights===1&&d.missionId===OB_MISSION&&curMission()){
+    moves.unshift({icon:'➜',label:`Review ${curMission().name}`,detail:'Check the payload, flight cost and odds on the bench.',action:"coachPulse('#goNoGo')"});
+    moves.splice(3);
+  }
   const invLine=inv&&inv.status==='closed'?(()=>{ const sl=(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase();
     const t=inv.closedWhy==='oneoff'?`🔍 Inspection: the ${sl} failure was a one-off — nothing to fix.`
       :inv.closedWhy==='redesigned'?`🛠 Redesigned: ${inv.finding==='flaw'?'the flaw is gone':'no flaw found'}; ${sl} failures ×${(state.subsysTrim&&state.subsysTrim[inv.sub])||INV_TRIM} for good.`
@@ -7784,13 +7912,13 @@ function lastFlightCardHTML(){
   if(inv&&inv.status==='open'){ /* Phase 2: compact while its investigation is open — the investigation carries the detail */
     return `<div id="lastFlightCard" class="last-flight compact" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:12px" title="${esc((d.story||'')+' · flew at '+Math.round((d.rel||0)*100)+'% reliability')}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${col}">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</b><button class="btn ghost" style="padding:0 5px;font-size:11px;align-self:flex-start" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
-      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}</div>`;
+      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${followUp||esc(settlementSummary(d))}</div>`;
   }
   return `<div id="lastFlightCard" class="last-flight" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:8px 10px;margin-bottom:8px;text-align:left">
     <div style="display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);letter-spacing:.08em;color:var(--dim)">LAST FLIGHT · ${dayToDate(d.abs)}<button class="btn ghost" style="padding:0 6px;font-size:11px" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
     <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% reliability${gains?' · '+gains:''}</div>
-    ${why}${invLine}
+    ${why}${invLine}${followUp}
     ${moves.length&&!busy?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
 }
