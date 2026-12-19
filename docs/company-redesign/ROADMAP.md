@@ -4,11 +4,11 @@
 
 [Read the game design document](README.md) for the experience, department map, examples, balance principles and existing-system decisions. This file is the only work list for this initiative. No tasks or completion marks carry over from the older roadmaps. Their milestone, gate and phase numbers are independent.
 
-**Current state** — Design direction agreed. Initial specification written. Implementation has not started. **Start with OV-C1.1.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
+**Current state** — Design direction agreed. Initial specification written. Phase 1 is underway. OV-C1.1 is implemented and headless-tested. **Next is OV-C1.2.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
 
 | Phase | Outcome | Depends on | Status |
 |---|---|---|---|
-| [1. Foundation and correctness](#phase-1) | Trust a quote, an outcome and a recovery path | Reviewed baseline | Next |
+| [1. Foundation and correctness](#phase-1) | Trust a quote, an outcome and a recovery path | Reviewed baseline | In progress |
 | [2. Interface redesign](#phase-2) | Run the opening from Headquarters | 1 | Planned |
 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 1–2 | Planned |
 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 1–3 | Planned |
@@ -27,7 +27,9 @@ When the owner changes direction, revise the linked design and the affected entr
 
 **Player outcome.** I understand what I am buying, what could go wrong and how to fly again. This phase fixes incorrect results and misleading advice before balancing prices.
 
-- [ ] **OV-C1.1 · Reproduce and reconcile the flight quote.** Add fixtures for the stock Engineer rocket and an eligible First Satellite build with rehearsal on and off. Compare the itemization in the commitment, bench, forecast and settled job. Include preparation time, test and rehearsal expense, paid hulls, stock credits, mandates, parallel work, windowed flights and recurring cash flow. Split direct contribution from company cash change. Show a successful loss-making job as financially negative even if technically ready.
+- [x] **OV-C1.1 · Reproduce and reconcile the flight quote.** Add fixtures for the stock Engineer rocket and an eligible First Satellite build with rehearsal on and off. Compare the itemization in the commitment, bench, forecast and settled job. Include preparation time, test and rehearsal expense, paid hulls, stock credits, mandates, parallel work, windowed flights and recurring cash flow. Split direct contribution from company cash change. Show a successful loss-making job as financially negative even if technically ready.
+  - [Implementation 3680649](https://github.com/shamusshafer-ops/Orbital-Ventures/commit/3680649b50145ba07ae546520c1d03432293fde6) · 2026-12-19. Stock Engineer now shows +$0.66M or −$0.06M on success beside the technical decision. The First Satellite fixture charges the ordered $3M rehearsal even after changing the draft. Covered ready hulls, prepaid stock, window waits, concurrent commitments, mandate timing and settlement.
+  - Build parity passed. [Quote tests](../../tests/test-gate1-quote-contract.js) 38/38 and [go/no-go tests](../../tests/test-go-no-go.js) 47/47. Full headless run 200/201 with one known skip and no unexpected failures. The harness verified the rendered amounts. Browser layout remains unverified because the runner could not bind localhost (EPERM). Keep the browser check open for the Phase 1 exit.
 - [ ] **OV-C1.2 · Repair the result and next-action sequence.** Branch on success, partial, loss, hold and insolvency. Explain earned learning and uncertain evidence. Prioritize an affordable remedy, a specific earning job or the existing Standard recovery path. Remove “Put the payout to work” after a zero payout. Do not let a dismissed checklist prevent an actionable result.
 - [ ] **OV-C1.3 · Separate playback from decisions.** Audit every gameplay branch tied to animation. Preserve policy choices, weather, live calls, reserves, orbit, anomalies, rescue, mandates, crises and annual objectives with instant or reduced playback. Separate cosmetic draws from outcome draws where needed. Give headless automation its own explicit answering behavior.
 - [ ] **OV-C1.4 · Bound family benefits.** Add regression cases for unchanged hardware, a cosmetic rename, duplicate registration, tank adjustment and an added stage. Prevent unrelated designs retaining full heritage and prevent duplicate maiden bonuses. Freeze the relevant configuration on commitment. Leave the full fleet editor for Phase 4.
