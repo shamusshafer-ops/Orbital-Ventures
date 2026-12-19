@@ -1,0 +1,161 @@
+# Orbital Ventures · Company redesign roadmap
+
+**Independent initiative · December 19, 2026 · Baseline [d1ed5d2](https://github.com/shamusshafer-ops/Orbital-Ventures/commit/d1ed5d21db1624ae7e825489e3615bdfdba5a2f1)**
+
+[Read the game design document](README.md) for the experience, department map, examples, balance principles and existing-system decisions. This file is the only work list for this initiative. No tasks or completion marks carry over from the older roadmaps. Their milestone, gate and phase numbers are independent.
+
+**Current state** — Design direction agreed. Initial specification written. Implementation has not started. **Start with OV-C1.1.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
+
+| Phase | Outcome | Depends on | Status |
+|---|---|---|---|
+| [1. Foundation and correctness](#phase-1) | Trust a quote, an outcome and a recovery path | Reviewed baseline | Next |
+| [2. Interface redesign](#phase-2) | Run the opening from Headquarters | 1 | Planned |
+| [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 1–2 | Planned |
+| [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 1–3 | Planned |
+| [5. Campaign progression](#phase-5) | Sustain meaningful decisions across a roughly twenty-hour career | 3–4 and working opening | Planned |
+| [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | Stable identities, events and pacing from 1–5 | Planned |
+| [7. The final frontier](#phase-7) | Make distant operations strategically worthwhile and finish a career | 1–6 | Planned |
+
+### How to use this file
+
+Pick the first unchecked item in the active phase. Complete one playable change at a time. Mark an item done only with a commit reference, the affected scenario and evidence. Record partial work under the item. A phase closes when its exit check passes. Sketching later screens is fine. Do not implement later dependencies by inventing placeholder payouts, forecasts or capability bonuses.
+
+When the owner changes direction, revise the linked design and the affected entries here. Add a dated decision at the bottom. Do not synchronize checkboxes into other roadmaps. Keep source, tests and build artifacts under existing repository conventions.
+
+<a id="phase-1"></a>
+## Phase 1 — Foundation and correctness
+
+**Player outcome.** I understand what I am buying, what could go wrong and how to fly again. This phase fixes incorrect results and misleading advice before balancing prices.
+
+- [ ] **OV-C1.1 · Reproduce and reconcile the flight quote.** Add fixtures for the stock Engineer rocket and an eligible First Satellite build with rehearsal on and off. Compare the itemization in the commitment, bench, forecast and settled job. Include preparation time, test and rehearsal expense, paid hulls, stock credits, mandates, parallel work, windowed flights and recurring cash flow. Split direct contribution from company cash change. Show a successful loss-making job as financially negative even if technically ready.
+- [ ] **OV-C1.2 · Repair the result and next-action sequence.** Branch on success, partial, loss, hold and insolvency. Explain earned learning and uncertain evidence. Prioritize an affordable remedy, a specific earning job or the existing Standard recovery path. Remove “Put the payout to work” after a zero payout. Do not let a dismissed checklist prevent an actionable result.
+- [ ] **OV-C1.3 · Separate playback from decisions.** Audit every gameplay branch tied to animation. Preserve policy choices, weather, live calls, reserves, orbit, anomalies, rescue, mandates, crises and annual objectives with instant or reduced playback. Separate cosmetic draws from outcome draws where needed. Give headless automation its own explicit answering behavior.
+- [ ] **OV-C1.4 · Bound family benefits.** Add regression cases for unchanged hardware, a cosmetic rename, duplicate registration, tank adjustment and an added stage. Prevent unrelated designs retaining full heritage and prevent duplicate maiden bonuses. Freeze the relevant configuration on commitment. Leave the full fleet editor for Phase 4.
+- [ ] **OV-C1.5 · Remove player-facing development text.** Replace milestone numbers and production notes in victory callbacks with the achieved event and a valid next opportunity. Reuse the existing newspaper entry. Save the full retrospective for Phase 6.
+
+**First patch specification.** Start in `src/sim.js` at `launchCommitmentQuote`, `missionNetEconomics` and `missionNetHTML`, then follow the same values into `src/render.js` at `goNoGoHTML`. Extend `tests/test-gate1-quote-contract.js` and `tests/test-go-no-go.js`. First record a failing rehearsal comparison. Derive the UI projection from the underlying itemization. Keep the authoritative settlement and economy constants unchanged unless a separate defect is proven.
+
+| Case at baseline | Expected evidence |
+|---|---|
+| Stock Engineer, no registered family or test | $0.94M all-in, 65% displayed odds, +$0.66M standalone company change on full success |
+| Same design with a static-fire campaign | $1.66M all-in, 70% odds, −$0.06M company change. Both readiness and loss are readable before commitment |
+| Eligible First Satellite with rehearsal | Direct spend increases by rehearsal price and preparation increases by its duration. The estimate reflects both, including signed recurring cash flow |
+| Existing hull with a weather recycle | No second build charge, same assigned hull, no duplicate flight or receipt |
+| Two simultaneous jobs | Shared running costs appear once in the combined cash forecast |
+
+**Exit check.** On the shipped HTML, complete a success and recover from a loss. Save and reload at a pending decision. Replay the same controlled draws with animation on and off. Match decisions, crew, cash, dates and receipts. Verify the Standard recovery route after financing is exhausted. Preserve the baseline test record and account for every changed expectation.
+
+<a id="phase-2"></a>
+## Phase 2 — Interface redesign
+
+**Player outcome.** From Headquarters I can see what needs my decision, act on it and return without losing my work.
+
+- [ ] **OV-C2.1 · Inventory the existing routes.** Map each tab, Cape building, modal, shortcut, policy, overlay, pop-out and save control to a destination in design §4. Capture the fresh start, blocked bench, ready hull, pending decision and mature company before changing the shell.
+- [ ] **OV-C2.2 · Build the shared shell.** Establish the left navigation, top time and cash bar, view density, keyboard route, back behavior and accessible alternatives to the Cape. Preserve themes. Keep old controls reachable during transition. Do not maintain two game states.
+- [ ] **OV-C2.3 · Deliver a complete opening path.** Fresh start → Headquarters → Commercial job → Engineering proposal → Production order → Operations rollout and flight → result → Headquarters. Implement both a losing and a successful path before moving other screens.
+- [ ] **OV-C2.4 · Consolidate time and attention.** Add the event timeline, low-cash forecast, inbox, one recommended action and explicit stop reasons. Link to the exact job or hull. Group routine notices. Revalidate pending items and eliminate duplicates.
+- [ ] **OV-C2.5 · Recompose the bench and guide.** Keep the rocket, limiting requirement, quote and next decision visible together. Teach the heavier Sounding Rocket payload using the player's actual configuration. Preview resize, then let the owner solve Reach Space unaided.
+- [ ] **OV-C2.6 · Complete department moves.** Finish Finance, Research, Personnel, Infrastructure, Solar System and Company History. Preserve expert tools and all save paths. Remove replaced routes only after checking the inventory from C2.1.
+
+**Exit check.** On 1366×768 and 1920×1080, follow the opening via visible controls. Verify keyboard focus, zoom, contrast, compact and expert views, reduced motion, 3D fallback and return from a saved draft or pending flight. No mandatory action is obscured. Record actual minutes and the first hesitation. Compare identical orders before and after the shell change for unchanged simulation results.
+
+<a id="phase-3"></a>
+## Phase 3 — Company management
+
+**Player outcome.** A customer is a relationship and a promise competes for resources. Having cash creates choices.
+
+- [ ] **OV-C3.1 · Establish Finance.** Connect cash, contracted income, overhead, debt service, outstanding commitments and capital spending to dated ledger entries. Compare actuals with forecast, explain variance and show the next low point. Keep contingent revenue separate.
+- [ ] **OV-C3.2 · Make the first customer persistent.** Use Weather Satellite Operations as the first service from offer to renewal. Preserve existing economics initially. Track identity, deadlines, capacity, receipts, failure and recovery. Compare a delivery, a missed service and a recovery. Introduce a visible renewal consequence only after the record reconciles.
+- [ ] **OV-C3.3 · Build the Commercial comparison.** Compare two jobs against one eligible vehicle and available windows. Show obligations displaced, margin, readiness and client impact. Generalize the proven service flow to communications and imaging, then applicable station and base clients. Preserve special contract rules.
+- [ ] **OV-C3.4 · Make expansion compete with work.** Compare keeping reserves, hiring, buying capacity, investing in research and committing to a rival first. Use dated scenarios and existing production capacity. Show our earliest credible launch beside the rival estimate. Explain what is still worth earning after losing.
+- [ ] **OV-C3.5 · Exercise recovery.** Test late work, loss, debt, declining a contract, insolvency and reorganization with live obligations. Explain what survives, what is suspended and when operations resume. Avoid an invisible second penalty for the same event.
+
+**Exit check.** From the same constrained save, choose the service job in one run and the development slot in another. Compare delivery timing, renewal, treasury and rival position. Trace every difference to a decision or documented event. Reload before and after settlement to verify a single payment and customer update. Both strategies must have a credible use case.
+
+<a id="phase-4"></a>
+## Phase 4 — Engineering and production
+
+**Player outcome.** I can build a launch vehicle into a dependable business, replace it deliberately and trust delegated work.
+
+- [ ] **OV-C4.1 · Build the fleet registry.** Present draft, family, revision, order, hull and flight as linked records. Include flight history, cost, contribution, qualification, condition, location and retirement. Preserve serials and the distinction between blueprints and actual hardware.
+- [ ] **OV-C4.2 · Add the revision comparison.** Build on C1.4. Explain what changed, what evidence transfers and what must be qualified. Compare cosmetic changes, a modest stretch, an upper-stage replacement and an unrelated design. Confirm the first suggested family does not accidentally inflate startup revenue.
+- [ ] **OV-C4.3 · Unify testing and evidence.** Group engine stand work, per-build qualification, mission rehearsal, company research and investigations. Show scope, eligible hardware, cost, time and net effect after caps. Separate operational anomalies from hardware reliability.
+- [ ] **OV-C4.4 · Plan production runs.** Compare new build, stock, refurbishment and eligible purchase. Queue a batch of identified hulls. Explain line conflicts and material use. Support pause, resequence and cancellation with explicit financial consequences.
+- [ ] **OV-C4.5 · Delegate a proven service.** Start with one recurring uncrewed customer and one revision. Require explicit limits on spending, reserves, odds, dates and policy. Stop before an unauthorized decision. Surface a changed fault or conflicting pad booking. Reuse the manual transaction path.
+
+**Exit check.** Run three deliveries manually and under a matching standing order using controlled draws. Compare dates, expense, hull histories and payments. Introduce a fault and a schedule conflict. Delegation must stop in time for a decision. Retire the family and confirm old records remain legible.
+
+<a id="phase-5"></a>
+## Phase 5 — Campaign progression
+
+**Player outcome.** A full exploration career has roughly twenty hours of changing problems. A specialist can pursue a shorter ambition and keep operating.
+
+- [ ] **OV-C5.1 · Establish checkpoints.** Use the nine bands in design §8. Record owner time at first launch, first satellite, sustained service, crew orbit, lunar landing, scaled operations, sustained Mars work, outer-system activity and retrospective. Preserve starting settings and strategy.
+- [ ] **OV-C5.2 · Measure the opening and first satellite.** Compare Napkin and Engineer, at least one loss streak, conservative testing and aggressive development. Log affordable retries, reorganization, unproductive waits and the cost jump to orbit. Adjust one source of difficulty at a time.
+- [ ] **OV-C5.3 · Test economic alternatives.** Compare a service specialist, an exploration program and an infrastructure operator. Measure capacity utilization, income mix, unspent cash relative to the next objective, chosen investments and abandoned commitments. Diagnose dominant strategies before changing costs.
+- [ ] **OV-C5.4 · Audit progression and rival pressure.** Verify frontier advancement, research and crew readiness, science supply, scheduling and the first actionable race. Test Multi-Day before Crewed Orbit against actual orbit requirements. Keep feat credit distinct from contract payout.
+- [ ] **OV-C5.5 · Tune interruptions and downtime.** Measure time spent solving problems versus advancing to known events, reopening unchanged panels and answering routine notices. Preserve room to run a business while distant missions travel. Repeat the same scenarios after each tuning change.
+
+**Exit check.** Complete an owner-timed career or a continuous sequence of its saved sessions. Compare actual active hours with the targets and explain deviations worth keeping. Identify the recurring decision in each band. Demonstrate at least two viable strategies with different costs and advantages. An automated calendar alone cannot close this phase.
+
+<a id="phase-6"></a>
+## Phase 6 — Personality and immersion
+
+**Player outcome.** I can explain how this particular company became successful and remember the people and machines involved.
+
+- [ ] **OV-C6.1 · Connect the company record.** Link settled events to named vehicles, people, customers, rivals, facilities and prior incidents. Protect facts through reload, retirement and later redesign.
+- [ ] **OV-C6.2 · Let the Cape grow.** Tie visible facility changes to actual construction and operation. Frame the same recognizable rocket on the bench and pad. Keep fallback views and routine-flight shortcuts.
+- [ ] **OV-C6.3 · Make a failure and comeback memorable.** Revisit the affected stage, show the investigation and reveal what changed on the next attempt. Respect uncertain evidence and the actual outcome. Preserve safety decisions in every playback mode.
+- [ ] **OV-C6.4 · Personalize milestones and review.** Promote the newspaper, compare promises with delivery and highlight the people who mattered. Summarize quiet years compactly while preserving objective selection. Let the owner trace a headline back to evidence.
+
+**Exit check.** From a mature save, find a retired rocket, its successor, a lost flight, a person who contributed and a change financed by company earnings. Verify the newspaper and annual review against source records. Changing presentation cannot alter the outcome.
+
+<a id="phase-7"></a>
+## Phase 7 — The final frontier
+
+**Player outcome.** Orbital infrastructure changes which promises I can keep. A long career has a satisfying conclusion.
+
+- [ ] **OV-C7.1 · Explain a difficult route.** Show outbound and return legs, stack mass, closest shortfall, tracking, crew requirements and dates. Preview how a downstream fix changes earlier stages. Replan a missed window with the actual hull.
+- [ ] **OV-C7.2 · Demonstrate infrastructure value.** Compare a direct plan with a depot or assembly plan for the same job. Include tanker deliveries, docking, supplies, losses, operating expense and failed rendezvous. Identify what became possible or cheaper.
+- [ ] **OV-C7.3 · Close the operating cycle.** Run a station service, lunar delivery, Mars crew or cargo exchange and an outer-system supply case. Include shortage, local production where available, customer settlement, mothballing and restart.
+- [ ] **OV-C7.4 · Complete the career.** Retain existing ambitions. Offer a retrospective for a sustained commercial company as well as an exploration achievement. Show fleet economics, people, failures, firsts and remaining possibilities. Support archive, reload and continued play.
+- [ ] **OV-C7.5 · Review expansion proposals.** Revisit deferred content only where a demonstrated strategic choice remains missing. Repeat the owner timing and economy check after changing the late game.
+
+**Exit check.** Compare two routes from the same save, recover from a missed window, settle delayed work once and explain the infrastructure advantage. Reach a retrospective, reopen it and continue playing. Confirm no forced reset, mandatory historical wait or universal interstellar requirement.
+
+## Validation and handoff
+
+| Work | Existing starting points |
+|---|---|
+| Quotes, launch, onboarding | [Gate 1](../GATE-1-CONTRACTS.md), [Gate 2](../GATE-2-CONTRACTS.md), [onboarding](../../tests/test-onboarding.js), [launch policy](../../tests/test-launch-policy.js) |
+| Recovery, finance and customers | [Gate 3](../GATE-3-CONTRACTS.md), [annual review](../../tests/test-annual-review.js), [station customers](../../tests/test-station-customers.js), [base customers](../../tests/test-base-customers.js) |
+| Navigation, flight and Cape | [Trajectory](../GATE-5-CONTRACTS.md), [visual rules](../GATE-6-CONTRACTS.md), [browser checks](../../tests/run-browser-gate0.js), [Cape architecture](../cape-3d-architecture.md) |
+| Products and operations | [Fleet registry](../../tests/test-fleet-registry.js), [failure learning](../../tests/test-failure-learning.js), [mission mass](../MISSION-MASS-ACCOUNTING.md), [docking](../DOCKING-SYSTEM-SCOPE.md) |
+| Pacing and long careers | [Autoplay tool](../../tools/autoplay-bot.js), [frontier](../../tests/test-frontier-era.js), [windows](../../tests/test-window-refresh.js), [chronicle](../../tests/test-chronicle-bookends.js) |
+
+The linked checks are a starting point. Add a focused regression for each new behavior. Keep the single-file release playable. From the repository root, follow the [test instructions](../../tests/README.md). Use a unique temporary evidence path for each run.
+
+```sh
+node build.js
+node build.js --check
+evidence_dir=$(mktemp -d)
+node tests/run-gate0-evidence.js --output "$evidence_dir/headless.json"
+node tests/run-browser-gate0.js --browser chromium --json-output "$evidence_dir/browser.json"
+```
+
+Use Firefox where available as well. Missing browser prerequisites count as unverified. For interface changes also inspect the shipped HTML at both target sizes. Save, close, reopen and resume. Retain the last working build and exported owner save before a format change. Follow the existing [save policy](../SAVE-VERSIONS.md) for version bumps and compatibility messages. Avoid accidental breakage and silent misreads. A deliberately incompatible format must be documented before use.
+
+**Baseline evidence.** The December review of d1ed5d2 found 200 passing headless suites and one known skip. Among 200 controlled stock Engineer attempts, all 45 outright losses led to payout wording. Two staffed Engineer traces reached 1975 with $506M and $982M respectively. Only the first had reached Mars orbit. These are specific reproduction clues, not target failure rates, balance guarantees or estimates of human play time. The prior visual review used earlier captures, so gather a current browser baseline in Phase 2.
+
+**Solo session record.** Copy one row for each significant comparison. Keep active minutes separate from simulated dates. Record the player's intent before advancing time.
+
+| Build and starting save | Difficulty, policy and strategy | Active minutes and game date | Decision and expected consequence | Actual consequence and first friction | Evidence and next adjustment |
+|---|---|---|---|---|---|
+| — | — | — | — | — | — |
+
+## Decision log
+
+| Date | Decision | Implication |
+|---|---|---|
+| 2026-12-19 | Owner chose a personal project, company leadership, roughly twenty hours, substantial UI redesign and solo play | Preserve depth, redesign how it is managed, validate through owner sessions |
+| 2026-12-19 | Establish a separate seven-phase effort | Existing plans stay intact. This document tracks implementation. Design details live in the companion document |
