@@ -226,7 +226,7 @@ function showChronicle(mode,preservePage){ // mode: 'view' | 'era' (1990) | 'era
 function checkScoringDate(){
   if(state.year>=SCORING_YEAR && !state.eraScored){ state.eraScored=true;
     timeInterrupt();
-    if(animEnabled){ showChronicle('era'); }
+    showChronicle('era');
     log('note',`📖 ${SCORING_YEAR}: history takes its first measure of ${state.company}. Legacy grade so far: ${legacyScore().grade}.`);
   }
   // Tier 1.3: third bookend, between the first two. Independent flag, same shape as era2 below —
@@ -234,14 +234,14 @@ function checkScoringDate(){
   // won't have, since YEAR_3<YEAR_2, but the flag makes no assumption either way).
   if(state.year>=SCORING_YEAR_3 && !state.eraScored3){ state.eraScored3=true;
     timeInterrupt();
-    if(animEnabled){ showChronicle('era3'); }
+    showChronicle('era3');
     log('note',`📖 ${SCORING_YEAR_3}: history takes its third measure of ${state.company}. Legacy grade now: ${legacyScore().grade}.`);
   }
   // I2: second bookend — independent flag, fires once state.year reaches SCORING_YEAR_2 regardless
   // of whether the first one already fired (it always will have, by definition, since YEAR_2>YEAR).
   if(state.year>=SCORING_YEAR_2 && !state.eraScored2){ state.eraScored2=true;
     timeInterrupt();
-    if(animEnabled){ showChronicle('era2'); }
+    showChronicle('era2');
     log('note',`📖 ${SCORING_YEAR_2}: history takes its second measure of ${state.company}. Legacy grade now: ${legacyScore().grade}.`);
   }
 }
@@ -286,6 +286,7 @@ function outlinerItems(){
   // P11/I3: whichever crisis is active, always at the top (eta 0) — a standing decision, not a countdown
   if(state.crisis){ const cd=activeCrisisDef(); if(cd) push(cd.icon, `${cd.name} — ${Math.round(state.crisis.severity*100)}% severity`, 0, ()=>showCrisisModal(), 'var(--bad)'); }
   // step 7: this year's objectives — a goal within twelve turns, with progress
+  if(state.review?.pending) push('📋','Choose annual objectives',0,showAnnualReview,'var(--ignite)');
   if(state.review&&state.review.chosen){ const daysLeft=Math.max(0,absDayOf(state.year+1,0,0)-nowD);
     state.review.chosen.forEach(o=>{ const p=objectiveProgress(o), met=p.have>=p.need;
       push(met?'✓':'🎯', `${objectiveLabel(o)} (${Math.min(p.have,p.need)}/${p.need})`, met?Infinity:daysLeft, ()=>{ if(o.missionId) selectMission(o.missionId); }, met?'var(--ok)':(daysLeft<=60?'var(--warn)':'var(--ignite)')); }); }
@@ -6743,7 +6744,7 @@ function staticFire(){
   const chk=canStaticFire(); if(!chk.ok) return;
   state.money-=STATIC_FIRE_COST;
   const eng=chk.eng, def=ENGINES[eng]||{};
-  const clean=Math.random() < (0.62 + 0.3*engineHeritageFrac(eng)); // greener engines find more faults — as they should
+  const clean=campaignRandom() < (0.62 + 0.3*engineHeritageFrac(eng)); // greener engines find more faults — as they should
   state._staticFires=(state._staticFires||{}); state._staticFires[eng]=(state._staticFires[eng]||0);
   let verdict;
   if(clean){

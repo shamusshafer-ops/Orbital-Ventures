@@ -72,10 +72,13 @@ state.testLevel=0;
   g1QuoteCheck('the ordered rehearsal follows the hull while the draft stays untouched',
     !state.rehearsal && ready.quote.rehearsalCost===3 && ready.economics.paidBuild===round2(order.cost));
   const savedWeather=rollWeather, savedResolve=resolveFlight, savedAnim=animEnabled, savedLedger=recordFlightLedger;
+  // Compare the planned orbit. A discretionary raise pays an extra 5%.
+  const savedEvents=rollMissionEvents;
+  state.launchPolicy='cautious';
   let posted=null;
   try{
     animEnabled=false;
-    rollWeather=()=>({adverse:false});
+    rollWeather=()=>({adverse:false}); rollMissionEvents=()=>null;
     resolveFlight=()=>({kind:'success',rel:1});
     recordFlightLedger=(revenue,expense)=>{ posted={revenue,expense}; savedLedger(revenue,expense); };
     launchFromHangar(order.id,ready.record.hullId,ready.action.id);
@@ -83,7 +86,7 @@ state.testLevel=0;
       posted && posted.expense===ready.economics.remainingCost && round2(posted.revenue)===ready.economics.payout &&
       round2(order.cost+posted.expense)===ready.economics.directCost);
   }finally{
-    rollWeather=savedWeather; resolveFlight=savedResolve; animEnabled=savedAnim; recordFlightLedger=savedLedger;
+    rollMissionEvents=savedEvents; rollWeather=savedWeather; resolveFlight=savedResolve; animEnabled=savedAnim; recordFlightLedger=savedLedger;
   }
   newGame('engineer');
 }

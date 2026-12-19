@@ -46,7 +46,7 @@ state.contractOffers=[Object.assign({id:'pc_t1',proc:true,expiresAbs:absMonth()+
 check('the station build discount reaches the offer', facilityBonus(state.contractOffers[0].body).buildDiscount>0);
 
 // ---------- their own lane: dealt beside the board, not from it ----------
-{ const r0=Math.random; let a=12345; Math.random=()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+{ const r0=campaignRandom; let a=12345; campaignRandom=()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
   fs=setupStation(['power_truss','lab_mod','lab_mod']); const seen={}; let boardStation=0, maxOpen=0;
   for(let i=0;i<200;i++){ state.contractOffers=[]; tickContractOffers();
     (state.contractOffers||[]).forEach(o=>{ if(o.customer) seen[o.customer]=1; else if(/Station Crew|Microgravity/.test(o.name)) boardStation++; }); }
@@ -64,7 +64,7 @@ check('the station build discount reaches the offer', facilityBonus(state.contra
   check('rivals never bid on your station\'s customers', !(state.contractOffers.find(o=>o.id==='s1')||{}).rivalBid);
   facilityState('leo_station').mothballed=true; state.contractOffers=[]; for(let i=0;i<30;i++) tickStationCustomers();
   check('a mothballed station draws no customers', !state.contractOffers.length);
-  Math.random=r0; }
+  campaignRandom=r0; }
 
 // ---------- the advisor hires when every astronaut is posted to a station ----------
 { setupStation(['lab_mod']); state.year=1962; state.rep=200; state.money=500;

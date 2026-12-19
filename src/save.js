@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=77; // v77: early-program learning (state.earlyLessons), lastAttemptCost, base tierSeen. See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=78; // v78: independent campaign random stream and pending notices. See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -283,6 +283,7 @@ function applyLoadedSave(payload){
   if(incomingReorganizationErrors.length) throw new Error(`Save reorganization state is inconsistent: ${incomingReorganizationErrors.slice(0,3).join('; ')}`);
   resetSessionTransients();
   state=saved;
+  if(!Number.isInteger(state.randomState)) state.randomState=newCampaignSeed();
   migrateStateToBuild(state); // E3.5: derive state.build from state.stages (additive, never throws, stages stays source of truth)
   reconcileResearch(); // close any prerequisite gaps opened by tech-tree changes
   rehydrateFlights(); // S1: re-link in-flight records after load
@@ -303,7 +304,7 @@ function _applySaveFromPayload(payload, srcLabel){
   log('info', srcLabel||'Game loaded.');
   announceAction(`${srcLabel||'Game loaded.'} ${state.company}, ${dateStr()}.`);
   render();
-  if(!resumeLaunchTransactionUI()&&!resumeReorganizationUI()&&!evaluateTerminalAfterTransaction()) showRecap(); // transaction → administration → derived terminal owns the post-load surface
+  if(!resumeLaunchTransactionUI()&&!resumeReorganizationUI()&&!evaluateTerminalAfterTransaction()&&!resumeCampaignNotice()) showRecap(); // transaction → administration → derived terminal owns the post-load surface
 }
 function loadSaveFromText(raw, srcLabel){
   try{
@@ -350,7 +351,7 @@ function showStartup(){
     ${meta?'':'<p class="dim" style="font-size:11px;margin-top:12px">No saved game found in this browser yet.</p>'}
   </div>`);
 }
-function startupContinue(){ if(autoLoad()){ _gameStarted=true; hideModal(); render(); if(!resumeLaunchTransactionUI()&&!resumeReorganizationUI()&&!evaluateTerminalAfterTransaction()) showRecap(); } else { showStartup(); } }
+function startupContinue(){ if(autoLoad()){ _gameStarted=true; hideModal(); render(); if(!resumeLaunchTransactionUI()&&!resumeReorganizationUI()&&!evaluateTerminalAfterTransaction()&&!resumeCampaignNotice()) showRecap(); } else { showStartup(); } }
 function startupNew(){
   showModal(`<h2>New Game</h2>
     <p class="muted" style="font-size:12px">${truthBadge('fiction')} Found a government-enabled public-private space venture in an alternate 1942. Choose a difficulty (changeable later in Settings):</p>

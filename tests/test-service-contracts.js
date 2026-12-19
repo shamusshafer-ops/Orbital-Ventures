@@ -48,7 +48,7 @@ check('two misses in a row cancel the contract and start the cooldown', !state.p
 newGame('engineer'); state.money=500; state.rep=500; state.completed.first_sat=true; state.completed.crew_orbit=true;
 ['sat_weather','sat_comms','mil_launch'].forEach(id=>signPassiveContract(id));
 check('three service flights on the board', svc().length===3);
-const rnd=Math.random; Math.random=()=>0.01; state.flights=3; state.leoFlights=5; tickContractOffers(); Math.random=rnd;
+const rnd=campaignRandom; campaignRandom=()=>0.01; state.flights=3; state.leoFlights=5; tickContractOffers(); campaignRandom=rnd;
 check('service flights do not use contract-board slots', (state.contractOffers||[]).filter(o=>!o.service).length===1);
 check('rivals never bid on your service flights', tickRivalSnatch.toString().includes('!o.service'));
 

@@ -512,7 +512,13 @@ function mix(a,b,t){const A=hx(a),B=hx(b);return 'rgb('+A.map((v,i)=>Math.round(
 // shade a #hex toward white (amt>0) or black (amt<0)
 function shade(hex,amt){ const c=hx(hex), f=amt<0?0:255, t=Math.abs(amt); return 'rgb('+c.map(v=>Math.round(v+(f-v)*t)).join(',')+')'; }
 function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
-function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const MULBERRY_INCREMENT=0x6D2B79F5;
+function mulberryValue(a){
+  let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296;
+}
+function mulberry(a){ return function(){ a=((a|0)+MULBERRY_INCREMENT)|0; return mulberryValue(a); }; }
 function ovBlob(ctx,x,y,r,rnd){ ctx.beginPath(); const n=8; for(let i=0;i<=n;i++){ const a=i/n*6.283, rr=r*(0.7+rnd()*0.5), px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr; i?ctx.lineTo(px,py):ctx.moveTo(px,py); } ctx.closePath(); ctx.fill(); }
 // per-body surface features (drawn inside the disc clip)
 function planetFeatures(ctx,cx,cy,R,b){

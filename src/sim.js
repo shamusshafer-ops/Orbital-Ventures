@@ -1,4 +1,12 @@
 let state;
+// OV-C1.3. Only simulation draws advance this saved Mulberry32 cursor.
+// Rendering, audio and external graphics libraries may freely use Math.random.
+function campaignRandom(){
+  const seed=state.randomState>>>0;
+  state.randomState=(seed+MULBERRY_INCREMENT)>>>0;
+  return mulberryValue(state.randomState);
+}
+function newCampaignSeed(){ return Math.floor(Math.random()*4294967296); }
 // Gate 1 state authority. Every new campaign is constructed here; callers never
 // clone a live state or reuse a mutable default object.
 function createFreshState(difficulty){
@@ -93,6 +101,7 @@ function resetSessionTransients(){
 function newGame(difficulty){
   resetSessionTransients();
   state=createFreshState(difficulty);
+  state.randomState=newCampaignSeed();
   state.uiLayer='basic'; // #4 (2026-11-14): new campaigns start in Basic; the header View button switches
   state.onboarding.tracked=true; // #4: this campaign's checklist runs from step 1 (older saves that have flown count as done)
   log('info','Public-private venture founded in the alternate 1942 timeline. The pad is yours — go make some noise.');
@@ -546,7 +555,7 @@ function checkDivisionBreakthroughs(){
   const r=RESEARCH.find(x=>x.id===ar.id); if(!r) return;
   const divId=divisionForResearch(r); if(!divId) return;
   const q=divisionQuality(divId);
-  if(Math.random() > BREAK_BASE_CHANCE + q*BREAK_QUALITY_SCALE) return; // higher quality → more frequent
+  if(campaignRandom() > BREAK_BASE_CHANCE + q*BREAK_QUALITY_SCALE) return; // higher quality → more frequent
   state.breakthroughCooldown=BREAK_GAP;
   const shave=Math.min(ar.monthsLeft-1, q>0.6?2:1);
   ar.monthsLeft=Math.max(1, ar.monthsLeft-shave);
@@ -589,9 +598,9 @@ function checkResearchSetback(){
   const divId=divisionForResearch(r);
   const q=divId?divisionQuality(divId):0.3; // a covered project (a trained division) fails less; uncovered work sits at a middling baseline
   const chance=Math.max(SETBACK_MIN_CHANCE, SETBACK_BASE_CHANCE - q*SETBACK_QUALITY_SCALE);
-  if(Math.random()>=chance) return;
+  if(campaignRandom()>=chance) return;
   _setbackCooldown=SETBACK_GAP;
-  const delay=SETBACK_DELAY_MIN+Math.floor(Math.random()*(SETBACK_DELAY_MAX-SETBACK_DELAY_MIN+1));
+  const delay=SETBACK_DELAY_MIN+Math.floor(campaignRandom()*(SETBACK_DELAY_MAX-SETBACK_DELAY_MIN+1));
   const fundCost=round2(Math.max(0.6, rdCostOf(r)*0.4)); // CE3(a): setback-recovery scales with the doctrine-adjusted R&D price
   _pendingSetback={ rId:r.id, rName:r.name, divId, phrase:SETBACK_PHRASE[r.track]||'hit an unexpected setback', delay, fundCost };
   log('bad',`⚠ R&D SETBACK — ${r.name}: ${_pendingSetback.phrase}. A decision is needed.`);
@@ -643,8 +652,8 @@ let _pendingLogiMishap=null;                                // a resupply shipme
 function logiExpediteCost(facId, delay){ return round2(Math.max(0.4, resupplyCostFull(facId)*LOGI_EXPEDITE_PER_MONTH*(delay/30))); }
 function triggerLogiMishap(inst){
   const flights=logiFlightsInTransit(); if(!flights.length) return; // reqLogi gate should guarantee ≥1; defensive
-  const fl=flights[Math.floor(Math.random()*flights.length)];       // 2.3: exactly one shipment, picked at random
-  const delay=LOGI_MISHAP_DELAY_MIN+Math.floor(Math.random()*(LOGI_MISHAP_DELAY_MAX-LOGI_MISHAP_DELAY_MIN+1));
+  const fl=flights[Math.floor(campaignRandom()*flights.length)];       // 2.3: exactly one shipment, picked at random
+  const delay=LOGI_MISHAP_DELAY_MIN+Math.floor(campaignRandom()*(LOGI_MISHAP_DELAY_MAX-LOGI_MISHAP_DELAY_MIN+1));
   const def=facilityById(fl.facId);
   _pendingLogiMishap={ fltId:fl.id, facId:fl.facId, facName:def?def.name:'a facility', facIcon:def?def.icon:'📦',
     delay, expediteCost:logiExpediteCost(fl.facId, delay), blurb:inst.blurb };
@@ -747,7 +756,7 @@ function tickScienceProgram(){
   const sp=state.scienceProgram; if(!sp) return;
   state.science=round2((state.science||0)+sp.sciPerMonth);
   sp.monthsLeft--; sp.health=Math.max(0,sp.health-TELESCOPE_HEALTH_DRAIN);
-  if(Math.random()<TELESCOPE_DISCOVERY_CHANCE) triggerDiscovery();
+  if(campaignRandom()<TELESCOPE_DISCOVERY_CHANCE) triggerDiscovery();
   if(sp.monthsLeft<=0){
     log('note','🔭 The Orbital Observatory has completed its program term — re-fly the mission to stand up a new one.');
     state.scienceProgram=null;
@@ -758,7 +767,7 @@ function tickScienceProgram(){
 }
 function triggerDiscovery(){
   if(_pendingDiscovery || !state.scienceProgram) return; // one discovery decision at a time
-  const isFault=Math.random()<TELESCOPE_FAULT_SHARE;
+  const isFault=campaignRandom()<TELESCOPE_FAULT_SHARE;
   if(isFault){
     const cost=round2(Math.max(TELESCOPE_REPAIR_COST_FLOOR, TELESCOPE_REPAIR_COST_FRAC*state.money));
     _pendingDiscovery={kind:'fault', cost};
@@ -990,7 +999,7 @@ function tickMonthlyBoundary(){
     exportDepotOverflow(); /* Phase 4/7: surplus propellant is exported, not stored at a loss */
     // M2: LEO propellant price — mean-reverting random walk, plus buyer-order countdown
     state.fuelPrevPrice=state.fuelPrice;
-    state.fuelPrice=clampA(round2(state.fuelPrice+(FUEL_BASE-state.fuelPrice)*0.12+(Math.random()-0.5)*0.05), FUEL_MIN, FUEL_MAX);
+    state.fuelPrice=clampA(round2(state.fuelPrice+(FUEL_BASE-state.fuelPrice)*0.12+(campaignRandom()-0.5)*0.05), FUEL_MIN, FUEL_MAX);
     if(state.fuelBuyer){ state.fuelBuyer.monthsLeft--; if(state.fuelBuyer.monthsLeft<=0 || state.fuelBuyer.cap<=0){ log('note',`Market — ${state.fuelBuyer.name}'s propellant buy order has closed.`); state.fuelBuyer=null; } }
     // #7 slice 6: raw-material spot prices wander; active contracts tick toward expiry
     materialPriceTick();
@@ -1219,6 +1228,16 @@ function reviewOffers(prevSnap){
   pool.sort(()=>rnd()-0.5).forEach(o=>{ if(out.length<REVIEW_OFFER) add(o); });
   return out;
 }
+// Calendar decisions can arrive during a launch-owned time advance. Surface
+// them after the flight, any terminal action and other foreground decisions.
+function resumeCampaignNotice(){
+  if(!state||state.over||ordinaryActionsSuspended()||activeLaunchTransaction()||_flightResolving||animState||modalOpen()) return false;
+  if(state.review?.pending) showAnnualReview();
+  else if(state.mandate?.noticePending&&!state.mandate.accepted) showMandateModal();
+  else if(state.crisis?.noticePending) showCrisisModal();
+  else return false;
+  return true;
+}
 function annualReviewTick(){
   if(state.over||state.year<=1942) return;
   const prev=state.review, graded=[];
@@ -1233,7 +1252,8 @@ function annualReviewTick(){
   const met=graded.filter(g=>g.met).length;
   log('note',`📋 Annual Review ${state.year-1}: ${graded.length?`${met}/${graded.length} objectives met. `:''}Choose next year's objectives.`);
   timeInterrupt();
-  if(animEnabled) showAnnualReview(); else chooseReviewObjectives(state.review.offered.slice(0,REVIEW_PICK).map(o=>o.id));
+  _reviewPick=[];
+  resumeCampaignNotice();
 }
 function chooseReviewObjectives(ids){
   const rv=state.review; if(!rv||!rv.pending) return false;
@@ -1278,10 +1298,12 @@ function offerMandate(){
   state.mandate={missionId:m.id, name:m.name, bonus, deadlineAbs:absMonth()+lead, offeredAbs:absMonth()};
   timeInterrupt(); // smart time: an offer on the table stops the clock
   log('note',`📜 Government mandate offered: fly ${m.name} within ${lead} months for a ${fM(bonus)} bonus.`);
-  if(animEnabled) showMandateModal();
+  state.mandate.noticePending=true;
+  resumeCampaignNotice();
 }
 function showMandateModal(){
   const md=state.mandate; if(!md) return;
+  delete md.noticePending;
   const left=md.deadlineAbs-absMonth();
   showModal(`<h2>📜 Government mandate</h2>
     <p>The national space directorate offers a mandate: <b>${md.name}</b> within <b>${left} months</b>.</p>
@@ -1298,7 +1320,7 @@ function tickMandate(){
   if(state.mandateCooldown>0) state.mandateCooldown--;
   const md=state.mandate;
   if(md){
-    if(!md.accepted){ // unanswered offer in headless/anims-off: auto-accept (it's strictly optional upside until accepted... keep it pending 6mo then quietly lapse)
+    if(!md.accepted){ // An unanswered offer lapses after six months.
       if(absMonth()-md.offeredAbs>6){ state.mandate=null; state.mandateCooldown=MANDATE_COOLDOWN_MO; }
     } else if(absMonth()>md.deadlineAbs){
       addSupport(MANDATE_SUPPORT_MISS,'mandateMissed');
@@ -1547,15 +1569,15 @@ function tickSpecialContract(){
     return;
   }
   if((state.specialCooldown||0)>0) return;
-  if(Math.random()>0.5) return; // arrives within ~2 months of eligibility, not like clockwork
+  if(campaignRandom()>0.5) return; // arrives within ~2 months of eligibility, not like clockwork
   const pool=specialCandidateMissions(); if(!pool.length) return;
-  const m=pool[Math.floor(Math.random()*pool.length)];
+  const m=pool[Math.floor(campaignRandom()*pool.length)];
   const mods=SPECIAL_MODS.filter(md=>(!md.reqCrew || (m.crew||0)>0) && state.rep>=(md.minRep||0));
   if(!mods.length) return;
-  const mod=mods[Math.floor(Math.random()*mods.length)];
+  const mod=mods[Math.floor(campaignRandom()*mods.length)];
   const bonus=round2(m.payout*mod.mult);
   state.specialContract={ missionId:m.id, modId:mod.id, bonus, deadlineAbs:absMonth()+mod.lead,
-    title:`${mod.name}: ${m.name}`, flavor:mod.flavors[Math.floor(Math.random()*mod.flavors.length)] };
+    title:`${mod.name}: ${m.name}`, flavor:mod.flavors[Math.floor(campaignRandom()*mod.flavors.length)] };
   timeInterrupt();
   log('note',`★ Special contract: ${state.specialContract.title} — ${fM(bonus)} bonus if flown within ${mod.lead} months. ${state.specialContract.flavor}`);
 }
@@ -1597,12 +1619,12 @@ function tickContractOffers(){
   for(const k in (state.windows||{})) if(/^pc_/.test(k)&&!(state.contractOffers||[]).some(o=>o.id===k)) delete state.windows[k]; // a lapsed offer's window cache
   tickOutpostCustomers();
   if(state.contractOffers.filter(o=>!o.service&&!o.customer).length>=contractOfferCap()) return; // step 5a: service flights don't take board slots (nor, 2026-11-26, station customers)
-  if(Math.random()>0.4) return; // arrives every few months, not like clockwork
+  if(campaignRandom()>0.4) return; // arrives every few months, not like clockwork
   const eraIdx=eraIndex(currentEra());
   const pool=CONTRACT_ARCHETYPES.filter(a=>!a.lane && eraIdx>=a.minEra && a.req(state));
   if(!pool.length) return;
   const totalW=pool.reduce((s,a)=>s+a.weight(state),0);
-  let r=Math.random()*totalW, pick=pool[pool.length-1];
+  let r=campaignRandom()*totalW, pick=pool[pool.length-1];
   for(const a of pool){ r-=a.weight(state); if(r<=0){ pick=a; break; } }
   state.procSeq=(state.procSeq||0)+1;
   const built=pick.build(eraIdx);
@@ -1628,7 +1650,7 @@ function tickOutpostCustomers(){
   for(const a of CONTRACT_ARCHETYPES){
     if(!a.lane || eraIdx<a.minEra || !a.req(state)) continue;
     if((state.contractOffers||[]).some(o=>o.customer===a.kind)) continue;
-    const p=customerChance(a); if(!p || Math.random()>=p) continue;
+    const p=customerChance(a); if(!p || campaignRandom()>=p) continue;
     state.procSeq=(state.procSeq||0)+1;
     const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, customer:a.kind}, a.build(eraIdx));
     offer.expiresAbs=customerOfferExpiry(a, offer);
@@ -1659,13 +1681,13 @@ function tickRivalSnatch(){
       pushFrontPage('rival', r.flag, `${r.name} wins ${o.name}`, 'A contract you left on the table.');
     }
   }
-  if(Math.random()>0.5) return; // loose cadence, matching the other monthly rolls in this block
+  if(campaignRandom()>0.5) return; // loose cadence, matching the other monthly rolls in this block
   const candidates=(state.contractOffers||[]).filter(o=>!o.rivalBid && !o.service && !o.customer && !contractOfferReferenced(o.id)); // step 5a: your own service flights can't be snatched
   if(!candidates.length) return;
   const surging=RIVALS.filter(r=>rivalMomentumOf(r)>=RIVAL_SNATCH_MOM_THRESHOLD);
   if(!surging.length) return;
-  const rival=surging[Math.floor(Math.random()*surging.length)];
-  const target=candidates[Math.floor(Math.random()*candidates.length)];
+  const rival=surging[Math.floor(campaignRandom()*surging.length)];
+  const target=candidates[Math.floor(campaignRandom()*candidates.length)];
   target.rivalBid={rivalId:rival.id, snatchAbs:absMonth()+RIVAL_SNATCH_WARN_MONTHS};
   log('note',`${rival.flag} ${rival.name} is bidding on your ${target.name} contract — commit within ${RIVAL_SNATCH_WARN_MONTHS} months or lose it.`);
 }
@@ -1679,11 +1701,11 @@ function rollEconEvent(){
   const elig=ECONOMY_EVENTS.filter(e=> state.year>=(e.minYear||0) && state.rep>=(e.minRep||0) && state.flights>=(e.reqFlights||0) && (!e.reqDepot || state.research.orbital_depot) && (!e.reqLogi || logiFlightsInTransit().length>0) && eraIdx>=(e.minEra||0) && eraIdx<=(e.maxEra??(ERAS.length-1)) && !(e.kind==='good' && e.money && !activeProgram));
   if(!elig.length) return null;
   const tot=elig.reduce((a,e)=>a+e.weight,0);
-  let r=Math.random()*tot, pick=elig[0];
+  let r=campaignRandom()*tot, pick=elig[0];
   for(const e of elig){ if((r-=e.weight)<=0){ pick=e; break; } }
   const inst={id:pick.id, label:pick.label, kind:pick.kind, blurb:pick.blurb};
-  if(pick.money) inst.money=round2(pick.money[0]+Math.random()*(pick.money[1]-pick.money[0]));
-  if(pick.dur)   inst.monthsLeft=Math.round(pick.dur[0]+Math.random()*(pick.dur[1]-pick.dur[0]));
+  if(pick.money) inst.money=round2(pick.money[0]+campaignRandom()*(pick.money[1]-pick.money[0]));
+  if(pick.dur)   inst.monthsLeft=Math.round(pick.dur[0]+campaignRandom()*(pick.dur[1]-pick.dur[0]));
   if(pick.payoutMult!=null) inst.payoutMult=pick.payoutMult;
   if(pick.overheadAdd!=null) inst.overheadAdd=pick.overheadAdd;
   if(pick.fuelShock!=null) inst.fuelShock=pick.fuelShock;
@@ -1696,10 +1718,10 @@ function applyEconEvent(inst){
     state.fuelPrice=clampA(round2(state.fuelPrice*inst.fuelShock), FUEL_MIN, FUEL_MAX);
     log(inst.kind==='good'?'ok':'bad', `Market — ${inst.label}: propellant now ${fM(state.fuelPrice)}/t. ${inst.blurb}`);
   } else if(inst.buyer){ // M2: a rival posts a premium standing buy order at your depot
-    const r=RIVALS[Math.floor(Math.random()*RIVALS.length)];
-    const premium=round2(state.fuelPrice*(1.3+Math.random()*0.35));
-    const months=4+Math.floor(Math.random()*4);
-    state.fuelBuyer={name:r.name, color:r.color, price:premium, monthsLeft:months, cap:round2(20+Math.random()*40)};
+    const r=RIVALS[Math.floor(campaignRandom()*RIVALS.length)];
+    const premium=round2(state.fuelPrice*(1.3+campaignRandom()*0.35));
+    const months=4+Math.floor(campaignRandom()*4);
+    state.fuelBuyer={name:r.name, color:r.color, price:premium, monthsLeft:months, cap:round2(20+campaignRandom()*40)};
     log('ok', `Market — ${r.name} is buying propellant at ${fM(premium)}/t for ${months} mo (up to ${state.fuelBuyer.cap} t). ${inst.blurb}`);
   } else if(inst.logiMishap){ // 2.3: raise a route-interruption decision (applied/logged in triggerLogiMishap; modal shown post-tick)
     triggerLogiMishap(inst);
@@ -1722,7 +1744,7 @@ function checkEvents(){
   });
   // roll a new event, rate-limited by a cooldown
   state.eventCooldown=(state.eventCooldown||0)-1;
-  if(state.eventCooldown<=0 && Math.random()<EVENT_CHANCE){
+  if(state.eventCooldown<=0 && campaignRandom()<EVENT_CHANCE){
     const inst=rollEconEvent();
     if(inst){ applyEconEvent(inst); state.eventCooldown=EVENT_MIN_GAP; }
   }
@@ -4301,7 +4323,7 @@ function materialPriceTick(){
   for(const d of MATERIAL_DEFS){
     const s=materialState(d.key);
     s.prev=s.spot;
-    s.spot=clampA(round2(s.spot + (1.0 - s.spot)*MATERIAL_PRICE_REVERT + (Math.random()-0.5)*2*MATERIAL_PRICE_WALK), MATERIAL_PRICE_MIN, MATERIAL_PRICE_MAX);
+    s.spot=clampA(round2(s.spot + (1.0 - s.spot)*MATERIAL_PRICE_REVERT + (campaignRandom()-0.5)*2*MATERIAL_PRICE_WALK), MATERIAL_PRICE_MIN, MATERIAL_PRICE_MAX);
     s.history.push(s.spot);
     if(s.history.length>MATERIAL_HISTORY_LEN) s.history.splice(0, s.history.length-MATERIAL_HISTORY_LEN);
     if(s.contract){ s.contract.monthsLeft--; if(s.contract.monthsLeft<=0){ log('note', `Supply — ${d.name} contract expired; back to spot pricing (${s.spot.toFixed(2)}×).`); s.contract=null; } }
@@ -4669,8 +4691,8 @@ function rivalRescueChance(){
 function maybeRivalDisaster(r, rs){
   if(_pendingSetback||_pendingLogiMishap||_pendingRivalDisaster) return; // modal-priority: defer if a decision is already pending (roll again later)
   const mult=RIVAL_DISASTER_MULT[r.id]||1.0;
-  if(Math.random() >= RIVAL_DISASTER_BASE_P*mult) return;                  // no disaster this month
-  const crewed=rivalHasCrewedFirst(r, rs) && Math.random()<RIVAL_DISASTER_CREWED_FRAC;
+  if(campaignRandom() >= RIVAL_DISASTER_BASE_P*mult) return;                  // no disaster this month
+  const crewed=rivalHasCrewedFirst(r, rs) && campaignRandom()<RIVAL_DISASTER_CREWED_FRAC;
   rs.momentum=Math.max(RIVAL_MOM_MIN, rs.momentum-(crewed?RIVAL_DISASTER_MOM_CREWED:RIVAL_DISASTER_MOM_UNCREWED)); // the disaster's own consequence — happens regardless of any rescue
   const distress=rivalVoiceLine(r,'distress'); // P5: per-profile distress line (flavor only)
   if(!crewed){
@@ -4705,7 +4727,7 @@ function mountRivalRescue(){
   _pendingRivalDisaster=null; hideModal();
   state.money-=cost;                               // cost is committed whether or not the rescue succeeds
   log('note', `Rescue launched toward ${r?r.name:'the stranded crew'} — ${fM(cost)} committed; your contingency teams scramble.`);
-  if(Math.random()<chance){
+  if(campaignRandom()<chance){
     state.rep+=RIVAL_RESCUE_REP; addSupport(RIVAL_RESCUE_SUPPORT,'rivalRescue');
     log('ok', `Your crews reached ${r?r.name+"'s":'the stranded'} astronauts and brought them home alive — a global goodwill coup (+${RIVAL_RESCUE_REP} rep).`);
     const humbled=r&&rivalVoiceLine(r,'humbled'); if(humbled) log('rival', `${r.flag} ${r.name}: “${humbled}”`);
@@ -4853,14 +4875,14 @@ function rivalMomentumOf(r){ return ((state.rivalState||{})[r.id]||{}).momentum|
 // pick a rival weighted by momentum — the company that's surging is the one knocking on your door
 function poachingRival(){
   const w=RIVALS.map(r=>Math.max(0.1, rivalMomentumOf(r)));
-  let roll=Math.random()*w.reduce((a,b)=>a+b,0);
+  let roll=campaignRandom()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<RIVALS.length;i++){ roll-=w[i]; if(roll<=0) return RIVALS[i]; }
   return RIVALS[RIVALS.length-1];
 }
 function checkPoaching(){
   if(!state.staff || !state.staff.length) return;
   const chance=POACH_CHANCE*((state.poachHeat||0)>0?POACH_HEAT_MULT:1); // E1.1: hotter right after a fatal loss
-  if(Math.random()>chance) return;
+  if(campaignRandom()>chance) return;
   const target=state.staff.slice().sort((a,b)=>(a.morale||50)-(b.morale||50))[0];
   const p=personById(target.id); if(!p) return;
   const morale=target.morale||50;
@@ -4868,7 +4890,7 @@ function checkPoaching(){
   const mom=rivalMomentumOf(rival);
   // a surging rival (momentum>1) presses harder; a stalled one (momentum<1) less so — clamped sane
   const leaveProb=clampA((55-morale)/55,0,0.9)*(0.4+0.6*p.skill)*clampA(mom,0.6,1.4);
-  if(Math.random()<leaveProb){
+  if(campaignRandom()<leaveProb){
     state.staff=state.staff.filter(s=>s.id!==target.id);
     if(state.assignedAstronaut===target.id) state.assignedAstronaut=null;
     reconcileDeptLeads(); // #19 slice C: a poached lead is succeeded by the best remaining member
@@ -5037,7 +5059,7 @@ function skipResearch(){ if(!state.activeResearch) return;
    and window quality comes from where the (eccentric-orbit) target actually is at
    the encounter — a perihelic opposition is favorable, an aphelic one marginal.
    That's the real, textbook reason Mars windows differ, so the existing
-   quality→payout mechanic now rides on physics instead of Math.random.
+   quality→payout mechanic now rides on physics instead of campaignRandom.
 
    Time base: the game uses a real Gregorian calendar (variable month lengths, leap years;
    see MONTH_LENGTHS/isLeapYear near the top of this file). The ephemeris rides the same
@@ -6720,14 +6742,14 @@ function abortToOrbit(out,m){
   if(!out||out.kind!=='loss'||!state.research.digital_computer) return out;
   if(!(out.subsystem==='separation'||(out.subsystem==='propulsion'&&out.failPhase!=='pad'))) return out;
   if(!(m&&(m.profile||(m.reqDv||0)>=9000))) return out;
-  if(Math.random()>=ABORT_TO_ORBIT_CHANCE) return out;
+  if(campaignRandom()>=ABORT_TO_ORBIT_CHANCE) return out;
   return Object.assign({},out,{kind:'partial', abortToOrbit:true, story:`${out.story?String(out.story).replace(/\.$/,''):'an ascent failure'} — the flight computer re-planned the ascent and salvaged a lower orbit.`});
 }
 function resolveFlightCore(m,v,sim,crewed,relPenalty=0,dockingCapability){  if(_devForceOutcome){ const k=_devForceOutcome; _devForceOutcome=null; return devSynthOutcome(k,m,v,sim,crewed,relPenalty,dockingCapability); } // dev menu: single-shot forced outcome
   const rep=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability);
   const phases=flightPhaseBreakdown(rep); // CE5(a): per-phase decomposition (outcome unchanged)
   const failed={};
-  // Tier 1.2: capture the narrowest surviving margin as we go. Same loop, same single Math.random()
+  // Tier 1.2: capture the narrowest surviving margin as we go. Same loop, same single campaign draw
   // per subsystem, same order — the roll sequence and therefore every outcome is byte-identical to
   // before. We simply stop discarding a number we already computed: for each subsystem that SURVIVED,
   // how close its draw came to its reliability threshold. The tightest of those is the one that
@@ -6736,7 +6758,7 @@ function resolveFlightCore(m,v,sim,crewed,relPenalty=0,dockingCapability){  if(_
   // attribution is derivable).
   let nearMiss=null;
   for(const s of rep.subsystems){
-    const roll=Math.random();
+    const roll=campaignRandom();
     if(roll>s.rel) failed[s.key]=s;
     else { const margin=s.rel-roll; if(!nearMiss || margin<nearMiss.margin) nearMiss={key:s.key, label:s.label, rel:s.rel, margin}; }
   }
@@ -6773,10 +6795,7 @@ function resolveFlightCore(m,v,sim,crewed,relPenalty=0,dockingCapability){  if(_
 // CE5(b): the near-miss live call. A loss-severity subsystem on an early phase (pad/ascent/
 // staging) sitting in the amber band, on a flight that is still a real gamble, is the marginal
 // flag the player can act on mid-launch. Eligibility is DETERMINISTIC (read off the per-phase
-// breakdown, no RNG) so the headless / animations-off path never branches here and always
-// "presses on" — i.e. finalizes the exact outcome resolveFlight already rolled. That keeps the
-// sim provably balance-neutral; the abort is new AGENCY (trade the mission for the hardware/crew),
-// available only as a live decision, with a real opportunity cost (amber ≠ doomed — it might hold).
+// breakdown, no RNG). Pressing on retains the rolled outcome in every playback mode.
 const LIVE_CALL_SUB_HI=0.94;  // a loss-severity early subsystem at/under this reads as "amber"
 // E1.2 slice A: routine reflights get a WIDER amber band, not the same one — a proven design
 // isn't immune to a bad day, and this is the one lever that fixes decision frequency trending to
@@ -6815,7 +6834,7 @@ function liveCallFlag(outcome, routine){
 // or life support) can drift; if the flight was built carrying spare margin on its in-space burns,
 // the player can BURN that reserve to nurse it through — salvaging a degraded result instead of
 // gambling on the full roll. Like (b) this is deterministic eligibility + a balance-neutral default:
-// the headless / animations-off path always BANKS the reserve, finalizing the exact rolled outcome.
+// banking preserves the rolled outcome regardless of playback.
 const RESERVE_MARGIN_MIN=0.08; // min spare dV fraction on the tightest deep leg to have a reserve worth spending
 // the tightest spare-dV fraction across the in-space (deep) legs — the mission's reserve margin
 function deepReserveMargin(sim){
@@ -6965,7 +6984,7 @@ function rollWeather(m){
     return {id:adv.id, label:adv.label, adverse:true, penalty:adv.penalty||0.1, clear:adv.clear||1, detail:(adv.detail||'')+' (dev-forced scrub)'};
   }
   const total=WEATHER_CONDITIONS.reduce((a,c)=>a+c.weight,0);
-  let r=Math.random()*total, pick=WEATHER_CONDITIONS[0];
+  let r=campaignRandom()*total, pick=WEATHER_CONDITIONS[0];
   for(const c of WEATHER_CONDITIONS){ r-=c.weight; if(r<0){ pick=c; break; } }
   let penalty=pick.penalty||0, detail=pick.detail||'';
   // Challenger anchor: cold + solid strap-on boosters → field-joint O-ring risk
@@ -7198,7 +7217,7 @@ const MISSION_ANOMALIES=[
       return o; } },
 ];
 function rollMissionEvents(ctx, rng){
-  rng=rng||Math.random;
+  rng=rng||campaignRandom;
   const eligible=MISSION_ANOMALIES.filter(a=>{ try{ return a.when(ctx) && a.options(ctx).length>0; }catch(e){ return false; } });
   if(!eligible.length) return null;
   let chance=ANOMALY_CHANCE_BASE + (ctx.crewed?0.06:0) + (ctx.m.profile?0.06:0);
@@ -7220,7 +7239,7 @@ function showAnomalyModal(ev, ctx){
   const opts=anomalyOptions(ev,ctx);
   if(_pendingOps){ _pendingOps.ev=ev; _pendingOps.opts=opts; } // resolveAnomaly reads _pendingOps.opts
   const active=state.launchTxn&&state.launchTxn.decision&&state.launchTxn.decision.kind==='anomaly'?state.launchTxn.decision:null;
-  const decision=ensureLaunchTransactionDecision('anomaly',ctx,{eventId:ev.id,roll:state.launchTxn?(active&&active.data?active.data.roll:Math.random()):null},opts.map(o=>o.id));
+  const decision=ensureLaunchTransactionDecision('anomaly',ctx,{eventId:ev.id,roll:state.launchTxn?(active&&active.data?active.data.roll:campaignRandom()):null},opts.map(o=>o.id));
   const args=launchDecisionArgs(decision);
   { const auto=aiAnomalyChoice(opts); if(auto){ const o=opts.find(x=>x.id===auto); log('note',`${ctx.m.name}: ${ev.title.toLowerCase()} — AI mission management took the call (${o?o.label.toLowerCase():auto}).`); return resolveAnomaly(auto,args.txnId,args.revision); } }
   // E1.2 slice C: anomaly now plays in the flight overlay (like live-call/reserve/rescue) rather
@@ -7242,7 +7261,7 @@ function resolveAnomaly(i,txnId,revision){
   if(!_pendingOps||!_pendingOps.opts) return;
   const ctx=_pendingOps, o=typeof i==='number'?ctx.opts[i]:ctx.opts.find(opt=>opt.id===i); if(!o) return;
   const txDecision=state.launchTxn&&state.launchTxn.decision&&state.launchTxn.decision.kind==='anomaly'?state.launchTxn.decision:null;
-  const roll=txDecision&&txDecision.data&&Number.isFinite(txDecision.data.roll)?txDecision.data.roll:Math.random();
+  const roll=txDecision&&txDecision.data&&Number.isFinite(txDecision.data.roll)?txDecision.data.roll:campaignRandom();
   const eff=o.resolve(()=>roll)||{}, prior=ctx._priorOrbitOps||null; ctx._priorOrbitOps=null;
   if(prior){
     if(prior.log) log('note',`${ctx.m.name}: ${prior.log}`);
@@ -7437,7 +7456,7 @@ function showRescueModal(ctx, outcome){
   const cost=rescueCost(ctx.m), months=rescueMonths(ctx.m), chance=rescueChance(ctx.m);
   const afford=current&&current.data?!!current.data.afford:state.money>=cost;
   const impro=directorTraitKey(ctx.m)==='improviser'; /* Phase 5: an Improviser director can try a jury-rigged return */
-  const decision=ensureLaunchTransactionDecision('rescue',ctx,{cost,months,chance,roll:state.launchTxn?(current&&current.data?current.data.roll:Math.random()):null,afford,outcome,ops:_pendingRescue&&_pendingRescue.ops||null},(afford?['mount','abandon']:['abandon']).concat(impro?['improvise']:[]));
+  const decision=ensureLaunchTransactionDecision('rescue',ctx,{cost,months,chance,roll:state.launchTxn?(current&&current.data?current.data.roll:campaignRandom()):null,afford,outcome,ops:_pendingRescue&&_pendingRescue.ops||null},(afford?['mount','abandon']:['abandon']).concat(impro?['improvise']:[]));
   const args=launchDecisionArgs(decision);
   openFlightForDecision(ctx, { holdAt:'cislunar-start', buildPanel:()=>{
     const m=ctx.m, chancePct=Math.round(chance*100);
@@ -7458,7 +7477,7 @@ function mountRescue(txnId,revision){
   const {ctx}=_pendingRescue;
   const d=state.launchTxn&&state.launchTxn.decision&&state.launchTxn.decision.kind==='rescue'?state.launchTxn.decision:null;
   const m=ctx.m, cost=d&&d.data?d.data.cost:rescueCost(m), months=d&&d.data?d.data.months:rescueMonths(m), chance=d&&d.data?d.data.chance:rescueChance(m);
-  const roll=d&&d.data&&Number.isFinite(d.data.roll)?d.data.roll:Math.random();
+  const roll=d&&d.data&&Number.isFinite(d.data.roll)?d.data.roll:campaignRandom();
   const result=roll<chance
     ? {rescueResolved:true,outcomeOverride:'rescued',story:`After ${months} tense months a rescue craft reached the stranded crew and brought them home alive.`}
     : {rescueResolved:true,outcomeOverride:'strand',story:`a rescue launched but couldn't reach the crew in time — they were lost ${months} months into the ordeal.`};
@@ -7478,7 +7497,7 @@ function improviseRescue(txnId,revision){
   const {ctx}=_pendingRescue;
   const d=state.launchTxn&&state.launchTxn.decision&&state.launchTxn.decision.kind==='rescue'?state.launchTxn.decision:null;
   const chance=(d&&d.data?d.data.chance:rescueChance(ctx.m))*IMPROVISE_CHANCE_MULT;
-  const roll=d&&d.data&&Number.isFinite(d.data.roll)?d.data.roll:Math.random();
+  const roll=d&&d.data&&Number.isFinite(d.data.roll)?d.data.roll:campaignRandom();
   const result=roll<chance
     ? {rescueResolved:true,outcomeOverride:'rescued',story:`Mission Control talked the crew through a jury-rigged return with what was aboard — they made it home.`}
     : {rescueResolved:true,outcomeOverride:'strand',story:`a jury-rigged return was tried with what was aboard, and it wasn't enough — the crew was lost.`};
@@ -7656,17 +7675,9 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
   tx.draws.weather=plainRecord(wx);
   _launchMutationDepth=Math.max(0,_launchMutationDepth-1);
   if(wx.adverse){
-    if(animEnabled){ _pendingLaunch={m,v,sim,windowQuality,wx,prebuilt,hullId}; showWeatherModal(m,wx); return; }
-    return runLaunchMutationGroup(()=>{
-      const weatherDays=daysFor(wx.clear);
-      if(typeof sponsorWeatherDebit==='function') sponsorWeatherDebit(tx,weatherDays);
-      advanceTransactionDays(weatherDays); // animations off / headless: take the safe call and wait it out
-      tx.timing.weatherWaitDays=(tx.timing.weatherWaitDays||0)+daysFor(wx.clear);
-      tx.receipts.weatherRecycle={applied:true,days:daysFor(wx.clear),atAbs:absDay(),automatic:true};
-      log('note',`${m.name}: launch scrubbed for weather (${wx.label}); waited ${wx.clear} mo.`);
-      proceedLaunch(m,v,sim,windowQuality,0,prebuilt,hullId);
-      return true;
-    });
+    _pendingLaunch={m,v,sim,windowQuality,wx,prebuilt,hullId};
+    showWeatherModal(m,wx);
+    return true;
   }
   proceedLaunch(m,v,sim,windowQuality,0,prebuilt,hullId);
   return true;
@@ -7710,14 +7721,12 @@ let _launchMutationDepth=0;  // no save boundary may observe a partially applied
 function beginResolve(ctx){
   // E1.2 slice A: routine uncrewed reflights are now eligible too (previously the only excluded
   // case) — liveCallFlag's routine-aware threshold is what actually controls how often it fires.
-  if(animEnabled){
-    const flag=liveCallFlag(ctx.outcome, ctx.routine);
-    if(flag){ _pendingLive=ctx; ctx.liveFlag=flag; showLiveCallModal(ctx, flag); return; }
-  }
+  const flag=liveCallFlag(ctx.outcome, ctx.routine);
+  if(flag){ _pendingLive=ctx; ctx.liveFlag=flag; showLiveCallModal(ctx, flag); return; }
   postResolve(ctx);
 }
 // Resolve one deferred flight that has reached its arrival day. A resolution may open a modal / animation
-// (animEnabled) and pause; the chain re-pumps from finish() when it completes, so arrivals sequence one at
+// and pause; the chain re-pumps from finish() when it completes, so arrivals sequence one at
 // a time. Guards prevent reentrancy (a strand/loss calls advance() → advanceDays → here) and modal stacking.
 function pumpFlightArrivals(){
   if(_flightResolving) return;
@@ -8053,7 +8062,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
     log('note',`${m.name}: departed — arrival in ~${Math.round(missionDays/30)} mo (${missionDays} d).${ctx.crewId?` Crew of ${m.crew} aboard.`:''} The cruise plays out as you run the clock; the outcome lands on arrival.`);
     // Slice B: end the launch-day session with a "cruise begins / ETA" outro card in the overlay, then
     // settle. Animation-off / headless takes the byte-identical synchronous settle below (balance-neutral).
-    const settle=()=>{ _flightResolving=false; if(!evaluateTerminalAfterTransaction()){ render(); pumpFlightArrivals(); } }; // release launch-day atomicity; cruise ownership remains durable on the flight
+    const settle=()=>{ _flightResolving=false; if(!evaluateTerminalAfterTransaction()){ render(); pumpFlightArrivals(); resumeCampaignNotice(); } }; // release launch-day atomicity; cruise ownership remains durable on the flight
     if(animEnabled) playMission(buildDepartSpec(m, crewed, missionDays, rec.arriveAbs), settle);
     else settle();
     return;
@@ -8070,13 +8079,11 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
 function postResolve(ctx){
   // CE5(c): a drifting deep-phase subsystem on a flight carrying reserve margin → a bank/spend call.
   // E1.2 slice A: routine reflights are now eligible too (see deepCallFlag's routine-aware threshold);
-  // never fires headless (animEnabled=false always banks → today's exact rolled outcome).
-  if(animEnabled){
-    const dflag=deepCallFlag(ctx.outcome, ctx.sim, ctx.routine);
-    if(dflag){ _pendingReserve=ctx; ctx.deepFlag=dflag; showReserveModal(ctx, dflag); return; }
-    if(!ctx.m.profile && (ctx.m.reqDv||0)>=9000 && (ctx.outcome.kind==='success'||ctx.outcome.kind==='partial')){
-      showOrbitalManeuverDecision(ctx); return;
-    }
+  // Playback only selects the presentation once policy has been applied.
+  const dflag=deepCallFlag(ctx.outcome, ctx.sim, ctx.routine);
+  if(dflag){ _pendingReserve=ctx; ctx.deepFlag=dflag; showReserveModal(ctx, dflag); return; }
+  if(!ctx.m.profile && (ctx.m.reqDv||0)>=9000 && (ctx.outcome.kind==='success'||ctx.outcome.kind==='partial')){
+    showOrbitalManeuverDecision(ctx); return;
   }
   maybeAnomaly(ctx);
 }
@@ -8084,7 +8091,7 @@ function postResolve(ctx){
 function maybeAnomaly(ctx, priorOps){
   const {outcome}=ctx;
   // #20 slice 2: an in-flight anomaly can occur once the mission reaches its operational phase
-  if(animEnabled && (outcome.kind==='success'||outcome.kind==='partial')){
+  if(outcome.kind==='success'||outcome.kind==='partial'){
     const ev=rollMissionEvents(ctx);
     if(ev){ ctx._priorOrbitOps=priorOps||null; _pendingOps=ctx; showAnomalyModal(ev,ctx); return; }
   }
@@ -8145,6 +8152,7 @@ function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
     if(pendingCelebration&&!reorganizationResult) pendingCelebration();
     maybeShowHearing(); maybeShowSampleDecision();
     pumpFlightArrivals();
+    resumeCampaignNotice();
   }else if(administrative&&!sponsored){
     // Physical settlement remains ordinary. If it opened a durable consequence
     // decision, show that before returning foreground ownership to administration.
@@ -8171,7 +8179,7 @@ function finalizeLaunch(ctx, ops){
   if(ops.outcomeOverride && ops.outcomeOverride!==outcome.kind)
     outcome=Object.assign({},outcome,{kind:ops.outcomeOverride, story:(ops.story||ops.log||outcome.story)});
   // #20 slice 3: a strand becomes a rescue decision — the crew is alive but can't get home
-  if(outcome.kind==='strand' && crewed && ctx.crewId && animEnabled && !ops.rescueResolved){
+  if(outcome.kind==='strand' && crewed && ctx.crewId && !ops.rescueResolved){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
   _launchMutationDepth++;
@@ -8270,7 +8278,7 @@ function finalizeLaunch(ctx, ops){
       if(m.pgm && state.pgmRoyalty<4.5){ state.pgmRoyalty=4.5; log('ok','Platinum-group royalties established — the Belt claim now pays +$4.5M/mo in standing income.'); }
       if(m.id==='first_sat' && !state.won){ state.won=true; pendingCelebration=victory; }
       // KSP-style milestone fanfare for every OTHER first (epoch victories keep their own modals)
-      if(!pendingCelebration && animEnabled){ const _pm=payout,_pr=rep; pendingCelebration=()=>showMilestoneModal(m,_pm,_pr); }
+      if(!pendingCelebration){ const _pm=payout,_pr=rep; pendingCelebration=()=>showMilestoneModal(m,_pm,_pr); }
       if(m.id==='endurance' && !state.wonM2){ state.wonM2=true; pendingCelebration=victoryM2; }
       if(m.id==='luna_orbit' && !state.wonM3a){ state.wonM3a=true; pendingCelebration=victoryM3a; }
       if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=victoryM3aii; }
@@ -8600,7 +8608,7 @@ function showSettingsMenu(){
     const fs=inFullscreen();
     showModal(`<h2 style="text-align:left">⚙ Menu</h2>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px">
-        <button class="btn ghost" onclick="toggleAnim();render()">Animation: ${animEnabled?'On':'Off'}</button>
+        <button class="btn ghost" onclick="toggleAnim();render()" title="Flight playback changes only the presentation. Launch policy still applies.">Flight playback · ${animEnabled?'Animated':'Instant'}</button>
         <button class="btn ghost" onclick="toggleSound();render()">🔊 Sound: ${soundOn?'On':'Off'}</button>
         <button class="btn ghost" onclick="toggleWide();render()">↔ Wide: ${wideOn?'On':'Off'}</button>
         <button class="btn ghost" onclick="toggleFullscreen();render()">${fs?'⛶ Exit full screen':'⛶ Full screen'}</button>
@@ -8740,7 +8748,7 @@ function openInvestigation(ctx,outcome){
   const sub=outcome&&outcome.subsystem; if(!sub||!ctx||!ctx.m) return null;
   state.flaws=state.flaws||{}; state.flawBelief=state.flawBelief||{}; state.investigations=state.investigations||[];
   const est=flawEstimate(sub);
-  const flaw=state.flaws[sub]?true:Math.random()<FLAW_PRIOR;
+  const flaw=state.flaws[sub]?true:campaignRandom()<FLAW_PRIOR;
   if(flaw) state.flaws[sub]=true;
   /* an earlier open investigation of the same subsystem folds into this one */
   state.investigations.forEach(x=>{ if(x.sub===sub&&x.status==='open'&&!x.program){ x.status='closed'; x.closedWhy='superseded'; } });
@@ -9634,13 +9642,13 @@ const PERS_EVENT_CHANCE=0.11, PERS_EVENT_GAP=4;
 function checkPersonnelEvents(){
   state.persEventCooldown=(state.persEventCooldown||0)-1;
   if(!state.staff || !state.staff.length || state.persEventCooldown>0) return;
-  if(Math.random()>PERS_EVENT_CHANCE) return;
-  const s=state.staff[Math.floor(Math.random()*state.staff.length)];
+  if(campaignRandom()>PERS_EVENT_CHANCE) return;
+  const s=state.staff[Math.floor(campaignRandom()*state.staff.length)];
   const p=personById(s.id); if(!p) return;
   const tr=traitOf(s.id), trKey=traitKeyOf(s.id);
   const riskish=(trKey==='risk_taker'||trKey==='daredevil');
   const brilliant=(trKey==='visionary'||trKey==='perfectionist'||trKey==='mentor');
-  const roll=Math.random();
+  const roll=campaignRandom();
   let type;
   if(riskish)        type = roll<0.45?'mistake':(roll<0.70?'raise':'breakthrough');
   else if(brilliant) type = roll<0.50?'breakthrough':(roll<0.75?'accolade':'raise');
@@ -9652,7 +9660,7 @@ function checkPersonnelEvents(){
       log('ok',`${p.name} (${tr.name}) had a breakthrough — a month shaved off ${RESEARCH.find(r=>r.id===state.activeResearch.id).name}, +3 rep.`); }
     else log('ok',`${p.name} (${tr.name}) published a breakthrough — +3 rep, morale up.`);
   } else if(type==='mistake'){
-    const loss=round2(0.3+Math.random()*0.9); state.money-=loss; s.morale=Math.max(0,s.morale-6);
+    const loss=round2(0.3+campaignRandom()*0.9); state.money-=loss; s.morale=Math.max(0,s.morale-6);
     log('bad',`${p.name} (${tr.name}) made a costly mistake — −${fM(loss)}, morale down.`);
   } else if(type==='raise'){
     s.morale=Math.max(0,s.morale-5);
@@ -9957,13 +9965,14 @@ function crisisGovFundingMult(){
   return 1-(def.maxPenalty*state.crisis.severity);
 }
 function tickCrisisTrigger(){
-  const cands=crisisCandidates(); if(!cands.length || Math.random()>=CRISIS_TRIGGER_CHANCE) return;
-  const def=cands[Math.floor(Math.random()*cands.length)];
+  const cands=crisisCandidates(); if(!cands.length || campaignRandom()>=CRISIS_TRIGGER_CHANCE) return;
+  const def=cands[Math.floor(campaignRandom()*cands.length)];
   state.crisis={id:def.id, phase:'building', startAbs:absMonth(), severity:0.15, peakSeverity:0.15, fundedUntilAbs:null};
   timeInterrupt();
   log('bad', def.triggerMsg);
   appendAnnal('bad',`${def.name} — crisis began.`);
-  if(animEnabled) showCrisisModal();
+  state.crisis.noticePending=true;
+  resumeCampaignNotice();
 }
 function resolveCrisis(outcome){
   const c=state.crisis; if(!c) return;
@@ -9997,6 +10006,7 @@ function fundCrisisRemediation(){
 }
 function showCrisisModal(){
   const c=state.crisis; if(!c) return;
+  delete c.noticePending;
   const def=crisisDef(c.id); if(!def) return;
   const pct=Math.round(c.severity*100);
   const funded=c.fundedUntilAbs!=null && absMonth()<c.fundedUntilAbs;
@@ -10093,6 +10103,7 @@ function resetSimTransients(){
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }
   try{ stopTimeAuto(); }catch(e){}
   if(_holdTimer){ try{ clearTimeout(_holdTimer); }catch(e){} _holdTimer=null; }
+  _reviewPick=[];
   _pendingSetback=null; _setbackCooldown=SETBACK_GAP;
   _pendingLogiMishap=null; _pendingSampleDecision=null;
   _pendingDiscovery=null; _pendingHearing=null; _pendingRivalDisaster=null;
@@ -10132,7 +10143,9 @@ function resolveReturnFocus(savedEl, savedId, getById, body){
 // that literal modal modifier class (e.g. 'newspaper' → .modal.newspaper, the large era-evolving front
 // page); anything falsy → the plain centered .modal. Pure + headless-testable (see test-era-visual).
 function modalClassName(view){ return 'modal'+(view===true?' view':view?(' '+view):''); }
-function showModal(html,view,locked){ try{ timeInterrupt(); }catch(e){}
+function showModal(html,view,locked){
+  if(_instantCall) return false;
+  try{ timeInterrupt(); }catch(e){}
   try{ _reorganizationModalLocked=locked===true; }catch(e){}
   const modalEl=$('modal');
   // Only treat a closed→open transition as "opening": while a deep-view modal is open, render() re-invokes
@@ -10162,9 +10175,16 @@ function showModal(html,view,locked){ try{ timeInterrupt(); }catch(e){}
   if(!wasOpen){ try{ const f=modalFocusableElements(mb); if(f.length){ f[0].focus(); } else { mb.focus(); } }catch(e){} }
 } // view=true → wide, left-aligned, scrollable deep-view layout
 function hideModal(){
+  // A flight call is released by its resolver. Escape cannot orphan it.
+  if(_instantCall&&_instantCall.tx===state.launchTxn&&_instantCall.decision?.selected==null) return false;
+  _instantCall=null;
   try{ if(_reorganizationModalLocked) return false; }catch(e){}
   activeModal=null;_prodModalOpen=false;$('modal').classList.add('hidden');
   try{ $('modal').setAttribute('aria-hidden','true'); }catch(e){}
   try{ const el=resolveReturnFocus(_modalReturnFocus,_modalReturnFocusId,id=>document.getElementById(id),document.body); if(el && typeof el.focus==='function') el.focus(); }catch(e){}
+  if(state&&(state.review?.pending||state.mandate?.noticePending||state.crisis?.noticePending)){
+    const owner=state;
+    queueMicrotask(()=>{ if(owner===state) resumeCampaignNotice(); });
+  }
   _modalReturnFocus=null; _modalReturnFocusId=null; return true;
 } // slice 6: closing clears the live-modal thunk; slice B: also returns focus to the modal's trigger

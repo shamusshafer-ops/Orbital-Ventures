@@ -24,10 +24,10 @@ check('seed: shape matches spec', state.scienceProgram.monthsLeft===TELESCOPE_TE
 // ---------- 2. tickScienceProgram: monthly drip + decay ----------
 {
   const sciBefore=state.science||0;
-  const savedRandom=Math.random;
-  Math.random=()=>0.99; // suppress the discovery roll for this check
+  const savedRandom=campaignRandom;
+  campaignRandom=()=>0.99; // suppress the discovery roll for this check
   tickScienceProgram();
-  Math.random=savedRandom;
+  campaignRandom=savedRandom;
   check('tick: science increases by sciPerMonth', round2(state.science)===round2(sciBefore+TELESCOPE_SCI_BASE));
   check('tick: monthsLeft decrements', state.scienceProgram.monthsLeft===TELESCOPE_TERM-1);
   check('tick: health decays by TELESCOPE_HEALTH_DRAIN', Math.abs(state.scienceProgram.health-(100-TELESCOPE_HEALTH_DRAIN))<0.01);
@@ -36,18 +36,18 @@ check('seed: shape matches spec', state.scienceProgram.monthsLeft===TELESCOPE_TE
 // ---------- 3. Term expiry ----------
 {
   state.scienceProgram={monthsLeft:1, sciPerMonth:TELESCOPE_SCI_BASE, health:100};
-  const savedRandom=Math.random; Math.random=()=>0.99;
+  const savedRandom=campaignRandom; campaignRandom=()=>0.99;
   tickScienceProgram();
-  Math.random=savedRandom;
+  campaignRandom=savedRandom;
   check('expiry: program clears at monthsLeft<=0', state.scienceProgram===null);
 }
 
 // ---------- 4. Health-zero expiry ----------
 {
   state.scienceProgram={monthsLeft:30, sciPerMonth:TELESCOPE_SCI_BASE, health:0.5};
-  const savedRandom=Math.random; Math.random=()=>0.99;
+  const savedRandom=campaignRandom; campaignRandom=()=>0.99;
   tickScienceProgram();
-  Math.random=savedRandom;
+  campaignRandom=savedRandom;
   check('expiry: program clears when health hits 0', state.scienceProgram===null);
 }
 
@@ -56,13 +56,13 @@ check('seed: shape matches spec', state.scienceProgram.monthsLeft===TELESCOPE_TE
   state.scienceProgram={monthsLeft:30, sciPerMonth:TELESCOPE_SCI_BASE, health:100};
   _pendingDiscovery=null;
   const sciBefore=state.science||0;
-  const savedRandom=Math.random;
+  const savedRandom=campaignRandom;
   let call=0;
-  // 1st Math.random() in tickScienceProgram is the discovery-chance roll -> force it to fire (0).
+  // 1st campaignRandom() in tickScienceProgram is the discovery-chance roll -> force it to fire (0).
   // 2nd (inside triggerDiscovery) selects fault vs windfall -> force windfall (>=TELESCOPE_FAULT_SHARE).
-  Math.random=()=>{ call++; return call===1?0:0.99; };
+  campaignRandom=()=>{ call++; return call===1?0:0.99; };
   tickScienceProgram();
-  Math.random=savedRandom;
+  campaignRandom=savedRandom;
   check('discovery: windfall banks TELESCOPE_WINDFALL_SCI immediately', round2(state.science)===round2(sciBefore+TELESCOPE_SCI_BASE+TELESCOPE_WINDFALL_SCI));
   check('discovery: windfall does not open a pending decision', _pendingDiscovery===null);
 }
@@ -71,11 +71,11 @@ check('seed: shape matches spec', state.scienceProgram.monthsLeft===TELESCOPE_TE
 {
   state.scienceProgram={monthsLeft:30, sciPerMonth:TELESCOPE_SCI_BASE, health:100};
   _pendingDiscovery=null;
-  const savedRandom=Math.random;
+  const savedRandom=campaignRandom;
   let call=0;
-  Math.random=()=>{ call++; return call===1?0:0; }; // fire discovery, then select fault (< TELESCOPE_FAULT_SHARE)
+  campaignRandom=()=>{ call++; return call===1?0:0; }; // fire discovery, then select fault (< TELESCOPE_FAULT_SHARE)
   tickScienceProgram();
-  Math.random=savedRandom;
+  campaignRandom=savedRandom;
   check('discovery: fault opens a pending decision', !!_pendingDiscovery && _pendingDiscovery.kind==='fault');
   check('discovery: fault cost is a positive number', typeof _pendingDiscovery.cost==='number' && _pendingDiscovery.cost>0);
 }

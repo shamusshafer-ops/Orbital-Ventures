@@ -22,7 +22,7 @@
 //   cat tests/harness.js build/game.js tools/autoplay-bot.js > /tmp/ovbot.js
 //   BOT_SEED=2 BOT_YEAR=2000 BOT_DIFF=engineer BOT_TIMELINE=/tmp/tl.tsv BOT_SNAPS=1950,1970 node /tmp/ovbot.js
 // Prints a JSON summary; BOT_TIMELINE writes one row per turn; BOT_SNAPS prints world snapshots to stderr.
-// Deterministic per BOT_SEED (Math.random is replaced). Lives outside tests/ so the suite runner ignores it.
+// Deterministic per BOT_SEED. BOT_PLAYBACK=animated exercises the overlay. Lives outside tests/ so the suite runner ignores it.
 // Written for EVALUATION-2026-11-GAMEPLAY.md.
 // Headless "sensible player" bot. Appended after harness.js + build/game.js.
 // Plays with the game's own advisor + "advance to next event", logs what each turn was.
@@ -34,8 +34,10 @@ function ledgerWrap(name,cat){ const f=globalThis[name]||eval(name); if(typeof f
   eval(name+'=w'); }
 
 const YEAR_END=+(process.env.BOT_YEAR||1990), DIFF=process.env.BOT_DIFF||'engineer', SEED=+(process.env.BOT_SEED||1);
-// deterministic Math.random for reproducibility
-{ let a=SEED*2654435761>>>0; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+// Keep the bot's design search independent of campaign draws and frame count.
+const botDesignDraw=mulberry32(SEED^0x126f031b);
+// Seed visual draws too, for reproducible presentation fixtures.
+Math.random=mulberry32(SEED*2654435761);
 // shims so the same bot runs on builds from before step 5a
 if(typeof isServiceContract!=='function') globalThis.isServiceContract=()=>false;
 if(typeof passiveSetupCost!=='function') globalThis.passiveSetupCost=d=>d.setup;
@@ -44,12 +46,12 @@ const RIVAL_CLAIMS=[];
 const FLIGHT_LOG=[];
 if(typeof recordFlightDebrief==='function'){ const _rfd=recordFlightDebrief; recordFlightDebrief=function(...a){ const d=_rfd.apply(this,a); if(d) FLIGHT_LOG.push({y:state.year, ok:!!d.success, kind:d.kind, sub:d.subsystem||null, mid:d.missionId, rel:(()=>{ try{ return +computeVehicle().reliability.toFixed(3); }catch(e){ return null; } })(), cap:diff().relCap}); if(process.env.BOT_FLOG) console.error("FLOG "+JSON.stringify(d)); return d; }; }
 newGame(DIFF); _gameStarted=true;
+state.randomState=SEED*2654435761>>>0;
+animEnabled=process.env.BOT_PLAYBACK==='animated';
 { const _frf=fireRivalFirst; fireRivalFirst=function(r,f){ if(!state.rivalFired[r.id+'|'+f.name]) RIVAL_CLAIMS.push({rival:r.id,name:f.name,missionId:f.missionId||null,year:+(state.year+state.month/12).toFixed(2),nominal:f.year,playerHad:!!(f.missionId&&state.completed[f.missionId])}); return _frf(r,f); }; }
 [['buyResearch','research'],['rushResearch','research'],['queueBuild','build'],['buildEngineStock','build'],['launchFromHangar','launch'],['finalizeLaunch','payouts'],['tickPassiveContracts','contracts'],['tickContinuousDay','daily (overhead, payroll, gov, facilities)'],['signPassiveContract','contracts'],['buildTrackingStation','infrastructure'],['bailout','loans'],['chooseBridgeLoan','loans'],['tickMonthlyBoundary','monthly events'],['acceptMandate','events'],['resolveSetback','events'],['foundFacility','station'],['addStationModule','station'],['resupplyFacility','station'],['tickStationOperations','station']].forEach(([n,c])=>{ try{ ledgerWrap(n,c); }catch(e){} });
-// Animation stays ON so launch decisions stop the clock exactly as they do for a player (with it off the
-// game auto-scrubs weather and never raises live calls). closeAnim() plays the role of the player
-// closing each flight presentation, which is what releases deferred-flight settlement.
-function closeAnim(){ for(let k=0;k<6&&typeof animState!=='undefined'&&animState;k++){ try{ dismissAnim(); }catch(e){ break; } } }
+// Only dismiss completed playback. answerLaunch owns unresolved calls in both modes.
+function closeAnim(){ if(animState&&!animState.pendingDecision) skipAnim(); }
 try{ state.onboarding.dismissed=true; }catch(e){}
 if(process.env.BOT_POLICY){ try{ state.launchPolicy=process.env.BOT_POLICY; }catch(e){} } // default: whatever a new game ships with
 /* Strategy scenarios (comprehensive evaluation, 2026-11-19):
@@ -123,14 +125,14 @@ function _design(m){
   state.activeMission=m.id; if(state.boosters) state.boosters.count=0;
   const props=[1,2,3,5,8,12,20,30,45,70,100,150,220,330,500,750,1100,1600,2300,3300];
   const sprops=[1,2,3,5,8,12,18,25,35,50,70,100,140,200];
-  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const pick=a=>a[Math.floor(botDesignDraw()*a.length)];
   const mods=m.modules||[]; let best=null;
   if(m.id==='luna_landing'&&typeof missionArchList==='function'&&!(state.lunarArch||state.arch)){ try{ commitLunarArch('lor'); }catch(e){} } // the historical choice; a real player picks one here
   const lprops=[2,4,6,9,12,16,20,25,30,40,55,70];
   const N=m.profile?14000:6000;
   for(let i=0;i<N;i++){
-    const n=1+Math.floor(Math.random()*3), st=[];
-    for(let k=0;k<n;k++) st.push({eng:pick(engs),count:1+Math.floor(Math.random()*(k?2:5)),prop:pick(props),dia:1});
+    const n=1+Math.floor(botDesignDraw()*3), st=[];
+    for(let k=0;k<n;k++) st.push({eng:pick(engs),count:1+Math.floor(botDesignDraw()*(k?2:5)),prop:pick(props),dia:1});
     st.sort((a,b)=>b.prop-a.prop); state.stages=st;
     if(m.profile){
       if(mods.includes('transfer')) state.transfer={eng:pick(inSpace),prop:pick(sprops)};
@@ -163,7 +165,7 @@ function answerLaunch(){
         else if(d.kind==='reserve') resolveReserveCall(true,tx.id,d.revision);
         else if(d.kind==='anomaly') resolveAnomaly((d.options&&d.options[0])||0,tx.id,d.revision);
         else if(d.kind==='orbital'||d.kind==='orbit') resolveOrbitalManeuver((d.options&&d.options[0]),tx.id,d.revision);
-        else if(d.kind==='rescue'){ if(mountRescue(tx.id,d.revision)===false) abandonRescue(tx.id,d.revision); } /* crewed strand: mount the rescue if it can, else abandon (was left stuck) */
+        else if(d.kind==='rescue'){ if(d.options.includes('mount')) mountRescue(tx.id,d.revision); else abandonRescue(tx.id,d.revision); } /* crewed strand: mount the rescue if it can, else abandon (was left stuck) */
         else { bump(stats.stuck,'decision:'+d.kind); break; }
       }catch(e){ bump(stats.stuck,'err:'+d.kind); break; }
     } else if(tx.phase==='presentation'||(typeof animState!=='undefined'&&animState)){ closeAnim(); if(state.launchTxn===tx) break; }

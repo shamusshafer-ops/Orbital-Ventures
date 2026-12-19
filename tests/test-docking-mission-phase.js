@@ -21,10 +21,10 @@ check('LOR reliability report names docking subsystem',lorReport.subsystems.some
 check('LOR phase breakdown names Rendezvous & docking',lorPhases.some(p=>p.phase==='docking'&&p.label==='Rendezvous & docking'));
 check('phase reliability product still equals overall reliability',near(lorPhases.reduce((n,p)=>n*p.rel,1),lorReport.R));
 check('debrief report carries docking operation count and guidance',flightReport(mission,vehicle,sim,{kind:'success'},capability).docking.count===1&&flightReport(mission,vehicle,sim,{kind:'success'},capability).docking.guidance===capability.guidance);
-const realRandom=Math.random, dockingRolls=lorReport.subsystems.map(s=>s.key==='docking'?1:0); let dockingRollIndex=0;
+const realRandom=campaignRandom, dockingRolls=lorReport.subsystems.map(s=>s.key==='docking'?1:0); let dockingRollIndex=0;
 let dockingFailure;
-try{ Math.random=()=>dockingRolls[dockingRollIndex++]||0; dockingFailure=resolveFlight(mission,vehicle,sim,true,0,capability); }
-finally{ Math.random=realRandom; }
+try{ campaignRandom=()=>dockingRolls[dockingRollIndex++]||0; dockingFailure=resolveFlight(mission,vehicle,sim,true,0,capability); }
+finally{ campaignRandom=realRandom; }
 check('a docking subsystem failure resolves once through the existing partial outcome',dockingFailure.kind==='partial'&&dockingFailure.subsystem==='docking'&&dockingFailure.failPhase==='docking'&&/hard dock/.test(dockingFailure.story));
 
 const latch=MISSION_ANOMALIES.find(a=>a.id==='dock_latch');

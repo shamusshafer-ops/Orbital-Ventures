@@ -4,8 +4,8 @@
 // This file stubs just enough of the browser environment (DOM, window,
 // localStorage, canvas 2D context, Web Audio API, rAF) for the game's script
 // to load and run under plain Node — including the animated flight-overlay
-// render path (drawScene/drawAscent/animLoop), not just the headless
-// (animEnabled=false) fast path.
+// render path (drawScene/drawAscent/animLoop), as well as instant
+// playback. Both presenters require answers unless a suite opts into automation.
 //
 // Usage: the game's script body (build/game.js, emitted by `node build.js`
 // from the src/*.js modules) is concatenated AFTER this file, then
@@ -191,26 +191,8 @@ global.webkitAudioContext = global.AudioContext;
 global.Image = function(){ return { set src(v){}, addEventListener(){} }; };
 
 // --- seedable RNG -----------------------------------------------------------
-// The game calls the global Math.random() directly at ~117 call sites across
-// sim.js/flight.js/data.js/render.js/shell.js — there is no threaded rng param
-// and no captured local reference to patch around, so monkeypatching the
-// global is the only harness-only way to get determinism (confirmed: no
-// `const x = Math.random` capture anywhere in src/, only inline `Math.random()`
-// calls, so a global patch reaches every one of them).
-//
-// Off by default — existing suites that don't call seedRNG() see the native,
-// non-deterministic Math.random exactly as before; nothing about their
-// behavior changes by this file merely existing.
-//
-// Motivating case (2026-07-17 ROADMAP log): test-station-slice2.js's Mars
-// e2e block advances 8 real months through random econ/logistics events
-// with unseeded RNG, so its pass/fail depends on the global Math.random
-// stream — flaky by construction. Seeding it makes that suite (and any other
-// time-advancing e2e test) deterministic. This does NOT fix the underlying
-// dockModuleNow-vs-decommissioned-facility bug the flake occasionally
-// exposed — that stays logged as a separate, out-of-scope finding; seeding
-// only makes results reproducible instead of intermittent.
-//
+// Fixtures that need a stream shared across multiple new games explicitly
+// install a separate gameplay generator. Cosmetics cannot consume its draws.
 // mulberry32: tiny (one line of mixing), fast, good enough statistical
 // quality for deterministic test fixtures — not cryptographic, not meant to be.
 function mulberry32(seed) {
@@ -223,11 +205,38 @@ function mulberry32(seed) {
   };
 }
 const _nativeRandom = Math.random.bind(Math);
+const _originalCampaignDraw=campaignRandom;
 global.seedRNG = function (seed) {
   if (seed === undefined) seed = 1; // fixed default so an omitted seed is still reproducible, not accidentally random
+  campaignRandom = mulberry32(seed);
   Math.random = mulberry32(seed);
   return seed; // handy to log which seed a test ran with
 };
 global.restoreRNG = function () {
+  campaignRandom = _originalCampaignDraw;
   Math.random = _nativeRandom;
 };
+
+// Opt-in only. Standing policy and onboard AI run first. The harness answers
+// remaining prompts through the real commands, without changing playback.
+function installHeadlessAnswers(){
+  const originals=[openFlightForDecision,showAnnualReview,showMandateModal,showCrisisModal];
+  openFlightForDecision=function(){
+    const tx=state.launchTxn, d=tx&&tx.decision;
+    if(!d) throw Error('Unowned automation decision');
+    const args=[tx.id,d.revision];
+    switch(d.kind){
+      case 'weather': return scrubLaunch(...args);
+      case 'live': return resolveLiveCall(true,...args);
+      case 'reserve': return resolveReserveCall(false,...args);
+      case 'orbit': return resolveOrbitalManeuver(d.options.includes('circularize')?'circularize':d.options[0],...args);
+      case 'anomaly': return resolveAnomaly(d.options[0],...args);
+      case 'rescue': return d.options.includes('mount')?mountRescue(...args):abandonRescue(...args);
+      default: throw Error('No automation choice for '+d.kind);
+    }
+  };
+  showAnnualReview=()=>chooseReviewObjectives(state.review.offered.slice(0,REVIEW_PICK).map(o=>o.id));
+  showMandateModal=()=>declineMandate();
+  showCrisisModal=()=>{ delete state.crisis.noticePending; }; // keep flying
+  return ()=>{ [openFlightForDecision,showAnnualReview,showMandateModal,showCrisisModal]=originals; };
+}

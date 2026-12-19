@@ -38,10 +38,10 @@ check('sample_return: short cruise, resolves synchronously (under DEFER_CRUISE_D
 // ---------- 3. tickContractOffers generates a gated, capped, expiring offer ----------
 newGame('engineer');
 state.leoFlights=5; state.year=1965; // Early Orbital era, so comsat (minEra 1) is in range
-const realRandom=Math.random;
-Math.random=()=>0; // forces the arrival roll to pass and picks the first eligible archetype deterministically
+const realRandom=campaignRandom;
+campaignRandom=()=>0; // forces the arrival roll to pass and picks the first eligible archetype deterministically
 tickContractOffers();
-Math.random=realRandom;
+campaignRandom=realRandom;
 check('tick: generated exactly one offer', (state.contractOffers||[]).length===1);
 const off=state.contractOffers[0];
 check('tick: offer is marked proc', off.proc===true);
@@ -49,9 +49,9 @@ check('tick: offer has an expiry in the future', off.expiresAbs>absMonth());
 check('tick: offer priced below a comparable authored mission (first_sat payout 18)', off.payout<18);
 
 // ---------- 4. cap enforcement ----------
-Math.random=()=>0;
+campaignRandom=()=>0;
 for(let i=0;i<5;i++) tickContractOffers();
-Math.random=realRandom;
+campaignRandom=realRandom;
 check('tick: offer count never exceeds the era cap', state.contractOffers.length<=contractOfferCap());
 
 // ---------- 3b. cap widens to 3 from the Commercial era onward ----------

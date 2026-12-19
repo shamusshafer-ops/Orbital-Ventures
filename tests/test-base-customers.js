@@ -4,8 +4,9 @@ let pass=0, fail=0;
 function check(name,cond){ if(cond) pass++; else{ fail++; console.log('FAIL:',name); } }
 const near=(a,b,e)=>Math.abs(a-b)<(e||1e-9);
 const arch=k=>CONTRACT_ARCHETYPES.find(a=>a.kind===k);
-const _r0=Math.random; let _a=777; const seeded=()=>{ _a=(_a+0x6D2B79F5)|0; let t=Math.imul(_a^_a>>>15,1|_a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-Math.random=seeded;
+const _r0=campaignRandom; let _a=777; const seeded=()=>{ _a=(_a+0x6D2B79F5)|0; let t=Math.imul(_a^_a>>>15,1|_a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+campaignRandom=seeded;
+const restorePlayerChoices=installHeadlessAnswers();
 function setupBases(mods){
   newGame('engineer'); animEnabled=false; state.money=5000; RESEARCH.forEach(r=>state.research[r.id]=true);
   FACILITY_DEFS.forEach(f=>state.completed[f.reqMission]=true);
@@ -81,10 +82,10 @@ check('every flight is deferred (a live cruise)', [mc,mx,cc,tc].every(o=>o.days>
   const m0=state.money; let got=null; const _f=finalizeLaunch; finalizeLaunch=function(ctx){ const a=state.money; const r=_f.apply(this,arguments); if(ctx&&ctx.m&&ctx.m.id===o.id) got=state.money-a; return r; };
   for(let i=0;i<9;i++){ _pendingLive=_pendingReserve=_pendingOps=_pendingRescue=_pendingSetback=_pendingLogiMishap=_pendingLaunch=_pendingRivalDisaster=null; advance(1); }
   _pendingLive=_pendingReserve=_pendingOps=_pendingRescue=_pendingSetback=_pendingLogiMishap=_pendingLaunch=_pendingRivalDisaster=null; pumpFlightArrivals();
-  finalizeLaunch=_f;
+  finalizeLaunch=_f; restorePlayerChoices();
   check('the cargo flight resolves on arrival', !(state.activeFlights||[]).some(f=>f&&f.id==='flt_e2e_mc'));
   check('…and pays the contract', got!=null && got>=o.payout*0.8); }
 
-Math.random=_r0;
+campaignRandom=_r0;
 console.log(`base-customers: ${pass}/${pass+fail}`);
 if(fail) process.exitCode=1;

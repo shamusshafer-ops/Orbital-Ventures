@@ -1606,14 +1606,14 @@ const CONTRACT_ARCHETYPES=[
   { kind:'upper_air', label:'Upper-Atmosphere Research', minEra:0,
     req:st=>(st.flights||0)>=1,
     weight:st=>Math.max(0.15, 1.6-0.5*eraIndex(currentEra())),
-    build:eraIdx=>{ const reqDv=1900+100*Math.floor(Math.random()*13), payload=round2(0.08+0.04*Math.floor(Math.random()*5));
+    build:eraIdx=>{ const reqDv=1900+100*Math.floor(campaignRandom()*13), payload=round2(0.08+0.04*Math.floor(campaignRandom()*5));
       return { name:'Upper-Atmosphere Research', reqDv, payload, crew:0, days:0, minRep:0,
         payout:proc0Payout(reqDv,payload,eraIdx), rep:3,
         blurb:'A university consortium wants instruments lofted through the ionosphere — winds, cosmic rays, the sky\'s chemistry. Small money, steady work, and the data gets cited.' }; } },
   { kind:'range_test', label:'Range Test Flight', minEra:0,
     req:st=>!!(st.completed&&st.completed.reach_space),
     weight:st=>Math.max(0.15, 1.3-0.4*eraIndex(currentEra())),
-    build:eraIdx=>{ const reqDv=4000+250*Math.floor(Math.random()*11), payload=round2(0.2+0.1*Math.floor(Math.random()*4));
+    build:eraIdx=>{ const reqDv=4000+250*Math.floor(campaignRandom()*11), payload=round2(0.2+0.1*Math.floor(campaignRandom()*4));
       return { name:'Range Test Flight', reqDv, payload, crew:0, days:0, minRep:0,
         payout:proc0Payout(reqDv,payload,eraIdx), rep:4,
         blurb:'The military range wants a long downrange shot to calibrate its tracking radars — a dummy payload, a precise impact box, and no questions about what comes next.' }; } },
@@ -1627,7 +1627,7 @@ const CONTRACT_ARCHETYPES=[
   { kind:'crew_rotation', label:'Crew Rotation', minEra:2, reqResearch:'crew_capsule',
     req:st=>!!(st.research&&st.research.crew_capsule) && (st.crewFlown||0)>=1,
     weight:st=>1+Math.min(3,(st.crewFlown||0)/6),
-    build:eraIdx=>{ const days=3+Math.floor(Math.random()*10);
+    build:eraIdx=>{ const days=3+Math.floor(campaignRandom()*10);
       return { name:'Crew Rotation', reqDv:9400, payload:0, crew:1, days, minRep:0, reqResearch:'crew_capsule',
         payout:round2((6+1.2*days)*(1+0.1*eraIdx)*0.6), rep:8,
         blurb:'A standing crew slot needs rotating out — no new ground broken, but the manifest has to fly.' }; } },
@@ -1638,7 +1638,7 @@ const CONTRACT_ARCHETYPES=[
   { kind:'sample_return', label:'Deep-Space Sample Return', minEra:2, reqResearch:'deep_space',
     req:st=>!!(st.research&&st.research.deep_space) && (st.deepFlights||0)>=1,
     weight:st=>1+Math.min(3,(st.deepFlights||0)/4),
-    build:eraIdx=>{ const days=10+Math.floor(Math.random()*8);
+    build:eraIdx=>{ const days=10+Math.floor(campaignRandom()*8);
       return { name:'Deep-Space Sample Return', reqDv:9400, payload:0, crew:0, days, minRep:0, reqResearch:'deep_space',
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
@@ -1649,7 +1649,7 @@ const CONTRACT_ARCHETYPES=[
   { kind:'base_crew', label:'Lunar Base Crew Exchange', minEra:2, reqResearch:'deep_space',
     req:st=>typeof baseTier==='function' && baseTier('lunar_base')>=2,
     weight:st=>1+0.5*baseTier('lunar_base'),
-    build:eraIdx=>{ const days=8+Math.floor(Math.random()*7), crew=2;
+    build:eraIdx=>{ const days=8+Math.floor(campaignRandom()*7), crew=2;
       return { name:'Lunar Base Crew Exchange', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'deep_space', body:'moon',
         modules:['lv','transfer','crew'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
@@ -1658,7 +1658,7 @@ const CONTRACT_ARCHETYPES=[
   { kind:'base_cargo', label:'Lunar Base Science Cargo', minEra:2, reqResearch:'deep_space',
     req:st=>typeof baseTier==='function' && baseTier('lunar_base')>=2,
     weight:st=>1+0.5*baseTier('lunar_base'),
-    build:eraIdx=>{ const payload=round2(2+Math.floor(Math.random()*4));
+    build:eraIdx=>{ const payload=round2(2+Math.floor(campaignRandom()*4));
       return { name:'Lunar Base Science Cargo', reqDv:9400, payload, crew:0, days:5, minRep:0, reqResearch:'deep_space', body:'moon',
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'}],
@@ -1670,14 +1670,14 @@ const CONTRACT_ARCHETYPES=[
   { kind:'station_crew', label:'Station Crew Exchange', lane:'station', minEra:2, reqResearch:'crew_capsule',
     req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1 && !!(st.research&&st.research.crew_capsule),
     weight:st=>1+0.5*stationCustomerLabs(),
-    build:eraIdx=>{ const days=2+Math.floor(Math.random()*3), crew=2;
+    build:eraIdx=>{ const days=2+Math.floor(campaignRandom()*3), crew=2;
       return { name:'Station Crew Exchange', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'crew_capsule', body:'earth',
         payout:round2((20+2.5*eraIdx)*0.6*stationCustomerMult()), rep:6,
         blurb:'A partner agency has bought an expedition aboard your station — fly their two-person crew up to it and bring the outgoing pair home. The more laboratories you run, the more they pay for the seat.' }; } },
   { kind:'station_cargo', label:'Microgravity Lab Cargo', lane:'station', minEra:2,
     req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1,
     weight:st=>1+0.5*stationCustomerLabs(),
-    build:eraIdx=>{ const payload=round2(1+0.5*Math.floor(Math.random()*5));
+    build:eraIdx=>{ const payload=round2(1+0.5*Math.floor(campaignRandom()*5));
       return { name:'Microgravity Lab Cargo', reqDv:9400, payload, crew:0, days:1, minRep:0, body:'earth',
         payout:round2((10+1.5*eraIdx)*0.6*stationCustomerMult()+payload*1.5), rep:4,
         blurb:'Commercial experiment racks — crystal growth, biology, alloys — rented by the month in your station\'s labs. Fly the hardware up; the customers pay for the rack time.' }; } },
@@ -1688,7 +1688,7 @@ const CONTRACT_ARCHETYPES=[
   // and Titan cargo ≈$74M), and the crew exchange beats re-flying Mars Orbit. Mars offers stay open through the first window at least six months out.
   { kind:'mars_cargo', label:'Mars Base Science Cargo', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
     req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
-    build:eraIdx=>{ const payload=round2(3+0.5*Math.floor(Math.random()*7));
+    build:eraIdx=>{ const payload=round2(3+0.5*Math.floor(campaignRandom()*7));
       return { name:'Mars Base Science Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.mars, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'}],
@@ -1703,7 +1703,7 @@ const CONTRACT_ARCHETYPES=[
         blurb:'A partner agency has bought an expedition at your Mars base — fly their crew out on the transfer window, swap them for the outgoing team at the base shuttle in orbit, and bring that team home a year and a half later. It uses your one committed window.' }) },
   { kind:'callisto_cargo', label:'Callisto Outpost Cargo', lane:'base', facility:'callisto_base', minEra:2, reqResearch:'rad_shielding', lead:12,
     req:st=>typeof baseTier==='function' && baseTier('callisto_base')>=2,
-    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(Math.random()*5));
+    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(campaignRandom()*5));
       return { name:'Callisto Outpost Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.callisto, minRep:0, reqResearch:'rad_shielding', body:'callisto',
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Jupiter Injection', dv:6300, by:'transfer'},{name:'Jovian Orbit Insertion', dv:1000, by:'transfer'}],
@@ -1711,7 +1711,7 @@ const CONTRACT_ARCHETYPES=[
         blurb:'Radiation-hardened experiment racks and ice-drilling spares for the outpost on Callisto — a three-year cruise to the base shuttle in Jovian orbit. The customers pay on delivery.' }; } },
   { kind:'titan_cargo', label:'Titan Station Cargo', lane:'base', facility:'titan_base', minEra:2, reqResearch:'nuclear_electric', lead:12,
     req:st=>typeof baseTier==='function' && baseTier('titan_base')>=2,
-    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(Math.random()*5));
+    build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(campaignRandom()*5));
       return { name:'Titan Station Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.titan, minRep:0, reqResearch:'nuclear_electric', body:'titan',
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Saturn Injection', dv:7000, by:'transfer'},{name:'Saturn System Capture', dv:1100, by:'transfer'}],
@@ -1731,7 +1731,7 @@ const CONTRACT_ARCHETYPES=[
 const NEWS_FILLER=[
   // A live rival's public posture, coloured by how many firsts it has actually claimed so far.
   { kind:'rival', minEra:1, req:st=>RIVALS.length>0, weight:st=>1.4,
-    build:(st,eraIdx)=>{ const r=RIVALS[Math.floor(Math.random()*RIVALS.length)];
+    build:(st,eraIdx)=>{ const r=RIVALS[Math.floor(campaignRandom()*RIVALS.length)];
       const claims=Object.keys(st.rivalFired||{}).filter(k=>k.indexOf(r.id+'|')===0).length;
       const tail=claims>=3?`already sitting on ${claims} claimed firsts`
         :claims>0?`${claims} claimed first${claims===1?'':'s'} to its name`
@@ -1742,14 +1742,14 @@ const NEWS_FILLER=[
   { kind:'staff', minEra:0, req:st=>Array.isArray(st.staff)&&st.staff.some(s=>personById(s.id)),
     weight:st=>1+Math.min(2,((st.staff||[]).length)/4),
     build:(st,eraIdx)=>{ const hired=(st.staff||[]).map(s=>personById(s.id)).filter(Boolean);
-      const p=hired[Math.floor(Math.random()*hired.length)]; const role=(roleLabel(p)||'staff').toLowerCase();
+      const p=hired[Math.floor(campaignRandom()*hired.length)]; const role=(roleLabel(p)||'staff').toLowerCase();
       return { headline:`Trade press profiles ${p.name}, ${role}`,
         blurb:`A weekend feature on the venture's newest name to know — long on temperament and short on anything the competition didn't already know.` }; } },
   // A standing facility's "nothing to report" quarter. Gated on owning a built facility.
   { kind:'facility', minEra:2, req:st=>{ for(const id in (st.facilities||{})) if(facilityBuilt(id)) return true; return false; },
     weight:st=>1.2,
     build:(st,eraIdx)=>{ const built=Object.keys(st.facilities||{}).filter(id=>facilityBuilt(id));
-      const id=built[Math.floor(Math.random()*built.length)]; const def=facilityById(id); const fs=facilityState(id);
+      const id=built[Math.floor(campaignRandom()*built.length)]; const def=facilityById(id); const fs=facilityState(id);
       const mods=(fs&&fs.modules)||1;
       return { headline:`${def.name} logs another quiet quarter`,
         blurb:`The ${mods}-module outpost keeps ticking over with no incidents to report — which, in this line of work, passes for good news.` }; } },

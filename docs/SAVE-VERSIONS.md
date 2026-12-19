@@ -21,6 +21,14 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v78 — Playback and decisions (OV-C1.3)
+
+`state.randomState` holds the 32-bit campaign random cursor. New campaigns and
+older saves without a cursor get a fresh seed. Resuming a saved decision keeps
+its stored rolls and the next campaign draw. Visuals and sound use their own
+draws. Optional `noticePending` on a mandate or crisis defers its notification
+during a flight. Annual objectives use the existing `review.pending` field.
+
 ## v77 — Early-program learning (comprehensive evaluation, P1)
 
 Adds `state.earlyLessons` (0–3): failed flights a company with fewer than five successes has learned from; each stack adds

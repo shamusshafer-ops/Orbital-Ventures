@@ -1,6 +1,7 @@
 // Hard teardown used when a campaign is replaced. It never invokes the old
 // animation's completion callback, because that callback belongs to old state.
 function resetFlightTransients(){
+  _instantCall=null;
   const active=animState;
   if(active&&active.raf){ try{ cancelAnimationFrame(active.raf); }catch(e){} }
   try{ sfxStop(); }catch(e){}
@@ -1386,6 +1387,28 @@ function wireDecisionClicks(){
   };
   vc.addEventListener('click',A.decisionClickHandler);
 }
+// Reuse the same panel builder and command closures as the flight overlay.
+// A monotonic token also rejects queued clicks across a save or campaign swap.
+let _instantCall=null, _instantSerial=0;
+function showInstantCall(ctx,decision){
+  const panel=decision.buildPanel(), token=++_instantSerial;
+  const tx=state.launchTxn, active=tx?.decision;
+  if(_instantCall&&_instantCall.decision===active) return;
+  const body=panel.lines.filter(Boolean).map(line=>`<p>${esc(line)}</p>`).join('');
+  const buttons=panel.buttons.map((b,i)=>`<button type="button" class="btn${b.ghost?' ghost':''}" style="width:100%;margin-top:8px;white-space:normal" onclick="answerInstantCall(${token},${i})">${esc(b.label)}</button>`).join('');
+  activeModal=null;
+  showModal(`<div class="mission-tag">MISSION CONTROL · ${esc(ctx.m.name)}</div><h2>${esc(panel.title)}</h2>${body}${buttons}`);
+  _instantCall={token,tx,decision:active,panel};
+}
+function answerInstantCall(token,index){
+  const call=_instantCall;
+  if(!call||call.token!==token||call.tx!==state.launchTxn||call.decision!==state.launchTxn?.decision||call.decision?.selected!=null) return false;
+  const button=call.panel.buttons[index];
+  if(!button) return false;
+  _instantCall=null;
+  button.action();
+  return true;
+}
 // E1.2 slice C: opens the flight overlay EARLY (before the outcome is even resolved into a final
 // spec) so a pending live-flight decision (live call, reserve call, weather go/no-go, rescue) can be
 // shown IN the scene at its own natural moment, instead of a page-level modal appearing before the
@@ -1398,6 +1421,7 @@ function wireDecisionClicks(){
 // known) — if the overlay is already open for this same flight attempt, just arm the new decision
 // and let the animation play forward to ITS own hold point (drawScene re-checks every frame).
 function openFlightForDecision(ctx, decision){
+  if(!animEnabled) return showInstantCall(ctx,decision);
   if(animState){
     animState.pendingDecision=decision;
     animState.held=false; animState.prevWall=performance.now();

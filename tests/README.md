@@ -130,10 +130,18 @@ save/reload, replay safety, and bounded 90-day operating support accrued daily.
 
 ## Determinism: `seedRNG(seed)` / `restoreRNG()`
 
-The game calls the global `Math.random()` directly everywhere (no threaded rng
-param, nothing to inject) — so `harness.js` can make a suite deterministic by
-monkeypatching `Math.random` itself. This is opt-in per suite; without calling
-`seedRNG()`, `Math.random` behaves exactly as it always has.
+Campaign decisions use `campaignRandom()` with a saved cursor. Visual effects
+and audio use `Math.random()`. The harness can seed both independently with
+`seedRNG()`. For save and resume tests set `state.randomState` directly to
+exercise the shipped generator and persistence.
+
+Instant playback still asks for every call left open by policy. Suites that
+need automatic answers can call `const restore = installHeadlessAnswers()`
+and then `restore()` when done. The harness waits out weather, presses on,
+banks reserves, chooses the planned orbit, takes the first anomaly option
+and attempts a rescue when affordable. It also picks the first annual
+objectives, declines mandates and leaves crises unfunded. The autoplay bot
+has its own strategy. Use `BOT_PLAYBACK=animated` to compare with instant play.
 
 Use it around any test that advances real game time through random econ/
 logistics/event rolls — `advance()` loops, multi-month e2e flows — where an

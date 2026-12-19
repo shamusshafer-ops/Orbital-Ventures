@@ -4,21 +4,21 @@
 let pass=0, fail=0;
 function check(name,cond){ if(cond) pass++; else{ fail++; console.log('FAIL:',name); } }
 animEnabled=false;
-const realRandom=Math.random;
+const realRandom=campaignRandom;
 let rq=0;
 function flyBench(kind, flaw){ /* build + fly the bench rocket through the player path; flaw forces the hidden draw */
   queueBuild(true,'q'+(++rq)); let g=0; while(!hangarList().length&&g++<600) advanceDays(1);
   const h=hangarList()[0]; if(!h) return null;
   _devForceOutcome=kind;
-  if(flaw!=null){ const r=Math.random; const want=flaw; let armed=true;
-    openInvestigation=(orig=>function(ctx,o){ if(armed){ armed=false; Math.random=()=>want?0:0.99; try{ return orig(ctx,o); } finally{ Math.random=r; } } return orig(ctx,o); })(openInvestigation); }
+  if(flaw!=null){ const r=campaignRandom; const want=flaw; let armed=true;
+    openInvestigation=(orig=>function(ctx,o){ if(armed){ armed=false; campaignRandom=()=>want?0:0.99; try{ return orig(ctx,o); } finally{ campaignRandom=r; } } return orig(ctx,o); })(openInvestigation); }
   const abs0=state.lastDebrief?state.lastDebrief.abs:-1, n0=state.flights||0; let tries=0;
   /* a loss can leave the pad under repair: wait for it the way a player would */
   while(tries++<80){ _devForceOutcome=kind; launchFromHangar(h.id,h.hullId,'f'+(++rq)); if((state.flights||0)>n0) break; advanceDays(5); }
   return state.lastDebrief;
 }
 const realOpen=openInvestigation;
-const reset=()=>{ openInvestigation=realOpen; Math.random=realRandom; state.earlyLessons=0; }; /* these checks isolate investigation math; early-program learning (P1) is covered by test-comprehensive-p1.js */
+const reset=()=>{ openInvestigation=realOpen; campaignRandom=realRandom; state.earlyLessons=0; }; /* these checks isolate investigation math; early-program learning (P1) is covered by test-comprehensive-p1.js */
 const rel=()=>{ const m=curMission(), v=computeVehicle(); return effectiveReliability(m,v,m.profile?simulateMission(m):null,!!m.crew); };
 const truthRel=()=>{ _hazardTruth=true; try{ return rel(); } finally{ _hazardTruth=false; } };
 const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');

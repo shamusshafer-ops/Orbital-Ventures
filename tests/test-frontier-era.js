@@ -80,8 +80,8 @@ dismissEraInterstitial(1); hideModal();
     if(below&&c.payout<=below.payout*0.4) band=false; if(above&&c.payout>=above.payout) band=false; }
   check('they pay more than a routine re-flight and less than a first flight of comparable milestones', band);
   check('they never out-earn a routine First Satellite (early texture, not a new farm)', early.every(a=>{ for(let k=0;k<100;k++) if(a.build(0).payout>=MISSIONS.find(m=>m.id==='first_sat').payout*0.4) return false; return true; }));
-  const rnd=Math.random; let i=0; Math.random=()=>[0.1,0.5,0.5,0.5,0.5,0.5][i++%6];
-  state.contractOffers=[]; tickContractOffers(); Math.random=rnd;
+  const rnd=campaignRandom; let i=0; campaignRandom=()=>[0.1,0.5,0.5,0.5,0.5,0.5][i++%6];
+  state.contractOffers=[]; tickContractOffers(); campaignRandom=rnd;
   check('the 1942 contract board can now produce an offer', (state.contractOffers||[]).length===1 && /Upper-Atmosphere|Range Test/.test(state.contractOffers[0].name));
 }
 

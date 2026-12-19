@@ -49,9 +49,9 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 {
   newGame('engineer'); const orbital=MISSIONS.find(m=>m.id==='first_sat'), sub=MISSIONS.find(m=>m.id==='first_flight');
   const loss={kind:'loss', subsystem:'propulsion', failPhase:'ascent', story:'an engine failed.'};
-  const real=Math.random;
+  const real=campaignRandom;
   try{
-    Math.random=()=>0;
+    campaignRandom=()=>0;
     check('no Digital Computer: a loss stays a loss', abortToOrbit(loss,orbital).kind==='loss');
     state.research.digital_computer=true;
     const a=abortToOrbit(loss,orbital);
@@ -59,9 +59,9 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
     check('…not on a suborbital hop', abortToOrbit(loss,sub).kind==='loss');
     check('…not for a structures failure', abortToOrbit(Object.assign({},loss,{subsystem:'structures'}),orbital).kind==='loss');
     check('…and never touches a success', abortToOrbit({kind:'success'},orbital).kind==='success');
-    Math.random=()=>0.99;
+    campaignRandom=()=>0.99;
     check('…it is a chance, not a guarantee', abortToOrbit(loss,orbital).kind==='loss');
-  } finally { Math.random=real; }
+  } finally { campaignRandom=real; }
   // engine-out needs Redundant Avionics
   state.research={}; state.unlocked.kerolox_mk1=true; state.activeMission='first_flight';
   state.stages=[{eng:'kerolox_mk1',count:3,prop:20}]; state.engineOut=true;

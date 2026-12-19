@@ -103,7 +103,7 @@ async function runGate0LaunchFlow(driver,url){
   `);
   if(!startedResearch) throw new Error('Static Fire Test Program Research action is unavailable');
   metrics.syntheticPlayerDomActivations++;
-  await driver.execute(`Math.random=()=>0.99; return true;`); // no incidental setback during the deterministic completion jump
+  await driver.execute(`campaignRandom=()=>0.99; return true;`); // no incidental setback during the deterministic completion jump
   let researchDone=false;
   for(let i=0;i<8&&!researchDone;i++){
     researchDone=await driver.execute(`
@@ -220,7 +220,7 @@ async function runGate0LaunchFlow(driver,url){
   // Pin the remaining incidental RNG to a weather-GO draw. Outcome and live-call
   // selection still travel through the shipped dev controls above.
   const forcedDecisionSetup=await driver.execute(`
-    Math.random=()=>0.01;
+    campaignRandom=()=>0.01;
     return window.eval('(()=>{const observed={live:!!_devForceLiveCall,weather:!!_devForceWeather,outcome:_devForceOutcome};_devForceWeather=false;_devForceLiveCall=true;_devForceOutcome="success";rollWeather=()=>({id:"go",label:"GO for launch",adverse:false,penalty:0,clear:1,detail:""});return observed;})()');
   `);
   if(!forcedDecisionSetup.live||forcedDecisionSetup.weather||forcedDecisionSetup.outcome!=='success'){

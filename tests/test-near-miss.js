@@ -78,10 +78,10 @@ function flightFixture(){
     let govA=null; for(const k of SUBSYS_PRIORITY){ if(failedA[k]){ govA=failedA[k]; break; } }
 
     // --- live: resolveFlight's loop, via the real function ---
-    const savedRandom=Math.random;
-    Math.random=seeded(seed);
+    const savedRandom=campaignRandom;
+    campaignRandom=seeded(seed);
     let out;
-    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { Math.random=savedRandom; }
+    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { campaignRandom=savedRandom; }
 
     const govLive = out.subsystem||null;
     const govRef  = govA?govA.key:null;
@@ -101,10 +101,10 @@ function flightFixture(){
   let successWithNM=0, successTotal=0, failureWithNM=0, overThreshold=0;
 
   for(let seed=1; seed<=400; seed++){
-    const savedRandom=Math.random;
-    Math.random=seeded(seed);
+    const savedRandom=campaignRandom;
+    campaignRandom=seeded(seed);
     let out;
-    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { Math.random=savedRandom; }
+    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { campaignRandom=savedRandom; }
 
     if(out.kind==='success'){
       successTotal++;
@@ -129,10 +129,10 @@ function flightFixture(){
   let bad=0, checked=0;
 
   for(let seed=1; seed<=300; seed++){
-    const savedRandom=Math.random;
-    Math.random=seeded(seed);
+    const savedRandom=campaignRandom;
+    campaignRandom=seeded(seed);
     let out;
-    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { Math.random=savedRandom; }
+    try{ out=resolveFlight(m,v,sim,crewed,0); } finally { campaignRandom=savedRandom; }
     if(out.kind==='success' && out.nearMiss){
       checked++;
       const nm=out.nearMiss;

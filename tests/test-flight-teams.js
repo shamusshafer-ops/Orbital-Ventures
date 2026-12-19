@@ -99,8 +99,8 @@ function fly(kind){ queueBuild(true,'t'+(++rq)); let g=0; while(!hangarList().le
     _pendingLive={m, outcome:{kind:'success'}, liveFlag:{sub:{key:'propulsion'}}}; resolveLiveCallNurse(null,null);
     check('…and costs a successful flight 10% of its payout', fin && fin.kind==='success' && fin.ops && fin.ops.payoutMult===0.9);
     // Improviser: a free jury-rigged return
-    const real=Math.random; Math.random=()=>0;
-    try{ _pendingRescue={ctx:{m, outcome:{kind:'strand'}}}; improviseRescue(null,null); } finally{ Math.random=real; }
+    const real=campaignRandom; campaignRandom=()=>0;
+    try{ _pendingRescue={ctx:{m, outcome:{kind:'strand'}}}; improviseRescue(null,null); } finally{ campaignRandom=real; }
     check('a jury-rigged return can bring the crew home, at no cost', fin && fin.ops && fin.ops.outcomeOverride==='rescued');
   } finally{ finalizeLaunch=realFin; }
 }

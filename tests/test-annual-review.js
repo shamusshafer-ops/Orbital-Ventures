@@ -3,6 +3,7 @@ let pass=0, fail=0;
 function check(name,cond){ if(cond) pass++; else{ fail++; console.log('FAIL:',name); } }
 const toJanuary=()=>{ const y=state.year+1; while(!(state.year===y&&state.month===0)) advanceDays(1); };
 
+const restorePlayerChoices=installHeadlessAnswers();
 // headless: the review fires each January and auto-commits to the first two offers
 animEnabled=false;
 newGame('engineer'); state.money=200;
@@ -46,8 +47,8 @@ check('no grades in the first review', state.review.graded.length===0);
 
 // the screen: pick exactly two
 {
-  animEnabled=true; newGame('engineer'); state.year=1946; state.month=0; annualReviewTick();
-  check('with animation on the review waits for the player', state.review.pending===true);
+  restorePlayerChoices(); animEnabled=false; newGame('engineer'); state.year=1946; state.month=0; annualReviewTick();
+  check('instant playback waits for the player', state.review.pending===true);
   const html=document.getElementById('modalBody').innerHTML||'';
   check('the screen shows results, rivals, budget and three choices', /Annual Review/.test(html) && /Rivals/.test(html) && /Government funding next year/.test(html) && (html.match(/role="checkbox"/g)||[]).length===3);
   check('committing needs two picks', chooseReviewObjectives([state.review.offered[0].id])===false && state.review.pending);
