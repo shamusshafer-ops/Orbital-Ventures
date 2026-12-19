@@ -7834,7 +7834,9 @@ function goNoGoHTML(g, detailsHTML){
   const head=g.verdict==='go'?`● GO — ${pct(g.odds.success)} to succeed`:g.verdict==='risky'?`▲ RISKY — ${esc(g.why)}`:`✕ NO-GO — ${esc(g.why)}`;
   const more=g.risks.length>1?`<div class="dim" style="font-size:11px;margin-top:2px">also: ${g.risks.slice(1).map(esc).join(' · ')}</div>`:'';
   const row=(icon,html,title)=>`<div class="gng-row" style="display:flex;gap:6px;align-items:baseline;margin-top:4px"${title?` title="${esc(title)}"`:''}><span style="width:16px;flex:none">${icon}</span><span style="flex:1">${html}</span></div>`;
-  const mo=g.money, od=g.odds;
+  const mo=g.money, od=g.odds, e=g.economics;
+  const result=e.net<0?'Projected loss '+fM(-e.net):e.net>0?'Projected cash gain '+fM(e.net):'Cash break-even';
+  const forecast=`<div class="gng-forecast" style="color:${e.net<0?'var(--warn)':'var(--ink)'}">${result} if successful${e.contribution<0 && e.contribution!==e.net?' · job loss '+fM(-e.contribution):''}</div>`;
   const money=row('💰',`<b>${fM(mo.now)}</b> now${mo.atFlight>0.005?` · ${fM(mo.runway)} all-in to fly`:''} · <span style="color:${mo.after<0?'var(--bad)':'var(--ink)'}">${mo.after<0?fM(-mo.after)+' short':fM(mo.after)+' left after'}</span>`,
     `Cash ${fM(mo.cash)}. All-in = build, flight, tests, rehearsal and the agency's running costs until the mission ends: ${fM(mo.runway)}. The same figure the Last Flight card and the checklist keep back.`);
   const odds=row('🎯',`<b>${pct(od.success)}</b> success${od.ceiling!=null?` · <span style="color:var(--warn)">team cap ${pct(od.ceiling)}</span>`:''}${od.anomaly>0?` · anomaly ${pct(od.anomaly)}`:''}${od.weatherGo!=null?` · weather GO ${od.weatherGo}%`:''}`,
@@ -7850,7 +7852,7 @@ function goNoGoHTML(g, detailsHTML){
   const calls=row('📞',`Launch calls: <b>${LAUNCH_POLICIES[g.policy].label}</b> · <a href="#" onclick="cycleLaunchPolicy();return false" style="color:var(--readout)">change</a>`, LAUNCH_POLICIES[g.policy].tip+' In-flight anomalies always ask.');
   return `<div id="goNoGo" class="gonogo gng-${g.verdict}" data-verdict="${g.verdict}" style="border:1px solid ${col};border-radius:4px;padding:6px 8px;margin-top:6px;text-align:left;font-size:12px">
     <div class="gng-verdict" style="font-weight:700;color:${col}">${head}${g.verdict==='go'?' <span class="dim" style="font-weight:400">· Space</span>':''}</div>${more}
-    ${money}${odds}${tests}${team}${calls}
+    ${money}${forecast}${odds}${tests}${team}${calls}
     ${detailsHTML?`<details class="gng-details" style="margin-top:4px"><summary class="dim" style="font-size:11px;cursor:pointer">Commitment details</summary>${detailsHTML}</details>`:''}
   </div>`;
 }
@@ -7865,7 +7867,7 @@ function renderBenchLaunch(){
   const launchLabel=launchView.label, launchAction=launchView.action;
   const quoteStages=quote.trackedBuild
     ? `<div class="flag" style="margin-top:5px;text-align:left"><b>Commitment:</b> ${fM(quote.buildCost)} build now · ${fM(quote.buildCarry)} operating carry through rollout · ${fM(quote.flightBurn)} flight/test later · keep ${fM(quote.launchCarry)} launch-period reserve.<br><span class="dim">Nominal rollout ${dayToDate(quote.nominalReadyAbs)} · flight decision ${dayToDate(quote.nominalFlightAbs)} · end-to-end runway ${fM(quote.endToEndRunway)}. Outcome remains probabilistic (${Math.round(quote.successProbability*100)}% modeled reliability). Current projection; future flight/carry costs are recalculated at rollout.</span></div>`
-    : `<div class="flag" style="margin-top:5px;text-align:left"><b>Commitment:</b> ${fM(quote.cashNow)} hardware/flight now${quote.buildCredit?` after ${fM(quote.buildCredit)} prepaid stock credit`:''} · ${fM(quote.buildCarry+quote.launchCarry)} operating reserve.<br><span class="dim">${quote.buildSaveDays?`${quote.buildSaveDays} stock-saved assembly days · `:''}Nominal flight decision ${dayToDate(quote.nominalFlightAbs)} · end-to-end runway ${fM(quote.endToEndRunway)} · ${Math.round(quote.successProbability*100)}% modeled reliability. Current projection; non-committed future costs are recalculated at rollout.</span></div>`;
+    : `<div class="flag" style="margin-top:5px;text-align:left"><b>Commitment:</b> ${fM(quote.cashNow)} hardware/flight now${quote.buildCredit?` after ${fM(round2(quote.listedBuildCost-quote.buildCost))} prepaid stock credit`:''} · ${fM(quote.buildCarry+quote.launchCarry)} operating reserve.${quote.waitDays?` Window wait ${quote.waitDays} d · ${fM(quote.waitCarry)} carry.`:""}<br><span class="dim">${quote.buildSaveDays?`${quote.buildSaveDays} stock-saved assembly days · `:''}Nominal flight decision ${dayToDate(quote.nominalFlightAbs)} · end-to-end runway ${fM(quote.endToEndRunway)} · ${Math.round(quote.successProbability*100)}% modeled reliability. Current projection; non-committed future costs are recalculated at rollout.</span></div>`;
   const report=flightReport(m,v,sim,null);
   const fired=state._staticFires&&state._staticFires[state.stages[0]&&state.stages[0].eng]||0;
   const cap=padMassCap(), padUse=v&&cap!==Infinity?v.liftoff/cap:0;
@@ -7874,13 +7876,13 @@ function renderBenchLaunch(){
       <div style="height:4px;background:var(--panel2);border-radius:2px;overflow:hidden"><div style="height:100%;width:${Math.min(100,padUse*100)}%;background:${padUse>1?'var(--bad)':padUse>0.85?'var(--warn)':'var(--readout)'}"></div></div>
     </div>` : '';
   /* one-more-launch: a finished hull for this mission flies first; a Δv shortfall offers the exact resize */
-  const readyRec=hangarFor(m)[0], readyView=readyRec?readyHullActionView(readyRec):null;
   const gng=launchGoNoGo();
+  const readyView=gng.hull?gng.view:null, readyRec=readyView?.record;
   const sizePlan=!chk.ok&&!readyView&&AUTOSIZE_BLOCK_RE.test(chk.why||'')?autoSizePlan(m):null;
   const primaryHTML=readyView
     ? `<button class="launch" style="width:100%" onclick="launchFromHangar('${readyRec.id}','${readyRec.hullId}','${readyView.action.id}')" ${actionButtonAttrs(readyView.action)}>${readyView.check.ok?readyView.label:'Hull grounded'}</button>
        <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(readyRec.hullId)} is built and waiting in the hangar</div>
-       ${goNoGoHTML(gng,'')}
+       ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
     : `<button class="launch" style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
     ${sizePlan&&sizePlan.ok?`<button id="benchResize" class="btn" style="width:100%;margin-top:6px;font-size:12px;border-color:var(--readout);color:var(--readout)" onclick="applyAutoSize()">⚙ Resize: ${autoSizeChangeText(sizePlan)}<br><span class="dim" style="font-size:11px">${sizePlan.multi?(sizePlan.legs===2?'both legs close':`all ${sizePlan.legs} legs close`):`${fI(sizePlan.dv)} of ${fI(sizePlan.need)} m/s`} · ${resizeCostText(sizePlan)}</span></button>`
@@ -7948,6 +7950,7 @@ function renderReadout(){
   const fillColor=meets?'var(--ok)':(pct>70?'var(--warn)':'var(--bad)');
   const markerPos=Math.min(100,(need/Math.max(v.totalDv,need))*100);
   const chk=canLaunch(v,m);
+  const economics=missionNetEconomics(m,v,null,chk.quote);
   const e0=v.sm[0].eng;
   const ispEff=(((e0.ispSL+e0.ispVac)/2)*ispMult()).toFixed(0); // #2b: reflect research Isp bonus in the shown equation
 
@@ -8003,11 +8006,11 @@ function renderReadout(){
       <div class="metric"><div class="k">Payload</div><div class="v">${v.payload>=1?v.payload.toFixed(2)+' t':(v.payload*1000).toFixed(0)+' kg'}</div></div>
       <div class="metric"><div class="k">${domDot('economy')}Build cost</div><div class="v">${fM(v.buildCost)}</div></div>
       <div class="metric"><div class="k">${domDot('economy')}Launch cost</div><div class="v">${fM(v.launchCost)}</div></div>
-      <div class="metric"><div class="k">Build time</div><div class="v">${fmtTimeLeft(buildMonths(m)+1+TEST_LEVELS[state.testLevel].months)}</div></div>
+      <div class="metric"><div class="k">To launch</div><div class="v">${economics.quote.nominalFlightAbs-absDay()} d</div></div>
     </div>
 
     <div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
-    ${missionNetHTML(m,v,null)}
+    ${missionNetHTML(m,v,null,economics)}
     ${massFractionHTML(v)}
 
     <div class="eq">Δv = Isp · g₀ · ln(m₀/m_f) − gravity loss<br>
@@ -8024,6 +8027,7 @@ function renderProfileReadout(m){
   const v=computeVehicle();
   const sim=simulateMission(m);
   const chk=canLaunch(v,m,sim);
+  const economics=missionNetEconomics(m,v,sim,chk.quote);
   const rel=Math.max(0.30, v.reliability*Math.pow(0.985, sim.inSpaceLegs));
   const fails=sim.legs.filter(l=>!l.pass).length;
   const legRows=sim.legs.map(l=>{
@@ -8085,11 +8089,11 @@ function renderProfileReadout(m){
       <div class="metric"><div class="k">To LEO</div><div class="v">${v.payload.toFixed(2)} t</div></div>
       <div class="metric"><div class="k">${domDot('economy')}Build cost</div><div class="v">${fM(v.buildCost)}</div></div>
       <div class="metric"><div class="k">${domDot('economy')}Launch cost</div><div class="v">${fM(v.launchCost)}</div></div>
-      <div class="metric"><div class="k">Build time</div><div class="v">${fmtTimeLeft(buildMonths(m)+1+TEST_LEVELS[state.testLevel].months)}</div></div>
+      <div class="metric"><div class="k">To launch</div><div class="v">${economics.quote.nominalFlightAbs-absDay()} d</div></div>
     </div>
 
     <div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
-    ${missionNetHTML(m,v,sim)}
+    ${missionNetHTML(m,v,sim,economics)}
     ${massFractionHTML(v)}
 
     <div class="eq">The launch vehicle lofts the whole stack (${v.payload.toFixed(1)} t) to LEO; the transfer stage then spends one tank across ${sim.inSpaceLegs} deep-space burn${sim.inSpaceLegs>1?'s':''}, lighter after each — yet every burn still hauls everything still attached.${m.modules.includes('lander')?' The descent stage is dropped on the surface after landing; the ascent stage returns alone to meet the transfer stage.':''}${state.depotUse>0?` This run draws <b style="color:var(--readout)">${state.depotUse.toFixed(1)} t</b> from the LEO depot — propellant that never had to be launched from Earth.`:''}${ISRU_FREE_LEG[m.id]&&state.research[ISRU_FREE_LEG[m.id].research]?` <b style="color:var(--ok)">${ISRU_FREE_LEG[m.id].label}</b> is online — the ${ISRU_FREE_LEG[m.id].leg} burn is produced on-site.`:''}${missionAerocaptureLeg(m)&&state.research.aerocapture?` <b style="color:var(--ok)">Aerocapture</b> is online — the ${missionAerocaptureLeg(m)} burn costs 70% less, the atmosphere doing the rest.`:''}</div>

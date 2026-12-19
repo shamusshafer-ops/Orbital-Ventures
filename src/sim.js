@@ -1307,12 +1307,14 @@ function tickMandate(){
     }
   } // spine step 7: no new random offers — the Annual Review's mission objective replaces them
 }
+function mandateScheduleMultiplier(md,month){
+  const lead=Math.max(1,md.deadlineAbs-md.offeredAbs);
+  return 1+SCHEDULE_PRESSURE_MAX*(1-clampA((md.deadlineAbs-month)/lead,0,1));
+}
 function fulfillMandateIfMatch(missionId){
   const md=state.mandate; if(!md || !md.accepted || md.missionId!==missionId) return;
   if(absMonth()<=md.deadlineAbs){
-    const lead=Math.max(1, md.deadlineAbs-md.offeredAbs);
-    const pressure=clampA((md.deadlineAbs-absMonth())/lead, 0, 1); // 1 = flown right at offer, 0 = flown right at the deadline
-    const scheduleMult=1+SCHEDULE_PRESSURE_MAX*(1-pressure); // P10: the closer to the wire, the bigger the premium
+    const scheduleMult=mandateScheduleMultiplier(md,absMonth());
     const bonus=round2(md.bonus*scheduleMult);
     state.money+=bonus; addSupport(MANDATE_SUPPORT_WIN,'mandateWon');
     const pressureTxt=scheduleMult>1.01?` (schedule-pressure premium ×${scheduleMult.toFixed(2)} — cut it close)`:'';
@@ -3643,15 +3645,20 @@ function calculateLaunchQuote(input){
   const flightBurn=money(x.launchCost+x.testCost+x.rehearsalCost);
   const buildCarry=money(x.monthlyBurn*buildDays/DAYS_PER_MONTH);
   const launchCarry=money(x.monthlyBurn*(x.testMonths+x.rehearsalMonths+x.launchMonths));
-  const missionCarry=money(x.monthlyBurn*Math.max(0,x.missionDays)/DAYS_PER_MONTH);
+  const missionDays=Math.max(0,Math.round(finiteRecordNumber(x.missionDays)));
+  const missionCarry=money(x.monthlyBurn*missionDays/DAYS_PER_MONTH);
   const directCommit=money(buildCost+flightBurn);
   const requiredAtCommit=(x.trackedBuild&&!x.prebuilt&&!x.window)?buildCost:money(directCommit+buildCarry+launchCarry);
   const requiredAtFlight=money(flightBurn+launchCarry);
-  const endToEndRunway=money(buildCost+buildCarry+flightBurn+launchCarry+missionCarry);
   const preparationDays=daysFor(Math.max(0,finiteRecordNumber(x.testMonths)+finiteRecordNumber(x.rehearsalMonths)));
   const launchDays=daysFor(Math.max(0,finiteRecordNumber(x.launchMonths)));
   const nominalReadyAbs=x.nowAbsDay+buildDays;
   const nominalFlightAbs=x.window&&x.windowAbs!=null?Math.max(nominalReadyAbs+preparationDays+launchDays,x.windowAbs):nominalReadyAbs+preparationDays+launchDays;
+  // The calendar also advances through any gap before a committed window.
+  // Include it in the forecast only. The cash gate and launch debit stay unchanged.
+  const waitDays=nominalFlightAbs-nominalReadyAbs-preparationDays-launchDays;
+  const waitCarry=money(x.monthlyBurn*waitDays/DAYS_PER_MONTH);
+  const endToEndRunway=money(buildCost+buildCarry+flightBurn+launchCarry+waitCarry+missionCarry);
   const canCommit=x.money+0.0001>=requiredAtCommit;
   const shortfall=money(requiredAtCommit-x.money);
   let rejection=null;
@@ -3660,17 +3667,20 @@ function calculateLaunchQuote(input){
     else if(x.trackedBuild&&!x.window) rejection={code:'BUILD_CASH',shortfall,message:`Need ${fM(buildCost)} now to commit this manufacturing order (${fM(shortfall)} short).`};
     else rejection={code:'MISSION_RUNWAY',shortfall,message:`Need ${fM(directCommit)} for hardware and flight operations plus ${fM(buildCarry+launchCarry)} operating reserve (${fM(shortfall)} short).`};
   }
-  return {schema:1,prebuilt:!!x.prebuilt,trackedBuild:!!x.trackedBuild,window:!!x.window,stockAdjustedBuild:!!x.stockAdjustedBuild,cashNow:(x.trackedBuild&&!x.prebuilt&&!x.window)?buildCost:directCommit,listedBuildCost,buildCredit,buildCost,buildCarry,flightBurn,launchCarry,missionCarry,requiredAtCommit,requiredAtFlight,endToEndRunway,listedBuildDays,buildSaveDays,buildDays,preparationDays,launchDays,missionDays:Math.max(0,Math.round(finiteRecordNumber(x.missionDays))),nominalReadyAbs,nominalFlightAbs,successProbability:finiteRecordNumber(x.reliability),stock:plainRecord(x.stock||null),canCommit,rejection};
+  return {schema:1,prebuilt:!!x.prebuilt,trackedBuild:!!x.trackedBuild,window:!!x.window,stockAdjustedBuild:!!x.stockAdjustedBuild,cashNow:(x.trackedBuild&&!x.prebuilt&&!x.window)?buildCost:directCommit,listedBuildCost,buildCredit,buildCost,buildCarry,flightBurn,testCost:money(x.testCost),rehearsalCost:money(x.rehearsalCost),launchCarry,waitDays,waitCarry,missionCarry,requiredAtCommit,requiredAtFlight,endToEndRunway,listedBuildDays,buildSaveDays,buildDays,preparationDays,launchDays,missionDays,nominalReadyAbs,nominalFlightAbs,successProbability:finiteRecordNumber(x.reliability),stock:plainRecord(x.stock||null),canCommit,rejection};
 }
 function operatingMonthlyBurn(){
   return round2(Math.max(0,-liveRecurringEconomy().net));
 }
-function projectedLaunchMonthlyBurn(prebuilt){
+function projectedLaunchMonthlyNet(prebuilt){
   // A ready article stops accruing parked-fleet maintenance the instant its exact
   // hull transfers out of Hangar. Quote the post-transfer month, not the stale
   // pre-click fleet snapshot. Other operating obligations remain unchanged.
   const departingHullOpex=prebuilt?EMPIRE_HANGAR_OPEX*(1-execOpexCut()):0;
-  return round2(Math.max(0,operatingMonthlyBurn()-departingHullOpex));
+  return round2(liveRecurringEconomy().net+departingHullOpex);
+}
+function projectedLaunchMonthlyBurn(prebuilt){
+  return Math.max(0,-projectedLaunchMonthlyNet(prebuilt));
 }
 function launchCommitmentQuote(m,v,sim,prebuilt,frozenDockingBuild){
   const tl=TEST_LEVELS[state.testLevel]||TEST_LEVELS[0];
@@ -3680,7 +3690,9 @@ function launchCommitmentQuote(m,v,sim,prebuilt,frozenDockingBuild){
   const engines=stockAdjustedBuild?engineDrawForBuild(m):{draw:{},total:0,credit:0,saveDays:0,tested:0};
   const parts=stockAdjustedBuild?partDrawForBuild(m):{draw:{},total:0,credit:0,saveDays:0,tested:0};
   const docking=dockingMissionCapability(m,frozenDockingBuild);
-  return calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?0.1:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.days||0,monthlyBurn:projectedLaunchMonthlyBurn(!!prebuilt),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
+  const monthlyNet=projectedLaunchMonthlyNet(!!prebuilt);
+  const quote=calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?0.1:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.days||0,monthlyBurn:Math.max(0,-monthlyNet),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
+  return {...quote,monthlyNet};
 }
 function launchCommitmentActionView(m,v,sim){
   if(!m) return null;
@@ -3705,7 +3717,9 @@ function readyHullActionView(rec){
     const check=canLaunch(v,m,sim,true,rec.spec&&rec.spec.docking), quote=check.quote||launchCommitmentQuote(m,v,sim,true);
     const label=`Fly ${rec.hullId} — ${fM(quote.flightBurn)} flight + ${fM(quote.launchCarry)} reserve`;
     const action=makeActionDescriptor({id:`fly:${rec.id}:${rec.hullId}`,label,role:'primary',enabled:check.ok,disabledReason:check.ok?'':check.why,subjectType:'hull',subjectId:rec.hullId,quote});
-    return {kind:'ready',record:rec,mission:m,vehicle:v,simulation:sim,check,quote,action,label};
+    // Project while the ordered design and its family are loaded, before restoring the draft.
+    const economics=missionNetEconomics(m,v,sim,quote,rec.cost);
+    return {kind:'ready',record:rec,mission:m,vehicle:v,simulation:sim,check,quote,action,label,economics};
   });
 }
 function primaryLaunchActionView(){
@@ -3759,6 +3773,7 @@ function launchGoNoGo(){
   }
   return {verdict:!chk.ok?'blocked':risks.length?'risky':'go', why:!chk.ok?(chk.why||'Not ready to fly.'):(risks[0]||''), risks,
     reason:chk.reason||null, hull, mission:m, view, check:chk, quote:q,
+    economics:view.economics||missionNetEconomics(m,view.vehicle,view.simulation,q),
     money:{now, atFlight, runway, after, cash:round2(state.money)},
     odds:{success:odds, target, ceiling:ceil<1?ceil:null, anomaly, anomalyBase:rd?rd.anomaly:0, anomalyRehearsed:rd?rd.anomalyRehearsed:0, weatherGo:rd?rd.goPct:null, rehearsed},
     test:{level:testLevel, fixed:hull, options:hull?[]:goTestOptions(m)},
@@ -5991,46 +6006,68 @@ function reflightTitle(m){
   return `${n} paid re-flight${n===1?'':'s'} in the last ${REFLIGHT_MEMORY_MONTHS/12} years — the market for this one is saturating: ${f}% of the payout. The rate improves from ${MONTHS[rec%12]} ${1942+Math.floor(rec/12)} as old flights age out. Contracts are new work and pay in full.`;
 }
 function recordReflight(m){ state.reflights=state.reflights||{}; const keep=recentReflights(m.id); keep.push(absMonth()); state.reflights[m.id]=keep; }
-function estMissionPayout(m){
+function estMissionPayout(m,maiden=false){
   const routine=!!state.completed[m.id];
-  const wq=(m.window && state.committedWindow)?state.committedWindow.quality:1;
+  const wq=(m.window && state.committedWindow?.missionId===m.id)?(state.committedWindow.quality??1):1;
   let p=(routine?m.payout*reflightPayoutFrac(m):m.payout)*wq*diff().payoutMult*econPayoutMult()*doctrineMult('payout');
   if(m.crew>0){ const ab=astroBonus?astroBonus():{payoutMult:1}; p*=ab.payoutMult||1; }
   if(!routine && state.scooped && state.scooped[m.id]) p*=SCOOP_PAYOUT_MULT;
+  if(maiden) p*=1+FIRST_DESIGN_PAYOUT_BONUS;
   return round2(p);
 }
-function missionNetEconomics(m, v, sim){
-  v=v||computeVehicle(); if(!sim && m.profile) sim=simulateMission(m);
-  const tl=TEST_LEVELS[state.testLevel];
-  const directCost=round2(v.buildCost + v.launchCost + (tl.cost||0));
-  const campaignMo=(buildMonths(m)+1+(tl.months||0)) + Math.round((m.days||0)/30); // build+launch+test, then flight duration
-  const monthlyNet=liveRecurringEconomy().net; // live recurring net; lastMonth is historical only
-  const carryCost=round2(-monthlyNet*campaignMo); // if net is negative, campaign months cost you this much
-  const payout=estMissionPayout(m);
+// One job's contribution includes already-paid hardware. The change in company
+// cash starts now and includes recurring cash flow over this interval only.
+function missionNetEconomics(m,v,sim,quote,paidHullCost){
+  if(!quote){
+    v=v||computeVehicle();
+    if(!sim && m.profile) sim=simulateMission(m);
+    quote=launchCommitmentQuote(m,v,sim,false);
+  }
+  const q=quote, paidBuild=round2(q.prebuilt?finiteRecordNumber(paidHullCost):q.listedBuildCost-q.buildCost);
+  const remainingCost=round2(q.buildCost+q.flightBurn);
+  const directCost=round2(paidBuild+remainingCost);
+  const campaignDays=q.buildDays+q.preparationDays+q.launchDays+q.waitDays+q.missionDays;
+  const campaignMo=campaignDays/DAYS_PER_MONTH;
+  const monthlyNet=q.monthlyNet;
+  // For a burn, use the exact staged reserves (including their rounding).
+  // Positive recurring income is never counted as cash available to commit.
+  const carryCost=monthlyNet<0?round2(q.endToEndRunway-remainingCost):round2(-monthlyNet*campaignMo);
+  const fam=activeFamily(), routine=!!state.completed[m.id];
+  const maiden=!!fam && !fam.flights && !m.tanker;
+  const payout=m.tanker?round2(0.4*tankerDelivery()):estMissionPayout(m,maiden);
   const md=state.mandate;
-  const mandateBonus=(md && md.accepted && md.missionId===m.id && absMonth()<=md.deadlineAbs)
-    ? round2(md.bonus*(1+SCHEDULE_PRESSURE_MAX*(1-clampA((md.deadlineAbs-absMonth())/Math.max(1,md.deadlineAbs-md.offeredAbs),0,1)))) // P10: match fulfillMandateIfMatch's schedule-pressure premium
-    : 0;
-  const net=round2(payout + mandateBonus - directCost - carryCost);
-  return {payout, mandateBonus, directCost, carryCost, campaignMo, monthlyNet, net, routine:!!state.completed[m.id]};
+  let mandateBonus=0;
+  if(!routine && !m.proc && md?.accepted && md.missionId===m.id){
+    const arrival=absDayToParts(q.nominalFlightAbs+q.missionDays);
+    const month=(arrival.y-1942)*12+arrival.m;
+    if(month<=md.deadlineAbs) mandateBonus=round2(md.bonus*mandateScheduleMultiplier(md,month));
+  }
+  const contribution=round2(payout+mandateBonus-directCost);
+  const net=round2(contribution+paidBuild-carryCost);
+  return {quote:q,payout,maiden,mandateBonus,paidBuild,remainingCost,directCost,contribution,
+    campaignDays,campaignMo,monthlyNet,carryCost,net,routine};
 }
-function missionNetHTML(m, v, sim){
-  const e=missionNetEconomics(m, v, sim);
-  const netColor=e.net>=0?'var(--ok)':'var(--bad)';
-  const carryLine = e.carryCost>0.01
-    ? `<div class="row" style="justify-content:space-between"><span class="dim">− Carry (${e.campaignMo} mo × ${fM(-e.monthlyNet)}/mo burn)</span><span style="font-family:var(--mono)">−${fM(e.carryCost)}</span></div>`
-    : `<div class="row" style="justify-content:space-between"><span class="dim">Recurring cashflow over ${e.campaignMo} mo</span><span style="font-family:var(--mono);color:var(--ok)">covered</span></div>`;
-  return `<div class="mission-tag" style="margin-top:8px">Net economics — the real margin</div>
+function missionNetHTML(m,v,sim,e=missionNetEconomics(m,v,sim)){
+  const q=e.quote;
+  const line=(label,value,strong=false)=>`<div class="row" style="justify-content:space-between;${strong?'font-weight:bold;border-top:1px solid var(--line)':''}">
+    <span class="${strong?'':'dim'}">${label}</span><span style="font-family:var(--mono);color:${value<0?'var(--bad)':'var(--ok)'}">${value<0?'−':'+'}${fM(Math.abs(value))}</span></div>`;
+  const rate=e.routine&&!m.tanker?` <span title="${esc(reflightTitle(m))}">(re-flight ×${reflightPayoutFrac(m).toFixed(2)})</span>`:'';
+  const build=q.prebuilt?'Hull already paid':q.buildCredit?'Build incl. prepaid stock':'Build';
+  return `<div class="mission-tag" style="margin-top:8px">If successful · ${q.prebuilt?'ready hull':'new build'}</div>
     <div style="font-size:12px;padding:2px 0">
-      <div class="row" style="justify-content:space-between"><span class="dim" title="${e.routine?esc(reflightTitle(m)):''}">Payout${e.routine?` (re-flight ×${reflightPayoutFrac(m).toFixed(2)})`:''}</span><span style="font-family:var(--mono);color:var(--ok)">+${fM(e.payout)}</span></div>
-      ${e.mandateBonus>0?`<div class="row" style="justify-content:space-between"><span class="dim">+ Mandate bonus</span><span style="font-family:var(--mono);color:var(--ok)">+${fM(e.mandateBonus)}</span></div>`:''}
-      <div class="row" style="justify-content:space-between"><span class="dim">− Build + launch + test</span><span style="font-family:var(--mono)">−${fM(e.directCost)}</span></div>
-      ${carryLine}
-      <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><b>Estimated net</b><b style="font-family:var(--mono);color:${netColor}">${e.net>=0?'+':''}${fM(e.net)}</b></div>
-    </div>
-    ${e.net<0?`<div class="flag warn">△ This mission is projected to lose money after ${e.campaignMo} months of carrying costs. Fine for a prestige/mandate first — but routine reflights at a loss will bleed the treasury.</div>`:''}`;
+      ${line('Payout'+rate+(e.maiden?' incl. maiden premium':''),e.payout)}
+      ${e.mandateBonus?line('Mandate bonus',e.mandateBonus):''}
+      ${line(build,-round2(q.buildCost+e.paidBuild))}
+      ${line('Launch',-round2(q.flightBurn-q.testCost-q.rehearsalCost))}
+      ${q.testCost?line('Test campaign',-q.testCost):''}
+      ${q.rehearsalCost?line('Rehearsal',-q.rehearsalCost):''}
+      ${line('Job contribution',e.contribution,true)}
+      ${e.paidBuild?line('Already paid · add back',e.paidBuild):''}
+      ${line('Company cash flow · '+e.campaignDays+' d',-e.carryCost)}
+      ${line('Cash change from now',e.net,true)}
+      <div class="dim">At today's rates, including ${q.preparationDays} d prep${q.waitDays?' and '+q.waitDays+' d window wait':''}. Count shared cash flow once across overlapping jobs.</div>
+    </div>`;
 }
-
 
 /* ---------- Engine differentiation: heritage, solid simplicity, insertion precision ----------
    Two levers give engines distinct identities beyond raw stats:
@@ -8374,7 +8411,10 @@ function finalizeLaunch(ctx, ops){
      Last Flight card): known fact = what failed and when; unknown = a design flaw that will recur, or a one-off */
   const _inv=(outcome.kind!=='success'&&outcome.subsystem)?openInvestigation(ctx,outcome):null;
   applyTeamHistory(ctx.team||(state.launchTxn&&state.launchTxn.team), m); _flightTeamLive=null; /* Phase 5 */
-  recordFlightLedger(flightRevenue, flightExpense); // #18: attribute this flight to the current month's ops summary
+  // Report the actual debit after stock credits. Keep the hardware basis for
+  // investigation costs separate from the cash ledger.
+  const postedCost=tx?.quote?.buildCost+tx?.quote?.flightBurn;
+  recordFlightLedger(flightRevenue, Number.isFinite(postedCost)?postedCost:flightExpense);
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
   state.testLevel=0; // campaign applies to one flight

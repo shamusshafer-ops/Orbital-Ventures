@@ -35,6 +35,8 @@ newGame('engineer'); state.activeMission='first_flight';
   const g2=launchGoNoGo();
   check('test chips: choosing one changes the block’s odds to what the chip said', Math.abs(g2.odds.success-o1.odds)<1e-9 && g2.test.level===1);
   check('test chips: …and the money row picks up its cost', g2.money.runway>g.money.runway);
+  check('static fire shows technical GO and a separate projected loss beside Commit',
+    g2.verdict==='go' && /Projected loss.*0.06M/.test(strip(host())));
   setTestLevel(0);
 }
 // not enough to fly after committing: risky, and says by how much

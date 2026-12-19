@@ -38,6 +38,67 @@ g1QuoteCheck('First Flight nominal build-through-launch duration remains three m
 g1QuoteCheck('First Flight modeled reliability remains 65%', g1QuoteNear(g1QuoteOpening.successProbability,.65));
 g1QuoteCheck('opening quote is additive disclosure, not a balance change',
   g1QuoteNear(g1QuoteOpening.endToEndRunway,.94)&&g1QuoteOpening.requiredAtCommit===g1QuoteOpening.buildCost);
+const g1OpeningNet=missionNetEconomics(g1QuoteMission,g1QuoteVehicle);
+g1QuoteCheck('stock flight separates job contribution from company cash change',
+  g1OpeningNet.directCost===.58 && g1OpeningNet.contribution===1.02 && g1OpeningNet.net===.66);
+state.testLevel=1;
+const g1TestNet=missionNetEconomics(curMission());
+g1QuoteCheck('static fire changes the standalone result to a loss',
+  g1TestNet.directCost===1.18 && g1TestNet.net===-.06 && launchGoNoGo().money.runway===1.66);
+state.testLevel=0;
+
+// Same eligible satellite design with and without a rehearsal.
+{
+  newGame('napkin'); state.money=100; state.year=1968; state.rep=2000;
+  RESEARCH.forEach(r=>state.research[r.id]=true);
+  Object.keys(ENGINES).forEach(k=>state.unlocked[k]=true);
+  state.activeMission='first_sat';
+  state.stages=[{eng:'kerolox_le',count:4,prop:45},{eng:'kerolox_le',count:1,prop:30},{eng:'solid_scout',count:1,prop:5}];
+  state.passiveContracts=[{id:'test-income',income:3,monthsLeft:12}];
+  const m=curMission(), before=missionNetEconomics(m);
+  state.rehearsal=true;
+  const g=launchGoNoGo(), after=missionNetEconomics(m);
+  g1QuoteCheck('satellite fixture is eligible and earning monthly income', g.check.ok && g.rehearsal.useful && before.monthlyNet>0);
+  g1QuoteCheck('rehearsal adds the quoted expense and preparation days',
+    g1QuoteNear(after.directCost-before.directCost,3) && after.directCost===round2(g.quote.buildCost+g.quote.flightBurn) &&
+    after.campaignDays-before.campaignDays===daysFor(REHEARSAL_MONTHS));
+  g1QuoteCheck('positive recurring cashflow is visible and accrues over the changed duration',
+    after.carryCost<before.carryCost && after.net===round2(after.contribution-after.carryCost) &&
+    missionNetHTML(m).includes('Rehearsal') && missionNetHTML(m).includes(fM(-after.carryCost)));
+  const order=queueBuild(true,'g1-satellite');
+  while(buildQueueList().length) advanceDays(1);
+  state.rehearsal=false; // a different draft must not change the committed hull
+  const ready=readyHullActionView(hangarList()[0]);
+  g1QuoteCheck('the ordered rehearsal follows the hull while the draft stays untouched',
+    !state.rehearsal && ready.quote.rehearsalCost===3 && ready.economics.paidBuild===round2(order.cost));
+  const savedWeather=rollWeather, savedResolve=resolveFlight, savedAnim=animEnabled, savedLedger=recordFlightLedger;
+  let posted=null;
+  try{
+    animEnabled=false;
+    rollWeather=()=>({adverse:false});
+    resolveFlight=()=>({kind:'success',rel:1});
+    recordFlightLedger=(revenue,expense)=>{ posted={revenue,expense}; savedLedger(revenue,expense); };
+    launchFromHangar(order.id,ready.record.hullId,ready.action.id);
+    g1QuoteCheck('successful rehearsal settlement posts the quoted remaining flight expense and payout',
+      posted && posted.expense===ready.economics.remainingCost && round2(posted.revenue)===ready.economics.payout &&
+      round2(order.cost+posted.expense)===ready.economics.directCost);
+  }finally{
+    rollWeather=savedWeather; resolveFlight=savedResolve; animEnabled=savedAnim; recordFlightLedger=savedLedger;
+  }
+  newGame('engineer');
+}
+{
+  const m=curMission(), arrival=absDayToParts(launchGoNoGo().quote.nominalFlightAbs);
+  const due=(arrival.y-1942)*12+arrival.m;
+  state.mandate={accepted:true,missionId:m.id,offeredAbs:absMonth(),deadlineAbs:due,bonus:2};
+  g1QuoteCheck('mandate premium uses projected completion month', missionNetEconomics(m).mandateBonus===round2(2*(1+SCHEDULE_PRESSURE_MAX)));
+  state.testLevel=1;
+  g1QuoteCheck('later completion loses expired bonus', missionNetEconomics(m).mandateBonus===0);
+  state.testLevel=0;
+  state.completed[m.id]=true;
+  g1QuoteCheck('reflight cannot earn a second first-time mandate', missionNetEconomics(m).mandateBonus===0);
+  newGame('engineer');
+}
 const g1QuoteLabel=launchButtonLabel(g1QuoteMission,g1QuoteVehicle,null);
 g1QuoteCheck('primary label discloses build-now, later burn, and reserve stages',
   g1QuoteLabel.includes('$0.44M')&&g1QuoteLabel.includes('$0.14M')&&g1QuoteLabel.includes('$0.12M'));
@@ -47,6 +108,17 @@ const g1QuoteReady=launchCommitmentQuote(curMission(),computeVehicle(),null,true
 g1QuoteCheck('ready-hull projection removes the departing hull maintenance charge',
   g1QuoteNear(g1QuoteReady.launchCarry,.12)&&g1QuoteNear(g1QuoteReady.requiredAtFlight,.26));
 g1QuoteCheck('quote calculation never writes a live launch transaction', state.launchTxn===null);
+
+{
+  const ready=readyHullActionView(hangarList()[0]);
+  g1QuoteCheck('a ready hull retains paid cost in contribution but only projects remaining spend',
+    ready.economics?.paidBuild===.44 && ready.economics?.directCost===.58 &&
+    ready.economics?.net===1.34 && ready.economics?.campaignDays===daysFor(1));
+  state.research.fleet_autonomy=true; recordPadLaunch();
+  const parallel=readyHullActionView(hangarList()[0]);
+  g1QuoteCheck('same-month parallel launch has no extra month of overhead',
+    parallel.economics?.campaignDays===0 && parallel.economics?.carryCost===0);
+}
 
 newGame('engineer'); state.money=100;
 const g1WindowMission=curMission(), g1WindowOriginal=g1WindowMission.window;
@@ -60,6 +132,17 @@ const g1WindowView=launchCommitmentActionView(g1WindowMission,g1WindowVehicle,nu
 g1QuoteCheck('window quote snapshots prepaid stock credit and saved assembly days',
   g1WindowView.check.ok&&g1WindowView.quote.stockAdjustedBuild&&g1WindowView.quote.buildCredit>0&&
   g1WindowView.quote.buildSaveDays>0&&g1WindowView.quote.buildDays<g1WindowView.quote.listedBuildDays);
+{
+  const q=g1WindowView.quote, e=missionNetEconomics(g1WindowMission,g1WindowVehicle);
+  g1QuoteCheck('prepaid stock lowers cash needed, not total job cost',
+    e.paidBuild===round2(q.listedBuildCost-q.buildCost) && e.directCost===round2(q.listedBuildCost+q.flightBurn) &&
+    e.campaignDays===q.buildDays+q.launchDays);
+  state.committedWindow.abs+=15;
+  const later=missionNetEconomics(g1WindowMission,g1WindowVehicle);
+  g1QuoteCheck('waiting for the committed window extends the company forecast',
+    later.campaignDays===e.campaignDays+15 && later.net<e.net);
+  state.committedWindow.abs-=15;
+}
 const g1WindowAdvance=advanceDays, g1WindowWeather=rollWeather, g1WindowProceed=proceedLaunch;
 let g1WindowAdvanced=-1;
 advanceDays=d=>{ g1WindowAdvanced=d; }; rollWeather=()=>({adverse:false}); proceedLaunch=()=>{ _flightResolving=false; };
@@ -72,5 +155,28 @@ g1QuoteCheck('window execution consumes the exact quoted lead-time snapshot',
   g1WindowAdvanced===g1WindowView.quote.buildDays+g1WindowView.quote.preparationDays+g1WindowView.quote.launchDays);
 advanceDays=g1WindowAdvance; rollWeather=g1WindowWeather; proceedLaunch=g1WindowProceed; g1WindowMission.window=g1WindowOriginal;
 
+// Finish the transaction from the stock-adjusted debit above. The ledger
+// must not add the already purchased components back to the flight charge.
+{
+  const savedAnim=animEnabled, savedResolve=resolveFlight;
+  try{
+    animEnabled=false; resolveFlight=()=>({kind:'success',rel:1});
+    const before=state.lastMonth.expenses;
+    proceedLaunch(g1WindowMission,g1WindowVehicle,null,1,0,false,state.launchTxn.hullId);
+    g1QuoteCheck('window settlement expenses equal the discounted cash debit',
+      round2(state.lastMonth.expenses-before)===g1WindowView.quote.cashNow);
+  }finally{ animEnabled=savedAnim; resolveFlight=savedResolve; }
+}
+
+// Finance projects company overhead once even when two orders share the calendar.
+{
+  newGame('engineer'); state.money=100;
+  state.passiveContracts=[{id:'test-income',income:1,monthsLeft:12}];
+  const start=state.money;
+  const first=queueBuild(true,'g1-first'), second=queueBuild(true,'g1-second');
+  const forecast=financeProjections(), recurring=liveRecurringEconomy();
+  g1QuoteCheck('parallel commitments pay for both builds and apply the recurring rate once',
+    buildQueueList().length===2 && forecast.horizon[0].amount===round2(start-first.cost-second.cost+6*recurring.net));
+}
 console.log(`${g1QuotePass}/${g1QuotePass+g1QuoteFail} checks passed`);
 process.exitCode=g1QuoteFail?1:0;
