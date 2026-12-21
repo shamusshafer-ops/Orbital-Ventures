@@ -1,0 +1,214 @@
+# Current routes and where they go
+
+**OV-C2.1 · December 21, 2026.** Every way into the game's screens before the shared shell is built, and the department each one moves to in [design §4](README.md#4-headquarters-and-navigation). Work from this list in OV-C2.2 to OV-C2.6. Remove an old route only when its row's new home works.
+
+[`tests/test-route-inventory.js`](../../tests/test-route-inventory.js) reads the source and fails if a scene, Cape building, dialog, pop-out, rail section, bench tab or shortcut is missing here. When you add or retire a route, update its row.
+
+## Departments at a glance
+
+| Department | Comes from |
+|---|---|
+| Headquarters | Command Center, Cape, Up Next, Needs you, advisor, checklist, urgent notices |
+| Engineering | Design Bench, investigations, engine tests, saved designs, families |
+| Production | Production half of the Infrastructure dialog, build queue, hangar, materials |
+| Operations | Go/no-go, launch and flight playback, missions in flight, flight teams, docking |
+| Commercial | Contracts drill, passive income, mandates, special contracts |
+| Research | R&D scene, divisions, partnerships |
+| Personnel | Personnel dialog, astronaut roster |
+| Finance | Finances dialog, public support, financing and reorganization |
+| Infrastructure | Outposts scenes, facility half of the Infrastructure dialog, depot market, tracking stations |
+| Solar System | Solar System scene and its pop-outs |
+| Company History | Chronicle, Wire, annals, memorial wall, programs, ambition |
+| Menu (not a department) | Settings, saves, shortcuts, help |
+
+Rivals and Doctrine have no department in the design. Proposed here: Rivals under Commercial, because the choice is which work to race for, and Doctrine under Headquarters, because it is a company-wide priority.
+
+## Scenes
+
+| Id | Today | Key | Hidden in Basic until | New home |
+|---|---|---|---|---|
+| `command` | Command Center | 1 | — | Headquarters |
+| `bench` | Design Bench | 2 | — | Engineering. Launch and test choices hand off to Operations |
+| `rnd` | R&D | 3 | — | Research |
+| `map` | Solar System | 4 | first deep-space or tracking need | Solar System |
+| `station` | Outposts, orbital board | 5 | Crewed Orbit or an Earth-orbit facility | Infrastructure |
+| `base` | Outposts, surface board (shares the Outposts button) | — | Lunar Landing, Mars Orbit or a surface facility | Infrastructure |
+
+Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `RETIRED_TABS` sends all of them to Command Center and `tabIntent` turns them into the dialogs below. The new shell must keep resolving all seven.
+
+## Cape buildings
+
+| Key | Label | Opens today | New home |
+|---|---|---|---|
+| `pad` | Launch Pad | Design Bench | Operations |
+| `mission` | Mission Control | Contracts drill | Commercial |
+| `mfg` | Manufacturing | Infrastructure dialog | Production |
+| `prod` | Production | Infrastructure dialog | Production |
+| `rnd` | R&D Lab | R&D | Research |
+| `personnel` | Personnel | Personnel dialog | Personnel |
+| `infra` | Orbital Ops | Infrastructure dialog | Infrastructure |
+| `map` | Solar System | Solar System | Solar System |
+| `rivals` | Rivals | Rivals dialog | Commercial |
+| `doctrine` | Doctrine | Doctrine dialog | Headquarters |
+
+Three buildings open the same dialog, so the player lands at the top of it whichever they clicked.
+
+## Working views
+
+These are places to work, not interruptions. In the new shell they become department pages that Back can return to.
+
+| Route | Shows | New home |
+|---|---|---|
+| `openHubPanel` | Contracts drill: flight contracts and passive income | Commercial |
+| `openContractsPopout` | Contracts in a large overlay | Commercial |
+| `showInfrastructureModal` | Bays, build queue, engines, parts, materials, standing production, then facilities and the propellant market | Split: Production and Infrastructure |
+| `showPersonnelModal` | Hiring, morale, training, departments, astronaut assignment | Personnel |
+| `showTeamPicker` | Flight director and console seats for one mission | Operations, linked from Personnel |
+| `showFinancesModal` | Revenue, expenses, projection, transactions | Finance |
+| `showSupportBreakdown` | What moves public support | Finance |
+| `showRivalsModal` | Rival agencies, intel, counter-offers | Commercial |
+| `showProgramsModal` | Ambition and program ladder | Company History, next objective on Headquarters |
+| `showDoctrineModal` | Company doctrine | Headquarters |
+| `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Operations now, the OV-C4.1 registry later |
+| `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
+| `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
+| `showFlightsModal` | Missions in flight, recall | Operations |
+| `showChronicle` | Firsts, era scores, annals, memorial | Company History |
+| `showFrontPage` | One newspaper front page | Company History |
+| `openOutposts` | Last used outpost board | Infrastructure |
+
+## Decisions and notices
+
+These interrupt. OV-C2.4 decides which still stop the clock and which become inbox items. A launch decision is tied to its flight and must stay resumable after a reload.
+
+| Route | Asks or tells | New home |
+|---|---|---|
+| `showWeatherModal` | Hold or fly | Operations |
+| `showLiveCallModal` | Continue or abort during ascent | Operations |
+| `showReserveModal` | Spend propellant reserve | Operations |
+| `showOrbitalManeuverDecision` | Change orbit | Operations |
+| `showAnomalyModal` | In-flight anomaly | Operations |
+| `showRescueModal` | Rescue a stranded crew | Operations |
+| `openFlightForDecision` | Opens playback at one of the calls above | Operations |
+| `showInstantCall` | The same calls with instant playback | Operations |
+| `showFlight3DDecision` | The same calls over the 3D view | Operations |
+| `showSampleDecisionModal` | Bank or sell a returned sample | Research |
+| `showDiscoveryModal` | Observatory discovery or fault | Research |
+| `showSetbackModal` | Research setback | Research |
+| `showResearchNoticeModal` | Research finished | Research, routine notice |
+| `showStaticFireModal` | Engine test result | Engineering |
+| `openInvestigation` | Records a failure investigation, no dialog of its own | Engineering |
+| `showMishapModal` | Resupply route interruption | Infrastructure |
+| `showMandateModal` | Government mandate offer | Commercial |
+| `showHearingModal` | Budget hearing after a loss | Finance |
+| `showCrisisModal` | Global crisis | Headquarters |
+| `showRivalDisasterModal` | Rival accident, offer help | Commercial |
+| `showAnnualReview` | Pick next year's objectives | Headquarters |
+| `showEraInterstitial` | New era begins | Headquarters, routine notice |
+| `showMilestoneModal` | A first | Company History, routine notice |
+| `showVictory` | A landmark first | Company History, routine notice |
+| `showVictoryWire` | Its front page | Company History |
+| `showInsolvencyContinuityModal` | Out of cash: financing or reorganization | Finance |
+| `showReorganizationSuccessModal` | Recovery flight succeeded | Finance |
+
+## Pop-outs
+
+Large overlays. Tab and 1–5 hop between them, Esc or Enter closes. The number order is bench, station, base, map, command, which differs from the scene keys above.
+
+| Route | Shows | New home |
+|---|---|---|
+| `openVehPopout` | Vehicle editor | Engineering |
+| `openStationPopout` | Station board | Infrastructure |
+| `openBasePopout` | Base board | Infrastructure |
+| `openAssemblyPopout` | Shared code behind those two | Infrastructure |
+| `openMapPopout` | Solar System map | Solar System |
+| `openEarthPopout` | Earth and launch sites | Solar System |
+| `openCCPopout` | Cape | Headquarters |
+
+## Always on screen
+
+| Element | Id | New home |
+|---|---|---|
+| Date, capital, reputation and the other counters | `topbar` | Top bar. Expert counters stay behind density |
+| Day, week and month controls | `tArrowDay`, `tArrowWeek`, `tArrowMonth` | Top bar |
+| Operations log | `opsTimeline` | Headquarters, with full history in Company History |
+| Up Next and Needs you | `outlinerCard` | Headquarters timeline and inbox |
+| Advisor, objectives, overview | `ccLeft` | Headquarters. Becomes the one recommended action |
+| Checklist and Next step card | `coachPanel` | Headquarters, same recommended action |
+| Rail section: Mission | `raccMission` | Commercial and Operations, by context |
+| Rail section: Plan | `raccFlight` | Engineering and Operations |
+| Rail section: Goals | `raccObj` | Headquarters |
+| Rail section: Contracts | `raccContracts` | Commercial |
+
+The checklist, advisor, Last Flight card, Needs you and rail sections can each suggest a next action. OV-C2.4 replaces them with one.
+
+## Bench tabs
+
+| Key | New home |
+|---|---|
+| `vehicle` | Engineering |
+| `modules` | Engineering |
+| `customize` | Engineering |
+| `designs` | Engineering |
+| `families` | Engineering |
+| `mission` | Solar System for routes and windows, Engineering for architecture |
+
+The bench also holds the Last Flight card (`lastFlightCardHTML`), open investigations (`investigationHTML`) and the go/no-go block (`goNoGo`). The first belongs to Headquarters, the second to Engineering and the third to Operations.
+
+## Menu, saves and help
+
+| Route | New home |
+|---|---|
+| `showSettingsMenu` | Menu: playback, sound, wide, full screen, launch policy, theme, difficulty, density |
+| `showStartup` | Start screen |
+| `showRecap` | Start screen, returning player |
+| `showManageSaves` | Menu: slots, export, import |
+| `showRestoreRing` | Menu: automatic backups |
+| `showHotkeyHelp` | Menu |
+| `openDevPanel` | Unchanged, Ctrl+Shift+D |
+| `showModal` | Shared dialog frame, not a route |
+| `showOlderLog` | More log entries, stays with the log |
+| `showOlderFrontPages` | More front pages, stays with Company History |
+| `showTechTip` | Tech tree tooltip, stays with Research |
+
+Launch policy is a standing order as well as a setting. It belongs in Operations with a link from the menu.
+
+## Shortcuts to keep
+
+| Key | Does today | In the new shell |
+|---|---|---|
+| `1`–`6` | Jump to a scene | Jump to a pinned department |
+| `Tab` | Next scene | **Change.** It overrides normal keyboard focus movement whenever no control is focused |
+| `Escape` | Close dialog, leave a drill, then go to Command Center | Close, then Back |
+| `Space` | Fly the ready mission, or pause the clock | Keep |
+| `Enter` | Close the Infrastructure dialog, change playback speed | Keep in playback |
+| `F1` `F2` `F3` | Day, week, month | Keep |
+| `p` | Pause or resume | Keep |
+| `+` `-` | Clock speed, or tech tree zoom | Keep |
+| `0` and arrows | Tech tree zoom and pan | Keep |
+| `[` `]` | Collapse side rails, or rotate a selected module | Keep |
+| `r` | Rotate a selected module | Keep |
+| `h` | Hide the top bar | Keep |
+| `c` | Flight camera | Keep |
+| `?` | Shortcut help | Keep |
+| `D` | Developer panel, with Ctrl+Shift | Keep |
+
+## Preferences outside the save
+
+`ov_wide`, `ov_theme`, `ov_uiscale`, `ov_fs_optout`, `ov_sound`, `ov_anim_speed`, `ov_rail_l`, `ov_rail_r`, `ov_tlFilter`, `ov_tlCollapsed`, `ov_flight_cam`, `ov_gfx_quality`, `ov_map_quality` and `ov_map_mode` live in the browser. View density (Basic, Advanced, Expert) and launch policy live in the save. Keep both arrangements.
+
+## Problems found while mapping
+
+1. **No Back.** A dialog closes to whatever scene is behind it. Bench tab, contract filter and scroll position are not remembered.
+2. **Three buildings, one dialog.** Manufacturing, Production and Orbital Ops all open the top of the Infrastructure dialog.
+3. **Shortcut help is out of date.** It lists six scenes including Station and Base. There are five, and 6 does nothing.
+4. **Pop-out numbers disagree with scene numbers.** 1 is Command Center on the page and the bench in a pop-out.
+5. **Tab changes scene** when no control is focused, so a keyboard user cannot start moving through the page.
+6. **Five sources of advice** can be visible together.
+7. **Next launch button overflows** its card on the Command Center at both sizes when the action has a long name.
+8. **Weather text overflows** its box in the 2D flight view at 1366×768.
+9. **Side rail covers Cape labels** at 1366×768: R&D Lab and Personnel are partly hidden.
+
+## Baseline captures
+
+[`baseline/`](baseline/) holds the interface before the shell changes, at 1366×768 and 1920×1080: fresh start, blocked bench, ready hull, pending weather decision and a mature company. Recreate them with `node tools/capture-ui-baseline.js <folder>`. The states are built by the script from a fixed seed. The mature company is staged, not played. Flight is drawn with the 2D fallback, so these pictures are for layout and not for 3D graphics.

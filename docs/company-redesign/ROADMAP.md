@@ -4,7 +4,7 @@
 
 [Read the game design document](README.md) for the experience, department map, examples, balance principles and existing-system decisions. This file is the only work list for this initiative. No tasks or completion marks carry over from the older roadmaps. Their milestone, gate and phase numbers are independent.
 
-**Current state** — Design direction agreed. Initial specification written. Phase 1 is underway. OV-C1.1 through OV-C1.5 are implemented and headless-tested. The owner is running the Phase 1 exit check in the browser. **Next is OV-C2.1.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
+**Current state** — Design direction agreed. Initial specification written. Phase 1 is underway. OV-C1.1 through OV-C1.5 are implemented and headless-tested. The owner is running the Phase 1 exit check in the browser. OV-C2.1, the route inventory, is written in [ROUTES.md](ROUTES.md) and awaits its commit. **Next is OV-C2.2.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
 
 | Phase | Outcome | Depends on | Status |
 |---|---|---|---|
@@ -66,7 +66,7 @@ When the owner changes direction, revise the linked design and the affected entr
 
 **Player outcome.** From Headquarters I can see what needs my decision, act on it and return without losing my work.
 
-- [ ] **OV-C2.1 · Inventory the existing routes.** Map each tab, Cape building, modal, shortcut, policy, overlay, pop-out and save control to a destination in design §4. Capture the fresh start, blocked bench, ready hull, pending decision and mature company before changing the shell.
+- [ ] **OV-C2.1 · Inventory the existing routes.** Map each tab, Cape building, modal, shortcut, policy, overlay, pop-out and save control to a destination in design §4. Capture the fresh start, blocked bench, ready hull, pending decision and mature company before changing the shell. *Built December 21, 2026: [ROUTES.md](ROUTES.md), `baseline/` and `tests/test-route-inventory.js`. Mark done with its commit reference.*
 - [ ] **OV-C2.2 · Build the shared shell.** Establish the left navigation, top time and cash bar, view density, keyboard route, back behavior and accessible alternatives to the Cape. Preserve themes. Keep old controls reachable during transition. Do not maintain two game states.
 - [ ] **OV-C2.3 · Deliver a complete opening path.** Fresh start → Headquarters → Commercial job → Engineering proposal → Production order → Operations rollout and flight → result → Headquarters. Implement both a losing and a successful path before moving other screens.
 - [ ] **OV-C2.4 · Consolidate time and attention.** Add the event timeline, low-cash forecast, inbox, one recommended action and explicit stop reasons. Link to the exact job or hull. Group routine notices. Revalidate pending items and eliminate duplicates.
