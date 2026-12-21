@@ -61,7 +61,7 @@ function createFreshState(difficulty){
     dockingPresentation:{successful:0}, // D5 first-docking ceremony / proven routine playback
     fuelPrice:FUEL_BASE, fuelPrevPrice:FUEL_BASE, fuelBuyer:null,
     architectures:{}, science:0,
-    vehicles:[], activeVehicle:null, // #3: named vehicle lineages with heritage
+    vehicles:[], retiredVehicles:[], flownArchs:{}, activeVehicle:null, // #3: named vehicle lineages with heritage; OV-C1.4: retired records and architectures already flown
     assembleOrbit:false, // #6: orbital-assembly route toggle (per-launch, resets after flight)
     recovery:false, // M5: reusability — first-stage recovery fitted to the current design (persists)
     rehearsal:false, // #20 slice 4: pre-flight rehearsal fitted to this flight (per-launch, resets after flight)
@@ -3450,7 +3450,7 @@ function launchDecisionArgs(decision){
 }
 function auditLifecycleState(snapshot){
   const s=snapshot||state, errors=[];
-  const collections=[['family',s.vehicles||[]],['order',s.buildQueue||[]],['hangar order',s.hangar||[]],['hull',s.hulls||[]]];
+  const collections=[['family',[...(s.vehicles||[]),...(s.retiredVehicles||[])]],['order',s.buildQueue||[]],['hangar order',s.hangar||[]],['hull',s.hulls||[]]];
   for(const [kind,list] of collections){ const ids=new Set(); for(const rec of list){ if(!rec||!rec.id){ errors.push(`${kind}: missing id`); continue; } if(ids.has(rec.id)) errors.push(`${kind}: duplicate ${rec.id}`); ids.add(rec.id); } }
   const hulls=new Map((s.hulls||[]).filter(Boolean).map(h=>[h.id,h]));
   const owned=new Set();
@@ -3602,16 +3602,16 @@ function auditLifecycleState(snapshot){
   return errors;
 }
 function addHullEvent(h,outcome,missionId,transactionId){ if(h){ h.history=Array.isArray(h.history)?h.history:[]; if(transactionId&&h.history.some(e=>e&&e.transactionId===transactionId&&e.outcome===outcome)) return; h.history.push(makeHullHistoryEvent({abs:absDay(),outcome,missionId:missionId||null,transactionId:transactionId||null})); if(h.history.length>24) h.history=h.history.slice(-24); } }
-function makeHull(spec,source){
-  const n=state.hullSeq=(state.hullSeq||0)+1, fam=spec&&spec.activeVehicle?familyById(spec.activeVehicle):null;
-  const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:(spec&&spec.activeVehicle)||null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery),history:[]});
+function makeHull(spec,source,m=curMission()){
+  const n=state.hullSeq=(state.hullSeq||0)+1, fam=familyForSpec(spec,m);
+  const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:fam?fam.id:null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery),history:[]});
   addHullEvent(h,source||'rollout'); hullList().push(h); return h;
 }
 function assignHullToHangar(rec){
-  const familyId=(rec.spec&&rec.spec.activeVehicle)||null;
+  const m=missionWithArch(rec.missionId), fam=familyForSpec(rec.spec,m), familyId=fam?fam.id:null;
   let h=(rec.spec&&rec.spec.recovery)?hullList().find(x=>x&&x.status==='recovered'&&x.familyId===familyId):null;
   if(h){ h.status='hangar'; addHullEvent(h,'refurbished',rec.missionId); }
-  else h=makeHull(rec.spec,'rollout');
+  else h=makeHull(rec.spec,'rollout',m);
   rec.hullId=h.id; return h;
 }
 function markHullPreparing(id){ const h=hullById(id); if(h&&h.status==='hangar') h.status='preparing'; return h; }
@@ -6054,8 +6054,8 @@ function missionNetEconomics(m,v,sim,quote,paidHullCost){
   // For a burn, use the exact staged reserves (including their rounding).
   // Positive recurring income is never counted as cash available to commit.
   const carryCost=monthlyNet<0?round2(q.endToEndRunway-remainingCost):round2(-monthlyNet*campaignMo);
-  const fam=activeFamily(), routine=!!state.completed[m.id];
-  const maiden=!!fam && !fam.flights && !m.tanker;
+  const routine=!!state.completed[m.id];
+  const maiden=!m.tanker && maidenEligible(m);
   const payout=m.tanker?round2(0.4*tankerDelivery()):estMissionPayout(m,maiden);
   const md=state.mandate;
   let mandateBonus=0;
@@ -6571,7 +6571,7 @@ function effectiveReliability(m,v,sim,crewed,dockingCapability){
   rel*=(1-crisisRelPenalty(m)); // P11/I3: whichever crisis is active taxes reliability (0 unless it's active AND this mission matches its effect — LEO-class or deep-space)
   if(crewed){ const ab=astroBonus(); rel=Math.min(0.99, rel+ab.rel); }
   rel=Math.min(0.995, rel + facilityBonus((m&&m.body)||missionBody(m&&m.id)).relBump); // M17: home-field operational bonus
-  rel=Math.min(0.995, rel + familyRelBonus(activeFamily())); // #3: reliability heritage of a proven lineage
+  rel=Math.min(0.995, rel + familyRelBonus(activeFamily(m))); // #3: reliability heritage of a proven lineage
   rel=Math.min(0.995, rel + synergyRelBonus()); // P8: cross-track research synergies (0 unless both/all requires are researched)
   if(state.staticFixBonus) rel=Math.min(0.995, rel + state.staticFixBonus); // Phase 2: fault found & fixed on the test stand
   if(recoveryRefly(m)) rel=Math.max(diff().relFloor, rel - refurbRelPenalty()); // #7 slice 4: refurbishment wear — each refly chips a little reliability (bounded; mitigated by retiring the airframe)
@@ -7669,7 +7669,7 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
   // Window-bound launches still use the immediate build path (they cannot enter the generic
   // queue without losing their committed date), so create their physical article here rather
   // than leaving them as the one class of launch with no serial identity.
-  if(!prebuilt && !hullId){ const builtHull=makeHull((tx&&tx.spec)||queueSpecSnapshot(m),'rollout'); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
+  if(!prebuilt && !hullId){ const builtHull=makeHull((tx&&tx.spec)||queueSpecSnapshot(m),'rollout',m); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
   // #20 slice 1: launch-day weather go/no-go — the vehicle is built and rolled out
   const wx=tx.draws.weather&&tx.draws.weather.id?plainRecord(tx.draws.weather):rollWeather(m);
   tx.draws.weather=plainRecord(wx);
@@ -8038,8 +8038,9 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   const missionDays=Math.round(m.days||0);
   const ctx={m,v,sim,windowQuality,flightExpense,routine,crewed,outcome,team,rehearsed:!!state.rehearsal,docking:plainRecord(docking),
              depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,
-             transactionId:tx&&tx.id||null, famId:(activeFamily()||{}).id||null, hullId:hullId||null,
+             transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
              crewId:crewed?state.assignedAstronaut:null, ab:crewed?astroBonus():{rel:0,payoutMult:1}}; // 1.2b/S1: snapshot crew + bonus at launch; store famId (not the object) so a mid-cruise save round-trips cleanly
+  (state.flownArchs=state.flownArchs||{})[designArchKey(hardwareConfig(state,m))]=true; // after ctx froze its maiden status
   if(tx){
     tx.outcome=plainRecord(outcome); tx.draws.outcome=plainRecord(outcome); tx.context=mergedLaunchTransactionContext(tx,ctx);
     tx.resolution={command:'nominal',stage:'liftoff',liftoffOccurred:true,vehicleRecoveryFitted:hullRecoveryFitted(hullId),
@@ -8240,7 +8241,7 @@ function finalizeLaunch(ctx, ops){
     // at creditFamilySuccess), so ===0 means this vehicle configuration has never flown before. Flying
     // something new (vs. re-flying the same proven design forever) earns a premium — this is the
     // "reward for risk" lever once reliability alone stops being the interesting choice.
-    const firstOfDesign=(()=>{ const f=ctx.famId?familyById(ctx.famId):activeFamily(); return !!f && (f.flights||0)===0; })();
+    const firstOfDesign=!!ctx.maiden; // OV-C1.4: frozen at liftoff with the exact hardware flown
     if(firstOfDesign) payout*=(1+FIRST_DESIGN_PAYOUT_BONUS);
     const rep=Math.max(0,Math.round(((routine?2:m.rep)+opsRep+(firstOfDesign?FIRST_DESIGN_REP_BONUS:0))*doctrineMult('rep'))); // CE3(a): Statecraft lifts reputation gain
     addSupport(routine?supportDelta('routineSuccess'):clampA(2+(m.rep||5)*0.05,2,10), 'routineSuccess'); // #8: a win lifts public mood, scaled by how big a win
@@ -8394,7 +8395,7 @@ function finalizeLaunch(ctx, ops){
   if(tx&&orbitSettlement&&orbitSettlement.ok) tx.resolution=Object.assign({},tx.resolution,{vehicleDisposition:'in-orbit',recoveryMethod:null,orbitAssetId:orbitSettlement.asset.id});
   if(tx) tx.applied.hull=true;
   // #3: attribute this flight to the active vehicle family and accrue/dent its heritage
-  const fam=ctx.famId?familyById(ctx.famId):activeFamily(); // 1.2a/S1: resolve the launched family by id at finalize (save-safe — a deferred flight stores famId, not a detachable object ref, and finalize mutates the live family)
+  const fam=ctx.famId?familyById(ctx.famId):null; // never the live bench: a null famId flew untracked. 1.2a/S1: resolve the launched family by id at finalize (save-safe — a deferred flight stores famId, not a detachable object ref, and finalize mutates the live family)
   if(fam){
     fam.flights=(fam.flights||0)+1;
     if(success){

@@ -21,6 +21,15 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v79 — Family hardware configurations (OV-C1.4)
+
+Each `state.vehicles[]` record gains `config`, the canonical hardware registered (`hardwareConfig`), and its `spec` now
+holds the full bench design (strap-ons, structure, recovery and power were missing). `state.retiredVehicles` keeps
+retired family records. `state.flownArchs` maps each architecture already launched to true, so the maiden premium is
+paid once. A flight's launch context gains `maiden`, frozen at liftoff.
+Older families have no `config` and are read from their stored `spec`. One that flew with strap-ons, non-default
+structure, in-space modules or crew will read as changed and can be registered again as a derivative.
+
 ## v78 — Playback and decisions (OV-C1.3)
 
 `state.randomState` holds the 32-bit campaign random cursor. New campaigns and

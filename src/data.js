@@ -43,7 +43,7 @@ const LAUNCH_TRANSACTION_PHASES=Object.freeze(['preparing','decision','liftoff',
 const LAUNCH_SOURCES=Object.freeze(['hangar','window','arrival','recall']);
 function plainRecord(value){ return value==null?value:JSON.parse(JSON.stringify(value)); }
 function finiteRecordNumber(value,fallback){ const n=Number(value); return Number.isFinite(n)?n:(fallback==null?0:fallback); }
-function makeFamilyRecord(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),name:String(x.name||''),born:String(x.born||''),parentId:x.parentId||null,inherited:finiteRecordNumber(x.inherited),flights:finiteRecordNumber(x.flights),successes:finiteRecordNumber(x.successes),losses:finiteRecordNumber(x.losses),spec:plainRecord(x.spec||{})}; }
+function makeFamilyRecord(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),name:String(x.name||''),born:String(x.born||''),parentId:x.parentId||null,inherited:finiteRecordNumber(x.inherited),flights:finiteRecordNumber(x.flights),successes:finiteRecordNumber(x.successes),losses:finiteRecordNumber(x.losses),reflights:finiteRecordNumber(x.reflights),spec:plainRecord(x.spec||{}),config:plainRecord(x.config||null)}; }
 const ORDER_KINDS=Object.freeze(['vehicle','station-module']);
 // #119: `kind` discriminates a normal vehicle build from a station-module build sharing the same
 // assembly bays. It DEFAULTS to 'vehicle', so every pre-#119 record, every existing caller and
@@ -2182,13 +2182,14 @@ function activeArchId(id){
 }
 function missionArchOf(id){ const list=missionArchList(id); if(!list) return null; const aid=activeArchId(id); return list.find(a=>a.id===aid)||list[0]; }
 // the active mission as the player will actually fly it (base merged with the chosen architecture)
-function curMission(){
-  const base=missionById(state.activeMission);
+function missionWithArch(id){
+  const base=missionById(id);
   if(!base) return base;
   const arch=missionArchOf(base.id);
   if(!arch) return base;
   return Object.assign({}, base, {profile:arch.profile||base.profile, modules:arch.modules||base.modules, days:arch.days!=null?arch.days:base.days, _arch:arch});
 }
+function curMission(){ return missionWithArch(state.activeMission); }
 function setArchitecture(missionId, archId){
   if(!guardOrdinaryAction('Mission architecture')) return false;
   if(!missionArchList(missionId)) return;
@@ -2210,48 +2211,126 @@ const FAM_INHERIT = 0.4;                          // fraction of parent experien
 const FAM_EXP_CAP = 6;                            // experience contribution saturates here
 const FAM_MILESTONES = [5,10,20];                 // successful-flight brand-rep milestones
 function vehicleFamilies(){ return state.vehicles||(state.vehicles=[]); }
-function familyById(fid){ return vehicleFamilies().find(f=>f.id===fid); }
-function activeFamily(){ return state.activeVehicle?familyById(state.activeVehicle):null; }
+function retiredFamilies(){ return state.retiredVehicles||(state.retiredVehicles=[]); }
+// Retired families stay resolvable: hulls already built under the name keep their record.
+function familyById(fid){ return vehicleFamilies().find(f=>f.id===fid)||retiredFamilies().find(f=>f.id===fid); }
+/* OV-C1.4: benefits follow the hardware, not the selected name.
+   hardwareConfig is the canonical record of what flies: launch stages in order, strap-ons, structure, and the in-space
+   and crew hardware this mission actually carries. Livery, names and unused bench settings never enter it.
+   compareHardware reads a design against a family's registered configuration, which never moves, so repeated small
+   edits cannot walk the family onto a different vehicle:
+     same       identical hardware
+     minor      tank loads within FAM_TANK_RANGE, small diameter trims, fairing choice — full heritage
+     derivative anything larger on the same core stage — register it to carry FAM_INHERIT of the experience
+     unrelated  a different core stage — nothing carries over
+   The maiden premium has its own test, designArchKey: engines, stage order, strap-ons, modules and crew. Tanks, tank
+   material, avionics and other fit-outs are not a new vehicle, so they cannot earn it again. */
+const FAM_TANK_RANGE=0.15, FAM_DIA_RANGE=0.05;
+function hardwareConfig(spec,m){
+  spec=spec||{}; const parts=Object.assign(defaultParts(),spec.parts||{});
+  const mods=(m&&m.profile&&m.modules)||[], lander=mods.includes('lander');
+  const tank=t=>t?{eng:t.eng||null,count:t.count||1,prop:finiteRecordNumber(t.prop),dia:stageDia(t)}:null;
+  const b=spec.boosters, crewed=!!(m&&m.crew>0);
+  return {stages:(spec.stages||[]).map(tank), boosters:b&&b.count>0&&b.eng?tank(b):null,
+    transfer:mods.includes('transfer')?tank(spec.transfer):null,
+    descent:lander||mods.includes('descent')?tank(spec.descent):null,
+    ascent:lander||mods.includes('ascent')?tank(spec.ascent):null,
+    crewed, eclss:crewed?(spec.eclss||'open'):null, power:m&&m.profile?(spec.powerSource||'solar'):null,
+    tank:parts.tank, avionics:parts.avionics, fairing:crewed?null:parts.fairing,
+    recovery:!!spec.recovery, engineOut:!!spec.engineOut};
+}
+function familyConfig(fam){ return (fam&&fam.config)||hardwareConfig(fam&&fam.spec,null); }
+function designArchKey(c){
+  const t=x=>x?x.eng+'x'+x.count:'-';
+  return [c.stages.map(t).join('+'),t(c.boosters),t(c.transfer),t(c.descent),t(c.ascent),c.crewed?'crew':'uncrewed'].join('|');
+}
+function compareHardware(ref,cur){
+  const minor=[], major=[], eng=t=>`${(ENGINES[t.eng]||{}).name||t.eng} ×${t.count}`;
+  const unit=(label,a,b)=>{
+    if(!a&&!b) return;
+    if(!a||!b){ major.push(`${label} ${a?'removed':'added'}`); return; }
+    if(a.eng!==b.eng||a.count!==b.count) major.push(`${label}: ${eng(a)} → ${eng(b)}`);
+    const dp=b.prop-a.prop, frac=a.prop>0?Math.abs(dp)/a.prop:(dp?Infinity:0);
+    if(frac>1e-6) (frac<=FAM_TANK_RANGE+1e-9?minor:major).push(`${label} propellant ${a.prop.toFixed(1)} → ${b.prop.toFixed(1)} t`);
+    const dd=Math.abs(b.dia-a.dia);
+    if(dd>1e-6) (dd<=FAM_DIA_RANGE+1e-9?minor:major).push(`${label} diameter ×${a.dia.toFixed(2)} → ×${b.dia.toFixed(2)}`);
+  };
+  for(let i=0;i<Math.max(ref.stages.length,cur.stages.length);i++) unit(`Stage ${i+1}`,ref.stages[i],cur.stages[i]);
+  unit('Strap-ons',ref.boosters,cur.boosters); unit('Transfer stage',ref.transfer,cur.transfer);
+  unit('Descent stage',ref.descent,cur.descent); unit('Ascent stage',ref.ascent,cur.ascent);
+  if(ref.crewed!==cur.crewed) major.push(cur.crewed?'Crew systems added':'Crew systems removed');
+  else if(ref.eclss!==cur.eclss) major.push('Life support changed');
+  if(ref.power!==cur.power) major.push('Spacecraft power changed');
+  if(ref.tank!==cur.tank) major.push('Tank material changed');
+  if(ref.avionics!==cur.avionics) major.push('Avionics changed');
+  if(ref.recovery!==cur.recovery) major.push(`Recovery hardware ${cur.recovery?'added':'removed'}`);
+  if(ref.engineOut!==cur.engineOut) major.push(`Engine-out fit ${cur.engineOut?'added':'removed'}`);
+  if(ref.fairing!==cur.fairing&&ref.crewed===cur.crewed) minor.push('Fairing changed');
+  const a=ref.stages[0], b=cur.stages[0], sharedCore=!!a&&!!b&&a.eng===b.eng&&a.count===b.count;
+  return {relation:major.length?(sharedCore?'derivative':'unrelated'):(minor.length?'minor':'same'), minor, major,
+    core:sharedCore?eng(b)+' core stage':null};
+}
+// The family picked on the bench, whether or not the current design still qualifies as one.
+function selectedFamily(){ return state.activeVehicle?familyById(state.activeVehicle):null; }
+function familyFit(fam,spec,m){ return compareHardware(familyConfig(fam),hardwareConfig(spec,m)); }
+function familyFitOk(fit){ return !!fit&&(fit.relation==='same'||fit.relation==='minor'); }
+function familyForSpec(spec,m){
+  const fam=spec&&spec.activeVehicle?familyById(spec.activeVehicle):null;
+  return fam&&familyFitOk(familyFit(fam,spec,m))?fam:null;
+}
+// The family this design flies, builds and is paid as: null for a one-off or a design outside the family's range.
+function activeFamily(m){ return state.activeVehicle?familyForSpec(state,m||curMission()):null; }
+function inheritedExperience(parent,fit){ return parent&&fit&&fit.relation!=='unrelated'?Math.floor(FAM_INHERIT*familyExperience(parent)):0; }
+// Awarded once per architecture. Any earlier flight of it, tracked or not, uses up the novelty.
+function maidenEligible(m,fam=activeFamily(m)){
+  return !!fam&&!fam.flights&&!(state.flownArchs||{})[designArchKey(hardwareConfig(state,m))];
+}
 function familyExperience(fam){ return fam?Math.min(FAM_EXP_CAP,(fam.successes||0)+(fam.inherited||0)):0; }
 function familyRelBonus(fam){ return Math.min(FAM_REL_CAP, FAM_REL_PER*familyExperience(fam)); }
 function familyBuildMult(fam){ return fam?Math.max(FAM_BUILD_FLOOR, 1-FAM_BUILD_PER*(fam.successes||0)):1; }
 function familySuccessRate(fam){ return (fam&&fam.flights>0)?Math.round(100*(fam.successes||0)/fam.flights):null; }
 function nextFamilyName(){
-  let n=1; const taken=new Set(vehicleFamilies().map(f=>f.name));
+  let n=1; const taken=new Set([...vehicleFamilies(),...retiredFamilies()].map(f=>f.name));
   while(taken.has('OV-'+n)) n++;
   return 'OV-'+n;
 }
-function benchSpecSnapshot(){
-  return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent, ascent:state.ascent, eclss:state.eclss}));
-}
+function benchSpecSnapshot(){ const s=fullBenchSnapshot(); delete s.livery; return s; }
 function saveAsFamily(){
   if(!guardOrdinaryAction('Vehicle-family registration')) return false;
-  const parent=activeFamily();
+  const m=curMission(), config=hardwareConfig(state,m), selected=selectedFamily();
+  const isSame=f=>compareHardware(familyConfig(f),config).relation==='same';
+  // One record per configuration: registering it again returns to that record, retired ones included.
+  const existing=selected&&isSame(selected)?selected:(vehicleFamilies().find(isSame)||retiredFamilies().find(isSame));
+  if(existing){
+    const reopened=retiredFamilies().includes(existing);
+    if(reopened){ state.retiredVehicles=retiredFamilies().filter(f=>f!==existing); vehicleFamilies().push(existing); }
+    state.activeVehicle=existing.id;
+    log('info',`This is already ${existing.name}${reopened?', now back in service':''}. Its record of ${existing.flights||0} flight${existing.flights===1?'':'s'} and ${existing.losses||0} loss${existing.losses===1?'':'es'} stands.`);
+    render(); return existing;
+  }
+  const fit=selected?compareHardware(familyConfig(selected),config):null;
+  const parent=fit&&fit.relation!=='unrelated'?selected:null;
   const fam=makeFamilyRecord({ id:'veh_'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
     name:nextFamilyName(), born:dateStr(), parentId:parent?parent.id:null,
-    inherited: parent?Math.floor(FAM_INHERIT*familyExperience(parent)):0,
-    flights:0, successes:0, losses:0, spec:benchSpecSnapshot() });
+    inherited:inheritedExperience(parent,fit),
+    flights:0, successes:0, losses:0, spec:benchSpecSnapshot(), config });
   vehicleFamilies().push(fam);
   state.activeVehicle=fam.id;
-  log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage)`:''}. Heritage will build as it flies.`);
-  render();
+  log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage from the ${fit.core})`:''}. Heritage will build as it flies.`);
+  render(); return fam;
 }
 function loadFamily(fid){
   if(!guardOrdinaryAction('Vehicle redesign')) return false;
   const fam=familyById(fid); if(!fam) return;
-  const s=fam.spec||{};
-  if(s.stages) state.stages=JSON.parse(JSON.stringify(s.stages));
-  if(s.transfer) state.transfer=JSON.parse(JSON.stringify(s.transfer));
-  if(s.descent) state.descent=JSON.parse(JSON.stringify(s.descent));
-  if(s.ascent) state.ascent=JSON.parse(JSON.stringify(s.ascent));
-  if(s.eclss) state.eclss=s.eclss;
+  applyFullSnapshot(fam.spec);
   state.activeVehicle=fid;
   render();
 }
 function retireFamily(fid){
   if(!guardOrdinaryAction('Vehicle-family registry')) return false;
-  const fam=familyById(fid); if(!fam) return;
+  const fam=vehicleFamilies().find(f=>f.id===fid); if(!fam) return;
   state.vehicles=vehicleFamilies().filter(f=>f.id!==fid);
+  retiredFamilies().push(fam); // the record outlives production: failures and lineage are not erased
   if(state.activeVehicle===fid) state.activeVehicle=null;
   log('info',`${fam.name} retired from the fleet after ${fam.flights} flight${fam.flights===1?'':'s'}.`);
   render();

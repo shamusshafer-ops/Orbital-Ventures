@@ -6523,14 +6523,9 @@ function compareMetrics(id){
   const m=curMission();
   if(id==='__bench__'){ const v=computeVehicle(); return {label:'Current bench', v, months:buildMonths(m)}; }
   const fam=familyById(id); if(!fam) return null;
-  const save={stages:state.stages,transfer:state.transfer,descent:state.descent,ascent:state.ascent,eclss:state.eclss,activeVehicle:state.activeVehicle};
+  const save={}; for(const k of ['stages','boosters','transfer','descent','ascent','eclss','powerSource','recovery','engineOut','parts','activeVehicle']) save[k]=state[k];
   try{
-    const s=fam.spec||{};
-    if(s.stages) state.stages=JSON.parse(JSON.stringify(s.stages));
-    if(s.transfer) state.transfer=JSON.parse(JSON.stringify(s.transfer));
-    if(s.descent) state.descent=JSON.parse(JSON.stringify(s.descent));
-    if(s.ascent) state.ascent=JSON.parse(JSON.stringify(s.ascent));
-    if(s.eclss!=null) state.eclss=s.eclss;
+    applyFullSnapshot(fam.spec);
     state.activeVehicle=fam.id;
     const v=computeVehicle(); const months=buildMonths(curMission());
     return {label:fam.name, v, months, fam};
@@ -6570,29 +6565,41 @@ function vehicleCompareHTML(){
     </div>
   </div>`;
 }
+/* OV-C1.4: why the selected family's benefits do or do not apply to the design on the bench */
+function familyFitHTML(fam,fit){
+  if(!fit||fit.relation==='same') return '';
+  const list=fit.relation==='minor'?fit.minor:fit.major, shown=list.slice(0,4).map(esc).join(' · ')+(list.length>4?` · ${list.length-4} more`:'');
+  if(fit.relation==='minor') return `<div class="dim" style="font-size:12px;margin-top:8px">Within ${esc(fam.name)}'s qualified range, full heritage applies: ${shown}.</div>`;
+  const n=inheritedExperience(fam,fit);
+  const next=fit.relation==='unrelated'?'It shares no core stage, so nothing carries over.'
+    :n?`Register it to carry over ${n} flight${n===1?'':'s'} of experience from the ${esc(fit.core)}.`
+    :`${esc(fam.name)} has too little experience to pass on yet.`;
+  return `<div style="font-size:12px;margin-top:8px;color:var(--warn)">This design is no longer ${esc(fam.name)}: ${shown}. It flies untracked, with no heritage, build discount or maiden premium. ${next}</div>`;
+}
 function renderVehicleFamilies(){
   const card=$('vehicleFamilyCard'); if(!card) return;
   const fams=vehicleFamilies();
-  const active=activeFamily();
+  const active=selectedFamily(), fit=active?familyFit(active,state,curMission()):null, fits=familyFitOk(fit);
   let activeHtml;
   if(active){
     const exp=familyExperience(active);
-    const relB=Math.round(familyRelBonus(active)*1000)/10; // % to 0.1
-    const buildCut=Math.round((1-familyBuildMult(active))*100);
+    const applies=fits?active:null, relB=Math.round(familyRelBonus(applies)*1000)/10; // % to 0.1
+    const buildCut=Math.round((1-familyBuildMult(applies))*100);
     const sr=familySuccessRate(active);
     const parent=active.parentId?familyById(active.parentId):null;
     activeHtml=`<div class="card" style="background:var(--panel2);border-color:var(--ignite);margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div class="mission-name" style="margin:0;font-size:15px"><span style="color:var(--ignite)">▲ ${esc(active.name)}</span> <span class="pill active">flying</span></div>
+        <div class="mission-name" style="margin:0;font-size:15px"><span style="color:var(--ignite)">▲ ${esc(active.name)}</span> <span class="pill ${fits?'active':''}" ${fits?'':'style="color:var(--warn)"'}>${fits?'flying':'design changed'}</span></div>
         <div class="dim" style="font-size:12px">since ${active.born}${parent?` · from ${esc(parent.name)}`:''}</div>
       </div>
       <div class="metrics" style="margin:8px 0 0">
         <div class="metric"><div class="k">Flights</div><div class="v">${active.flights||0}${sr!=null?` · ${sr}%`:''}</div></div>
         <div class="metric"><div class="k">Losses</div><div class="v" style="color:${active.losses?'var(--bad)':'var(--ink)'}">${active.losses||0}</div></div>
-        <div class="metric"><div class="k">Reliability heritage</div><div class="v" style="color:var(--ok)">+${relB.toFixed(1)}%</div></div>
-        <div class="metric"><div class="k">Build discount</div><div class="v" style="color:var(--ok)">−${buildCut}%</div></div>
+        <div class="metric"><div class="k">Reliability heritage</div><div class="v" style="color:var(--${fits?'ok':'dim'})">+${relB.toFixed(1)}%</div></div>
+        <div class="metric"><div class="k">Build discount</div><div class="v" style="color:var(--${fits?'ok':'dim'})">−${buildCut}%</div></div>
       </div>
-      <div class="dim" style="font-size:12px;margin-top:8px">${exp>=FAM_EXP_CAP?'Heritage maxed — a fully proven airframe.':`Heritage builds with every success (${exp}/${FAM_EXP_CAP}). Losing it would sting.`}</div>
+      ${familyFitHTML(active,fit)}
+      ${fits?`<div class="dim" style="font-size:12px;margin-top:8px">${exp>=FAM_EXP_CAP?'Heritage maxed — a fully proven airframe.':`Heritage builds with every success (${exp}/${FAM_EXP_CAP}). Losing it would sting.`}</div>`:''}
     </div>`;
   }else{
     activeHtml=`<div class="dim" style="font-size:12px;margin-bottom:8px">Flying an <b>untracked one-off</b> — no heritage. Register this design as a family to start accumulating reliability, manufacturing savings, and brand reputation across its flights.</div>`;
@@ -6613,8 +6620,9 @@ function renderVehicleFamilies(){
   }).join(''):'';
   card.innerHTML=`<h2>Vehicle Family</h2>
     ${activeHtml}
-    <button class="btn" style="width:100%" onclick="saveAsFamily()">+ Register current design${active?` as a new family (derives from ${esc(active.name)})`:' as a family'}</button>
+    ${fit&&fit.relation==='same'?'':`<button class="btn" style="width:100%" onclick="saveAsFamily()">+ Register current design${fit&&fit.relation!=='unrelated'?` as a new family (derives from ${esc(active.name)})`:' as a new family'}</button>`}
     ${list}
+    ${retiredFamilies().length?`<div class="dim" style="font-size:12px;margin-top:8px">Retired: ${retiredFamilies().map(f=>`${esc(f.name)} (${f.flights||0} flights, ${f.losses||0} lost)`).join(' · ')}. Registering the same hardware again puts its record back in service.</div>`:''}
     ${vehicleCompareHTML()}`;
 }
 // #6: strategic routes to a deep-space destination — makes the branch choice explicit
