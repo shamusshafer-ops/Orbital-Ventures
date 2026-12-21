@@ -165,6 +165,9 @@ The bench also holds the Last Flight card (`lastFlightCardHTML`), open investiga
 | `showManageSaves` | Menu: slots, export, import |
 | `showRestoreRing` | Menu: automatic backups |
 | `showHotkeyHelp` | Menu |
+| `openDepartment` | OV-C2.2 sidebar: opens a department by name |
+| `showAllDepartments` | OV-C2.2 sidebar: every department with links to what is inside. The text alternative to the Cape |
+| `openNextEvent` | OV-C2.2 top bar: opens the soonest dated item in Up Next |
 | `openDevPanel` | Unchanged, Ctrl+Shift+D |
 | `showModal` | Shared dialog frame, not a route |
 | `showOlderLog` | More log entries, stays with the log |
@@ -177,9 +180,10 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 | Key | Does today | In the new shell |
 |---|---|---|
-| `1`–`6` | Jump to a scene | Jump to a pinned department |
-| `Tab` | Next scene | **Change.** It overrides normal keyboard focus movement whenever no control is focused |
-| `Escape` | Close dialog, leave a drill, then go to Command Center | Close, then Back |
+| `1`–`9`, `m` | Jump to a scene (1–6 before OV-C2.2) | **Changed.** Opens a department; the number is fixed, pinned or not |
+| `b` | Nothing before OV-C2.2 | **New.** Back |
+| `Tab` | Next scene before OV-C2.2 | **Changed.** Moves keyboard focus, as on any page |
+| `Escape` | Close dialog, leave a drill, then go to Command Center | **Changed.** Close, then Back |
 | `Space` | Fly the ready mission, or pause the clock | Keep |
 | `Enter` | Close the Infrastructure dialog, change playback speed | Keep in playback |
 | `F1` `F2` `F3` | Day, week, month | Keep |
@@ -199,13 +203,13 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 ## Problems found while mapping
 
-1. **No Back.** A dialog closes to whatever scene is behind it. Bench tab, contract filter and scroll position are not remembered.
+1. **No Back.** A dialog closes to whatever scene is behind it. Bench tab, contract filter and scroll position are not remembered. *Fixed in OV-C2.2.*
 2. **Three buildings, one dialog.** Manufacturing, Production and Orbital Ops all open the top of the Infrastructure dialog.
-3. **Shortcut help is out of date.** It lists six scenes including Station and Base. There are five, and 6 does nothing.
-4. **Pop-out numbers disagree with scene numbers.** 1 is Command Center on the page and the bench in a pop-out.
-5. **Tab changes scene** when no control is focused, so a keyboard user cannot start moving through the page.
+3. **Shortcut help is out of date.** It lists six scenes including Station and Base. There are five, and 6 does nothing. *Fixed in OV-C2.2.*
+4. **Pop-out numbers disagree with scene numbers.** 1 is Command Center on the page and the bench in a pop-out. Still true after OV-C2.2.
+5. **Tab changes scene** when no control is focused, so a keyboard user cannot start moving through the page. *Fixed in OV-C2.2.*
 6. **Five sources of advice** can be visible together.
-7. **Next launch button overflows** its card on the Command Center at both sizes when the action has a long name.
+7. **Next launch button overflows** its card on the Command Center at both sizes when the action has a long name. *Fixed in OV-C2.2.*
 8. **Weather text overflows** its box in the 2D flight view at 1366×768.
 9. **Side rail covers Cape labels** at 1366×768: R&D Lab and Personnel are partly hidden.
 

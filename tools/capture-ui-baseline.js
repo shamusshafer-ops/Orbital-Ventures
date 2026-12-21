@@ -38,7 +38,8 @@ async function capture([w,h]){
     for(const [name,code] of Object.entries(STATES)){
       const error=await d.execute("window.__err=null;const s=document.createElement('script');s.textContent='try{'+arguments[0]+'}catch(e){window.__err=String(e)}';document.body.appendChild(s);return window.__err;",[code]);
       if(error) throw new Error(`${name}: ${error}`);
-      await sleep(4000);
+      await sleep(2500);
+      await waitUntil(()=>d.execute("const v=document.querySelector('.viewport');return !v||getComputedStyle(v).opacity==='1'"),{timeout:15000,label:name+' screen fade'}); // never photograph a screen mid-fade
       const png=(await d.command('GET','/screenshot')).value;
       const jpg=(await d.command('POST','/execute/async',{script:"const done=arguments[1],i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);done(c.toDataURL('image/jpeg',.82).split(',')[1]);};i.src='data:image/png;base64,'+arguments[0];",args:[png]})).value;
       const file=path.join(out,`${name}-${w}x${h}.jpg`); fs.writeFileSync(file,Buffer.from(jpg,'base64'));

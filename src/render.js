@@ -731,6 +731,7 @@ function renderTopbarStats(){
   if(sci>0){ $('stSci').textContent=Math.round(sci)+' ⚛'; $('stSci').style.color='var(--readout)'; }
   _statBump('stSci', sci);
   renderMarketStat();
+  renderTopbarOutlook();
 }
 // Shared shell contextual-slot placement. The Solar roster remains one live DOM node so its
 // selection handlers and renderer-agnostic markup work across inline, expanded, and pop-out maps.
@@ -828,13 +829,10 @@ function renderAssemblyShells(){
 }
 function renderChromeTabsViews(){
   renderAssemblyShells();
-  setHTML($('sceneNav'), SCENE_DOCK_TABS.map(id=>{
-    const def=sceneDef(id);
-    return `<button id="${def.navId}" class="scene" type="button" onclick="${def.id==='station'?'openOutposts()':`setTab('${def.id}')`}"><span class="cc-icon" aria-hidden="true">${def.icon}</span><span class="cc-nav-label">${esc(def.label)}</span><span class="tabbadge hidden" id="${def.badgeId}"></span></button>`;
-  }).join(''));
+  setHTML($('sceneNav'), departmentNavHTML());
   for(const id of SCENE_TABS){
     const def=sceneDef(id), tab=$(def.navId), view=$(def.viewId);
-    if(tab) tab.classList.toggle('active',sceneNavOwner(state.tab)===id);
+    if(tab) tab.classList.toggle('active',(departmentById(currentDepartment())||{}).scene===id);
     if(view) view.classList.toggle('hidden',state.tab!==id);
   }
   renderTabBadges(); // the dock is rebuilt above, so apply current badge state to its fresh nodes
@@ -900,6 +898,7 @@ const RENDER_REGIONS=[
 // migration. No call site outside this file uses invalidate() yet — that starts in a later slice.
 function renderAll(){
   if(RETIRED_TABS[state.tab]) state.tab=RETIRED_TABS[state.tab]; // migrate retired tabs (slice 4: planner) on every render, incl. legacy saves
+  navObserve(); // OV-C2.2: remember the outgoing screen while it is still in the page
   for(const r of RENDER_REGIONS) r.fn();
 }
 function invalidate(...names){
@@ -1422,8 +1421,8 @@ function tabUsefulNow(id){
 function basicTabVisible(id){ return uiLayer()!=='basic'||tabUsefulNow(id); }
 const TAB_UNLOCK_NOTE={
   map:'Solar System now available — tracking stations and the wider map live there.',
-  station:'Outposts now available — design and grow your orbital station there.',
-  base:'Surface bases can now be planned on the Outposts tab.',
+  station:'Infrastructure now available — design and grow your orbital station there.',
+  base:'Surface bases can now be planned in Infrastructure.',
 };
 function syncBasicTabs(){
   const o=onboarding(), basic=uiLayer()==='basic';
@@ -1433,7 +1432,7 @@ function syncBasicTabs(){
     if(basic&&!vis) o.tabHidden[id]=true;
     else if(basic&&vis&&o.tabHidden[id]){ delete o.tabHidden[id]; o.newTabs[id]=true; if(TAB_UNLOCK_NOTE[id]) log('info',TAB_UNLOCK_NOTE[id]); }
     if(sceneNavOwner(state.tab)===sceneNavOwner(id)&&o.newTabs[id]) delete o.newTabs[id];
-    if(tab){ tab.classList.toggle('hidden', !vis); tab.classList.toggle('tab-new', !!o.newTabs[id]); }
+    if(tab){ tab.classList.toggle('hidden', !vis&&sceneNavOwner(state.tab)!==id); tab.classList.toggle('tab-new', !!o.newTabs[id]); }
   }
 }
 // #4: "departments unstaffed" is a real warning only once it costs reliability (deptStaffingRelPenalty,
@@ -7726,7 +7725,7 @@ function closeCCPopout(){
   if(return3d){ const host=$('ccSceneHost'), w=host&&host.clientWidth, h=host&&host.clientHeight; mountCape3D('ccSceneHost','ccSpots'); resizeCape3D(w||CAPE_W,h||CAPE_H); resumeCape3D(); }
 }
 // Scene ↔ pop-out parity: the same Vehicle → Station → Solar System → Control Center order works whether
-// you're in the normal scenes (Tab via nextScene) OR popped out (Tab here switches pop-out → pop-out).
+// you're in the normal scenes (1–9 open departments) OR popped out (Tab here switches pop-out → pop-out).
 const POPOUT_OF = { bench:openVehPopout, station:openStationPopout, base:openBasePopout, map:openMapPopout, command:openCCPopout };
 const POPOUT_ORDER = ['bench','station','base','map','command'];
 function anyPopoutOpen(){ return vehPopoutOpen||stnPopoutOpen||basePopoutOpen||mapPopoutOpen||earthPopoutOpen||ccPopoutOpen; }

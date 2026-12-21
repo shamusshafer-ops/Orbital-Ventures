@@ -8535,7 +8535,6 @@ const SCENE_DEFS = Object.freeze({
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
    scenes stay, because orbital and surface assembly are different 3D renderers. */
-const SCENE_DOCK_TABS = SCENE_TABS.filter(t=>!sceneDef(t).navAlias).sort((a,b)=>sceneDef(a).dockOrder-sceneDef(b).dockOrder);
 function sceneNavOwner(t){ const d=sceneDef(t); return d&&d.navAlias?d.navAlias:t; }
 function isOutpostTab(t){ return t==='station'||t==='base'; }
 /* the Outposts nav button reopens whichever board was last used */
@@ -8568,7 +8567,7 @@ function openHubPanel(p){ closeLiveModal(); hubPanel=p; state.tab='command'; ren
 // that rebuilds the open modal's body; render() re-runs it so the modal tracks state changes.
 // Navigation (setTab/openHubPanel/flyTo/selectMission) clears it so leaving closes the modal.
 let activeModal=null;
-function closeLiveModal(){ if(activeModal) hideModal(); } // navigation dismisses an open deep-view modal and restores its trigger focus
+function closeLiveModal(){ if(!activeModal) return; const mb=$('modalBody'); _navClosedDialog={show:activeModal,top:(mb&&mb.scrollTop)||0}; hideModal(); } // navigation dismisses an open deep-view modal and restores its trigger focus
 function modalClose(){ return `<div style="text-align:right;margin-top:12px"><button class="btn ghost" onclick="hideModal()">Close</button></div>`; }
 function showProgramsModal(){ activeModal=()=>{ showModal(`<div id="ambitionCard"></div><div id="programsCard" style="margin-top:14px"></div>${modalClose()}`,true); renderPrograms(); }; activeModal(); }
 function showRivalsModal(){ activeModal=()=>{ showModal(`<div id="rivalsCard"></div>${modalClose()}`,true); renderRivals(); }; activeModal(); }
@@ -8643,18 +8642,18 @@ function setTab(t){
     guardOrdinaryAction('Navigation'); resumeReorganizationUI(); return false;
   }
   closeLiveModal();
+  if(state.tab===t) _navClosedDialog=null; /* same screen underneath: nothing to come back to */
   if(t==='bench'&&typeof onboardingMark==='function') onboardingMark('bench'); // #4 checklist step 1
   if(isOutpostTab(t)) state.outpostTab=t; /* Phase 4c: remember the board for the Outposts button */
   if(state.tab===t){hubPanel='alerts';render();return;}
   const vp=document.querySelector('.viewport');
-  hubPanel='alerts';
   if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; }
   if(vp){ const owner=state, generation=_campaignGeneration; vp.style.opacity='0'; _tabTransitionTimer=setTimeout(()=>{
       _tabTransitionTimer=null;
       if(state!==owner||generation!==_campaignGeneration) return;
-      state.tab=t;render();vp.style.opacity='1';
+      state.tab=t;hubPanel='alerts';render();vp.style.opacity='1';
     },150); }
-  else{state.tab=t;render();}
+  else{state.tab=t;hubPanel='alerts';render();}
 } // nav resets the hub drill + closes any live modal (slice 5/6)
 function addStage(){
   if(!guardOrdinaryAction('Vehicle redesign')) return false;
@@ -10102,6 +10101,7 @@ function resumeLaunchTransactionUI(){
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
   _campaignGeneration++;
+  try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }
   try{ stopTimeAuto(); }catch(e){}

@@ -23,9 +23,8 @@ try{
   check('short desktop summaries show at most two active mission rows while Flight log remains available', /cc-active-missions \.cc-deck-row:nth-of-type\(n\+3\)\{display:none\}/.test(compact) && /Flight log/.test(render));
   check('compact timeline has its own fixed lower lane instead of colliding with the rail', /#ccTimeline\{height:86px;overflow:auto\}/.test(compact));
   check('Cape rails remain 25% narrower at full desktop width and taper on smaller desktops', /--cc-rail-width:clamp\(220px,20vw,285px\)/.test(desktop));
-  check('global header owns one readable six-button scene row while Cape reclaims the lower bezel',
-    /class="scene-dock header-scene-nav" id="ccDock"/.test(shell) &&
-    /\.scene-dock nav\.rail-nav\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/.test(shell) &&
+  check('navigation has one sidebar home while Cape reclaims the lower bezel',
+    /class="dept-nav" id="sceneNav"/.test(shell) && !/scene-dock/.test(shell) &&
     /#ccCenter\{height:100%;margin-left:0;margin-right:0\}/.test(desktop) && // 2026-11-14 layout pass: Cape is full-bleed under the floating deck/rail
     !/\.command-hero \.cc-dock/.test(shell));
   check('desktop Cape grading is a non-interactive zoom-layer overlay', /#ccZoom::before,.command-hero #ccZoom::after\{content:"";position:absolute;inset:0;z-index:1;pointer-events:none\}/.test(desktop));

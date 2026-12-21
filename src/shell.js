@@ -252,18 +252,9 @@ document.addEventListener('keydown',function(e){
     case '0': resetTechZoom(); e.preventDefault(); break;
   }
 });
-// #32: keyboard scene navigation — ESC = close modal / back to Command Center,
-// TAB = next scene, number keys 1–6 = jump to a scene. Never hijacks typing.
+// Keyboard navigation: Esc closes, then goes Back; b = Back; 1–9 and m open a department. Tab moves focus as on any
+// page (OV-C2.2: it used to change scene, so keyboard users could not reach the controls). Never hijacks typing.
 function modalOpen(){ const m=$('modal'); return !!m && m.classList && !m.classList.contains('hidden'); }
-function sceneAtOffset(tab,dir){
-  const i=SCENE_DOCK_TABS.indexOf(typeof sceneNavOwner==='function'?sceneNavOwner(tab):tab); /* Phase 4c: the base board sits at the Outposts stop */
-  const base=i<0?0:i;
-  const ni=((base+(dir||1))%SCENE_DOCK_TABS.length+SCENE_DOCK_TABS.length)%SCENE_DOCK_TABS.length;
-  return SCENE_DOCK_TABS[ni];
-}
-function nextScene(dir){
-  setTab(sceneAtOffset(state.tab,dir));
-}
 document.addEventListener('keydown',function(e){
   if(!state || animState) return;
   if(e.ctrlKey||e.metaKey||e.altKey) return;
@@ -272,8 +263,8 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(devPanelOpen){ closeDevPanel(); e.preventDefault(); return; } // dev menu closes first (its own overlay, layered ahead of the modal/scene-back checks)
     if(modalOpen()){ hideModal(); e.preventDefault(); return; }
-    if(hubPanel==='contracts'){ openHubPanel('alerts'); e.preventDefault(); return; }
-    if(state.tab!=='command'){ setTab('command'); e.preventDefault(); return; }
+    if(state.tab==='command'&&hubPanel==='contracts'){ if(!goBack()) openHubPanel('alerts'); e.preventDefault(); return; }
+    if(state.tab!=='command'){ if(!goBack()) setTab('command'); e.preventDefault(); return; }
     return;
   }
   // Enter also minimizes the Production drill (the boot-time top layer) — but never while typing in a field.
@@ -281,9 +272,10 @@ document.addEventListener('keydown',function(e){
   // E0.4 Slice B: while a modal is open, Tab/Shift+Tab cycle focus WITHIN it (even from a focused field)
   // instead of escaping to background page controls. Runs before the "return on modalOpen" guard below.
   if(e.key==='Tab' && modalOpen()){ trapModalTab(e); return; }
-  if(typing || isNativeInteractive(e) || modalOpen() || e.repeat) return; // native controls keep their keyboard behavior
-  if(e.key==='Tab'){ nextScene(e.shiftKey?-1:1); e.preventDefault(); return; }
-  if(e.key>='1' && e.key<='6'){ const idx=+e.key-1; if(idx<SCENE_DOCK_TABS.length){ setTab(SCENE_DOCK_TABS[idx]); e.preventDefault(); } }
+  if(typing || modalOpen() || e.repeat) return; // a focused button does not use these keys, so they work right after a click
+  if(e.key==='b'||e.key==='B'){ goBack(); e.preventDefault(); return; }
+  const dept=NAV_DEPTS.find(d=>d.key&&d.key===e.key.toLowerCase());
+  if(dept){ openDepartment(dept.id); e.preventDefault(); }
 });
 // F1/F2/F3 mirror the ▸/▸▸/▸▸▸ day/week/month time-advance buttons — same clickTimeArrow() as a
 // mouse click, so the existing "press once = single step, press again = auto-run 1/sec" behavior
@@ -337,9 +329,10 @@ function showHotkeyHelp(){
   showModal(`<h2 style="margin-bottom:2px">⌨ Keyboard Shortcuts</h2>
     <p class="muted" style="font-size:12px;margin:0 0 10px">Most keys are ignored while you're typing in a field.</p>
     <table style="font-size:13px;border-collapse:collapse"><tbody>
-      ${row('1 – 6','Jump to a scene (Command · Design · R&amp;D · Solar · Station · Base)')}
-      ${row('Tab / Shift+Tab','Next / previous scene')}
-      ${row('Esc','Close a dialog, or step back to Command Center')}
+      ${row('1 – 9, m',NAV_DEPTS.filter(d=>d.key).map(d=>`${d.key} ${d.label}`).join(' · '))}
+      ${row('b','Back to the previous screen')}
+      ${row('Tab / Shift+Tab','Move to the next / previous control')}
+      ${row('Esc','Close a dialog, or go back')}
       ${row('Space','Launch the ready mission — or pause the clock when it is auto-running (or skip/continue a playback)')}
       ${row('p','Pause / resume the clock (any scene)')}
       ${row('+ / −','Time-warp up / down (day → week → month), except on R&amp;D')}

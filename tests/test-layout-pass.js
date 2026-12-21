@@ -39,7 +39,7 @@ document.getElementById=id=>{
 
 // ---------- 2. compact header + one-line log ----------
 {
-  check('header: compact block present', /Layout pass \(2026-11-14\): compact header/.test(CSS) && /\.scene-dock nav\.rail-nav button\{min-height:28px/.test(CSS));
+  check('header: compact block present', /Layout pass \(2026-11-14\): compact header/.test(CSS));
   newGame('engineer');
   log('note','Static fire complete: chamber pressure nominal.');
   _tlCollapsed=true; renderLog();

@@ -25,19 +25,18 @@ state.tab='base';
 renderChromeShellRail();
 check('Base applies the assembly scene class without retired scene/panel state classes', _els.appShell.classList.contains('scene-assembly') && !_els.appShell.classList.contains('viewing-scene') && !_els.appShell.classList.contains('viewing-panel'));
 
-renderChromeTabsViews();
+state.uiLayer='advanced'; renderChromeTabsViews(); // Basic lists only the departments in use
 const dockHTML=_els.sceneNav.innerHTML;
-check('the permanently mounted dock renders one button per nav stop (Phase 4c: base shares Outposts)', SCENE_DOCK_TABS.every(id=>dockHTML.includes(`id="${sceneDef(id).navId}"`) && dockHTML.includes(id==='station'?'openOutposts()':`setTab('${id}')`)) && !dockHTML.includes('id="tabBase"'));
-check('the dock preserves Mission Control navigation order', SCENE_DOCK_TABS.join(',')==='command,bench,rnd,map,station');
+check('the permanently mounted sidebar has one button per scene (Phase 4c: base shares its stop)', SCENE_TABS.filter(id=>!sceneDef(id).navAlias).every(id=>dockHTML.includes(`id="${sceneDef(id).navId}"`)) && !dockHTML.includes('id="tabBase"'));
+check('the sidebar follows the department order', [...dockHTML.matchAll(/data-dept="(\w+)"/g)].map(m=>m[1]).join(',')===NAV_DEPTS.filter(departmentPinned).map(d=>d.id).join(','));
 
 const fs=require('fs'), path=require('path');
 const repo=fs.existsSync(path.join(__dirname,'..','src','shell.html')) ? path.join(__dirname,'..') : process.cwd();
 const renderSource=fs.readFileSync(path.join(repo,'src','render.js'),'utf8');
 const shellSource=fs.readFileSync(path.join(repo,'src','shell.html'),'utf8');
 check('rendering no longer moves the scene navigation DOM', !/move\('sceneNav'/.test(renderSource));
-check('the scene selector has one shared home inside the global header',
-  /<header>[\s\S]*class="scene-dock header-scene-nav" id="ccDock"><nav class="rail-nav" id="sceneNav"[\s\S]*<\/header>/.test(shellSource) &&
-  (shellSource.match(/id="sceneNav"/g)||[]).length===1);
+check('the department list has one home, outside the header so hiding the bar keeps it',
+  /<nav class="dept-nav" id="sceneNav"[\s\S]*<header>/.test(shellSource) && (shellSource.match(/id="sceneNav"/g)||[]).length===1);
 
 console.log(`${pass}/${pass+fail} checks passed`);
 process.exit(fail?1:0);

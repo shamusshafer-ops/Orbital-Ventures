@@ -290,12 +290,6 @@
     font-size:12px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   nav.rail-nav button:hover{color:var(--ink);border-color:var(--ignite)}
   nav.rail-nav button.active{background:var(--panel2);color:var(--ink);border-color:var(--line);box-shadow:inset 3px 0 0 var(--ignite)}
-  /* The scene selector has one persistent home in the global header. Keeping the real navigation
-     node above the scene shell removes the old lower-bezel obstruction without duplicating buttons. */
-  .scene-dock{position:relative;flex:1 0 100%;min-width:0;margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--hud-line-soft);background:transparent;box-shadow:none}
-  .scene-dock nav.rail-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:5px}
-  .scene-dock nav.rail-nav button{width:auto;min-width:0;min-height:34px;padding:6px 8px;justify-content:center;text-align:center}
-  .scene-dock nav.rail-nav button.active{box-shadow:inset 0 -2px 0 var(--readout),inset 0 1px 0 var(--hud-line-soft)}
   .scene-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
   /* slice 2: group headers + scene emphasis (scenes own the center viewport; panels are secondary) */
   nav.rail-nav .rail-group{font-size:var(--fs-min);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);
@@ -312,17 +306,14 @@
     header{gap:10px}
     .stats{order:2;width:100%;margin-left:0;justify-content:space-between;gap:8px}
     .header-actions{position:absolute;top:13px;right:17px;margin-left:0!important}
-    .scene-dock{order:3}
     .rail-left{position:static}
     nav.rail-nav{flex-direction:row;flex-wrap:wrap;align-items:center}
     nav.rail-nav button{width:auto}
     nav.rail-nav .rail-group{width:100%;margin:6px 2px 0}
-    .scene-dock nav.rail-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
   @media(max-width:560px){
     .header-actions{position:static;order:2;margin-left:0!important}
     .stats{order:3;justify-content:flex-start;overflow-x:auto;padding-bottom:3px}
-    .scene-dock{order:4}
   }
 
   .opsbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:8px 12px;
@@ -1136,8 +1127,6 @@
   .brand .co{font-size:15px}
   .brand .tag{font-size:11px}
   .header-actions .btn{padding:3px 10px;font-size:12px}
-  .scene-dock{padding-top:5px}
-  .scene-dock nav.rail-nav button{min-height:28px;padding:3px 8px}
   #opsTickerHome .tl-controls{margin-top:0}
   /* Themed scrollbars (2026-11-14): panels used the browser's default light scrollbar, a white stripe in the
      dark UI. scrollbar-color inherits, so setting it on body covers every scroll container. */
@@ -1175,7 +1164,7 @@
   @keyframes coachPulse{0%,100%{outline-color:var(--ignite)}50%{outline-color:color-mix(in srgb,var(--ignite) 25%,transparent)}}
   @media (prefers-reduced-motion:reduce){ .coach-pulse{animation:none} }
   /* #4: a tab Basic just revealed carries a dot until it's visited */
-  .scene-dock nav.rail-nav button.tab-new .cc-nav-label::after,#sceneNav button.tab-new .cc-nav-label::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ignite);margin-left:6px;vertical-align:middle}
+  #sceneNav button.tab-new .cc-nav-label::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ignite);margin-left:6px;vertical-align:middle}
   @media(max-width:880px){ #coachPanel{left:16px;bottom:12px} }
   /* ===== Graphics pass (2026-11-15) — presentation only ===== */
   /* Cape 3D facility labels: HUD chips on a short leader line instead of loose black text boxes. */
@@ -1189,9 +1178,57 @@
   .command-hero #ccZoom.cape3d-zoom .ccspot.cc-attention{border-color:transparent}
   .command-hero #ccZoom.cape3d-zoom .ccspot.cc-attention .nm{border-color:color-mix(in srgb,var(--bad) 70%,transparent)}
   /* ===== end graphics pass ===== */
+  /* ---- OV-C2.2: department sidebar and top bar ----
+     A narrow icon-over-label column on laptops, icon-beside-label from 1500px, one scrolling row on narrow windows. */
+  :root{--dept-w:78px}
+  @media(min-width:1500px){:root{--dept-w:172px}}
+  @media(max-width:880px){:root{--dept-w:0px}}
+  body{padding-left:var(--dept-w)}
+  body.fullwide .wrap{padding-left:12px;padding-right:12px}
+  .dept-nav{position:fixed;left:0;top:0;bottom:0;width:var(--dept-w);z-index:45;display:flex;flex-direction:column;gap:2px;padding:6px 4px;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);scrollbar-width:thin}
+  .dept-nav .dept{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:0 1 auto;min-height:44px;padding:4px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font:600 11px/1.15 var(--sans);text-align:center;cursor:pointer}
+  .dept-nav .dept .cc-icon{margin:0;font-size:16px;line-height:1}
+  .dept-nav .dept .cc-nav-label{overflow-wrap:anywhere}
+  .dept-nav .dept:hover:not(:disabled){color:var(--ink);border-color:var(--line)}
+  .dept-nav .dept.active{color:var(--ink);background:var(--panel2);border-color:var(--line);box-shadow:inset 3px 0 0 var(--ignite)}
+  .dept-nav .dept:disabled{opacity:.45;cursor:default}
+  .dept-nav .dept.hidden{display:none}
+  .dept-nav .nav-all{margin-top:auto}
+  .dept-nav .tabbadge{position:absolute;top:3px;right:5px;margin:0}
+  .dept-nav .dept:focus-visible,.skip-link:focus-visible,.stat-next button:focus-visible{outline:2px solid var(--readout);outline-offset:-2px}
+  @media(min-width:1500px){
+    .dept-nav .dept{flex-direction:row;justify-content:flex-start;gap:9px;padding:6px 10px;min-height:38px;font-size:13px;text-align:left}
+    .dept-nav .dept .cc-icon{width:20px}
+    .dept-nav .tabbadge{position:static;margin-left:auto}
+  }
+  @media(max-width:880px){
+    .dept-nav{position:static;width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+    .dept-nav .dept{flex:0 0 74px}
+    .dept-nav .nav-all{margin-top:0}
+  }
+  #coachPanel:not(.docked){margin-left:var(--dept-w)}
+  .skip-link{position:fixed;left:8px;top:-60px;z-index:90;padding:8px 12px;border-radius:6px;background:var(--panel2);color:var(--ink)}
+  .skip-link:focus{top:8px}
+  #appMain:focus{outline:none}
+  .stats{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end;row-gap:4px}
+  @media(max-width:880px){.stats{flex:1 0 100%;justify-content:flex-start}}
+  .stat-next{min-width:0}
+  .stat-next button.v{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:none;color:var(--readout);font:600 13px/1.5 var(--sans);cursor:pointer}
+  .stat-next button.v:disabled{color:var(--muted);cursor:default}
+  .cc-deck-link{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis} /* a long action name used to spill out of the Next launch card */
+  .dept-list{list-style:none;margin:10px 0 0;padding:0}
+  .dept-row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;padding:9px 0;border-top:1px solid var(--line);align-items:start}
+  .dept-open{text-align:left;width:100%}
+  .dept-open kbd{float:right;font:600 11px var(--mono);color:var(--muted)}
+  .dept-also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .dept-also .btn{padding:2px 8px;font-size:12px}
+  @media(max-width:560px){.dept-row{grid-template-columns:1fr;gap:6px}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#appMain" onclick="$('appMain').focus();return false">Skip to the current screen</a>
+<!-- OV-C2.2: the one navigation list. departmentNavHTML() fills it from NAV_DEPTS. -->
+<nav class="dept-nav" id="sceneNav" aria-label="Departments"></nav>
 <div class="wrap">
   <div class="topbar" id="topbar">
   <header>
@@ -1207,7 +1244,10 @@
         <button class="btn ghost tarrow" id="tArrowWeek" onpointerdown="holdTimeArrow('week')" title="Week +1 · hold to auto-advance">▸▸</button>
         <button class="btn ghost tarrow" id="tArrowMonth" onpointerdown="holdTimeArrow('month')" title="Month +1 · hold to auto-advance">▸▸▸</button>
       </span>
-      <div class="stat dom-economy" title="Cash on hand — spend it on research, facilities, training, and vehicle builds. Run dry and you'll be offered an emergency bridge loan before game over."><span class="k">Capital</span><span class="v" id="stMoney">—</span></div>
+      <div class="stat dom-economy" title="Cash on hand — spend it on research, facilities, training, and vehicle builds. Run dry and you'll be offered an emergency bridge loan before game over."><span class="k">Cash</span><span class="v" id="stMoney">—</span></div>
+      <div class="stat dom-economy" title="Cash less the flight bills for rockets you have already ordered."><span class="k">Available</span><span class="v" id="stAvail">—</span></div>
+      <div class="stat dom-economy" title="Standing income less running costs each month. Flight payouts are not included."><span class="k">Monthly net</span><span class="v" id="stNet">—</span></div>
+      <div class="stat stat-next" title="The soonest dated event"><span class="k">Next event</span><button class="v" type="button" id="stNext" onclick="openNextEvent()">—</button></div>
       <div class="stat dom-exploration" title="Public trust in your venture, earned by successful missions — gates which missions you're allowed to attempt next."><span class="k">Reputation</span><span class="v" id="stRep">—</span></div>
       <div class="stat adv-only dom-engineering" title="Total missions flown."><span class="k">Flights</span><span class="v" id="stFlights">—</span></div>
       <div class="stat adv-only dom-warn" title="Government/public backing. Above neutral, it unlocks a monthly funding grant — every point above baseline pays; below neutral, it pays nothing. Click for a breakdown of what's been moving it." style="cursor:pointer" onclick="showSupportBreakdown()"><span class="k">Public Support</span><span class="v" id="stSupport">—</span></div>
@@ -1223,8 +1263,6 @@
       <button class="btn ghost" onclick="showSettingsMenu()" title="Settings, save / load / new game, display options, and interface detail level">⚙ Menu</button>
       <button class="btn ghost" id="topbarHideBtn" onclick="toggleTopbar()" title="Hide the top bar (h)" style="padding:2px 10px;font-size:12px">▴ Hide bar</button>
     </div>
-    <!-- One global navigation home: renderChromeTabsViews fills these six buttons from SCENE_DEFS. -->
-    <div class="scene-dock header-scene-nav" id="ccDock"><nav class="rail-nav" id="sceneNav" aria-label="Primary scenes"></nav></div>
   </header>
 
   <!-- The Command Center moves this existing ticker into its lower hero edge. It returns here on
@@ -1249,7 +1287,7 @@
            retired Planner tab's flight-plan steps are folded in here. -->
       <div id="ccLeft" class="rail-advisor"></div>
     </aside>
-    <main class="viewport scene-monitor">
+    <main class="viewport scene-monitor" id="appMain" tabindex="-1">
 
   <div id="commandView">
     <!-- Phase 3A: the live Cape scene is the Command Center's hero. Existing content hosts stay

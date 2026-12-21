@@ -4,28 +4,18 @@ let pass=0, fail=0;
 function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
 
 newGame('engineer');
-check('Tab order follows the visible scene dock',
-  sceneAtOffset('command',1)==='bench' &&
-  sceneAtOffset('bench',1)==='rnd' &&
-  sceneAtOffset('command',-1)==='station');
-check('scene stepping wraps in both directions (the base board steps from the Outposts stop)',
-  sceneAtOffset('station',1)==='command' && sceneAtOffset('base',1)==='command' &&
-  sceneAtOffset('command',-1)==='station');
-
 const fs=require('fs'), path=require('path');
 const repo=fs.existsSync(path.join(__dirname,'..','src','shell.html')) ? path.join(__dirname,'..') : process.cwd();
 const shell=fs.readFileSync(path.join(repo,'src','shell.html'),'utf8');
 const renderSrc=fs.readFileSync(path.join(repo,'src','render.js'),'utf8');
 const shellJs=fs.readFileSync(path.join(repo,'src','shell.js'),'utf8');
 
-check('number keys use the same dock order as Tab and visible navigation',
-  /setTab\(SCENE_DOCK_TABS\[idx\]\)/.test(shellJs));
-check('the dock is a labelled navigation landmark with real buttons',
-  /<nav class="rail-nav" id="sceneNav" aria-label="Primary scenes"/.test(shell) &&
-  /<button id="\$\{def\.navId\}" class="scene" type="button"/.test(renderSrc));
-check('header scene navigation keeps one desktop row and a readable narrow three-by-two grid',
-  /\.scene-dock nav\.rail-nav\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/.test(shell) &&
-  /@media\(max-width:880px\)\{[\s\S]*?\.scene-dock nav\.rail-nav\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(shell));
+check('number keys read the same department list as the visible navigation',
+  /NAV_DEPTS\.find\(d=>d\.key&&d\.key===/.test(shellJs));
+check('the sidebar is a labelled navigation landmark with real buttons',
+  /<nav class="dept-nav" id="sceneNav" aria-label="Departments"/.test(shell) && /<button id="[^"]*" class="scene dept/.test(departmentNavHTML()));
+check('the sidebar becomes one scrolling row on narrow windows',
+  /@media\(max-width:880px\)\{\s*\.dept-nav\{position:static;width:auto;flex-direction:row;overflow-x:auto/.test(shell));
 check('all contextual destinations expose stable accessible labels',
   /id="mapRosterSlot"[^>]*aria-label="Solar System bodies"/.test(shell) &&
   /id="assemblyPaletteSlot"[^>]*aria-label="Assembly module palette"/.test(shell) &&

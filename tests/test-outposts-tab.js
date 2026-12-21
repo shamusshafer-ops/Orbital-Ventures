@@ -6,9 +6,9 @@ function check(name,cond){ if(cond) pass++; else{ fail++; console.log('FAIL:',na
 animEnabled=false;
 
 newGame('engineer'); state.uiLayer='advanced';
-check('one nav stop for both boards', SCENE_DOCK_TABS.includes('station') && !SCENE_DOCK_TABS.includes('base') && sceneDef('station').label==='Outposts' && sceneDef('base').navAlias==='station');
+check('one nav stop for both boards', NAV_DEPTS.filter(d=>d.scene==='station').length===1 && !NAV_DEPTS.some(d=>d.scene==='base') && sceneDef('station').label==='Outposts' && sceneDef('base').navAlias==='station');
 check('both boards still exist as scenes', isSceneTab('station') && isSceneTab('base'));
-check('the base board steps from the Outposts position', sceneNavOwner('base')==='station' && sceneAtOffset('base',1)===sceneAtOffset('station',1));
+check('the base board belongs to the same stop', sceneNavOwner('base')==='station');
 
 // the Outposts button reopens the last board
 /* setTab switches after a short fade; the board choice is what openOutposts decides, so capture its target */
@@ -44,7 +44,7 @@ check('…either one', target()==='station');
 {
   newGame('engineer'); state.uiLayer='advanced'; render();
   const dock=(document.getElementById('sceneNav')||{}).innerHTML||'';
-  check('the dock has the Outposts button and no separate Base button', /id="tabStation"[^>]*onclick="openOutposts\(\)"/.test(dock) && !/id="tabBase"/.test(dock) && />Outposts</.test(dock));
+  check('the sidebar has one Infrastructure button and no separate Base button', /id="tabStation"[^>]*onclick="openDepartment\('infrastructure'\)"/.test(dock) && !/id="tabBase"/.test(dock) && />Infrastructure</.test(dock));
   state.tab='base'; render();
   check('the Outposts button is lit on the base board too', (()=>{ const t=document.getElementById('tabStation'); return !!t && t.classList.contains('active'); })());
 }
