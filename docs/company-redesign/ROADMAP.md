@@ -4,7 +4,7 @@
 
 [Read the game design document](README.md) for the experience, department map, examples, balance principles and existing-system decisions. This file is the only work list for this initiative. No tasks or completion marks carry over from the older roadmaps. Their milestone, gate and phase numbers are independent.
 
-**Current state** — Design direction agreed. Initial specification written. Phase 1 is underway. OV-C1.1 through OV-C1.4 are implemented and headless-tested. **Next is OV-C1.5.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
+**Current state** — Design direction agreed. Initial specification written. Phase 1 is underway. OV-C1.1 through OV-C1.5 are implemented and headless-tested. **Next is the Phase 1 exit check.** Keep expansion paused while the fundamentals are changing. There is no release deadline or requirement to recruit players.
 
 | Phase | Outcome | Depends on | Status |
 |---|---|---|---|
@@ -44,7 +44,10 @@ When the owner changes direction, revise the linked design and the affected entr
   - Before the change, registering an identical copy restored the 10% premium, and an unrelated three-engine rocket flown under a proven name kept +12% reliability and an 18% build discount. Also fixed: an untracked flight could be credited to whichever family was selected on the bench when it settled, and families did not remember strap-ons, structure or recovery.
   - [Heritage checks](../../tests/test-family-heritage.js) cover unchanged hardware, rename and livery, duplicate and retired registration, tank changes, added stage, unrelated design, draft edits after commitment, reload and settlement. Autoplay seeds 2, 3 and 5 to 1947 matched the previous build exactly; the bot registers no families. The Families card was checked in Firefox at 1366 px wide.
   - Open for the Phase 1 exit: `run-browser-gate0.js` can now reach Firefox but stops at an opening “close” button that new games no longer show. It fails the same way on the previous build. `test-station-economics.js` fails intermittently on the previous build too (12 of 40 runs).
-- [ ] **OV-C1.5 · Remove player-facing development text.** Replace milestone numbers and production notes in victory callbacks with the achieved event and a valid next opportunity. Reuse the existing newspaper entry. Save the full retrospective for Phase 6.
+- [x] **OV-C1.5 · Remove player-facing development text.** Replace milestone numbers and production notes in victory callbacks with the achieved event and a valid next opportunity. Reuse the existing newspaper entry. Save the full retrospective for Phase 6.
+  - 2026-12-21. The six landmark screens state what was achieved and take their next step from the advisor, so they cannot point at finished, locked or unaffordable work. Landing and Mars copy follows the route flown. They still file and link the same newspaper entry. Also removed the milestone code in the page title and developer wording in one docking message and one save-load message.
+  - [Victory text checks](../../tests/test-victory-text.js) 91/91, including a First Satellite flown through real settlement. 32 of the original 88 failed against the build before OV-C1.4. A scan of every string in `src/*.js` found no other development wording. Full headless run 204/205 with the known skip. The orbit screen was checked in Firefox at 1366 px wide.
+  - Found, not changed: the ambition-fulfilled screen never opens because the mission's own milestone screen always takes its place. The log entry still appears. Belongs with OV-C6.4 or OV-C7.4.
 
 **First patch specification.** Start in `src/sim.js` at `launchCommitmentQuote`, `missionNetEconomics` and `missionNetHTML`, then follow the same values into `src/render.js` at `goNoGoHTML`. Extend `tests/test-gate1-quote-contract.js` and `tests/test-go-no-go.js`. First record a failing rehearsal comparison. Derive the UI projection from the underlying itemization. Keep the authoritative settlement and economy constants unchanged unless a separate defect is proven.
 

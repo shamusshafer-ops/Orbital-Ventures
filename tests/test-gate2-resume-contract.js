@@ -90,7 +90,7 @@ check('Skip cannot dismiss a held decision',animState===owner&&animState.held&&a
 const old=createFreshState('engineer'); old.company='OLD'; old.year=1950;
 const orphan=makeHullRecord({id:'old-h',serial:'OVH-OLD',status:'in-flight'}); old.hulls=[orphan];
 const compat=saveCompatibility({v:61,state:old});
-check('v61 orphaned in-flight hull is rejected without fabrication',!compat.ok&&/without a resumable transaction owner/.test(compat.reason));
+check('v61 orphaned in-flight hull is rejected without fabrication',!compat.ok&&/does not record enough to finish the flight/.test(compat.reason));
 
 console.log(`${pass}/${pass+fail} checks passed`);
 process.exitCode=fail?1:0;

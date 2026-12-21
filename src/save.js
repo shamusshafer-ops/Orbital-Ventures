@@ -36,7 +36,7 @@ function saveCompatibility(payload){
   if((payload.v||0)<62){
     const activeHull=(saved.hulls||[]).find(h=>h&&['preparing','in-flight'].includes(h.status));
     const activeMission=(saved.activeFlights||[]).find(f=>f&&f.deferred&&f.kind!=='logistics');
-    if(saved.launchTxn||saved.pendingLaunch||activeHull||activeMission) return {ok:false,reason:'This pre-v62 save was captured during a launch or cruise without a resumable transaction owner. Restart that development campaign; this build will not invent the missing outcome or hull history.'};
+    if(saved.launchTxn||saved.pendingLaunch||activeHull||activeMission) return {ok:false,reason:'This older save was made during a launch or cruise and does not record enough to finish the flight. Load a save from before that launch or start a new campaign.'};
   }
   return {ok:true,legacy:!saved.schemaId};
 }

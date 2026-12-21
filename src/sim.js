@@ -2769,7 +2769,7 @@ function cancelStationVisitMission(missionId){
   log('note',`${offer.name}: visit cancelled; its reserved berth is open again.`); render(); return true;
 }
 function canFlyOrbitAssetDeployment(kind){
-  if(!['capsule','pod','target'].includes(kind)) return {ok:false,why:'Only a capsule, cargo pod, or docking target can be deployed in this slice.'};
+  if(!['capsule','pod','target'].includes(kind)) return {ok:false,why:'Only a capsule, cargo pod, or docking target can be deployed.'};
   if(kind==='capsule'&&!state.research.crew_capsule) return {ok:false,why:'Crew Capsule research is required to build an orbital capsule.'};
   return {ok:true};
 }
@@ -8282,8 +8282,8 @@ function finalizeLaunch(ctx, ops){
       if(!pendingCelebration){ const _pm=payout,_pr=rep; pendingCelebration=()=>showMilestoneModal(m,_pm,_pr); }
       if(m.id==='endurance' && !state.wonM2){ state.wonM2=true; pendingCelebration=victoryM2; }
       if(m.id==='luna_orbit' && !state.wonM3a){ state.wonM3a=true; pendingCelebration=victoryM3a; }
-      if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=victoryM3aii; }
-      if(m.id==='mars_orbit' && !state.wonM3b){ state.wonM3b=true; pendingCelebration=victoryM3b; }
+      if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=()=>victoryM3aii(m); }
+      if(m.id==='mars_orbit' && !state.wonM3b){ state.wonM3b=true; pendingCelebration=()=>victoryM3b(m); }
       const ambCeleb=checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
       if(ambCeleb && !pendingCelebration) pendingCelebration=ambCeleb;
     }
@@ -9676,7 +9676,7 @@ function checkPersonnelEvents(){
 /* ---------- modals ---------- */
 // ── Slice B: epoch victories also file an Agency Wire front page and expose a "Read the front page ▸"
 // link that renders it through the SAME shared frontPageHTML path Slice A used for milestones and the
-// Chronicle browser. The victory modal keeps its existing copy/behavior — this only adds the link.
+// Chronicle browser.
 // (Epoch victories previously filed NO wire entry at all — they short-circuit showMilestoneModal via
 // pendingCelebration — so this also finally records these landmark firsts in the Chronicle wire.)
 let _victoryWire=null; // transient: the front-page entry the currently-open victory modal links to
@@ -9690,50 +9690,52 @@ function showVictoryWire(){
   if(!_victoryWire) return;
   showModal(`${frontPageHTML(_victoryWire, true)}<button class="btn launch" style="width:100%;margin-top:10px" onclick="hideModal()">Keep flying ▸</button>`, 'newspaper');
 }
-function victory(){
-  showModal(`<h2>Orbit achieved.</h2>
-    <p>You've flown a payload to orbital velocity — the summit of the Pioneer era. The core loop is proven: the rocket equation, staging, materials, and reliability all bent to your will.</p>
-    <p class="muted">Next milestone (M2): <b>crew &amp; life support</b> — keeping people alive becomes a mass &amp; power budget that rides the same rocket equation.</p>
+// OV-C1.5: say what was achieved, then the advisor's own next step, so the screen can never point at work that is
+// already done, locked or unaffordable. Facts that vary by route (landers, days away) come from the mission flown.
+function victoryNextHTML(){
+  let rec=null; try{ rec=recommendedAction(); }catch(e){}
+  if(!rec||rec.kind==='advance') return '';
+  return `<p class="muted">Next step · <b>${rec.title}</b>${rec.detail?`<br>${rec.detail}`:''}</p>`;
+}
+function showVictory(title, body, icon, headline, dek){
+  showModal(`<h2>${title}</h2>
+    <p>${body}</p>
+    ${victoryNextHTML()}
     <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('🛰','First payload reaches orbit','Orbital velocity achieved — the summit of the Pioneer era.')}`);
+    ${victoryWireBtn(icon,headline,dek)}`);
+}
+function victory(){
+  showVictory('Orbit achieved.',
+    `${esc(state.company||'The company')} has put its first payload into orbit. Staying up takes about 7.8 km/s of sideways speed, and climbing through the air and gravity cost more on top. Your rocket had enough for both.`,
+    '🛰','First payload reaches orbit','Orbital velocity achieved — the summit of the Pioneer era.');
 }
 function victoryM2(){
-  showModal(`<h2>Endurance achieved.</h2>
-    <p>Three crew, four months, home alive. You've felt the full weight of the rocket equation: life support is payload, payload is propellant, and closing the loop is the lever that bends the curve back.</p>
-    <p class="muted">Next milestone (M3): the <b>Solar System opens</b> — real Δv budgets to the Moon and beyond, in-space refueling, and ISRU to break the tyranny for good.</p>
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('👩‍🚀','Crew endures the long flight','Three crew, four months, home alive — closed-loop life support proven.')}`);
+  showVictory('Endurance achieved.',
+    'Three crew spent four months in orbit and came home alive. Every day of air, water and food rode up with them as payload, and the rocket had to lift all of it.',
+    '👩‍🚀','Crew endures the long flight','Three crew, four months in orbit, home alive.');
 }
 function victoryM3a(){
-  showModal(`<h2>The Moon, captured and left.</h2>
-    <p>You flew a crew to lunar orbit and brought them home — a journey of stacked burns where the transfer stage spent one tank across three deep-space maneuvers while hauling everything above it. The mass compounded at every leg, and you beat it.</p>
-    <p class="muted">Coming next (M3a-ii): the <b>Lunar Lander</b> — a separate vehicle for descent and ascent — then M3b opens Mars, refueling depots, and ISRU.</p>
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('🌙','Crew rounds the Moon and returns','A journey of stacked burns to lunar orbit and home again.')}`);
+  showVictory('The Moon, orbited.',
+    'You flew a crew to lunar orbit and brought them home. One transfer stage left Earth, braked at the Moon and burned for home again, carrying the propellant for each later burn through every earlier one.',
+    '🌙','Crew rounds the Moon and returns','A crew reaches lunar orbit and comes home again.');
 }
-function victoryM3aii(){
-  showModal(`<h2>Boots on the Moon.</h2>
-    <p>Two crew rode the descent stage down, walked on another world, and lit the ascent engine to chase the transfer stage back into orbit — leaving the descent stage behind as a monument. Seven legs, three separate vehicles, one rocket equation, compounded all the way from the pad.</p>
-    <p class="muted">Next (M3b): <b>Mars</b> — launch windows, in-space refueling depots, and ISRU propellant that finally breaks the tyranny of the equation.</p>
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('🌙','Boots on the Moon','Two crew walk on another world and fly the ascent stage home.')}`);
+function victoryM3aii(m=missionWithArch('luna_landing')){
+  const lander=(m.modules||[]).includes('lander');
+  showVictory('Boots on the Moon.', lander
+    ? 'Two crew rode the descent stage down, walked on another world and lifted off in the ascent stage to meet the transfer stage waiting in orbit. The descent stage is still standing where they landed.'
+    : 'Two crew rode the transfer stage down to the surface, walked on another world and flew the same stage back up and home, with no separate lander.',
+    '🌙','Boots on the Moon',lander?'Two crew walk on another world and fly the ascent stage home.':'Two crew walk on another world and fly the same ship home.');
 }
-function victoryM3b(){
-  showModal(`<h2>Mars, and back.</h2>
-    <p>Three crew spent five hundred and twenty days away from Earth — captured into Mars orbit, held through the long wait for the return window, then burned for home. Closed-loop life support, which never paid for itself on shorter flights, finally did its job: every kilogram it saved was a kilogram of propellant you didn't have to carry across two planets.</p>
-    <p class="muted">Next (M3b-ii): <b>refueling depots and ISRU</b> — pre-position propellant in orbit so the next mission doesn't have to launch with a full tank from Earth.</p>
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('🔴','Mars, reached and returned','Three crew, five hundred and twenty days away, home again.')}`);
+function victoryM3b(m=missionWithArch('mars_orbit')){
+  showVictory('Mars, and back.',
+    `Three crew spent ${m.days} days away from Earth. They braked into Mars orbit, held there until the planets lined up, then burned for home.`,
+    '🔴','Mars, reached and returned',`Three crew, ${m.days} days away, home again.`);
 }
 function victoryM3bii(reason){
-  const body = reason==='depot'
-    ? `<p>A tanker flew up with nothing but a tank of propellant, topped off the depot, and your next mission's transfer stage launched lighter for it — every tonne drawn from orbit is a tonne the launch vehicle never had to fight gravity to deliver.</p>`
-    : `<p>A burn that once meant hauling propellant across millions of kilometers is now made on-site — water or CO₂ from the ground itself, cracked into propellant by a plant you built. The mass that burn used to cost is simply gone from the manifest.</p>`;
-  showModal(`<h2>The tyranny, broken.</h2>
-    ${body}
-    <p class="muted">This is the lever the whole rocket equation has been pointing at: every kilogram you don't have to launch from Earth's surface is a kilogram you never have to multiply through every leg that follows.</p>
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn('⛽','The tyranny of the rocket equation, broken','Propellant staged or made off-Earth — the equation finally bends.')}`);
+  showVictory('Propellant from beyond the pad.', reason==='depot'
+    ? 'This mission drew propellant from your orbital depot, so the launch vehicle did not have to lift it from the ground along with everything else.'
+    : 'One of this mission\'s burns used propellant made at the destination. That propellant never had to leave Earth or be carried through the burns before it.',
+    '⛽','The tyranny of the rocket equation, broken',reason==='depot'?'A mission departs on propellant staged in orbit.':'A mission flies on propellant made off Earth.');
 }
 // ── CE4(c): era-scaled failure stakes + bailout retune ────────────────────────────────
 // "Stakes rise, they don't shift earlier": every term is keyed to eraStakesFrac(), which is 0 in
