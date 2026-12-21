@@ -1223,6 +1223,33 @@
   .dept-also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
   .dept-also .btn{padding:2px 8px;font-size:12px}
   @media(max-width:560px){.dept-row{grid-template-columns:1fr;gap:6px}}
+  /* ---- OV-C2.3: department pages ---- */
+  .dept-page{display:flex;flex-direction:column;gap:12px}
+  .dept-page.hidden{display:none}
+  .dept-page .card+.card{margin-top:12px}
+  .page-head{display:block;padding:6px 0 0 14px;margin:0 0 10px;border:0;background:none;box-shadow:none}
+  .page-head::before,.page-head::after{display:none}
+  .page-head p{margin:2px 0 0}
+  body.command-mode .page-head{background:none;border:0;box-shadow:none}
+  .dept-page h3{margin:0 0 6px;font-size:15px}
+  .job-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+  .job-grid .card+.card{margin-top:0}
+  .job-card{display:flex;flex-direction:column}
+  .job-card.selected{border-color:var(--ignite)}
+  .job-card p{margin:0 0 8px}
+  .job-card .btn{margin-top:auto}
+  .job-facts{margin:0 0 8px;font-size:13px}
+  .job-facts>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:1px solid var(--line)}
+  .job-facts dt{color:var(--muted)}
+  .job-facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  .page-lead{margin-bottom:12px}
+  .page-lead>b{font-size:15px}
+  .page-lead>p{margin:3px 0 9px}
+  .page-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .bench-handoff{width:100%;margin-bottom:6px;font-size:12px}
+  .cc-result{padding:5px;box-sizing:border-box;width:100%;flex:none}
+  .cc-result .last-flight{margin:0;box-sizing:border-box;max-width:100%}
+  @media(min-width:881px){.scene-shell.left-empty{grid-template-columns:minmax(0,1fr) var(--rail-r)}.scene-shell.left-empty>.rail-left,.scene-shell.left-empty>.rail-toggle-l{display:none}}
 </style>
 </head>
 <body>
@@ -1434,6 +1461,20 @@
     <!-- bodyCard + mapActivityCard relocated to the persistent right rail in slice 3 -->
   </div>
 
+  <!-- OV-C2.3 department pages, filled by renderDepartmentPages() in pages.js. -->
+  <div id="commercialView" class="hidden dept-page"><div id="commercialJobs"></div>
+        <div id="specialBannerMount"></div>
+        <div id="contractOffersMount"></div>
+        <div class="bench-tabs" id="contractSubtabs">
+          <button class="bench-tab active" id="ctTabMissions" onclick="setContractsSubTab('missions')">🚀 Flight Contracts</button>
+          <button class="bench-tab" id="ctTabPassive" onclick="setContractsSubTab('passive')">📶 Passive Income</button>
+        </div>
+        <div class="card" id="missionsPane"><h2 style="font-size:15px">Flight Contracts</h2><div id="missionList"></div></div>
+        <div class="card" id="passiveCard" style="display:none"></div>
+  </div>
+  <div id="productionView" class="hidden dept-page"><div id="productionPage"></div></div>
+  <div id="operationsView" class="hidden dept-page"><div id="operationsPage"></div></div>
+
   <!-- Station and Base share a configuration-driven assembly shell. Their SVG renderers and
        simulation state remain separate; renderAssemblyShells supplies only common chrome. -->
   <div id="stationView" class="hidden assembly-view"></div>
@@ -1474,22 +1515,6 @@
       </div>
       <div id="railBase" class="rail-panel hidden">
         <div class="card" id="baseStats"></div>
-      </div>
-      <!-- slice 5: the Mission Control hub drill — Contracts + passive income, shown on the
-           Command Center scene when the player drills into the Mission Control building. -->
-      <div id="railContracts" class="rail-panel hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <div class="cc-panel-h" style="margin:0">📡 Contracts</div>
-          <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="openHubPanel('alerts')" title="Back to Alerts &amp; News">← Alerts</button>
-        </div>
-        <div id="specialBannerMount"></div>
-        <div id="contractOffersMount"></div>
-        <div class="bench-tabs" id="contractSubtabs">
-          <button class="bench-tab active" id="ctTabMissions" onclick="setContractsSubTab('missions')">🚀 Flight Contracts</button>
-          <button class="bench-tab" id="ctTabPassive" onclick="setContractsSubTab('passive')">📶 Passive Income</button>
-        </div>
-        <div class="card" id="missionsPane"><h2 style="font-size:15px">Flight Contracts</h2><div id="missionList"></div></div>
-        <div class="card" id="passiveCard" style="display:none"></div>
       </div>
           <!-- UI cohesion pass (2026-11-18): screen first. The scene's own panel leads the rail; the shared
            accordion is a compact four-button bar beneath it, then Up Next (with Needs you). -->

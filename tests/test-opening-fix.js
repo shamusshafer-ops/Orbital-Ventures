@@ -7,12 +7,12 @@ const keys=()=>onboardingSteps().map(s=>s.key);
 const cur=()=>(onboardingSteps().find(s=>s.current)||{}).key;
 
 newGame('engineer');
-check('research is the last step, after the debrief', keys().join('>')==='bench>commit>rollout>launch>debrief>research');
-check('a new campaign starts on the bench step', cur()==='bench');
-onboardingMark('bench');
-check('after the bench comes the build, not research', cur()==='commit');
+check('research is the last step, after the debrief', keys().join('>')==='job>commit>rollout>launch>debrief>research');
+check('a new campaign starts on the job step', cur()==='job');
+onboardingMark('job');
+check('after the job comes the build, not research', cur()==='commit');
 _gameStarted=true;
-check('the "Then:" list reads in the new order', /Then: Wait for rollout → Launch → Read the debrief → Plan the next flight/.test(coachHTML()));
+check('the "Then:" list reads in the new order', /Then: Wait for rollout → Decide whether to fly → Read the result → Plan the next flight/.test(coachHTML()));
 
 // the reserve and the pick
 const attempt=onboardingAttemptCost();

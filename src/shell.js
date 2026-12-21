@@ -263,7 +263,6 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(devPanelOpen){ closeDevPanel(); e.preventDefault(); return; } // dev menu closes first (its own overlay, layered ahead of the modal/scene-back checks)
     if(modalOpen()){ hideModal(); e.preventDefault(); return; }
-    if(state.tab==='command'&&hubPanel==='contracts'){ if(!goBack()) openHubPanel('alerts'); e.preventDefault(); return; }
     if(state.tab!=='command'){ if(!goBack()) setTab('command'); e.preventDefault(); return; }
     return;
   }
@@ -349,7 +348,7 @@ function tryLaunchHotkey(){
   if(!state || state.over || animState) return;
   try{
     const view=primaryLaunchActionView(); if(!view||!view.check.ok) return;
-    if(state.tab!=='bench'){ state.tab='bench'; render(); }
+    if(state.tab!=='bench'&&state.tab!=='operations'){ state.tab='bench'; render(); }
     if(view.kind==='ready') launchFromHangar(view.record.id,view.record.hullId,view.action.id);
     else launch(false,null,view.action.id);
   }catch(err){}

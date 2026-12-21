@@ -2,17 +2,17 @@
    Navigation only. A department is a name for an existing screen or dialog: opening one never buys, commits,
    launches or advances time, and nothing here is saved. docs/company-redesign/ROUTES.md maps every older route. */
 const NAV_DEPTS=Object.freeze([
-  {id:'hq',         label:'Headquarters',    icon:'⌂', key:'1', scene:'command', open:()=>openHubPanel('alerts'), blurb:'The Cape, what needs you, and what happens next.',
+  {id:'hq',         label:'Headquarters',    icon:'⌂', key:'1', scene:'command', open:()=>setTab('command'), blurb:'The Cape, what needs you, and what happens next.',
     also:[['Doctrine','showDoctrineModal()']]},
-  {id:'commercial', label:'Commercial',      icon:'✍', key:'2', open:()=>openHubPanel('contracts'), blurb:'Flight contracts, standing services and the competition.',
+  {id:'commercial', label:'Commercial',      icon:'✍', key:'2', scene:'commercial', open:()=>setTab('commercial'), blurb:'Flight contracts, standing services and the competition.',
     also:[['Contracts, large view','openContractsPopout()'],['Rivals','showRivalsModal()']]},
   {id:'engineering',label:'Engineering',     icon:'✎', key:'3', scene:'bench', open:()=>setTab('bench'), blurb:'The Design Bench: rockets, tests, families and failure investigations.',
     also:[['Vehicle editor, large view','openVehPopout()']]},
-  {id:'production', label:'Production',      icon:'⚙', key:'4', open:()=>showInfrastructureModal(), blurb:'Build orders, assembly bays, engines, parts and materials.',
+  {id:'production', label:'Production',      icon:'⚙', key:'4', scene:'production', open:()=>setTab('production'), blurb:'Build orders, assembly bays, engines, parts and materials.',
     pinned:()=>productionStarted(), none:()=>productionStarted()?'':'Nothing ordered yet. Commit a build in Engineering first.'},
-  {id:'operations', label:'Operations',      icon:'🚀', key:'5', open:()=>showFleetRegistry(), blurb:'Finished rockets, flights under way and craft in orbit.',
+  {id:'operations', label:'Operations',      icon:'🚀', key:'5', scene:'operations', open:()=>setTab('operations'), blurb:'Finished rockets, flights under way and craft in orbit.',
     pinned:()=>productionStarted(), none:()=>productionStarted()?'':'No rockets yet. The first one appears here when it is built.',
-    also:[['Launch the rocket on the bench',"setTab('bench')"],['Missions in flight','showFlightsModal()']]},
+    also:[['Missions in flight','showFlightsModal()']]},
   {id:'finance',    label:'Finance',         icon:'$', key:'6', open:()=>showFinancesModal(), blurb:'Income, running costs, recent transactions and projection.',
     also:[['Public support','showSupportBreakdown()']]},
   {id:'research',   label:'Research',        icon:'⚛', key:'7', scene:'rnd', open:()=>setTab('rnd'), blurb:'The technology tree, research divisions and partners.'},
@@ -38,7 +38,6 @@ function personnelRelevant(){
 /* Basic pins what is useful now; Advanced and Expert pin everything. The department on screen is always listed. */
 function departmentPinned(d){ return uiLayer()!=='basic'||d.id===currentDepartment()||!d.pinned||!!d.pinned(); }
 function currentDepartment(){
-  if(state.tab==='command') return hubPanel==='contracts'?'commercial':'hq';
   const owner=sceneNavOwner(state.tab), d=NAV_DEPTS.find(x=>x.scene===owner);
   return d?d.id:'hq';
 }
@@ -72,29 +71,28 @@ function showAllDepartments(){
    the selected job and the draft design are campaign state and stay exactly as the player left them. */
 const NAV_BACK_MAX=30;
 let _navStack=[], _navHere=null, _navClosedDialog=null;
-function navKey(){ return state.tab+'|'+(state.tab==='command'?hubPanel:''); }
 function navReset(){ _navStack=[]; _navHere=null; _navClosedDialog=null; }
 function navScrolls(){
   const out=[]; try{ document.querySelectorAll('#appShell [id]').forEach(el=>{ if(el.scrollTop>0||el.scrollLeft>0) out.push([el.id,el.scrollTop,el.scrollLeft]); }); }catch(e){}
   return {page:(typeof window!=='undefined'&&window.scrollY)||0, panes:out};
 }
 function navObserve(){
-  const key=navKey();
+  const key=state.tab;
   if(_navHere&&_navHere.key!==key){
     _navStack.push({..._navHere, benchTab, contractsSubTab, dialog:_navClosedDialog, scroll:navScrolls()});
     if(_navStack.length>NAV_BACK_MAX) _navStack.shift();
   }
-  if(!_navHere||_navHere.key!==key){ _navHere={key, tab:state.tab, hub:hubPanel, dept:currentDepartment()}; _navClosedDialog=null; }
+  if(!_navHere||_navHere.key!==key){ _navHere={key, tab:state.tab, dept:currentDepartment()}; _navClosedDialog=null; }
 }
 function navBackTarget(){ const s=_navStack[_navStack.length-1], d=s&&departmentById(s.dept); return d?d.label:''; }
 function goBack(){
   if(typeof ordinaryActionsSuspended==='function'&&ordinaryActionsSuspended()){ guardOrdinaryAction('Navigation'); resumeReorganizationUI(); return false; }
   if(modalOpen()) return hideModal();
   const s=_navStack.pop(); if(!s) return false;
-  if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; const vp=document.querySelector('.viewport'); if(vp) vp.style.opacity='1'; }
-  state.tab=s.tab; hubPanel=s.hub; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab;
+  if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; const vp=document.querySelector('.viewport'); if(vp) revealViewport(vp); }
+  state.tab=s.tab; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab;
   if(isOutpostTab(s.tab)) state.outpostTab=s.tab;
-  _navHere={key:s.key,tab:s.tab,hub:s.hub,dept:s.dept}; _navClosedDialog=null;
+  _navHere={key:s.key,tab:s.tab,dept:s.dept}; _navClosedDialog=null;
   render();
   s.scroll.panes.forEach(([id,top,left])=>{ const el=$(id); if(el){ el.scrollTop=top; el.scrollLeft=left; } });
   try{ window.scrollTo(0,s.scroll.page); }catch(e){}

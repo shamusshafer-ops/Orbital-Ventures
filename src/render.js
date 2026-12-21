@@ -260,12 +260,12 @@ function outlinerItems(){
   if(ar){ const r=RESEARCH.find(x=>x.id===ar.id);
     push('⚗', (r?r.name:ar.id), ar.monthsLeft*30, ()=>setTab('rnd'), 'var(--readout)'); }
   // production queue
-  buildQueueList().forEach(o=>{ if(o.started) push('🏭', o.name||'Vehicle build', o.monthsLeft*30, ()=>{ setTab('command'); try{ showInfrastructureModal(); }catch(e){} }); });
+  buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', o.monthsLeft*30, ()=>setTab('production')); });
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
   (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>{ try{ showPersonnelModal(); }catch(e){} }); } });
   // material dip — the one live decision left in the collapsed market; surfaced at the top (eta 0)
-  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>{ setTab('command'); try{ showInfrastructureModal(); }catch(e){} }, 'var(--ok)'); });
+  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); });
   // #19 slice C: an unstaffed critical department is a standing reliability risk — surface it in the flow
   // 2026-11-14: one row, not one per department — at game start all three critical depts are empty and
   // three identical "now" rows crowded out everything else in the strip.
@@ -278,11 +278,11 @@ function outlinerItems(){
   // station... (module builds advance time inline; nothing queued) — skip
   // mandate deadline
   const md=state.mandate;
-  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, (md.deadlineAbs-nowM)*30, ()=>setTab('missions'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
+  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, (md.deadlineAbs-nowM)*30, ()=>setTab('commercial'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
   else if(md&&!md.accepted) push('📜', 'Mandate offer: '+md.name, 0, ()=>{ showMandateModal(); }, 'var(--ignite)');
   // special contract (feature 4)
   const sc=state.specialContract;
-  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', (sc.deadlineAbs-nowM)*30, ()=>setTab('missions'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
+  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', (sc.deadlineAbs-nowM)*30, ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
   // P11/I3: whichever crisis is active, always at the top (eta 0) — a standing decision, not a countdown
   if(state.crisis){ const cd=activeCrisisDef(); if(cd) push(cd.icon, `${cd.name} — ${Math.round(state.crisis.severity*100)}% severity`, 0, ()=>showCrisisModal(), 'var(--bad)'); }
   // step 7: this year's objectives — a goal within twelve turns, with progress
@@ -310,13 +310,13 @@ function outlinerItems(){
     etaDays:Infinity,etaText:'in orbit',go:()=>showFleetRegistry(),color:asset.status==='reserved'?'var(--warn)':'var(--readout)',kind:'orbit-asset',assetId:asset.id}));
   // expiring passive contracts (only when near)
   (state.passiveContracts||[]).forEach(cn=>{ const d=PASSIVE_CONTRACT_DEFS.find(x=>x.id===cn.id);
-    if(cn.monthsLeft<=4) push('📄', (d?passiveContractDisplay(d).name:cn.id)+' expires', cn.monthsLeft*30, ()=>setTab('missions'), cn.monthsLeft<=2?'var(--warn)':null); });
+    if(cn.monthsLeft<=4) push('📄', (d?passiveContractDisplay(d).name:cn.id)+' expires', cn.monthsLeft*30, ()=>setTab('commercial'), cn.monthsLeft<=2?'var(--warn)':null); });
   // E1.7: the space telescope program — surface when its term is running out or the instrument
   // is degraded enough to need a decision soon (mirrors the passive-contract "only when near" rule)
   { const sp=state.scienceProgram;
     if(sp && (sp.monthsLeft<=4 || sp.health<=40)){
       const label=sp.health<=40 ? 'Orbital Observatory degrading' : 'Orbital Observatory term ending';
-      push('🔭', label, sp.monthsLeft*30, ()=>setTab('missions'), (sp.health<=25||sp.monthsLeft<=2)?'var(--warn)':null);
+      push('🔭', label, sp.monthsLeft*30, ()=>setTab('commercial'), (sp.health<=25||sp.monthsLeft<=2)?'var(--warn)':null);
     }
   }
   // rivals' next scheduled first that hasn't fired and the player hasn't claimed
@@ -429,15 +429,16 @@ function fleetRegistryBodyHTML(){
     return `<div style="margin-bottom:10px"><div class="mission-tag" style="margin-bottom:5px">${g.icon} ${g.label} <span class="pill">${g.items.length}</span></div>${rows}</div>`;
   }).join('');
 }
-function renderFleetRegistryBody(){ const el=$('fleetRegistryBody'); if(el) el.innerHTML=fleetRegistryBodyHTML(); }
-function showFleetRegistry(){
-  showModal(`<h2>▤ Fleet Registry</h2>
-    <div class="dim" style="font-size:12px;margin-bottom:8px">Every active asset. Tap any row to expand its full status.</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+function renderFleetRegistryBody(){ for(const id of ['fleetRegistryBody','opsRegistryBody']){ const el=$(id); if(el) el.innerHTML=fleetRegistryBodyHTML(); } }
+function fleetDeployButtonsHTML(){ return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('target')">Deploy docking target</button>
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('pod')">Deploy cargo pod</button>
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('capsule')" ${canFlyOrbitAssetDeployment('capsule').ok?'':`disabled title="${esc(canFlyOrbitAssetDeployment('capsule').why)}"`}>Deploy capsule</button>
-    </div>
+    </div>`; }
+function showFleetRegistry(){
+  showModal(`<h2>▤ Fleet Registry</h2>
+    <div class="dim" style="font-size:12px;margin-bottom:8px">Every active asset. Tap any row to expand its full status.</div>
+    ${fleetDeployButtonsHTML()}
     <div id="fleetRegistryBody">${fleetRegistryBodyHTML()}</div>
     <div style="text-align:right;margin-top:10px"><button class="btn ghost" onclick="hideModal()">Close</button></div>`, true);
 }
@@ -762,13 +763,11 @@ function renderChromeShellRail(){
   if(shell){
     const scene=sceneDef(state.tab);
     shell.classList.toggle('command-hero', state.tab==='command');
-    for(const layout of ['immersive','assembly','workspace']) shell.classList.toggle('scene-'+layout, !!scene && scene.layout===layout);
+    for(const layout of ['immersive','assembly','workspace','page']) shell.classList.toggle('scene-'+layout, !!scene && scene.layout===layout);
     shell.classList.toggle('has-contextual-left', !!(scene && scene.leftSlot));
     // Show the active scene's contextual right-rail panel; the contract owns the mapping.
     let activePanel=scene&&scene.railId;
-    // slice 5: on the hub, the Mission Control drill swaps Alerts for the Contracts panel (shown in all layers).
-    if(state.tab==='command' && hubPanel==='contracts') activePanel='railContracts';
-    for(const id of ['railCommand','railBench','railMap','railRnd','railStation','railBase','railContracts']){ const p=$(id); if(p) p.classList.toggle('hidden', id!==activePanel); }
+    for(const id of ['railCommand','railBench','railMap','railRnd','railStation','railBase']){ const p=$(id); if(p) p.classList.toggle('hidden', id!==activePanel); }
   }
   // The header is outside #appShell, so its Command Center grading needs the same
   // tab-derived class rather than inheriting the hero's scoped surface variables.
@@ -859,7 +858,7 @@ function renderSceneMain(){
     if(BENCH_V2){ renderPartsBench(); }
     renderVehicleFamilies();renderBlueprints();renderLivery();renderParts();renderArchitecture();renderStages();renderBoosters();renderTransfer();renderLander();renderCrew();renderPower();renderWindowPlanner();renderRoutes();renderReadout();renderVehiclePreview();renderBenchLaunch();renderBenchTabs();
   }
-  if(state.tab==='command' && hubPanel==='contracts'){ renderMissions(); renderContractsSubtabs(); } // slice 5: contracts drill content (passiveCard + missionList), split into sub-tabs
+  renderDepartmentPages();
 }
 function renderSceneRndMapStation(){
   if(state.tab==='rnd')renderRnd();
@@ -1246,20 +1245,20 @@ function onboardingSteps(){
   const researched=!!state.activeResearch||Object.keys(state.research||{}).length>0;
   const rp=onboardingResearchPick();
   const steps=[
-    {key:'bench', title:'Look over your rocket',
-      detail:'The Design Bench shows the rocket you\'ll fly, its Δv against what First Flight needs, and the estimated profit.',
-      done:legacy||flown||!!o.seen.bench, show:'bench'},
-    {key:'commit', title:'Commit the build',
-      detail:'On the Design Bench, "Commit build" pays for the rocket now. Flight costs are paid later, at launch.',
-      done:legacy||flown||queued||ready||inFlight, show:'commit'},
+    {key:'job', title:'Read your first job',
+      detail:`${esc(m.name)} pays ${fM(m.payout)}. Commercial shows what you keep if it works and if it fails.`,
+      done:legacy||flown||!!o.seen.job||!!o.seen.bench||queued||ready||inFlight, show:'job', go:'Open Commercial'},
+    {key:'commit', title:'Check the rocket and order it',
+      detail:'Engineering compares your rocket with what the job needs. "Commit build" pays for the rocket now. The flight is paid for later.',
+      done:legacy||flown||queued||ready||inFlight, show:'commit', go:'Open Engineering'},
     {key:'rollout', title:'Wait for rollout',
-      detail:'Building takes a few months. Advance the calendar until the rocket reaches the hangar.',
+      detail:'Production builds it over a few months. Running costs continue while you wait.',
       done:legacy||flown||ready||inFlight, show:'rollout'},
-    {key:'launch', title:'Launch',
-      detail:'Back on the Design Bench, "Fly from hangar" rolls it to the pad. You may get a weather or engine call to make.',
-      done:legacy||flown, show:'launch'},
-    {key:'debrief', title:'Read the debrief',
-      detail:'After the flight, the debrief explains what worked and what failed. Close it to bank the result.',
+    {key:'launch', title:'Decide whether to fly',
+      detail:'Operations shows the odds, the bill and what you have left. You may get a weather or engine call to make.',
+      done:legacy||flown, show:'launch', go:'Open Operations'},
+    {key:'debrief', title:'Read the result',
+      detail:'The debrief explains what worked and what failed. Close it and the result waits at Headquarters.',
       done:legacy||(flown&&!!o.seen.debrief&&!inFlight), show:null}, // !inFlight: never while a launch is still resolving
     // Step 4: research comes AFTER the first flight, paid for by the payout, never at the cost of the next attempt.
     {key:'research', title:'Plan the next flight',
@@ -1268,7 +1267,7 @@ function onboardingSteps(){
           ? `Start Static Fire Test Program (${fM(rdCostOf(rp))}) — it lifts reliability for every flight (your rocket is ${Math.round((computeVehicleSafe()||{}).reliability*100||0)}% today). R&D runs in the background while you build the next one.`
           : `Start ${rp.name} (${fM(rdCostOf(rp))}). R&D runs in the background while you build the next rocket.`)
         : `Research when you can afford it: keep ${fM(onboardingReserve())} back for ${state.completed&&state.completed[OB_MISSION]?'two more flights':'two more tries at First Flight'}. A green company that can't fly again is finished.`,
-      done:legacy||researched, show:rp?'research':null},
+      done:legacy||researched, show:rp?'research':null, go:'Open Research'},
   ];
   const d=state.lastDebrief, last=steps[steps.length-1];
   const weather=inFlight && state.launchTxn.decision?.kind==='weather' && state.launchTxn.decision.selected==null;
@@ -1323,18 +1322,19 @@ function applyCoachPulse(){
   return true;
 }
 function coachShow(key){
-  if(key==='bench'){ setTab('bench'); coachPulse('#readoutCard'); }
+  if(key==='job'){ setTab('commercial'); coachPulse(`[data-job="${OB_MISSION}"] button`); }
   else if(key==='research'){ const r=onboardingResearchPick(); setTab('rnd'); if(r){ state.selectedResearch=r.id; techFocus=r.id; coachPulse(`button[onclick="buyResearch('${r.id}')"]`); } }
   else if(key==='commit'){ if(state.activeMission!==OB_MISSION&&missionById(OB_MISSION)) state.activeMission=OB_MISSION; setTab('bench'); coachPulse('[data-action-id^="commit:"]'); }
-  else if(key==='launch'){ if(state.activeMission!==OB_MISSION&&missionById(OB_MISSION)) state.activeMission=OB_MISSION; setTab('bench'); coachPulse('button[onclick^="launchFromHangar"]'); }
+  else if(key==='launch'){ if(state.activeMission!==OB_MISSION&&missionById(OB_MISSION)) state.activeMission=OB_MISSION; setTab('operations'); coachPulse('#operationsPage button[onclick^="launchFromHangar"]'); }
   else if(key==='rollout'){ coachPulse('.timectl'); }
 }
 // "Advance to rollout": the existing run-to-next-event, repeated until the hull is in the hangar, a
 // decision opens, or the game ends — never past a modal the player needs to see.
-function onboardingAdvanceToRollout(){
-  const m=missionById(OB_MISSION);
+function onboardingAdvanceToRollout(){ advanceToRollout(OB_MISSION); }
+function advanceToRollout(missionId){
+  const m=missionById(missionId); if(!m) return;
   for(let i=0;i<12;i++){
-    if(state.over||hangarFor(m).length||!buildQueueList().some(q=>q.missionId===OB_MISSION)) break;
+    if(state.over||hangarFor(m).length||!buildQueueList().some(q=>q.missionId===missionId)) break;
     const md=$('modal'); if(md&&!md.classList.contains('hidden')) break;
     runToNextEvent();
   }
@@ -1380,7 +1380,7 @@ function coachHTML(){
   const btns=s=>{
     if(s.plan) return recoveryButton(s.plan);
     if(s.key==='rollout') return `<button class="btn launch coach-go" type="button" onclick="onboardingAdvanceToRollout()">▸ Advance to rollout</button>`;
-    return s.show?`<button class="btn coach-go" type="button" onclick="coachShow('${s.show}')">Show me</button>`:'';
+    return s.show?`<button class="btn coach-go" type="button" onclick="coachShow('${s.show}')">${s.go||'Show me'}</button>`:'';
   };
   // compact: progress bar, the current step in full, then the rest on one line — keeps the panel ~150px
   // tall so it doesn't bury the left rail at 1366×768.
@@ -1402,6 +1402,7 @@ function renderCoach(){
   el.classList.toggle('coach-collapsed', !!(html&&onboarding().collapsed));
   el.setAttribute('data-mode', mode||'');
   if(el.innerHTML!==html) el.innerHTML=html;
+  { const sh=$('appShell'), d=sceneDef(state.tab); if(sh&&sh.classList) sh.classList.toggle('left-empty',!!(d&&d.layout==='page')&&!html); } /* a page with nothing in the left rail takes its width */
   applyCoachPulse();
 }
 // #4: Basic hides tabs the campaign can't use yet; each comes back (with a log line and a "new" dot) the
@@ -1526,7 +1527,7 @@ function agencyAlerts(){
   if(publicSupport()<25) out.push({level:'warn', msg:`Public support low (${Math.round(publicSupport())}%)`, tab:'command'});
   const lowMorale=(state.staff||[]).filter(x=>(x.morale||50)<35).length;
   if(lowMorale) out.push({level:'warn', msg:`${lowMorale} staff with low morale`, tab:'personnel'});
-  const m=curMission(); if(m && bayBuildDelta(m)>0) out.push({level:'warn', msg:`Build over bay capacity (+${bayBuildDelta(m)} mo)`, tab:'infra'});
+  const m=curMission(); if(m && bayBuildDelta(m)>0) out.push({level:'warn', msg:`Build over bay capacity (+${bayBuildDelta(m)} mo)`, tab:'production'});
   for(const fid in (state.facilities||{})){ if(facilityBuilt(fid)){ const pr=facilityProduction(facilityById(fid), facilityState(fid)); if(pr.fuel>0){ out.push({level:'ok', msg:`${facilityById(fid).name} producing fuel`, tab:'infra'}); break; } } }
   if(s.net>0) out.push({level:'ok', msg:`Positive cashflow (+${fM(s.net)}/mo)`, tab:'command'});
   return out.slice(0,6);
@@ -1738,13 +1739,13 @@ function siteBuildings(){
   for(const id in (state.rivalThreat||{})){ if(state.rivalThreat[id]>topScore){ topScore=state.rivalThreat[id]; topThreat=id; } }
   const threatTxt=topThreat?rivalThreatLabel(topScore):'quiet';
   return [
-    {key:'pad', icon:'🚀', name:'Launch Pad', tab:'bench', labelDx:-104, // shift label left so it clears the rocket on the pad
+    {key:'pad', icon:'🚀', name:'Launch Pad', tab:'operations', labelDx:-104, // shift label left so it clears the rocket on the pad
      status: m?`${m.name} · ${fmtTimeLeft(buildMonths(m)+1+TEST_LEVELS[state.testLevel].months)} to fly`:'no mission selected', planned:false},
-    {key:'mission', icon:'📡', name:'Mission Control', tab:'missions', act:"openHubPanel('contracts')",
+    {key:'mission', icon:'📡', name:'Mission Control', tab:'missions', act:"setTab('commercial')",
      status:`${availableContracts()} contract${availableContracts()===1?'':'s'} available`, planned:false},
-    {key:'mfg', icon:'🏭', name:'Manufacturing', tab:'infra', act:"showInfrastructureModal()",
+    {key:'mfg', icon:'🏭', name:'Manufacturing', tab:'production', act:"setTab('production')",
      status:`Bays L${prodLevel('bays')} · capacity ${bayCapacity()}`, planned:false},
-    {key:'prod', icon:'⚙', name:'Production', tab:'infra', act:"showInfrastructureModal()",
+    {key:'prod', icon:'⚙', name:'Production', tab:'production', act:"setTab('production')",
      status:`Foundry L${prodLevel('foundry')} · Pads L${prodLevel('pads')} (${launchPadCap()}/mo${curMonthPadUsed()>0?`, ${padSlotsLeft()} free`:''}${damagedPadCount()>0?`, ⚠${damagedPadCount()} repairing`:''})`, planned:false},
     {key:'rnd', icon:'⚗', name:'R&D Lab', tab:'rnd',
      status: ar?`${(RESEARCH.find(r=>r.id===ar.id)||{}).name||ar.id} · ${fmtTimeLeft(ar.monthsLeft)}`:'idle', planned:false},
@@ -5607,7 +5608,7 @@ function renderCCLegacyStrip(){
      clampA(Math.round(100*(o.monthsTotal-o.monthsLeft)/Math.max(1,o.monthsTotal)),0,100), 'var(--dom-engineering)')).join('');
   const hangar=hangarList();
   const hangarRows=hangar.map(h=>{ const view=readyHullActionView(h);
-    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(h.hullId)} · contract closed — scrap it in Manufacturing</div>`;
+    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(h.hullId)} · contract closed — scrap it in Production</div>`;
     const q=view.quote, a=view.action;
     return `<div class="cc-strip-prow"><span class="cc-strip-pname">✓ <b>${h.name}</b> · ${esc(h.hullId)} · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</span><button class="btn launch" style="padding:1px 8px;font-size:12px;margin-left:auto" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly ▸</button></div>`; }).join('');
   const buildEmpty=(!orders.length&&!hangar.length)?`<div class="cc-strip-prow dim">🏗 Nothing building — commit a launch from the Bench.</div>`:'';
@@ -5628,6 +5629,8 @@ function renderCCStrip(){
   const netCol=s.net>=0?'var(--ok)':'var(--bad)';
   const ar=state.activeResearch, node=ar&&RESEARCH.find(r=>r.id===ar.id);
   const pct=(ar&&node)?clampA(Math.round(100*(node.months-ar.monthsLeft)/Math.max(1,node.months)),0,100):0;
+  const result=lastFlightCardHTML(true); /* OV-C2.3: a fresh result leads; the summaries it displaces return when it is dismissed */
+  if(result){ el.innerHTML=`<div class="cc-result">${result}</div>${ccSummaryDeckHTML()}`; return; }
   el.innerHTML=`
     <section class="cc-deck-card dombar-economy">
       <div class="cc-deck-head"><div class="cc-panel-h">Venture overview</div><button class="btn ghost cc-deck-link" onclick="showFinancesModal()">Finances &rarr;</button></div>
@@ -5665,7 +5668,7 @@ function ccSummaryDeckHTML(){
   const launch=readyView
     ? {title:hangar[0].missionName||hangar[0].name, sub:`${hangar[0].hullId} ready · ${fM(readyView.quote.flightBurn)} flight + ${fM(readyView.quote.launchCarry)} reserve`, action:`launchFromHangar('${hangar[0].id}','${hangar[0].hullId}','${readyView.action.id}')`, label:'Fly',descriptor:readyView.action}
     : orders[0]
-      ? {title:orders[0].name||'Vehicle build', sub:`In build - ${fmtTimeLeft(orders[0].monthsLeft)} remaining`, action:'showInfrastructureModal()', label:'Build status'}
+      ? {title:orders[0].name||'Vehicle build', sub:`In build - ${fmtTimeLeft(orders[0].monthsLeft)} remaining`, action:"setTab('production')", label:'Build status'}
       : {title:adv.goal||'No launch queued', sub:adv.ready?'Vehicle can be prepared on the Bench.':(adv.summary||'Choose the next launch objective.'), action:adv.actions[0]?advisorClick(adv.actions[0]):"setTab('bench')", label:adv.actions[0]?adv.actions[0].label:'Design vehicle'};
   const flights=ccMissionDeckItems().slice(0,4);
   const missionRows=flights.length ? flights.map((it,i)=>`<button type="button" class="cc-deck-row" onclick="ccMissionDeckGo(${i})" aria-label="Open active mission: ${esc(it.label)}. ${esc(outlinerEtaText(it.etaDays))} remaining."><span aria-hidden="true">${it.icon}</span><span class="cc-deck-label">${esc(it.label)}</span><span class="num" style="color:${it.color||'var(--readout)'}">${outlinerEtaText(it.etaDays)}</span></button>`).join('')
@@ -5753,8 +5756,9 @@ function renderCCLeft(){
   const assemblyInSlot=!!(scene && scene.leftSlot==='assemblyPalette' && !assemblyExpanded);
   const workspaceInSlot=!!(scene && scene.leftSlot==='workspaceContext' && scene.workspace);
   const left=$('ccLeft'); if(!left) return;
-  left.classList.toggle('hidden',rosterInSlot||assemblyInSlot||workspaceInSlot);
-  if(rosterInSlot||assemblyInSlot||workspaceInSlot){ left.innerHTML=''; return; }
+  const pageOwn=!!(scene && scene.layout==='page'); /* OV-C2.3: department pages lead with their own next step; the checklist stays */
+  left.classList.toggle('hidden',rosterInSlot||assemblyInSlot||workspaceInSlot||pageOwn);
+  if(rosterInSlot||assemblyInSlot||workspaceInSlot||pageOwn){ left.innerHTML=''; return; }
   const rec=recommendedAction();
   let recSuccess='';
   if(rec.kind==='launch' && state.activeMission===rec.missionId){
@@ -5777,7 +5781,7 @@ const RAIL_ACC=[
   {key:'mission',    label:'Mission Control',    btn:'raccMission', body:'raccMissionBody', html:railMissionHTML,    nav:()=>setTab('command')},
   {key:'flight',     label:'Design Bench',       btn:'raccFlight',  body:'raccFlightBody',  html:railFlightPlanHTML, nav:()=>setTab('bench')},
   {key:'objectives', label:'Programs',           btn:'raccObj',     body:'raccObjBody',     html:railObjectivesHTML, nav:()=>showProgramsModal()},
-  {key:'contracts',  label:'Contracts',          btn:'raccContracts', body:'raccContractsBody', html:railContractsHTML, nav:()=>openHubPanel('contracts')},
+  {key:'contracts',  label:'Contracts',          btn:'raccContracts', body:'raccContractsBody', html:railContractsHTML, nav:()=>setTab('commercial')},
 ];
 let railClickTimer=null;
 // Single click toggles a section open/closed (the +/− sign). We delay it briefly so a double-click can
@@ -7886,7 +7890,8 @@ function investigationsHTML(){
   const d=state.lastDebrief, extra=d&&d.invId&&!state.over&&!state.launchTxn?debriefNextMoves(d).filter(x=>!/setTestLevel/.test(x.action)).slice(0,2):[];
   return open.slice(-2).reverse().map(x=>investigationHTML(x, d&&x.id===d.invId?extra:null)).join('');
 }
-function lastFlightCardHTML(){
+/* atHQ: moves that only change a bench option also open the bench, where the player can see the effect */
+function lastFlightCardHTML(atHQ){
   const d=state.lastDebrief; if(!d||d.dismissed||state.over||ordinaryActionsSuspended()) return '';
   const plan=postFlightPlan(d);
   const followUp=plan?`<div class="recovery-plan" style="margin-top:5px">${esc(plan.detail)}<br>${recoveryButton(plan)}</div>`:'';
@@ -7916,7 +7921,7 @@ function lastFlightCardHTML(){
       :inv.closedWhy==='accepted'?`Risk accepted — ${Math.round(((state.flawBelief&&state.flawBelief[inv.sub])||0)*100)}% flaw estimate still priced into the odds.`:'';
     return t?`<div style="font-size:12px;margin-top:4px">${t}</div>`:''; })():'';
   const busy=(()=>{ try{ const m=curMission(); return !!(m&&[...buildQueueList(),...hangarList()].some(h=>h&&h.missionId===m.id)); }catch(e){ return false; } })();
-  const moveBtns=moves.map(x=>`<button class="btn" style="display:block;width:100%;text-align:left;margin-top:5px;font-size:12px;padding:6px 8px" onclick="${x.action}"><b>${x.icon} ${esc(x.label)}</b><br><span class="dim" style="font-size:11px">${esc(x.detail)}</span></button>`).join('');
+  const moveBtns=moves.map(x=>`<button class="btn" style="display:block;width:100%;text-align:left;margin-top:5px;font-size:12px;padding:6px 8px" onclick="${atHQ&&/^(setTestLevel|toggleRehearsal|coachPulse)\(/.test(x.action)?"setTab('bench');"+x.action:x.action}"><b>${x.icon} ${esc(x.label)}</b><br><span class="dim" style="font-size:11px">${esc(x.detail)}</span></button>`).join('');
   if(inv&&inv.status==='open'){ /* Phase 2: compact while its investigation is open — the investigation carries the detail */
     return `<div id="lastFlightCard" class="last-flight compact" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:12px" title="${esc((d.story||'')+' · flew at '+Math.round((d.rel||0)*100)+'% reliability')}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${col}">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</b><button class="btn ghost" style="padding:0 5px;font-size:11px;align-self:flex-start" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
@@ -7925,7 +7930,7 @@ function lastFlightCardHTML(){
   return `<div id="lastFlightCard" class="last-flight" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:8px 10px;margin-bottom:8px;text-align:left">
     <div style="display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);letter-spacing:.08em;color:var(--dim)">LAST FLIGHT · ${dayToDate(d.abs)}<button class="btn ghost" style="padding:0 6px;font-size:11px" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
-    <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% reliability${gains?' · '+gains:''}</div>
+    <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% reliability${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
     ${why}${invLine}${followUp}
     ${moves.length&&!busy?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
@@ -7963,7 +7968,7 @@ function showTeamPicker(missionId){
 /* Decision-loop Phase 1: the go/no-go block under the bench's launch button — everything the commit decision
    turns on, from launchGoNoGo() (sim.js), which also decides the button. Full commitment text folds away. */
 const GO_TEST_SHORT=['No test','Static fire','Test flight'];
-function goNoGoHTML(g, detailsHTML){
+function goNoGoHTML(g, detailsHTML, id='goNoGo'){
   if(!g) return '';
   const col=g.verdict==='go'?'var(--ok)':g.verdict==='risky'?'var(--warn)':'var(--bad)';
   const pct=x=>Math.round((x||0)*100)+'%';
@@ -7986,7 +7991,7 @@ function goNoGoHTML(g, detailsHTML){
   }
   const team=goTeamRowHTML(g);
   const calls=row('📞',`Launch calls: <b>${LAUNCH_POLICIES[g.policy].label}</b> · <a href="#" onclick="cycleLaunchPolicy();return false" style="color:var(--readout)">change</a>`, LAUNCH_POLICIES[g.policy].tip+' In-flight anomalies always ask.');
-  return `<div id="goNoGo" class="gonogo gng-${g.verdict}" data-verdict="${g.verdict}" style="border:1px solid ${col};border-radius:4px;padding:6px 8px;margin-top:6px;text-align:left;font-size:12px">
+  return `<div id="${esc(id)}" class="gonogo gng-${g.verdict}" data-verdict="${g.verdict}" style="border:1px solid ${col};border-radius:4px;padding:6px 8px;margin-top:6px;text-align:left;font-size:12px">
     <div class="gng-verdict" style="font-weight:700;color:${col}">${head}${g.verdict==='go'?' <span class="dim" style="font-weight:400">· Space</span>':''}</div>${more}
     ${money}${forecast}${odds}${tests}${team}${calls}
     ${detailsHTML?`<details class="gng-details" style="margin-top:4px"><summary class="dim" style="font-size:11px;cursor:pointer">Commitment details</summary>${detailsHTML}</details>`:''}
@@ -8024,7 +8029,9 @@ function renderBenchLaunch(){
     ${sizePlan&&sizePlan.ok?`<button id="benchResize" class="btn" style="width:100%;margin-top:6px;font-size:12px;border-color:var(--readout);color:var(--readout)" onclick="applyAutoSize()">⚙ Resize: ${autoSizeChangeText(sizePlan)}<br><span class="dim" style="font-size:11px">${sizePlan.multi?(sizePlan.legs===2?'both legs close':`all ${sizePlan.legs} legs close`):`${fI(sizePlan.dv)} of ${fI(sizePlan.need)} m/s`} · ${resizeCostText(sizePlan)}</span></button>`
       :sizePlan&&!sizePlan.fits?`<div id="benchResizeNo" class="dim" style="font-size:11px;margin-top:6px;text-align:left">⚙ No one-click resize: ${esc(sizePlan.why)}</div>`:''}
     ${goNoGoHTML(gng,quoteStages)}`;
-  host.innerHTML=`${lastFlightCardHTML()}${investigationsHTML()}${primaryHTML}
+  const onOrder=buildQueueList().find(o=>o.missionId===m.id), handoff=readyView?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('operations')">Review it in Operations →</button>`
+    :onOrder?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('production')">✓ On order. Follow it in Production →</button>`:'';
+  host.innerHTML=`${lastFlightCardHTML()}${investigationsHTML()}${handoff}${primaryHTML}
     ${launchPadCap()>1?`<div class="dim" style="font-size:11px;text-align:center;margin-top:2px">Pads: ${padSlotsLeft()}/${launchPadCap()} free this month</div>`:''}
     ${damagedPadCount()>0?`<div class="dim" style="font-size:11px;text-align:center;margin-top:2px;color:var(--warn)" title="A catastrophic ascent loss damages the pad it flew from">⚠ ${damagedPadCount()} pad${damagedPadCount()===1?'':'s'} under repair</div>`:''}
     <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
@@ -13365,7 +13372,6 @@ function productionPanelHTML(){
         <div class="metric" title="Blended raw-material multiplier on every new build: ${Math.round(MATERIAL_BASELINE_SHARE*100)}% baseline + ${MATERIAL_DEFS.map(d=>Math.round(d.share*100)+'% '+d.name.toLowerCase()).join(' + ')}."><div class="k">Materials</div><div class="v" style="color:${blendColor}">${blendDelta>=0?'+':''}${blendDelta.toFixed(0)}%</div></div>
         <div class="metric"><div class="k">Total upkeep</div><div class="v" style="color:${productionUpkeep()>0?'var(--bad)':'var(--ink)'}">${productionUpkeep()>0?'−'+fM(productionUpkeep())+'/mo':'none'}</div></div>
       </div>
-      ${buildQueuePanelHTML()}
       <div class="card adv-only dombar-economy" style="background:var(--panel2);margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
           <div class="mission-name" style="font-size:14px">📦 Raw-material supply</div>
@@ -13455,8 +13461,7 @@ function renderInfrastructure(){
         </div>
        </div>`
     : '';
-  $('infraCard').innerHTML=`${productionPanelHTML()}
-    <h2>Infrastructure — what you build stays</h2>
+  $('infraCard').innerHTML=`<h2>Infrastructure — what you build stays</h2>
     <p class="muted" style="font-size:12px;margin:-4px 0 10px">Found a station or base once you've proven the capability, then invest to grow it. Facilities persist and produce every month for the rest of the game — passive income, propellant to the depot, prestige — and give a home-field advantage to missions at that body. A landing is a moment; a base is a legacy.</p>
     ${built.length?`<div class="metrics adv-only" style="margin-bottom:12px">
       <div class="metric"><div class="k">Facilities</div><div class="v">${built.length}</div></div>

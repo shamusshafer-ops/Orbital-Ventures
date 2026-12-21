@@ -122,7 +122,9 @@ async function main(){
   const tempDir=fs.mkdtempSync(path.join(os.tmpdir(),'ov-gate0-sweep-'));
   try{
     const files=fs.readdirSync(path.join(root,'tests')).filter(name=>/^test-.*\.js$/.test(name)).sort();
-    for(const name of files){
+    /* --jobs N runs that many harness suites at once. Standalone suites stay one at a time: one rebuilds the game. */
+    const jobsAt=process.argv.indexOf('--jobs'), jobs=Math.max(1,jobsAt<0?1:parseInt(process.argv[jobsAt+1],10)||1);
+    const runSuite=async name=>{
       let result;
       const source=fs.readFileSync(path.join(root,'tests',name));
       const mode=suiteMode(source);
@@ -147,7 +149,11 @@ async function main(){
       evidence.suites.push({name,mode,classification,partialPass:partialPassReport(combined),exitCode:result.exitCode,signal:result.signal,
         command:result.command,elapsedMs:result.elapsedMs,summary:suiteSummary(result.stdout+result.stderr),
         stdout:result.stdout,stderr:result.stderr,spawnError:result.spawnError,timedOut:result.timedOut});
-    }
+    };
+    const alone=files.filter(name=>jobs===1||suiteMode(fs.readFileSync(path.join(root,'tests',name)))==='standalone'), pool=files.filter(name=>!alone.includes(name));
+    for(const name of alone) await runSuite(name);
+    await Promise.all(Array.from({length:jobs},async()=>{ while(pool.length) await runSuite(pool.shift()); }));
+    evidence.suites.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
     // Every discovered suite runs exactly once.
     const ran=evidence.suites.map(s=>s.name);
     if(ran.length!==files.length||new Set(ran).size!==ran.length||files.some(f=>!ran.includes(f))){

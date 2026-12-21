@@ -11,8 +11,9 @@ newGame('engineer');
 
 const expected={
   bench:'workspace', station:'assembly', base:'assembly', map:'immersive', command:'immersive', rnd:'workspace',
+  commercial:'page', production:'page', operations:'page',
 };
-check('six primary scenes are registered', SCENE_TABS.length===6 && Object.keys(expected).every(id=>SCENE_TABS.includes(id)));
+check('the primary scenes are registered', SCENE_TABS.length===Object.keys(expected).length && Object.keys(expected).every(id=>SCENE_TABS.includes(id)));
 check('Base Bench is a real scene', isSceneTab('base')===true && sceneDef('base').viewId==='baseView');
 check('every scene has the complete shell contract', SCENE_TABS.every(id=>{
   const d=sceneDef(id);

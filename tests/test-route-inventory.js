@@ -14,7 +14,7 @@ function cover(kind,found,where,min){
   for(const id of found) check(`${kind} ${id} has a row`,where.includes('`'+id+'`'));
 }
 cover('scene',ids(between(src['sim.js'],'const SCENE_DEFS','\n});'),/\bid:'(\w+)', *label/g),section('Scenes'),6);
-cover('retired tab',ids(between(src['sim.js'],'const RETIRED_TABS','};'),/(\w+):'command'/g),section('Scenes'),7);
+cover('retired tab',ids(between(src['sim.js'],'const RETIRED_TABS','};'),/(\w+):'(?:command|commercial)'/g),section('Scenes'),7);
 cover('Cape building',ids(src['render.js'],/\{key:'(\w+)', *icon:[^\n]*name:'[^\n]*(?:tab:|act:)/g),section('Cape'),10);
 cover('screen',ids(all,/^function ((?:show|open)[A-Z]\w*)\(/gm).filter(f=>!['openNodes'].includes(f)),doc,50);
 cover('rail section',ids(shell,/class="rail-acc-btn"[^>]* id="(\w+)"/g),section('Always'),4);

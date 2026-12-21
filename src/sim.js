@@ -3771,8 +3771,8 @@ function goTestOptions(m){
   finally{ state.testLevel=keep; }
   return out;
 }
-function launchGoNoGo(){
-  const view=primaryLaunchActionView(); if(!view) return null;
+function launchGoNoGo(given){ /* given: a specific finished hull (Operations); otherwise the bench's own action */
+  const view=given||primaryLaunchActionView(); if(!view) return null;
   const m=view.mission, q=view.quote, chk=view.check, hull=view.kind==='ready';
   const spec=hull&&view.record&&view.record.spec||null;
   const odds=q.successProbability||0, target=goRelTarget(m), ceil=teamRelCeiling();
@@ -4046,7 +4046,7 @@ function buildQueuePanelHTML(){
   const active=q.filter(o=>o.started).length;
   const orderRows = q.length ? q.map(o=>{
     const pct=Math.round(100*(o.monthsTotal-o.monthsLeft)/Math.max(1,o.monthsTotal));
-    const status=o.started?`building · ${fmtTimeLeft(o.monthsLeft)} left`:'queued · waiting for a bay slot';
+    const status=o.started?`building · ${fmtTimeLeft(o.monthsLeft)} left`:orderWaiting(o)?'queued · waiting for a bay slot':`in the bay · about ${fmtTimeLeft(o.monthsLeft)}`;
     return `<div style="padding:6px 0;border-top:1px solid #2a2a2a">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${o.name}</b><span class="dim" style="font-size:12px">${status}</span></div>
       <div class="bar" style="margin:4px 0;height:6px"><div class="fill" style="width:${o.started?pct:0}%;background:var(--readout)"></div></div>
@@ -8147,6 +8147,7 @@ function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
   checkpointLaunchSave(); // save the released owner before a bankruptcy modal latches state.over
   const terminal=evaluateTerminalAfterTransaction();
   if(!terminal){
+    returnResultToHeadquarters();
     _missionPulse=success?'ok':(outcome&&(/^(loss|strand)$/.test(outcome.kind)))?'bad':null;
     render();
     const reorganizationResult=!!(sponsored&&success&&typeof showReorganizationSuccessModal==='function'&&showReorganizationSuccessModal(pendingCelebration));
@@ -8531,6 +8532,9 @@ const SCENE_DEFS = Object.freeze({
   command: Object.freeze({ id:'command', label:'Command Center',icon:'⌂', layout:'immersive', viewId:'commandView', navId:'tabCommand', badgeId:'badgeCommand', railId:'railCommand', dockOrder:1 }),
   rnd:     Object.freeze({ id:'rnd',     label:'R&D',            icon:'⚛', layout:'workspace',  viewId:'rndView',     navId:'tabRnd',     badgeId:'badgeRnd',     railId:'railRnd',     leftSlot:'workspaceContext', dockOrder:3,
     workspace:Object.freeze({ contextId:'rndWorkspaceContext', contextHomeId:'rndWorkspaceHome' }) }),
+  commercial: Object.freeze({ id:'commercial', label:'Commercial', icon:'✍', layout:'page', viewId:'commercialView', navId:'tabCommercial', badgeId:'badgeCommercial', railId:'outlinerCard', dockOrder:7 }), /* OV-C2.3 */
+  production: Object.freeze({ id:'production', label:'Production', icon:'⚙', layout:'page', viewId:'productionView', navId:'tabProduction', badgeId:'badgeProduction', railId:'outlinerCard', dockOrder:8 }), /* OV-C2.3 */
+  operations: Object.freeze({ id:'operations', label:'Operations', icon:'🚀', layout:'page', viewId:'operationsView', navId:'tabOperations', badgeId:'badgeOperations', railId:'outlinerCard', dockOrder:9 }), /* OV-C2.3 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
@@ -8546,12 +8550,12 @@ function sceneDef(t){ return SCENE_DEFS[t]||null; }
 // slice 4: Planner folded into the left-rail advisor. slice 5: Missions → the Command
 // Center "Mission Control" drill. slice 6: Programs/Rivals/Personnel → modals + hub drills.
 // All land on Command Center (their new homes hang off the hub).
-const RETIRED_TABS = { planner:'command', missions:'command', programs:'command', rivals:'command', personnel:'command', infra:'command', settings:'command' };
+const RETIRED_TABS = { planner:'command', missions:'commercial', programs:'command', rivals:'command', personnel:'command', infra:'command', settings:'command' };
 function isSceneTab(t){ return !!sceneDef(t); }
 // slice 5/6: a legacy "go to tab X" intent → the onclick expression for X's new home
 // (a hub drill or a modal). Used by the advisor, alerts, planner steps and hub buildings.
 function tabIntent(t){
-  if(t==='missions')  return "openHubPanel('contracts')";
+  if(t==='missions')  return "setTab('commercial')";
   if(t==='programs')  return "showProgramsModal()";
   if(t==='personnel') return "showPersonnelModal()";
   if(t==='rivals')    return "showRivalsModal()";
@@ -8559,10 +8563,6 @@ function tabIntent(t){
   if(t==='settings')  return "showSettingsMenu()";
   return `setTab('${t}')`;
 }
-// slice 5: which panel the Command Center right rail shows — 'alerts' (default) or
-// 'contracts' (the Mission Control hub drill). Transient UI, not persisted.
-let hubPanel='alerts';
-function openHubPanel(p){ closeLiveModal(); hubPanel=p; state.tab='command'; render(); }
 // slice 6: deep views (Programs/Rivals/Personnel) are live modals. activeModal is a thunk
 // that rebuilds the open modal's body; render() re-runs it so the modal tracks state changes.
 // Navigation (setTab/openHubPanel/flyTo/selectMission) clears it so leaving closes the modal.
@@ -8618,7 +8618,7 @@ function showSettingsMenu(){
       </div>
       <button class="btn ghost" onclick="showHotkeyHelp()" style="width:100%;margin:4px 0 2px" title="Keyboard shortcuts — press ? anywhere outside a dialog">⌨ Keyboard shortcuts <span class="dim">[?]</span></button>
       <button class="btn ghost" onclick="hideModal();restartCoach()" style="width:100%;margin:4px 0 2px" title="Show the First Flight checklist again (or, in Basic view after your first flight, the Next step card)">▶ Show the getting-started checklist</button>
-      <button class="btn ghost" onclick="hideModal();showInfrastructureModal()" style="width:100%;margin:4px 0 2px">🏭 Manufacturing capacity</button>
+      <button class="btn ghost" onclick="hideModal();setTab('production')" style="width:100%;margin:4px 0 2px">🏭 Manufacturing capacity</button>
       <div style="margin:10px 0 2px">
         <div class="cc-panel-h" style="margin-bottom:6px">Launch calls</div>
         ${launchPolicyChipsHTML()}
@@ -8637,23 +8637,27 @@ function showSettingsMenu(){
 }
 // 'scene' = owns the center viewport; 'panel' = secondary view (future rail/modal home).
 let _tabTransitionTimer=null, _campaignGeneration=0;
+/* Fade a screen in, then drop the transition. On a starved browser the fade can stick at its first frame and leave
+   the page invisible; a screen must never depend on an animation finishing. */
+function revealViewport(vp){ vp.style.opacity='1'; setTimeout(()=>{ if(!_tabTransitionTimer) vp.style.transition='none'; },250); }
 function setTab(t){
+  t=RETIRED_TABS[t]||t;
   if(typeof ordinaryActionsSuspended==='function'&&ordinaryActionsSuspended()){
     guardOrdinaryAction('Navigation'); resumeReorganizationUI(); return false;
   }
   closeLiveModal();
   if(state.tab===t) _navClosedDialog=null; /* same screen underneath: nothing to come back to */
-  if(t==='bench'&&typeof onboardingMark==='function') onboardingMark('bench'); // #4 checklist step 1
+  if(typeof onboardingMark==='function'){ if(t==='bench') onboardingMark('bench'); if(t==='commercial') onboardingMark('job'); } // #4 checklist step 1
   if(isOutpostTab(t)) state.outpostTab=t; /* Phase 4c: remember the board for the Outposts button */
-  if(state.tab===t){hubPanel='alerts';render();return;}
+  if(state.tab===t){render();return;}
   const vp=document.querySelector('.viewport');
   if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; }
-  if(vp){ const owner=state, generation=_campaignGeneration; vp.style.opacity='0'; _tabTransitionTimer=setTimeout(()=>{
+  if(vp){ const owner=state, generation=_campaignGeneration; vp.style.transition=''; vp.style.opacity='0'; _tabTransitionTimer=setTimeout(()=>{
       _tabTransitionTimer=null;
-      if(state!==owner||generation!==_campaignGeneration) return;
-      state.tab=t;hubPanel='alerts';render();vp.style.opacity='1';
+      if(state!==owner||generation!==_campaignGeneration){ revealViewport(vp); return; }
+      state.tab=t;render();revealViewport(vp);
     },150); }
-  else{state.tab=t;hubPanel='alerts';render();}
+  else{state.tab=t;render();}
 } // nav resets the hub drill + closes any live modal (slice 5/6)
 function addStage(){
   if(!guardOrdinaryAction('Vehicle redesign')) return false;

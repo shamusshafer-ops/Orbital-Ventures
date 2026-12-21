@@ -33,17 +33,22 @@ Rivals and Doctrine have no department in the design. Proposed here: Rivals unde
 | `map` | Solar System | 4 | first deep-space or tracking need | Solar System |
 | `station` | Outposts, orbital board | 5 | Crewed Orbit or an Earth-orbit facility | Infrastructure |
 | `base` | Outposts, surface board (shares the Outposts button) | — | Lunar Landing, Mars Orbit or a surface facility | Infrastructure |
+| `commercial` | New in OV-C2.3: open jobs, then every contract and passive income | 2 | — | Commercial |
+| `production` | New in OV-C2.3: orders, finished rockets, factory, materials | 4 | first order or flight | Production |
+| `operations` | New in OV-C2.3: go/no-go per finished rocket, flights under way, launch calls, fleet | 5 | first order or flight | Operations |
 
-Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `RETIRED_TABS` sends all of them to Command Center and `tabIntent` turns them into the dialogs below. The new shell must keep resolving all seven.
+The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
+
+Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `RETIRED_TABS` sends `missions` to Commercial and the rest to Command Center, and `tabIntent` turns them into the dialogs below. The new shell must keep resolving all seven.
 
 ## Cape buildings
 
 | Key | Label | Opens today | New home |
 |---|---|---|---|
-| `pad` | Launch Pad | Design Bench | Operations |
-| `mission` | Mission Control | Contracts drill | Commercial |
-| `mfg` | Manufacturing | Infrastructure dialog | Production |
-| `prod` | Production | Infrastructure dialog | Production |
+| `pad` | Launch Pad | Operations *(moved in OV-C2.3)* | Operations |
+| `mission` | Mission Control | Commercial *(moved in OV-C2.3)* | Commercial |
+| `mfg` | Manufacturing | Production *(moved in OV-C2.3)* | Production |
+| `prod` | Production | Production *(moved in OV-C2.3)* | Production |
 | `rnd` | R&D Lab | R&D | Research |
 | `personnel` | Personnel | Personnel dialog | Personnel |
 | `infra` | Orbital Ops | Infrastructure dialog | Infrastructure |
@@ -51,7 +56,7 @@ Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `
 | `rivals` | Rivals | Rivals dialog | Commercial |
 | `doctrine` | Doctrine | Doctrine dialog | Headquarters |
 
-Three buildings open the same dialog, so the player lands at the top of it whichever they clicked.
+Before OV-C2.3, three buildings opened the same dialog. Manufacturing and Production now open the Production page. Orbital Ops keeps the dialog, which holds facilities only.
 
 ## Working views
 
@@ -59,9 +64,8 @@ These are places to work, not interruptions. In the new shell they become depart
 
 | Route | Shows | New home |
 |---|---|---|
-| `openHubPanel` | Contracts drill: flight contracts and passive income | Commercial |
 | `openContractsPopout` | Contracts in a large overlay | Commercial |
-| `showInfrastructureModal` | Bays, build queue, engines, parts, materials, standing production, then facilities and the propellant market | Split: Production and Infrastructure |
+| `showInfrastructureModal` | Facilities and the propellant market. Bays, build queue, engines, parts, materials and standing production moved to the Production page in OV-C2.3 | Infrastructure |
 | `showPersonnelModal` | Hiring, morale, training, departments, astronaut assignment | Personnel |
 | `showTeamPicker` | Flight director and console seats for one mission | Operations, linked from Personnel |
 | `showFinancesModal` | Revenue, expenses, projection, transactions | Finance |
@@ -69,7 +73,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showRivalsModal` | Rival agencies, intel, counter-offers | Commercial |
 | `showProgramsModal` | Ambition and program ladder | Company History, next objective on Headquarters |
 | `showDoctrineModal` | Company doctrine | Headquarters |
-| `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Operations now, the OV-C4.1 registry later |
+| `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3; the OV-C4.1 registry later |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showFlightsModal` | Missions in flight, recall | Operations |
@@ -153,7 +157,7 @@ The checklist, advisor, Last Flight card, Needs you and rail sections can each s
 | `families` | Engineering |
 | `mission` | Solar System for routes and windows, Engineering for architecture |
 
-The bench also holds the Last Flight card (`lastFlightCardHTML`), open investigations (`investigationHTML`) and the go/no-go block (`goNoGo`). The first belongs to Headquarters, the second to Engineering and the third to Operations.
+The bench also holds the Last Flight card (`lastFlightCardHTML`), open investigations (`investigationHTML`) and the go/no-go block (`goNoGo`). The first belongs to Headquarters, the second to Engineering and the third to Operations. Since OV-C2.3 the result leads at Headquarters and each finished rocket has its go/no-go in Operations. The bench keeps both until OV-C2.5.
 
 ## Menu, saves and help
 
@@ -204,7 +208,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 ## Problems found while mapping
 
 1. **No Back.** A dialog closes to whatever scene is behind it. Bench tab, contract filter and scroll position are not remembered. *Fixed in OV-C2.2.*
-2. **Three buildings, one dialog.** Manufacturing, Production and Orbital Ops all open the top of the Infrastructure dialog.
+2. **Three buildings, one dialog.** Manufacturing, Production and Orbital Ops all open the top of the Infrastructure dialog. *Fixed in OV-C2.3.*
 3. **Shortcut help is out of date.** It lists six scenes including Station and Base. There are five, and 6 does nothing. *Fixed in OV-C2.2.*
 4. **Pop-out numbers disagree with scene numbers.** 1 is Command Center on the page and the bench in a pop-out. Still true after OV-C2.2.
 5. **Tab changes scene** when no control is focused, so a keyboard user cannot start moving through the page. *Fixed in OV-C2.2.*
