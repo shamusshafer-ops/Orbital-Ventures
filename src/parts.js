@@ -1005,7 +1005,7 @@ function partPaletteCard(def){
       <div class="dim" style="font-size:10px;margin-top:2px">${lockReason}</div>
     </div>`;
   }
-  return `<div class="part-card" draggable="true" data-partid="${def.id}" title="${tip}"
+  return `<div class="part-card" role="button" tabindex="0" id="part-${def.id}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();benchPaletteClick('${def.id}')}" draggable="true" data-partid="${def.id}" title="${tip}"
       onclick="benchPaletteClick('${def.id}')"
       ondragstart="benchDragStart(event,'${def.id}')" ondragend="benchDragEnd()"
       style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:grab;background:var(--panel2);min-width:120px">
@@ -1017,16 +1017,20 @@ function partPaletteCard(def){
   </div>`;
 }
 
+let _benchCatalog=false; /* OV-C2.5: the list starts with parts you can use; the full catalog is one click away */
+function toggleBenchCatalog(){ _benchCatalog=!_benchCatalog; renderPartsBench(); }
 function renderPartsPalette(){
   const cats = Object.values(PART_CATEGORIES);
+  const locked=cats.flatMap(c=>partsInCategory(c.id)).filter(d=>!d.phys.isPayload&&!partAvailable(d)).length;
+  const more=locked?`<button class="btn ghost bench-catalog" id="benchCatalogBtn" type="button" aria-expanded="${_benchCatalog}" onclick="toggleBenchCatalog()">${_benchCatalog?'Show only parts I can use':`Show the full catalog · ${locked} locked`}</button>`:'';
   return cats.map(c=>{
     // E3.7: the payload root (capsule / guidance core) follows the mission automatically — not a placeable part
-    const parts=partsInCategory(c.id).filter(d=>!d.phys.isPayload); if(!parts.length) return '';
+    const parts=partsInCategory(c.id).filter(d=>!d.phys.isPayload&&(_benchCatalog||partAvailable(d))); if(!parts.length) return '';
     return `<div style="margin-bottom:8px">
       <div class="dim" style="font-size:11px;letter-spacing:1px;margin-bottom:4px">${c.icon} ${c.name.toUpperCase()}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${parts.map(partPaletteCard).join('')}</div>
     </div>`;
-  }).join('');
+  }).join('')+more;
 }
 
 // click a palette part: attach to the selected open node, or to the single open

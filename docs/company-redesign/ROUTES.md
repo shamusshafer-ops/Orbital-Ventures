@@ -157,6 +157,8 @@ Until OV-C2.4 the checklist, advisor, Last Flight card, Needs you and rail secti
 | `families` | Engineering |
 | `mission` | Solar System for routes and windows, Engineering for architecture |
 
+Since OV-C2.5 the bench opens with the brief (`benchBriefHTML` in `src/bench.js`): the job, its limiting requirement, the resize preview and the lesson, with the guide as one row above it (`benchGuideHTML`). Locked parts sit behind **Show the full catalog** (`toggleBenchCatalog`). The flight ledger, breakdowns and notes sit behind **Full analysis**, which starts open in Expert.
+
 The bench also holds the Last Flight card (`lastFlightCardHTML`), open investigations (`investigationHTML`) and the go/no-go block (`goNoGo`). The first belongs to Headquarters, the second to Engineering and the third to Operations. Since OV-C2.3 the result leads at Headquarters and each finished rocket has its go/no-go in Operations. The bench keeps both until OV-C2.5.
 
 ## Menu, saves and help

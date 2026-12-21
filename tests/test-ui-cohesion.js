@@ -52,7 +52,7 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   check('centre panels share the scene-title pattern with the screen colour dot', ['Vehicle assembly','Technology Tree','Solar System — click'].every(t=>new RegExp(`<h2 class="scene-title"[^>]*><span class="dom-dot"[^>]*></span>${t}`).test(shell)));
   newGame('engineer'); renderAssemblyShells();
   check('…the Outposts boards too', /class="assembly-title scene-title"><span class="dom-dot"/.test((document.getElementById('stationView')||{}).innerHTML||''));
-  check('left rails use the shared section header', /<div class="cc-panel-h"[^>]*><span class="dom-dot"[^>]*><\/span>Your vehicle/.test(shell) && /cc-panel-h[^>]*><span class="dom-dot"[^>]*><\/span>Bodies/.test(mapRosterHTML()));
+  check('left rails use the shared section header (the bench leads with the job, OV-C2.5)', /<h2 class="sr-only">Your vehicle<\/h2>/.test(shell) && /cc-panel-h[^>]*><span class="dom-dot"[^>]*><\/span>Bodies/.test(mapRosterHTML()));
 }
 
 // ---------- content moved where it belongs ----------

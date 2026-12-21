@@ -654,7 +654,9 @@ function setHTML(el, html){
   _htmlCache.set(el, html);
   const focusInfo=_captureFocusState(el);
   const scrollInfo=_captureScrollState(el);
+  const folds=()=>el.querySelectorAll?Array.from(el.querySelectorAll('details[data-fold]')||[]):[], open=new Set(folds().filter(d=>d.open).map(d=>d.getAttribute('data-fold'))), shut=new Set(folds().filter(d=>!d.open).map(d=>d.getAttribute('data-fold')));
   el.innerHTML=html;
+  folds().forEach(d=>{ const k=d.getAttribute('data-fold'); if(open.has(k)) d.open=true; else if(shut.has(k)) d.open=false; }); /* OV-C2.5: a redraw keeps groups as the player left them */
   _restoreFocusState(focusInfo);
   _restoreScrollState(el, scrollInfo);
 }
@@ -1375,11 +1377,13 @@ function renderCoach(){
   { /* UI cohesion pass: dock into the left rail; float only where there is no left rail (the Command Center hero) */
     const shell=$('appShell'), hero=!!(shell&&shell.classList&&shell.classList.contains('command-hero'))||state.tab==='command';
     const rail=typeof document.querySelector==='function'?document.querySelector('.rail-left'):null, target=hero||!rail?document.body:rail;
-    if(target&&el.parentNode!==target&&target.appendChild) target.appendChild(el);
+    const bench=state.tab==='bench'&&target===rail; /* OV-C2.5: on the bench the guide leads the rail as one row */
+    if(bench&&target.insertBefore){ if(target.firstChild!==el) target.insertBefore(el,target.firstChild); }
+    else if(target&&target.appendChild&&(el.parentNode!==target||target.firstChild===el)) target.appendChild(el);
     if(el.classList) el.classList.toggle('docked', !hero&&!!rail); }
-  const html=coachHTML(), mode=html?coachMode():null;
+  const html=state.tab==='bench'?benchGuideHTML():coachHTML(), mode=html?coachMode():null;
   el.classList.toggle('hidden', !html);
-  el.classList.toggle('coach-collapsed', !!(html&&onboarding().collapsed));
+  el.classList.toggle('coach-collapsed', !!(html&&onboarding().collapsed&&state.tab!=='bench'));
   el.setAttribute('data-mode', mode||'');
   if(el.innerHTML!==html) el.innerHTML=html;
   { const sh=$('appShell'), d=sceneDef(state.tab); if(sh&&sh.classList) sh.classList.toggle('left-empty',!!(d&&d.layout==='page')&&!html); } /* a page with nothing in the left rail takes its width */
@@ -7819,7 +7823,7 @@ function nextBenchLineHTML(){
     const v=computeVehicle(), sim=m.profile?simulateMission(m):null, chk=canLaunch(v,m,sim);
     if(chk.ok) line='your rocket can fly it — commit the build on the bench';
     else{ const p=AUTOSIZE_BLOCK_RE.test(chk.why||'')?autoSizePlan(m):null;
-      line=p&&p.ok?`${p.multi?'a leg falls short':`${fI(p.need-p.dvBefore)} m/s short`} — the bench can resize it in one click, ${resizeCostText(p)}`:esc(p&&p.why?p.why:chk.why||''); }
+      line=p&&p.ok&&benchOwnProblem(m)?`${fI(p.need-p.dvBefore)} m/s short. How you close the gap is up to you`:p&&p.ok?`${p.multi?'a leg falls short':`${fI(p.need-p.dvBefore)} m/s short`} — the bench can resize it in one click, ${resizeCostText(p)}`:esc(p&&p.why?p.why:chk.why||''); }
   }catch(e){ return ''; }
   return `<p style="font-size:12px;margin:6px 0 10px;text-align:center"><span class="dim">Next on the bench:</span> <b>${esc(m.name)}</b> · ${fM(m.payout)} — ${line}</p>`;
 }
@@ -7961,14 +7965,14 @@ function goNoGoHTML(g, detailsHTML, id='goNoGo'){
   return `<div id="${esc(id)}" class="gonogo gng-${g.verdict}" data-verdict="${g.verdict}" style="border:1px solid ${col};border-radius:4px;padding:6px 8px;margin-top:6px;text-align:left;font-size:12px">
     <div class="gng-verdict" style="font-weight:700;color:${col}">${head}${g.verdict==='go'?' <span class="dim" style="font-weight:400">· Space</span>':''}</div>${more}
     ${money}${forecast}${odds}${tests}${team}${calls}
-    ${detailsHTML?`<details class="gng-details" style="margin-top:4px"><summary class="dim" style="font-size:11px;cursor:pointer">Commitment details</summary>${detailsHTML}</details>`:''}
+    ${detailsHTML?`<details class="gng-details" data-fold="commitment" style="margin-top:4px"><summary class="dim" style="font-size:11px;cursor:pointer">Commitment details</summary>${detailsHTML}</details>`:''}
   </div>`;
 }
 function renderBenchLaunch(){
   const host=$('benchLaunch'); if(!host) return;
   let m,v,sim,chk;
-  try{ m=curMission(); if(!m){ host.innerHTML=''; return; } v=computeVehicle(); sim=m.profile?simulateMission(m):null; chk=canLaunch(v,m,sim); }
-  catch(e){ host.innerHTML=''; return; }
+  try{ m=curMission(); if(!m){ setHTML(host,''); return; } v=computeVehicle(); sim=m.profile?simulateMission(m):null; chk=canLaunch(v,m,sim); }
+  catch(e){ setHTML(host,''); return; }
   const sf=canStaticFire();
   const launchView=launchCommitmentActionView(m,v,sim), quote=launchView.quote;
   chk=launchView.check;
@@ -7992,13 +7996,12 @@ function renderBenchLaunch(){
        <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(readyRec.hullId)} is built and waiting in the hangar</div>
        ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
-    : `<button class="launch" style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
-    ${sizePlan&&sizePlan.ok?`<button id="benchResize" class="btn" style="width:100%;margin-top:6px;font-size:12px;border-color:var(--readout);color:var(--readout)" onclick="applyAutoSize()">⚙ Resize: ${autoSizeChangeText(sizePlan)}<br><span class="dim" style="font-size:11px">${sizePlan.multi?(sizePlan.legs===2?'both legs close':`all ${sizePlan.legs} legs close`):`${fI(sizePlan.dv)} of ${fI(sizePlan.need)} m/s`} · ${resizeCostText(sizePlan)}</span></button>`
-      :sizePlan&&!sizePlan.fits?`<div id="benchResizeNo" class="dim" style="font-size:11px;margin-top:6px;text-align:left">⚙ No one-click resize: ${esc(sizePlan.why)}</div>`:''}
-    ${goNoGoHTML(gng,quoteStages)}`;
+    : `<button class="launch" ${sizePlan?'data-waiting ':''}style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
+    ${goNoGoHTML(sizePlan&&gng?Object.assign({},gng,{why:'this rocket falls short of the job'}):gng,quoteStages)}`; /* the brief above already gives the numbers */
   const onOrder=buildQueueList().find(o=>o.missionId===m.id), handoff=readyView?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('operations')">Review it in Operations →</button>`
     :onOrder?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('production')">✓ On order. Follow it in Production →</button>`:'';
-  host.innerHTML=`${lastFlightCardHTML()}${investigationsHTML()}${handoff}${primaryHTML}
+  const brief=benchBriefHTML(m,readyView?readyView.vehicle:v,readyView?readyView.simulation:sim,!!readyView,sizePlan);
+  setHTML(host,`${brief}${handoff}${primaryHTML}${lastFlightCardHTML()}${investigationsHTML()}
     ${launchPadCap()>1?`<div class="dim" style="font-size:11px;text-align:center;margin-top:2px">Pads: ${padSlotsLeft()}/${launchPadCap()} free this month</div>`:''}
     ${damagedPadCount()>0?`<div class="dim" style="font-size:11px;text-align:center;margin-top:2px;color:var(--warn)" title="A catastrophic ascent loss damages the pad it flew from">⚠ ${damagedPadCount()} pad${damagedPadCount()===1?'':'s'} under repair</div>`:''}
     <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
@@ -8007,7 +8010,7 @@ function renderBenchLaunch(){
     </div>
     ${state.staticFixBonus?`<div class="flag ok" style="margin-top:5px">🔧 Test-stand fix armed: next launch +${Math.round(state.staticFixBonus*100)}% reliability.</div>`:''}
     ${padBar}
-    <div class="dim" style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font:11px/1.45 var(--mono)">FLIGHT PLAN · ${report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg'} payload · ${report.liftoff.toFixed(1)} t liftoff · Δv ${Math.round(report.totalDv).toLocaleString()} m/s · TWR ${report.twr.toFixed(2)} · ${report.stages} stage${report.stages===1?'':'s'}${report.days?' · '+report.days+' d mission':''}</div>`;
+    <div class="dim" style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font:11px/1.45 var(--mono)">FLIGHT PLAN · ${report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg'} payload · ${report.liftoff.toFixed(1)} t liftoff · Δv ${Math.round(report.totalDv).toLocaleString()} m/s · TWR ${report.twr.toFixed(2)} · ${report.stages} stage${report.stages===1?'':'s'}${report.days?' · '+report.days+' d mission':''}</div>`);
 }
 // Design-bench editor tabs: consolidate the stacked editor cards under a few tabs. The cards keep
 // their ids (render functions untouched); this only builds the tab bar, hides tabs whose cards are
@@ -8119,17 +8122,16 @@ function renderReadout(){
       <div class="metric"><div class="k">To launch</div><div class="v">${economics.quote.nominalFlightAbs-absDay()} d</div></div>
     </div>
 
-    <div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
-    ${missionNetHTML(m,v,null,economics)}
+    ${benchAnalysisOpen(flags)}${missionNetHTML(m,v,null,economics)}<div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
     ${massFractionHTML(v)}
 
     <div class="eq">Δv = Isp · g₀ · ln(m₀/m_f) − gravity loss<br>
       stage 1: ${ispEff} · 9.81 · ln(${v.liftoff.toFixed(1)}/${(v.liftoff-state.stages[0].prop).toFixed(1)}) = ${fI(v.stageDv[0]+(v.stageGravLoss?v.stageGravLoss[0]:0))} m/s${(v.stageGravLoss&&v.stageGravLoss[0]>1)?` − ${fI(v.stageGravLoss[0])} grav = ${fI(v.stageDv[0])}`:''}<br>
       σ ${curSigma()} · ${v.totalEng} engine${v.totalEng>1?'s':''} · ${state.stages.length} stage${state.stages.length>1?'s':''}</div>
 
-    <div class="dim readout-launch-link" style="font-size:12px;margin:6px 0">🔥 Test campaign: <b style="color:var(--ink)">${esc(TEST_LEVELS[state.testLevel].name)}</b>${state.rehearsal?' · 📋 rehearsed':''} — choose tests, rehearsal and launch calls in the go/no-go block under <b>Your vehicle</b>.</div>
+    <div class="dim readout-launch-link" style="font-size:12px;margin:6px 0">🔥 Test campaign: <b style="color:var(--ink)">${esc(TEST_LEVELS[state.testLevel].name)}</b>${state.rehearsal?' · 📋 rehearsed':''} — choose tests, rehearsal and launch calls in the go/no-go block on the left.</div>
 
-    ${flags}
+    ${flags}</details>
     ${benchQueueHTML(m)}`);
 }
 
@@ -8202,15 +8204,14 @@ function renderProfileReadout(m){
       <div class="metric"><div class="k">To launch</div><div class="v">${economics.quote.nominalFlightAbs-absDay()} d</div></div>
     </div>
 
-    <div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
-    ${missionNetHTML(m,v,sim,economics)}
+    ${benchAnalysisOpen(flags)}${missionNetHTML(m,v,sim,economics)}<div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
     ${massFractionHTML(v)}
 
     <div class="eq">The launch vehicle lofts the whole stack (${v.payload.toFixed(1)} t) to LEO; the transfer stage then spends one tank across ${sim.inSpaceLegs} deep-space burn${sim.inSpaceLegs>1?'s':''}, lighter after each — yet every burn still hauls everything still attached.${m.modules.includes('lander')?' The descent stage is dropped on the surface after landing; the ascent stage returns alone to meet the transfer stage.':''}${state.depotUse>0?` This run draws <b style="color:var(--readout)">${state.depotUse.toFixed(1)} t</b> from the LEO depot — propellant that never had to be launched from Earth.`:''}${ISRU_FREE_LEG[m.id]&&state.research[ISRU_FREE_LEG[m.id].research]?` <b style="color:var(--ok)">${ISRU_FREE_LEG[m.id].label}</b> is online — the ${ISRU_FREE_LEG[m.id].leg} burn is produced on-site.`:''}${missionAerocaptureLeg(m)&&state.research.aerocapture?` <b style="color:var(--ok)">Aerocapture</b> is online — the ${missionAerocaptureLeg(m)} burn costs 70% less, the atmosphere doing the rest.`:''}</div>
 
-    <div class="dim readout-launch-link" style="font-size:12px;margin:6px 0">🔥 Test campaign: <b style="color:var(--ink)">${esc(TEST_LEVELS[state.testLevel].name)}</b>${state.rehearsal?' · 📋 rehearsed':''} — choose tests, rehearsal and launch calls in the go/no-go block under <b>Your vehicle</b>.</div>
+    <div class="dim readout-launch-link" style="font-size:12px;margin:6px 0">🔥 Test campaign: <b style="color:var(--ink)">${esc(TEST_LEVELS[state.testLevel].name)}</b>${state.rehearsal?' · 📋 rehearsed':''} — choose tests, rehearsal and launch calls in the go/no-go block on the left.</div>
 
-    ${flags}
+    ${flags}</details>
     ${benchQueueHTML(m)}`);
 }
 

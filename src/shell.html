@@ -1247,6 +1247,35 @@
   .page-lead>p{margin:3px 0 9px}
   .page-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .bench-handoff{width:100%;margin-bottom:6px;font-size:12px}
+  /* ---- OV-C2.5: the bench brief, and the rocket as the centrepiece ---- */
+  #benchV2:not(.hidden){display:grid;grid-template-columns:minmax(260px,1.15fr) minmax(200px,1fr);gap:12px;align-items:start}
+  #benchV2>.card{margin:0;min-width:0}
+  #benchCanvas svg{display:block;width:min(100%,470px,max(200px,calc((100vh - var(--topbar-h) - 170px)*.619)));margin:0 auto} /* width only: the drop target maths needs the drawing's own proportions */
+  @media(max-width:880px){#benchV2:not(.hidden){grid-template-columns:minmax(0,1fr)}}
+  .bench-catalog{width:100%;margin-top:4px;font-size:12px}
+  #benchBrief{text-align:left;font-size:12px;margin-bottom:8px}
+  .bench-job{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline}
+  .bench-job b{font-size:14px}
+  .bench-limit{margin-top:6px;padding:6px 8px;border-left:3px solid var(--warn);background:var(--panel2)}
+  .bench-limit.ok{border-left-color:var(--ok)}
+  .bench-limit-h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;color:var(--muted)}
+  .bench-limit-h b{color:var(--warn)}.bench-limit.ok .bench-limit-h b{color:var(--ok)}
+  .bench-limit-n{margin:2px 0 4px;font-size:13px;font-variant-numeric:tabular-nums}
+  .bench-bar{height:5px;background:var(--panel);overflow:hidden}
+  .bench-bar span{display:block;height:100%;background:var(--warn)}.bench-limit.ok .bench-bar span{background:var(--ok)}
+  .bench-lesson,.bench-edits,.bench-note{margin-top:6px;line-height:1.4}
+  .bench-help summary,.readout-more summary{cursor:pointer;color:var(--readout);padding:4px 0}
+  .bench-preview{width:100%;margin-top:6px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .bench-preview th{font-weight:400;text-align:left;color:var(--muted)}.bench-preview thead th,.bench-preview td{text-align:right}
+  .bench-preview thead th:first-child{text-align:left}
+  .bench-preview tr>*{padding:1px 0 1px 6px;border-top:1px solid var(--line)}.bench-preview tr>:first-child{padding-left:0}
+  #benchLaunch .launch[data-waiting]{padding:6px;font-size:12px;margin-top:6px}
+  .bench-job{padding-right:34px}
+  #benchResize{width:100%;margin-top:6px;font-size:12px;border-color:var(--readout);color:var(--readout)}
+  .bench-guide{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;font-size:12px}
+  .bench-guide .coach-go{grid-column:1/-1}.bench-guide-t{grid-column:1/-1}
+  .scene-workspace #coachPanel.docked{margin:0 0 8px;padding:7px 10px}
+  .readout-more{margin-top:8px;font-size:12px}
   .cc-result{padding:5px;box-sizing:border-box;width:100%;flex:none}
   .cc-result .last-flight{margin:0;box-sizing:border-box;max-width:100%}
   @media(min-width:881px){.scene-shell.left-empty{grid-template-columns:minmax(0,1fr) var(--rail-r)}.scene-shell.left-empty>.rail-left,.scene-shell.left-empty>.rail-toggle-l{display:none}}
@@ -1350,7 +1379,7 @@
       <div id="benchWorkspaceContext">
         <div class="card bench-rocket dombar-engineering" id="vehicleCard" style="text-align:center">
           <button class="vehpop-btn" onclick="openVehPopout()" title="Pop out — full editor + large pan/zoom view (Esc/Enter to close)">⤢</button>
-          <div class="cc-panel-h" style="text-align:left;margin-bottom:4px"><span class="dom-dot" style="background:var(--dom-engineering)"></span>Your vehicle</div>
+          <h2 class="sr-only">Your vehicle</h2>
           <div id="benchLaunch" style="margin:6px 0 10px"></div>
           <div id="vehHost" style="display:none;width:100%;max-width:260px;margin:0 auto;aspect-ratio:240/360"></div>
           <canvas id="vehiclePreview" width="240" height="360" style="max-width:100%;height:auto;display:block;margin:0 auto"></canvas>
@@ -1360,13 +1389,13 @@
     </div>
     <!-- E3.2: part-based bench (BENCH_V2). Hidden until the flag flips at E3.5 cutover; the old
          slider bench below stays the shipped default. Populated by renderPartsBench(). -->
-    <div id="benchV2" class="hidden" style="display:flex;gap:12px;flex-wrap:wrap">
-      <div class="card" style="flex:0 0 280px">
+    <div id="benchV2" class="hidden">
+      <div class="card bench-assembly">
         <h2 class="scene-title"><span class="dom-dot" style="background:var(--dom-engineering)"></span>Vehicle assembly</h2>
         <div id="benchCanvas" style="margin-top:8px"></div>
         <div id="benchPartStats" style="margin-top:10px"></div>
       </div>
-      <div class="card" style="flex:1 1 320px;min-width:280px">
+      <div class="card">
         <div class="mission-tag">Parts — drag onto the rocket, or tap an ○ node then tap a part</div>
         <div id="benchPalette" style="margin-top:8px"></div>
       </div>

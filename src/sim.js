@@ -8944,7 +8944,7 @@ function autoSizePlan(m){
       :'More propellant alone can’t close the gap — add an engine or a stage.'};
   }
   const c0=best.changes[0];
-  return {ok:true, missionId:m.id, multi, need, dvBefore:v0.totalDv, costBefore:v0.buildCost, changes:best.changes,
+  return {ok:true, missionId:m.id, multi, need, dvBefore:v0.totalDv, costBefore:v0.buildCost, twrBefore:v0.twr, relBefore:v0.reliability, legsBefore:sim0?sim0.legs.filter(l=>l.pass).length:0, changes:best.changes,
     stage:c0.stage, module:c0.module, from:c0.from, to:c0.to, dv:best.v.totalDv, cost:best.cost, twr:best.v.twr, rel:best.v.reliability,
     legs:multi&&best.sim?best.sim.legs.length:0};
 }
