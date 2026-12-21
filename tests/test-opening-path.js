@@ -65,7 +65,8 @@ function walk(outcome){
 { const d=walk('loss');
   check('[loss] is recorded as a loss', !d.success&&!!d.subsystem);
   check('[loss] the result names the failed part and the balance', page().includes((SUBSYS_LABEL[d.subsystem]||d.subsystem).toLowerCase())&&page().includes(fM(state.money)));
-  check('[loss] it offers a next action', /<button[^>]*onclick="(?!dismissDebrief)/.test(page().split('</section>')[0].split('<section')[0]));
+  check('[loss] one next action is offered, by the checklist beside the result', /coach-go/.test(coachHTML())&&!/coach-go|NEXT MOVE/.test(page()));
+  dismissCoach(); render(); check('[loss] with the checklist hidden the result card offers it', /coach-go/.test(page())); restartCoach();
   check('[loss] the job is still open in Commercial', (setTab('commercial'), page().includes('data-job="first_flight"')));
 }
 /* several finished hulls: ids stay unique, a stale contract is explained, and pricing never leaks into the campaign */

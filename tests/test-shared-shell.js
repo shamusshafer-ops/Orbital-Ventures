@@ -67,7 +67,7 @@ for(let i=0;i<150&&!hangarList().length;i++) advanceDays(1);
   check('pricing it leaves the bench design alone', JSON.stringify([state.stages,state.activeMission,state.testLevel])===design); }
 check('monthly net matches Finance', cashPosition().net===financesBreakdown().net);
 state.activeResearch={id:RESEARCH[0].id,monthsLeft:2};
-{ const e=nextDatedEvent(), dated=outlinerItems().filter(x=>Number.isFinite(x.etaDays)&&x.etaDays>0);
+{ const e=nextDatedEvent(), dated=outlinerItems().filter(x=>!x.forecast&&Number.isFinite(x.etaDays)&&x.etaDays>0);
   check('next event is the soonest dated one', !!e && e.etaDays===Math.min(...dated.map(x=>x.etaDays))); }
 
 check('a screen never waits for its fade to finish', /setTimeout\(\(\)=>\{ if\(!_tabTransitionTimer\) vp\.style\.transition='none'/.test(String(revealViewport)) && /revealViewport\(vp\)/.test(String(setTab)));

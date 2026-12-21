@@ -80,7 +80,7 @@ _gameStarted=true;
   check('complete: every step done', onboardingComplete());
   check('after: Basic switches to the Next step card', coachMode()==='next');
   render();
-  check('after: Next step card shows the advisor\'s next action', _el.coachPanel.innerHTML.includes(esc(coachNextAction().title)));
+  check('after: Next step card shows the advisor\'s next action', _el.coachPanel.innerHTML.includes(esc(nextAction().title)));
   check('after: which is recommendedAction() unless the design can\'t fly it', coachNextAction().kind==='design' || coachNextAction().title===recommendedAction().title);
   // the card never says "Launch" for a rocket that can't fly the mission
   { const rec=recommendedAction();
@@ -91,7 +91,8 @@ _gameStarted=true;
     } else check('next step precondition: recommendedAction suggests a launch after First Flight', false);
   }
   setUiLayer('advanced');
-  check('after: Advanced shows no coach panel', coachMode()===null && _el.coachPanel.classList.contains('hidden'));
+  check('after: Advanced shows the same Next step card (OV-C2.4)', coachMode()==='next' && _el.coachPanel.innerHTML.includes(esc(nextAction().title)));
+  dismissCoach(); check('…and it can be dismissed', coachMode()===null && _el.coachPanel.classList.contains('hidden'));
 }
 
 // ---------- 3. Advance to rollout stops at the hangar ----------

@@ -225,7 +225,7 @@ function showChronicle(mode,preservePage){ // mode: 'view' | 'era' (1990) | 'era
 }
 function checkScoringDate(){
   if(state.year>=SCORING_YEAR && !state.eraScored){ state.eraScored=true;
-    timeInterrupt();
+    timeInterrupt('History takes the measure of the company');
     showChronicle('era');
     log('note',`📖 ${SCORING_YEAR}: history takes its first measure of ${state.company}. Legacy grade so far: ${legacyScore().grade}.`);
   }
@@ -233,14 +233,14 @@ function checkScoringDate(){
   // fires once state.year reaches SCORING_YEAR_3, regardless of whether era/era2 have fired (era2
   // won't have, since YEAR_3<YEAR_2, but the flag makes no assumption either way).
   if(state.year>=SCORING_YEAR_3 && !state.eraScored3){ state.eraScored3=true;
-    timeInterrupt();
+    timeInterrupt('History takes the measure of the company');
     showChronicle('era3');
     log('note',`📖 ${SCORING_YEAR_3}: history takes its third measure of ${state.company}. Legacy grade now: ${legacyScore().grade}.`);
   }
   // I2: second bookend — independent flag, fires once state.year reaches SCORING_YEAR_2 regardless
   // of whether the first one already fired (it always will have, by definition, since YEAR_2>YEAR).
   if(state.year>=SCORING_YEAR_2 && !state.eraScored2){ state.eraScored2=true;
-    timeInterrupt();
+    timeInterrupt('History takes the measure of the company');
     showChronicle('era2');
     log('note',`📖 ${SCORING_YEAR_2}: history takes its second measure of ${state.company}. Legacy grade now: ${legacyScore().grade}.`);
   }
@@ -258,14 +258,14 @@ function outlinerItems(){
   // research
   const ar=state.activeResearch;
   if(ar){ const r=RESEARCH.find(x=>x.id===ar.id);
-    push('⚗', (r?r.name:ar.id), ar.monthsLeft*30, ()=>setTab('rnd'), 'var(--readout)'); }
+    push('⚗', (r?r.name:ar.id), ar.monthsLeft*DAYS_PER_MONTH, ()=>setTab('rnd'), 'var(--readout)'); }
   // production queue
-  buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', o.monthsLeft*30, ()=>setTab('production')); });
+  buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', o.monthsLeft*DAYS_PER_MONTH, ()=>setTab('production')); });
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
   (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>{ try{ showPersonnelModal(); }catch(e){} }); } });
   // material dip — the one live decision left in the collapsed market; surfaced at the top (eta 0)
-  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); });
+  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
   // #19 slice C: an unstaffed critical department is a standing reliability risk — surface it in the flow
   // 2026-11-14: one row, not one per department — at game start all three critical depts are empty and
   // three identical "now" rows crowded out everything else in the strip.
@@ -278,11 +278,11 @@ function outlinerItems(){
   // station... (module builds advance time inline; nothing queued) — skip
   // mandate deadline
   const md=state.mandate;
-  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, (md.deadlineAbs-nowM)*30, ()=>setTab('commercial'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
+  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, (md.deadlineAbs-nowM)*DAYS_PER_MONTH, ()=>setTab('commercial'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
   else if(md&&!md.accepted) push('📜', 'Mandate offer: '+md.name, 0, ()=>{ showMandateModal(); }, 'var(--ignite)');
   // special contract (feature 4)
   const sc=state.specialContract;
-  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', (sc.deadlineAbs-nowM)*30, ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
+  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', (sc.deadlineAbs-nowM)*DAYS_PER_MONTH, ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
   // P11/I3: whichever crisis is active, always at the top (eta 0) — a standing decision, not a countdown
   if(state.crisis){ const cd=activeCrisisDef(); if(cd) push(cd.icon, `${cd.name} — ${Math.round(state.crisis.severity*100)}% severity`, 0, ()=>showCrisisModal(), 'var(--bad)'); }
   // step 7: this year's objectives — a goal within twelve turns, with progress
@@ -291,7 +291,7 @@ function outlinerItems(){
     state.review.chosen.forEach(o=>{ const p=objectiveProgress(o), met=p.have>=p.need;
       push(met?'✓':'🎯', `${objectiveLabel(o)} (${Math.min(p.have,p.need)}/${p.need})`, met?Infinity:daysLeft, ()=>{ if(o.missionId) selectMission(o.missionId); }, met?'var(--ok)':(daysLeft<=60?'var(--warn)':'var(--ignite)')); }); }
   // step 5a: open service flights — a deadline you can act on, and a stop point for "next event"
-  (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=(o.expiresAbs-nowM+1)*30;
+  (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=(o.expiresAbs-nowM+1)*DAYS_PER_MONTH;
     push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); });
   // committed launch window
   if(state.committedWindow){ const m=missionById(state.committedWindow.missionId);
@@ -310,13 +310,13 @@ function outlinerItems(){
     etaDays:Infinity,etaText:'in orbit',go:()=>showFleetRegistry(),color:asset.status==='reserved'?'var(--warn)':'var(--readout)',kind:'orbit-asset',assetId:asset.id}));
   // expiring passive contracts (only when near)
   (state.passiveContracts||[]).forEach(cn=>{ const d=PASSIVE_CONTRACT_DEFS.find(x=>x.id===cn.id);
-    if(cn.monthsLeft<=4) push('📄', (d?passiveContractDisplay(d).name:cn.id)+' expires', cn.monthsLeft*30, ()=>setTab('commercial'), cn.monthsLeft<=2?'var(--warn)':null); });
+    if(cn.monthsLeft<=4) push('📄', (d?passiveContractDisplay(d).name:cn.id)+' expires', cn.monthsLeft*DAYS_PER_MONTH, ()=>setTab('commercial'), cn.monthsLeft<=2?'var(--warn)':null); });
   // E1.7: the space telescope program — surface when its term is running out or the instrument
   // is degraded enough to need a decision soon (mirrors the passive-contract "only when near" rule)
   { const sp=state.scienceProgram;
     if(sp && (sp.monthsLeft<=4 || sp.health<=40)){
       const label=sp.health<=40 ? 'Orbital Observatory degrading' : 'Orbital Observatory term ending';
-      push('🔭', label, sp.monthsLeft*30, ()=>setTab('commercial'), (sp.health<=25||sp.monthsLeft<=2)?'var(--warn)':null);
+      push('🔭', label, sp.monthsLeft*DAYS_PER_MONTH, ()=>setTab('commercial'), (sp.health<=25||sp.monthsLeft<=2)?'var(--warn)':null);
     }
   }
   // rivals' next scheduled first that hasn't fired and the player hasn't claimed
@@ -326,57 +326,36 @@ function outlinerItems(){
       if(f.missionId && state.completed[f.missionId]) continue;
       const eta=(f.year-1942)*12 - nowM; if(eta<=0) continue;
       if(!best || eta<best.eta) best={eta, r, f}; } }
-    if(best && best.eta<=48) push('🏁', best.r.name+': '+best.f.name, best.eta*30, ()=>setTab('command'), best.eta<=12?'var(--warn)':'var(--dim)'); }
+    if(best && best.eta<=48) push('🏁', best.r.name+': '+best.f.name, best.eta*DAYS_PER_MONTH, ()=>setTab('command'), best.eta<=12?'var(--warn)':'var(--dim)'); }
   // treasury runway when short
   const rw=runwayMonths();
-  if(rw<24) push('⚠', 'Treasury runway', rw*30, ()=>setTab('command'), rw<=8?'var(--bad)':'var(--warn)');
+  if(rw<24) push('⚠', 'Treasury runway', rw*DAYS_PER_MONTH, ()=>showFinancesModal(), rw<=8?'var(--bad)':'var(--warn)'), items[items.length-1].forecast=true;
   items.sort((a,b)=>a.etaDays-b.etaDays);
   return items;
 }
 function outlinerEtaText(d){
   if(d<=0) return 'now';
   if(d<30) return Math.max(1,Math.round(d))+'d';
-  const mo=d/30; if(mo<12) return (Math.round(mo*10)/10)+'mo';
+  const mo=d/DAYS_PER_MONTH; if(mo<12) return (Math.round(mo*10)/10)+'mo';
   return (Math.round(mo/12*10)/10)+'y';
 }
 /* UI cohesion pass: "Needs you" — the decisions the Phase 1–5 systems raise, gathered at the top of Up Next on
    every screen, each one click to where it is handled. Nothing here has a countdown of its own; Up Next does. */
 function needsYouItems(){
-  const out=[], add=(icon,label,go,color)=>out.push({icon,label,go,color});
+  const out=[], add=(icon,label,go,color,key)=>out.push({icon,label,go,color,key});
   try{
-    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window){ add('🚀',`${h.hullId} is ready to fly — ${m.name}`,()=>{ state.activeMission=m.id; setTab('bench'); },'var(--ok)'); break; } }
+    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${h.hullId} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); }
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
-      add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>setTab('bench'),'var(--warn)');
+      add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
-      if(mf&&mf.shortfall!=null&&mf.shortfall-absDay()<=90) add('📦',`${facilityById(id).name} runs out of provisions ${dayToDate(mf.shortfall)}`,()=>goOutpost(id),'var(--bad)'); }
+      if(mf&&mf.shortfall!=null&&mf.shortfall-absDay()<=90) add('📦',`${facilityById(id).name} runs out of provisions ${dayToDate(mf.shortfall)}`,()=>goOutpost(id),'var(--bad)','supply|'+id); }
     const m=curMission();
     if(m&&isMajorFlight(m)){ const tm=plannedTeam(m), tired=[tm.director,...CONSOLE_SEATS.map(x=>tm.console[x.key])].filter(id=>id&&staffFatigue(id)>=60);
       if(tired.length) add('👥',`${(personById(tired[0])||{}).name||tired[0]}${tired.length>1?` +${tired.length-1}`:''} worn out — review the ${m.name} team`,()=>{ setTab('bench'); showTeamPicker(m.id); },'var(--warn)'); }
     if(!state.activeResearch&&RESEARCH.some(r=>!state.research[r.id]&&reqsMet(r)&&researchEraMet(r)&&sciGateMet(r)&&state.money>=rdCostOf(r)*2))
       add('⚛','No research running',()=>setTab('rnd'),'var(--readout)');
   }catch(e){}
-  return out.slice(0,4);
-}
-function renderOutliner(){
-  const el=$('outlinerCard'); if(!el) return;
-  const items=outlinerItems();
-  const needs=needsYouItems();
-  const needsHTML=needs.length?`<div class="needs-you" style="margin:2px 0 6px;padding:4px 6px;border-left:3px solid var(--ignite);background:var(--panel2);border-radius:3px">
-      <div style="font:10px var(--mono);letter-spacing:.1em;color:var(--ignite);margin-bottom:2px">NEEDS YOU</div>
-      ${needs.map((it,i)=>`<div onclick="(needsYouItems()[${i}]||{go:()=>{}}).go()" style="display:flex;gap:7px;padding:2px 0;cursor:pointer;font-size:12px"><span style="width:16px;text-align:center;flex:none">${it.icon}</span><span style="flex:1;color:${it.color||'var(--ink)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(it.label)}">${esc(it.label)}</span></div>`).join('')}</div>`:'';
-  if(!items.length){ setHTML(el, `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div class="cc-panel-h" style="margin:0" title="Everything with a countdown — research, builds, missions en route, deadlines, warnings — soonest first">◈ Up next</div><button class="btn ghost" style="font-size:11px;padding:1px 8px" onclick="showFleetRegistry()">▤ registry</button></div>${needsHTML}<div class="dim" style="font-size:12px">Nothing on the clock — start research, queue a build, or take a contract.</div>`); return; }
-  const rows=items.slice(0,8).map((it,i)=>`<div onclick="(outlinerItems()[${i}]||{go:()=>{}}).go()" style="display:flex;align-items:center;gap:7px;padding:3px 4px;margin:0 -4px;border-radius:5px;cursor:pointer;font-size:12px" onmouseover="this.style.background='var(--panel2)'" onmouseout="this.style.background=''">
-      <span style="width:16px;text-align:center;flex:0 0 auto">${it.icon}</span>
-      <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${it.color||'var(--muted)'}">${it.label}</span>
-      <b style="font-family:var(--mono);font-size:11px;color:${it.color||'var(--readout)'};flex:0 0 auto">${it.etaText||outlinerEtaText(it.etaDays)}</b>
-    </div>`).join('');
-  setHTML(el, `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <div class="cc-panel-h" style="margin:0" title="Everything with a countdown — research, builds, missions en route, deadlines, warnings — soonest first">◈ Up next</div>
-      <div style="display:flex;gap:4px">
-        <button class="btn ghost" style="font-size:11px;padding:1px 8px" onclick="showFleetRegistry()" title="Full status board for every asset — ships, bases, depot, programs">▤ registry</button>
-        <button class="btn ghost" style="font-size:11px;padding:1px 8px" onclick="runToNextEvent()" title="Fast-forward until the next item completes or a decision arrives">⏭ next event</button>
-      </div>
-    </div>${needsHTML}${rows}`);
+  return out;
 }
 // #115 Fleet Registry — the full expandable status board. Accordion: one section per asset class, each
 // row expandable in-place (multiple can be open; it stays one scannable surface). Reads the normalized
@@ -1217,7 +1196,7 @@ function postFlightPlan(d){
   if(d.success) return null;
   const odds=`Current attempt ${fM(need)} · ${Math.round(q.successProbability*100)}% estimated success.`;
   if(!view.check.ok) return plan('blocked','Review flight requirements',view.check.why,"setTab('bench');coachPulse('#goNoGo')");
-  if(ready) return plan('fly',`Review ${ready.hullId}`,odds,"setTab('bench');coachPulse('[data-action-id^=fly]')");
+  if(ready) return plan('fly',`Review ${ready.hullId}`,odds,`goToHull('${ready.hullId}')`);
   let evidence='';
   if(inv?.status==='open'){
     const known=inv.finding==='flaw';
@@ -1299,7 +1278,8 @@ function coachMode(){
   if(!state||state.over||(typeof _gameStarted!=='undefined'&&!_gameStarted)) return null;
   const o=onboarding();
   if(!onboardingComplete()) return o.dismissed?null:'checklist';
-  return (!state.launchTxn&&uiLayer()==='basic'&&!o.nextDismissed)?'next':null;
+  if(state.launchTxn) return null;
+  const a=nextAction(); return a&&o.nextDismissed!==nextActionKey(a)?'next':null; /* OV-C2.4: every view density */
 }
 let _coachTarget=null; // {sel, until} — re-applied after every render so a rebuilt control keeps its pulse
 function coachPulse(sel){
@@ -1358,10 +1338,10 @@ function coachNextAction(){
 function toggleCoach(){ const o=onboarding(); o.collapsed=!o.collapsed; renderCoach(); }
 function dismissCoach(){
   const o=onboarding();
-  if(coachMode()==='next') o.nextDismissed=true; else o.dismissed=true;
+  if(coachMode()==='next') o.nextDismissed=nextActionKey(nextAction()); else o.dismissed=true;
   _coachTarget=null; renderCoach();
 }
-function restartCoach(){ const o=onboarding(); o.dismissed=false; o.nextDismissed=false; o.collapsed=false; renderCoach(); }
+function restartCoach(){ const o=onboarding(); o.dismissed=false; o.nextDismissed=null; o.collapsed=false; renderCoach(); }
 function coachHTML(){
   const mode=coachMode(); if(!mode) return '';
   const o=onboarding();
@@ -1369,7 +1349,7 @@ function coachHTML(){
       <button class="coach-x" type="button" onclick="toggleCoach()" title="${o.collapsed?'Expand':'Collapse'}" aria-label="${o.collapsed?'Expand':'Collapse'}">${o.collapsed?'▴':'▾'}</button>
       <button class="coach-x" type="button" onclick="dismissCoach()" title="Hide (Menu brings it back)" aria-label="Hide">×</button></div>`;
   if(mode==='next'){
-    const rec=coachNextAction();
+    const rec=nextAction();
     if(o.collapsed) return `<button class="coach-pill" type="button" onclick="toggleCoach()">▶ Next step: ${esc(rec.title)}</button>`;
     if(rec.kind==='recovery') return `${head('Next step')}<div class="coach-body"><div class="coach-why">${esc(rec.detail)}</div>${recoveryButton(rec)}</div>`;
     return `${head('Next step')}<div class="coach-body"><div class="coach-why">${rec.detail}</div>
@@ -5669,7 +5649,7 @@ function ccSummaryDeckHTML(){
     ? {title:hangar[0].missionName||hangar[0].name, sub:`${hangar[0].hullId} ready · ${fM(readyView.quote.flightBurn)} flight + ${fM(readyView.quote.launchCarry)} reserve`, action:`launchFromHangar('${hangar[0].id}','${hangar[0].hullId}','${readyView.action.id}')`, label:'Fly',descriptor:readyView.action}
     : orders[0]
       ? {title:orders[0].name||'Vehicle build', sub:`In build - ${fmtTimeLeft(orders[0].monthsLeft)} remaining`, action:"setTab('production')", label:'Build status'}
-      : {title:adv.goal||'No launch queued', sub:adv.ready?'Vehicle can be prepared on the Bench.':(adv.summary||'Choose the next launch objective.'), action:adv.actions[0]?advisorClick(adv.actions[0]):"setTab('bench')", label:adv.actions[0]?adv.actions[0].label:'Design vehicle'};
+      : {title:adv.goal||'No launch queued', sub:adv.ready?'Vehicle can be prepared on the Bench.':(adv.summary||'Choose the next launch objective.'), action:"setTab('bench')", label:'Engineering'};
   const flights=ccMissionDeckItems().slice(0,4);
   const missionRows=flights.length ? flights.map((it,i)=>`<button type="button" class="cc-deck-row" onclick="ccMissionDeckGo(${i})" aria-label="Open active mission: ${esc(it.label)}. ${esc(outlinerEtaText(it.etaDays))} remaining."><span aria-hidden="true">${it.icon}</span><span class="cc-deck-label">${esc(it.label)}</span><span class="num" style="color:${it.color||'var(--readout)'}">${outlinerEtaText(it.etaDays)}</span></button>`).join('')
     : `<div class="cc-deck-sub">No missions en route.</div>`;
@@ -5703,7 +5683,7 @@ function ccStripProg(icon,name,eta,pct,col){
 function railMissionHTML(){
   const adv=missionAdvisor();
   const reqRows=adv.reqs.map(r=>`<div class="adv-req"><span class="${r.ok?'adv-ok':'adv-no'}">${r.ok?'✓':'✗'}</span> ${r.label}</div>`).join('');
-  const actBtns=adv.actions.map((a,i)=>`<button class="btn ${a.primary?'launch':(i===0?'launch':'ghost')}" style="width:100%;margin-top:6px;font-size:12px" onclick="${advisorClick(a)}">▸ ${a.label}</button>`).join('');
+  const act=nextAction(), actBtns=act?`<button class="btn launch" style="width:100%;margin-top:6px;font-size:12px" onclick="${esc(advisorClick(act))}">▸ ${esc(act.title)}</button>`:'';
   return `<div class="rec-card">
         ${adv.goal?`<div class="lbl">${adv.ready?'cleared for launch':'goal'}</div><div class="ttl">${adv.goal}</div>${adv.program?`<div class="muted" style="font-size:12px">${adv.program}${adv.reward?` · reward ${fM(adv.reward.money)} / +${adv.reward.rep} rep`:''}</div>`:''}`:`<div class="muted" style="font-size:12px">${adv.summary||''}</div>`}
         ${reqRows?`<div class="adv-reqs">${reqRows}</div>`:''}
@@ -5759,20 +5739,7 @@ function renderCCLeft(){
   const pageOwn=!!(scene && scene.layout==='page'); /* OV-C2.3: department pages lead with their own next step; the checklist stays */
   left.classList.toggle('hidden',rosterInSlot||assemblyInSlot||workspaceInSlot||pageOwn);
   if(rosterInSlot||assemblyInSlot||workspaceInSlot||pageOwn){ left.innerHTML=''; return; }
-  const rec=recommendedAction();
-  let recSuccess='';
-  if(rec.kind==='launch' && state.activeMission===rec.missionId){
-    try{ const rv=computeVehicle(); if(rv) recSuccess=`<div class="muted" style="font-size:12px;margin-top:4px">Est. success chance: <b style="color:${rv.reliability>=0.7?'var(--ok)':'var(--warn)'}">${(rv.reliability*100)|0}%</b></div>`; }catch(e){}
-  }
-  const recReward = rec.reward ? `<div class="muted" style="font-size:12px;margin-top:4px">Reward: ${fM(rec.reward.money)} · +${rec.reward.rep} rep</div>` : '';
-  left.innerHTML=`<div class="card basic-only" style="border-color:var(--ignite)">
-      <div class="cc-panel-h">▶ What to do next</div>
-      <div class="rec-card">
-        <div class="muted" style="font-size:13px">${rec.detail}</div>
-        ${recSuccess}${recReward}
-        <button class="btn launch" style="width:100%;margin-top:10px;font-size:14px;padding:10px" onclick="${advisorClick(rec)}">▸ ${rec.title}</button>
-      </div>
-    </div>`;
+  left.innerHTML=''; /* OV-C2.4: the one recommended action is the Next step card (renderCoach) */
 }
 // Persistent right-rail accordion: one click drops a section down to preview it; a second click on an
 // already-open section navigates to its page (others collapse when a new one opens).
@@ -7893,8 +7860,8 @@ function investigationsHTML(){
 /* atHQ: moves that only change a bench option also open the bench, where the player can see the effect */
 function lastFlightCardHTML(atHQ){
   const d=state.lastDebrief; if(!d||d.dismissed||state.over||ordinaryActionsSuspended()) return '';
-  const plan=postFlightPlan(d);
-  const followUp=plan?`<div class="recovery-plan" style="margin-top:5px">${esc(plan.detail)}<br>${recoveryButton(plan)}</div>`:'';
+  const plan=postFlightPlan(d), guided=atHQ&&!!coachMode(); /* the Next step card beside it carries the action */
+  const followUp=plan&&guided?`<div class="recovery-plan" style="margin-top:5px">${esc(settlementSummary(d))}</div>`:plan?`<div class="recovery-plan" style="margin-top:5px">${esc(plan.detail)}<br>${recoveryButton(plan)}</div>`:'';
   const soft=d.kind==='partial'||d.kind==='scrub'||d.kind==='abort'; /* the vehicle or the crew came home */
   const failed=!d.success, col=d.success?'var(--ok)':soft?'var(--warn)':'var(--bad)';
   const sub=d.subsystem?(SUBSYS_LABEL[d.subsystem]||d.subsystem):null, subL=(sub||'vehicle').toLowerCase(), ph=d.phase?` · ${d.phase}`:'';
@@ -7932,7 +7899,7 @@ function lastFlightCardHTML(atHQ){
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
     <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% reliability${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
     ${why}${invLine}${followUp}
-    ${moves.length&&!busy?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
+    ${moves.length&&!busy&&!guided?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
 }
 /* Decision-loop Phase 5: the flight team in the go/no-go block, and its picker */

@@ -1035,7 +1035,7 @@ function tickMonthlyBoundary(){
     state.lastMonth={revenue:recurring.revenue, expenses:recurring.expenses, net:recurring.net, flights:0};
     // Economy tension: warn (once per threshold crossing) when the runway gets short.
     const rw=runwayMonths();
-    if(rw<=6 && state._runwayWarned!==6){ state._runwayWarned=6; timeInterrupt(); log('bad',`⚠ Treasury critical — about ${Math.max(1,Math.round(rw))} months of runway at current burn. Fly something, sign a contract, or cut payroll.`); }
+    if(rw<=6 && state._runwayWarned!==6){ state._runwayWarned=6; timeInterrupt('About six months of cash left'); log('bad',`⚠ Treasury critical — about ${Math.max(1,Math.round(rw))} months of runway at current burn. Fly something, sign a contract, or cut payroll.`); }
     else if(rw<=12 && rw>6 && state._runwayWarned!==12){ state._runwayWarned=12; log('note',`Treasury warning — roughly ${Math.round(rw)} months of runway at current burn.`); }
     else if(rw>18 && state._runwayWarned){ state._runwayWarned=null; }
 
@@ -1251,7 +1251,7 @@ function annualReviewTick(){
   state.review={year:state.year, snap:now, last, graded, offered:reviewOffers(last), chosen:null, pending:true};
   const met=graded.filter(g=>g.met).length;
   log('note',`📋 Annual Review ${state.year-1}: ${graded.length?`${met}/${graded.length} objectives met. `:''}Choose next year's objectives.`);
-  timeInterrupt();
+  timeInterrupt('Annual Review: choose next year’s objectives');
   _reviewPick=[];
   resumeCampaignNotice();
 }
@@ -1296,7 +1296,7 @@ function offerMandate(){
   const lead=Math.max(24, Math.round(buildMonths(m)*3+18)); // generous: 3× build + margin
   const bonus=round2((m.payout||2)*MANDATE_BONUS_MULT*(1+0.15*eraIndex(currentEra()))*(1+execMandateBonus()));
   state.mandate={missionId:m.id, name:m.name, bonus, deadlineAbs:absMonth()+lead, offeredAbs:absMonth()};
-  timeInterrupt(); // smart time: an offer on the table stops the clock
+  timeInterrupt(`Government mandate offered: ${m.name}`); // smart time: an offer on the table stops the clock
   log('note',`📜 Government mandate offered: fly ${m.name} within ${lead} months for a ${fM(bonus)} bonus.`);
   state.mandate.noticePending=true;
   resumeCampaignNotice();
@@ -1578,7 +1578,7 @@ function tickSpecialContract(){
   const bonus=round2(m.payout*mod.mult);
   state.specialContract={ missionId:m.id, modId:mod.id, bonus, deadlineAbs:absMonth()+mod.lead,
     title:`${mod.name}: ${m.name}`, flavor:mod.flavors[Math.floor(campaignRandom()*mod.flavors.length)] };
-  timeInterrupt();
+  timeInterrupt(`Special contract: ${state.specialContract.title}`);
   log('note',`★ Special contract: ${state.specialContract.title} — ${fM(bonus)} bonus if flown within ${mod.lead} months. ${state.specialContract.flavor}`);
 }
 function fulfillSpecialIfMatch(missionId){
@@ -3886,7 +3886,7 @@ function tickBuildQueue(){
       assignHullToHangar(ready); hangarList().push(ready);
       log('ok',`Manufacturing — ${o.name} rolled out, ready to fly.`);
     }
-    if(done.length) timeInterrupt(); // smart time: a finished vehicle is a decision point
+    if(done.length) timeInterrupt(`Rolled out: ${done.map(o=>o.name).join(', ')}`); // smart time: a finished vehicle is a decision point
     state.buildQueue=q.filter(o=>o.monthsLeft>0);
   }
 }
@@ -4908,7 +4908,7 @@ function completeResearch(){
   if(state.researchGoal===r.id){ log('ok',`🎯 Goal reached: ${r.name}!`); state.researchGoal=null; } // #14: pinned goal achieved — auto-unpin
   divisionGainExp(r); // #4: the covering division gains experience from completing a project
   if(isLeveledTech(r.id)){ if(!state.techLevel) state.techLevel={}; state.techLevel[r.id]=1; } // #3: leveled techs start at L1
-  timeInterrupt(); // smart time: a research completion is a decision point
+  timeInterrupt(`Research finished: ${r.name}`); // smart time: a research completion is a decision point
   reconcileEngineMods(); // engine-stat research (e.g. Megawatt Electric) reflects immediately
   if(r.effect.engines){ r.effect.engines.forEach(id=>state.unlocked[id]=true); log('note',`R&D complete: ${r.name}. New engines available — ${r.effect.engines.map(id=>ENGINES[id].name).join(', ')}.`);}
   else if(r.effect.engine){state.unlocked[r.effect.engine]=true; log('note',`R&D complete: ${r.name}. New engine available — ${ENGINES[r.effect.engine].name}.`);}
@@ -4973,7 +4973,7 @@ function showResearchNoticeModal(ids){
 // Time Granularity slice 2: the player's time control. Advance N days, then render + surface any
 // pending R&D setback (the one decision the monthly tick can raise). Overhead accrues per day, so
 // short steps cost proportionally — there is no free time.
-function stepTime(days){ advanceDays(days); if(!state.over){ render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowResearchNotice(); maybeShowDiscovery(); } }
+function stepTime(days){ beginTimeRun(); try{ advanceDays(days); }finally{ endTimeRun(''); } if(!state.over){ render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowResearchNotice(); maybeShowDiscovery(); } }
 function advanceMonth(){ stepTime(DAYS_PER_MONTH); } // #26: one-month step (used by the advisor nudge)
 // Header time arrows: ▸ day / ▸▸ week / ▸▸▸ month. First click on an arrow steps once; a second
 // click on the same arrow starts auto-advancing that unit at 1 step/sec; a third click (or clicking
@@ -4986,19 +4986,22 @@ const TIME_UNIT_DAYS={day:1,week:7,month:DAYS_PER_MONTH};
    treasury warnings, mandate/special offers). runToNextEvent() is the Stellaris button:
    fast-forward synchronously until the next outliner item lands or an interrupt fires. */
 let _timeInterrupted=false;
-function timeInterrupt(){ _timeInterrupted=true; try{ stopTimeAuto(); }catch(e){} }
+function timeInterrupt(why){ _timeInterrupted=true; noteTimeStop(why); try{ stopTimeAuto(); }catch(e){} }
+const NEXT_EVENT_GRACE_DAYS=35;
 function runToNextEvent(){
   if(state.over) return;
-  stopTimeAuto(); _timeInterrupted=false;
-  const items=outlinerItems(), timed=items.filter(item=>Number.isFinite(item.etaDays));
-  const target=timed.length?Math.max(1,Math.ceil(timed[0].etaDays)):30;
-  const cap=Math.min(target, 365*3);
-  let d=0;
-  while(d<cap && !_timeInterrupted && !state.over && !_pendingSetback && !_pendingLogiMishap && !_pendingRivalDisaster){
-    advance(1); d++;
-    if($('modal') && !$('modal').classList.contains('hidden')) break; // a decision opened
+  stopTimeAuto(); _timeInterrupted=false; beginTimeRun();
+  /* OV-C2.4: only dated items, one day per step. This used to count days but advance months, so a deadline with
+     nothing before it could be passed by a year, and any standing "now" item turned the button into a month step. */
+  const next=datedItems()[0], key=next&&attentionKey(next), target=next?Math.max(1,Math.ceil(next.etaDays)):30, cap=Math.min(target,365*3);
+  const landed=()=>{ const it=outlinerItems().find(x=>attentionKey(x)===key); return !it||!(it.etaDays>0); };
+  let d=0, reached=false;
+  while(!_timeInterrupted && !state.over && !_pendingSetback && !_pendingLogiMishap && !_pendingRivalDisaster){
+    if(d>=cap){ reached=!next||landed(); if(reached||d>=cap+NEXT_EVENT_GRACE_DAYS) break; } /* month-end work can land a few days after its estimate */
+    advanceDays(1); d++;
+    if(modalOpen()) break; // a decision opened
   }
-  _timeInterrupted=false;
+  endTimeRun(next?(reached?next.label:''):'30 days'); _timeInterrupted=false;
   render();
 }
 
@@ -8818,7 +8821,7 @@ function completeInvestigationProgram(inv){
     inv.finding=flaw?'flaw':(inv.finding||'oneoff'); inv.status='closed'; inv.closedWhy='redesigned';
     log('ok',`🛠 Redesign complete — ${inv.mName}: ${flaw?`the ${name} design flaw is gone`:`no flaw found, but the ${name} is sturdier`}; ${name} failures permanently ×${state.subsysTrim[sub]}.`);
   }
-  try{ timeInterrupt(); }catch(e){} /* results are worth stopping the clock for */
+  try{ timeInterrupt(`Investigation results: ${name}`); }catch(e){} /* results are worth stopping the clock for */
 }
 function tickInvestigations(){
   const list=state.investigations; if(!list||!list.length) return;
@@ -9974,7 +9977,7 @@ function tickCrisisTrigger(){
   const cands=crisisCandidates(); if(!cands.length || campaignRandom()>=CRISIS_TRIGGER_CHANCE) return;
   const def=cands[Math.floor(campaignRandom()*cands.length)];
   state.crisis={id:def.id, phase:'building', startAbs:absMonth(), severity:0.15, peakSeverity:0.15, fundedUntilAbs:null};
-  timeInterrupt();
+  timeInterrupt(`Crisis: ${def.name}`);
   log('bad', def.triggerMsg);
   appendAnnal('bad',`${def.name} — crisis began.`);
   state.crisis.noticePending=true;
@@ -10104,7 +10107,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++;
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={};
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

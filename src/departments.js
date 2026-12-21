@@ -118,7 +118,7 @@ function cashPosition(){
   return {cash:round2(state.money), bills, committed, available:round2(state.money-committed), net:commandSummary().net};
 }
 /* The soonest dated item in Up Next. "Now" items already have their own list. */
-function nextDatedEvent(){ return outlinerItems().find(x=>Number.isFinite(x.etaDays)&&x.etaDays>0)||null; }
+function nextDatedEvent(){ return datedItems()[0]||null; }
 function renderTopbarOutlook(){
   const p=cashPosition(), avail=$('stAvail'), net=$('stNet'), next=$('stNext');
   if(avail){
@@ -129,4 +129,4 @@ function renderTopbarOutlook(){
   if(net){ net.textContent=(p.net>=0?'+':'−')+fM(Math.abs(p.net)); net.style.color=p.net<0?'var(--bad)':'var(--ok)'; }
   if(next){ const e=nextDatedEvent(); next.textContent=e?`${e.label} · ${outlinerEtaText(e.etaDays)}`:'Nothing scheduled'; next.disabled=!e; next.title=e?`${e.label}, in ${outlinerEtaText(e.etaDays)}. Click to open it.`:'Nothing has a date yet'; }
 }
-function openNextEvent(){ const e=nextDatedEvent(); if(e) e.go(); }
+function openNextEvent(){ const e=nextDatedEvent(); if(e) followAttention(orbitUiToken(attentionKey(e))); }

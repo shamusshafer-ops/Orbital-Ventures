@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v80 — Dismissed recommendation (OV-C2.4)
+
+`state.onboarding.nextDismissed` holds the key of the recommendation the player dismissed (`nextActionKey`) instead of
+`true`, so different advice can appear again. An older `true` matches no key and shows the card once more.
+
 ## v79 — Family hardware configurations (OV-C1.4)
 
 Each `state.vehicles[]` record gains `config`, the canonical hardware registered (`hardwareConfig`), and its `spec` now

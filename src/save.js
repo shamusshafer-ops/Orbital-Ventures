@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=79; // v79: family hardware configurations, retired families, flown architectures. See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=80; // v80: which recommendation was dismissed. See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -230,8 +230,8 @@ function showRecap(){
       <b style="font-family:var(--mono);font-size:11px;color:var(--readout)">${outlinerEtaText(it.etaDays)}</b>
     </div>`).join('') : '<div class="dim" style="font-size:12px">Nothing on the clock yet.</div>';
   let recHtml='';
-  try{ const rec=recommendedAction(); if(rec&&rec.title) recHtml=`<div style="margin-top:10px;padding:8px 10px;background:var(--panel2);border-radius:6px;border-left:2px solid var(--ignite)">
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:2px">Advisor</div>
+  try{ const rec=nextAction(); if(rec&&rec.title) recHtml=`<div style="margin-top:10px;padding:8px 10px;background:var(--panel2);border-radius:6px;border-left:2px solid var(--ignite)">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:2px">Next step</div>
       <div style="font-size:13px;color:var(--ink)">▸ ${rec.title}</div>
       ${rec.detail?`<div class="dim" style="font-size:12px;margin-top:2px">${rec.detail}</div>`:''}</div>`; }catch(e){}
   const grade=(()=>{ try{ return legacyScore().grade; }catch(e){ return null; } })();

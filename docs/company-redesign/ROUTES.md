@@ -136,15 +136,15 @@ Large overlays. Tab and 1–5 hop between them, Esc or Enter closes. The number 
 | Date, capital, reputation and the other counters | `topbar` | Top bar. Expert counters stay behind density |
 | Day, week and month controls | `tArrowDay`, `tArrowWeek`, `tArrowMonth` | Top bar |
 | Operations log | `opsTimeline` | Headquarters, with full history in Company History |
-| Up Next and Needs you | `outlinerCard` | Headquarters timeline and inbox |
-| Advisor, objectives, overview | `ccLeft` | Headquarters. Becomes the one recommended action |
+| Up Next and Needs you | `outlinerCard` | Headquarters timeline and inbox *(done in OV-C2.4, `src/attention.js`)* |
+| Advisor, objectives, overview | `ccLeft` | Headquarters. Its recommendation moved to the Next step card in OV-C2.4 |
 | Checklist and Next step card | `coachPanel` | Headquarters, same recommended action |
 | Rail section: Mission | `raccMission` | Commercial and Operations, by context |
 | Rail section: Plan | `raccFlight` | Engineering and Operations |
 | Rail section: Goals | `raccObj` | Headquarters |
 | Rail section: Contracts | `raccContracts` | Commercial |
 
-The checklist, advisor, Last Flight card, Needs you and rail sections can each suggest a next action. OV-C2.4 replaces them with one.
+Until OV-C2.4 the checklist, advisor, Last Flight card, Needs you and rail sections each suggested a next action. Now `nextAction()` supplies one. The checklist or Next step card shows it, and the Mission section and recap repeat it. The Last Flight card shows its own only when that card is hidden.
 
 ## Bench tabs
 
@@ -212,7 +212,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 3. **Shortcut help is out of date.** It lists six scenes including Station and Base. There are five, and 6 does nothing. *Fixed in OV-C2.2.*
 4. **Pop-out numbers disagree with scene numbers.** 1 is Command Center on the page and the bench in a pop-out. Still true after OV-C2.2.
 5. **Tab changes scene** when no control is focused, so a keyboard user cannot start moving through the page. *Fixed in OV-C2.2.*
-6. **Five sources of advice** can be visible together.
+6. **Five sources of advice** can be visible together. *Fixed in OV-C2.4.*
 7. **Next launch button overflows** its card on the Command Center at both sizes when the action has a long name. *Fixed in OV-C2.2.*
 8. **Weather text overflows** its box in the 2D flight view at 1366×768.
 9. **Side rail covers Cape labels** at 1366×768: R&D Lab and Personnel are partly hidden.
