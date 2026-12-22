@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v84 — More customers with a record (OV-C3.3)
+
+Adds `state.siteClients`: archetype kind → `{since, done, failed, paid, last:[{id, d, kind, hull, paid}]}` for station and base customers,
+with the newest eight flights. Missing reads as no record. `state.clients` may now also hold `sat_comms` and `sat_imaging`; a contract
+already running starts its record when the save is loaded.
+
 ## v83 — Advanced-part qualification (comprehensive evaluation follow-up #5)
 
 Adds `state.partHeritage` (`'slot:id'` → successful flights, capped at 6) for advanced parts: Al-Li and composite tanks,

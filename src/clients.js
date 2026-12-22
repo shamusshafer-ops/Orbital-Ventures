@@ -24,6 +24,7 @@ function clientPromised(o){
 function clientRiskText(t){ return t.outcome?'It was the last delivery, so the next contract starts from a lower fee.':`The renewal fee is at risk. ${CLIENT_WIN_BACK} deliveries on time in a row win it back.`; }
 /* Called once per flight, when launch settlement posts the ledger. `day` is when the flight ended, before any stand-down. */
 function clientFlightSettled(m,kind,day,hull,paid){
+  if(m&&m.customer) return siteClientSettled(m,kind,day,hull,paid);
   if(!m||!m.service) return; const f=clientPromise(m.id); if(!f||f.p.status!=='open') return; const p=f.p, name=clientName(f.client), before=clientStanding(f.term);
   p.paid=round2(p.paid+(paid||0)); p.tries.push({d:day,kind,hull:hull||'',paid:round2(paid||0)});
   if(kind!=='success'){ log('note',`${name}: delivery ${p.seq} is still owed. ${day<=p.due?`Another rocket can deliver it until ${dayToDate(p.due)}.`:'It is already late.'}`); return; }
@@ -49,7 +50,17 @@ function clientRenewal(id){
   return {kept:t.outcome==='completed'&&!s.n.open&&!s.risk&&s.n['on-time']>0,waiting};
 }
 function clientWaived(id){ const c=clientRecord(id); return c?c.waived+(clientRenewal(id).kept?1:0):0; }
-/* A contract running in a save from before v82 starts its record on the day it is loaded. */
+/* OV-C3.3: station and base customers buy one flight at a time. They sign nothing, so nothing is promised, missed or
+   renewed: the record only says what you flew for them. Their offers keep their own rules in sim.js. */
+const SITE_CLIENT_KEEP=8;
+function archetypeClient(kind){ const a=CONTRACT_ARCHETYPES.find(x=>x.kind===kind); return a&&a.client||''; }
+function siteClientSettled(m,kind,day,hull,paid){
+  if(!archetypeClient(m.customer)) return; const all=state.siteClients=state.siteClients||{}, c=all[m.customer]=all[m.customer]||{since:day,done:0,failed:0,paid:0,last:[]};
+  if(c.last.some(x=>x.id===m.id&&x.kind==='success')) return; /* settled already */
+  if(kind==='success') c.done++; else c.failed++;
+  c.paid=round2(c.paid+(paid||0)); c.last.unshift({id:m.id,d:day,kind,hull:hull||'',paid:round2(paid||0)}); c.last.length=Math.min(c.last.length,SITE_CLIENT_KEEP);
+}
+/* A contract whose customer had no record when it was signed starts one on the day the save is loaded. */
 function adoptClients(){
   state.clients=state.clients||{};
   for(const rec of (state.passiveContracts||[])){ const d=passiveDef(rec.id); if(!d||!d.client||!rec.service||clientRecord(rec.id)) continue;
@@ -64,9 +75,10 @@ function clientBenchView(d){
   try{ state.contractOffers=[...(list||[]),o]; return jobView(o); }finally{ state.contractOffers=list; }
 }
 function clientFacts(rows){ return `<dl class="job-facts">${rows.filter(Boolean).map(([k,v,c])=>`<div><dt>${k}</dt><dd${c?` style="color:var(${c})"`:''}>${v}</dd></div>`).join('')}</dl>`; }
+function flightUnderWay(id){ return !!(state.launchTxn&&state.launchTxn.missionId===id&&state.launchTxn.phase!=='resolved'&&state.launchTxn.phase!=='rolled-back')||(state.activeFlights||[]).some(f=>f&&(f.mission===id||f.missionId===id)); }
 function promiseHTML(p){
   const m=missionById(p.id), late=absDay()>p.due, hull=hangarList().find(h=>h.missionId===p.id), order=buildQueueList().find(o=>o.missionId===p.id), last=p.tries[p.tries.length-1];
-  const flying=(state.launchTxn&&state.launchTxn.missionId===p.id)||(state.activeFlights||[]).some(f=>f&&(f.mission===p.id||f.missionId===p.id));
+  const flying=flightUnderWay(p.id);
   const j=m&&!flying?jobView(m):null, fly=Math.ceil(j&&Number.isFinite(j.flyDays)?j.flyDays:DAYS_PER_MONTH); /* a finished rocket still needs tests, rehearsal and launch preparation */
   let text, act='', warn=late;
   if(flying) text='A rocket is on its way.';
@@ -113,4 +125,10 @@ function clientCardHTML(d){
       ['If one is missed',`No payment and −${SERVICE_MISS_REP} reputation. ${SERVICE_MISS_LIMIT} in a row end the contract.`],c?null:['Renewal',`Same fee if every promise is kept, otherwise ${Math.round((1-PASSIVE_DIMINISH)*100)}% lower`]])}
     <div class="page-actions"><button class="btn" type="button" onclick="signPassiveContract('${d.id}')" ${status==='available'?'':'disabled'}>${c?'Renew':'Sign'} for ${fM(setup)}</button>${status==='capped'?'<span class="muted">You already run as many contracts as you can.</span>':status==='unaffordable'?`<span class="muted">You are ${fM(setup-state.money)} short.</span>`:''}</div>${past}</article>`;
 }
-function clientsHTML(){ const cards=PASSIVE_CONTRACT_DEFS.filter(d=>d.client).map(clientCardHTML).filter(Boolean); return cards.length?`${pageHeadHTML('Customers','What you have promised, and how you have done.','--dom-economy')}${cards.join('')}`:''; }
+function siteClientsHTML(){
+  const rows=CONTRACT_ARCHETYPES.filter(a=>a.client).map(a=>{ const c=(state.siteClients||{})[a.kind], o=(state.contractOffers||[]).find(x=>x.customer===a.kind); if(!c&&!o) return '';
+    const past=c?`${c.done} flown for them${c.failed?`, ${c.failed} failed`:''} · ${fM(c.paid)} paid`:'Nothing flown for them yet', open=o?` Now asking for ${esc(o.name)}, ${fM(o.payout)}, until ${dayToDate(promiseDueDay(o))}.`:' Nothing open now.';
+    return `<div class="fin-row"><span><b>${esc(a.client)}</b><br><span class="dim">${past}.${open}</span></span>${o&&missionFlyable(o)&&!flightUnderWay(o.id)?`<button class="btn" type="button" onclick="selectMission('${o.id}')">Take it to Engineering</button>`:''}</div>`; }).filter(Boolean);
+  return rows.length?`<article class="card client-card"><h3>Stations and bases</h3><p class="muted">They buy one flight at a time, with no contract. Declining costs nothing.</p>${rows.join('')}</article>`:'';
+}
+function clientsHTML(){ const cards=[...PASSIVE_CONTRACT_DEFS.filter(d=>d.client).map(clientCardHTML),siteClientsHTML()].filter(Boolean); return cards.length?`${pageHeadHTML('Customers','What you have promised, and how you have done.','--dom-economy')}<div class="client-grid">${cards.join('')}</div>`:''; }

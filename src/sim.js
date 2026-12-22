@@ -1585,11 +1585,12 @@ function tickSpecialContract(){
   timeInterrupt(`Special contract: ${state.specialContract.title}`);
   log('note',`★ Special contract: ${state.specialContract.title} — ${fM(bonus)} bonus if flown within ${mod.lead} months. ${state.specialContract.flavor}`);
 }
+const SPECIAL_BONUS_REP=2;
 function fulfillSpecialIfMatch(missionId){
   const sc=state.specialContract; if(!sc || sc.missionId!==missionId) return;
   if(absMonth()<=sc.deadlineAbs){
-    state.money+=sc.bonus; bookCash(sc.bonus,'bonus',sc.title); addSupport(3,'scoopBonus'); state.rep+=2;
-    log('ok',`★ Special contract fulfilled: ${sc.title}. +${fM(sc.bonus)} bonus, +3 support, +2 rep.`);
+    state.money+=sc.bonus; bookCash(sc.bonus,'bonus',sc.title); addSupport(3,'scoopBonus'); state.rep+=SPECIAL_BONUS_REP;
+    log('ok',`★ Special contract fulfilled: ${sc.title}. +${fM(sc.bonus)} bonus, +3 support, +${SPECIAL_BONUS_REP} rep.`);
   }
   state.specialContract=null; state.specialCooldown=SPECIAL_COOLDOWN_MO;
 }
@@ -10193,7 +10194,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={};
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

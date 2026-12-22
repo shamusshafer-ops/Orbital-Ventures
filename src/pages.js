@@ -18,7 +18,7 @@ function jobView(m){
     const view=primaryLaunchActionView(); if(!view) return null;
     const q=view.quote, e=view.economics||missionNetEconomics(view.mission,view.vehicle,view.simulation,q);
     return {ready:view.kind==='ready', ok:view.check.ok, fits:view.check.ok||!/shortfall|falls? short|TWR|thrust/i.test(view.check.why||''), why:view.check.why||'', odds:q.successProbability||0, spend:q.endToEndRunway,
-      payout:e.payout, net:e.net, flyDays:q.preparationDays+q.launchDays, buildDays:q.buildDays, ifLost:round2(state.money-q.endToEndRunway)};
+      payout:e.payout, net:e.net, contribution:e.contribution, buildCost:q.buildCost, toFly:q.requiredAtFlight, missionDays:q.missionDays, flyDays:q.preparationDays+q.launchDays, buildDays:q.buildDays, ifLost:round2(state.money-q.endToEndRunway)};
   }catch(err){ return null; }
   finally{ state.activeMission=prior; }
 }
@@ -43,8 +43,9 @@ function jobCardHTML(m){
 }
 function commercialJobsHTML(){
   const jobs=availableJobs();
-  return clientsHTML()+pageHeadHTML('Open jobs','What each job pays, and what you keep if it fails. Choosing one costs nothing.','--dom-economy')
-    +(jobs.length?`<div class="job-grid">${jobs.map(jobCardHTML).join('')}</div>`:`<div class="card">No new job is open to you yet. The full list below shows what each one needs.</div>`);
+  const compare=compareHTML(), owed=(state.contractOffers||[]).length>0; /* with nothing owed or offered, the open jobs lead */
+  return clientsHTML()+(owed?compare:'')+pageHeadHTML('Open jobs','What each job pays, and what you keep if it fails. Choosing one costs nothing.','--dom-economy')
+    +(jobs.length?`<div class="job-grid">${jobs.map(jobCardHTML).join('')}</div>`:`<div class="card">No new job is open to you yet. The full list below shows what each one needs.</div>`)+(owed?'':compare);
 }
 
 /* --- Production: what is on the line and what happens to it next --- */

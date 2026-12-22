@@ -120,9 +120,14 @@ RULE: a monthly figure shown anywhere must equal `liveRecurringEconomy()`.
 dates or random numbers. `closeLedgerMonth()` stays last in `tickMonthlyBoundary`. Suite: `test-finance-ledger.js`.
 
 **Customers (2026-12-21, OV-C3.2, `src/clients.js`, SAVE_VERSION 82):** a `PASSIVE_CONTRACT_DEFS` entry with `client:'Name'` gets a lasting record in
-`state.clients`; only `sat_weather` has one until OV-C3.3. RULE: contract rules stay in sim.js; the record is written by `clientSigned/clientPromised/clientFlightSettled/
+`state.clients` (weather, communications and imaging). RULE: contract rules stay in sim.js; the record is written by `clientSigned/clientPromised/clientFlightSettled/
 clientMissed/clientTermEnded` and read back only through `clientWaived` (renewal fee). RULE: a delivery date shown anywhere uses `promiseDueDay(o)`, and
 "order by" advice includes launch preparation (`jobView().flyDays`). Suite: `test-clients.js`.
+
+**Comparing two jobs (2026-12-22, OV-C3.3, `src/commercial.js`, SAVE_VERSION 84):** `comparePlan(m)` prices one job, `compareRun(a,b)` dates both with `a` flown first.
+RULE: it only reads the campaign (use `compareWindow`, not `windowsFor`, which fills `state.windows`). RULE: its dates copy `tickBuildQueue` (bays) and the launch clock (a flight
+holds the calendar until it ends, unless it is a long cruise); change them together. Station and base customers (`client:` on a `CONTRACT_ARCHETYPES` entry) keep a record in
+`state.siteClients` with no promise, penalty or renewal. Suite: `test-commercial-compare.js` plays each forecast out.
 
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine

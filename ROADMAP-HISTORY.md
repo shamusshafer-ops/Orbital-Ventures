@@ -8743,3 +8743,24 @@ No run went bankrupt or starved its station. Two seeds are too few to call the c
 propellant module, so the Depot and Shipyard tiers remain unmeasured (OV-C7.2).
 
 **Found, not fixed.** In the 2D flight view, the altitude at the top disagrees with the panel below it (398 km against 188 km in orbit).
+
+### 2026-12-22 — OV-C3.3: compare two jobs on Commercial (Claude)
+
+**Comparison.** Commercial has a "Compare two jobs" card. Pick any two of: deliveries owed, the special contract, station and base offers, contract
+offers, first flights. It shows the rocket, arrival and due dates, chance, pay, margin, cash left after a loss, what the customer does, and what flying
+each one first does to the other job and to every other promise. One sentence on top says whether both fit and in which order. It opens on the two most
+pressing jobs. Each job uses the rocket already built or ordered for it, or the one on the bench, resized if that is enough. A job that needs a
+different rocket shows no date or margin. Looking changes nothing in the campaign.
+
+**Customers.** Communications and imaging now have named customers with the same record and renewal rule as weather. Station and base customers have a
+record of flights and payments only: they sign nothing, so there is nothing to miss or renew.
+
+**Behavior that changed.** A communications or imaging contract with every promise kept renews at the same fee (it used to drop 15%). When either
+customer cancels, the delivery they were waiting for leaves the board. Up Next showed a special contract ending up to a month early; it now shows the
+last day the bonus is really paid. Special contract rules are unchanged.
+
+**Evidence.** `test-commercial-compare.js` plays forecasts out for both orders, one and two bays, quick and slow builds, and a full queue: arrival within
+a day and margin within $0.75M of the books. Bot, lean station, to 1953, before → after: seed 2 cash 394 → 458, rep 831 → 865; seed 3 369 → 402, 877 → 914;
+seed 5 280 → 292, 579 → 632. With the two customer names and the Up Next date undone, all three campaigns match the old build exactly.
+
+**Not covered.** The comparison prices the bench rocket, not a saved blueprint. It assumes no flight is lost. Comparing against a rival is OV-C3.4.

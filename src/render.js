@@ -280,7 +280,7 @@ function outlinerItems(){
   else if(md&&!md.accepted) push('📜', 'Mandate offer: '+md.name, 0, ()=>{ showMandateModal(); }, 'var(--ignite)');
   // special contract (feature 4)
   const sc=state.specialContract;
-  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', (sc.deadlineAbs-nowM)*DAYS_PER_MONTH, ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
+  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', Math.max(0,promiseDueDay({expiresAbs:sc.deadlineAbs})-nowD), ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
   // P11/I3: whichever crisis is active, always at the top (eta 0) — a standing decision, not a countdown
   if(state.crisis){ const cd=activeCrisisDef(); if(cd) push(cd.icon, `${cd.name} — ${Math.round(state.crisis.severity*100)}% severity`, 0, ()=>showCrisisModal(), 'var(--bad)'); }
   // step 7: this year's objectives — a goal within twelve turns, with progress

@@ -1337,10 +1337,10 @@ const PASSIVE_CONTRACT_DEFS=[
   {id:'sat_weather', cat:'sat', client:'National Weather Service', service:{every:6, payload:0.3, allow:5, label:'weather satellite'},  name:'Weather Satellite Operations', income:0.9, term:36, setup:8.0,
     reqMission:'first_sat', minRep:40, blurb:'Feed meteorological data to shipping, agriculture and media clients under a commercial met-data contract.',
     eraVariants:[{maxEra:3, blurb:'Operate a meteorological satellite for the national weather service.'}]}, // P6 6.3: government weather service (eras 0-3) → commercial met-data (era 4+)
-  {id:'sat_comms', cat:'sat', service:{every:6, payload:0.6, allow:5.5, label:'relay satellite'},  name:'Commercial Comms Relay', income:1.6, term:36, setup:16.0,
+  {id:'sat_comms', cat:'sat', client:'National Telecom Authority', service:{every:6, payload:0.6, allow:5.5, label:'relay satellite'},  name:'Commercial Comms Relay', income:1.6, term:36, setup:16.0,
     reqMission:'first_sat', minRep:90, blurb:'Lease transponder capacity on a commercial communications relay.',
     eraVariants:[{maxEra:3, name:'Experimental Comms Relay', blurb:'Lease capacity on an experimental communications relay for the national telecom authority.'}]}, // P6 6.3: experimental/state relay (eras 0-3) → commercial transponder lease (era 4+)
-  {id:'sat_imaging', cat:'sat', service:{every:6, payload:1.0, allow:6, label:'imaging satellite'},  name:'Earth-Imaging Constellation', income:2.4, term:36, setup:24.0,
+  {id:'sat_imaging', cat:'sat', client:'National Mapping Office', service:{every:6, payload:1.0, allow:6, label:'imaging satellite'},  name:'Earth-Imaging Constellation', income:2.4, term:36, setup:24.0,
     reqMission:'first_sat', minRep:140, blurb:'Sell multispectral imagery to agriculture, insurance and mapping clients.',
     eraVariants:[{maxEra:3, name:'Cartographic Survey Satellite', blurb:'Return survey imagery to the national mapping and resource-survey office.'}]}, // P6 6.3: state cartographic survey (eras 0-3) → commercial imaging constellation (era 4+)
   // human spaceflight / tourism
@@ -1667,14 +1667,14 @@ const CONTRACT_ARCHETYPES=[
   // Station customers (2026-11-26): the LEO station's version of the base demand above. A staffed station with a lab
   // draws partner-agency crews and commercial experiment racks; each lab past the first raises what they pay 15%.
   // lane:'station' — dealt by tickOutpostCustomers (sim.js) on their own stream, never from the shared board.
-  { kind:'station_crew', label:'Station Crew Exchange', lane:'station', minEra:2, reqResearch:'crew_capsule',
+  { kind:'station_crew', client:'Partner space agencies', label:'Station Crew Exchange', lane:'station', minEra:2, reqResearch:'crew_capsule',
     req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1 && !!(st.research&&st.research.crew_capsule),
     weight:st=>1+0.5*stationCustomerLabs(),
     build:eraIdx=>{ const days=2+Math.floor(campaignRandom()*3), crew=2;
       return { name:'Station Crew Exchange', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'crew_capsule', body:'earth',
         payout:round2((20+2.5*eraIdx)*0.6*stationCustomerMult()), rep:6,
         blurb:'A partner agency has bought an expedition aboard your station — fly their two-person crew up to it and bring the outgoing pair home. The more laboratories you run, the more they pay for the seat.' }; } },
-  { kind:'station_cargo', label:'Microgravity Lab Cargo', lane:'station', minEra:2,
+  { kind:'station_cargo', client:'Station lab tenants', label:'Microgravity Lab Cargo', lane:'station', minEra:2,
     req:st=>typeof stationCustomerLabs==='function' && stationCustomerLabs()>=1,
     weight:st=>1+0.5*stationCustomerLabs(),
     build:eraIdx=>{ const payload=round2(1+0.5*Math.floor(campaignRandom()*5));
@@ -1686,7 +1686,7 @@ const CONTRACT_ARCHETYPES=[
   // on their own stream once the base is a Research Base (tier 2), paying +10% per tier above that, like the Moon's.
   // Priced so the expected profit is positive at the bot sizer's rocket costs (1975–95: Mars cargo ≈$61M, crew ≈$84M, Callisto
   // and Titan cargo ≈$74M), and the crew exchange beats re-flying Mars Orbit. Mars offers stay open through the first window at least six months out.
-  { kind:'mars_cargo', label:'Mars Base Science Cargo', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
+  { kind:'mars_cargo', client:'Mars base scientists', label:'Mars Base Science Cargo', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
     req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
     build:eraIdx=>{ const payload=round2(3+0.5*Math.floor(campaignRandom()*7));
       return { name:'Mars Base Science Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.mars, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
@@ -1694,14 +1694,14 @@ const CONTRACT_ARCHETYPES=[
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'}],
         payout:round2((140+10*eraIdx)*0.6*baseCustomerTierMult('mars_base')+payload*3), rep:10,
         blurb:'Instruments, sample-return kits and lab consumables for the scientists at your Mars base — one way, on the next transfer window, to the base shuttle in Mars orbit. It uses your one committed window.' }; } },
-  { kind:'mars_crew', label:'Mars Base Crew Exchange', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
+  { kind:'mars_crew', client:'Mars expedition partners', label:'Mars Base Crew Exchange', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
     req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
     build:eraIdx=>({ name:'Mars Base Crew Exchange', reqDv:9400, payload:0, crew:2, days:520, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
         modules:['lv','transfer','crew'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
         payout:round2((220+12*eraIdx)*0.6*baseCustomerTierMult('mars_base')), rep:20, /* above a Mars Orbit re-flight (40% of 340), below its first flight */
         blurb:'A partner agency has bought an expedition at your Mars base — fly their crew out on the transfer window, swap them for the outgoing team at the base shuttle in orbit, and bring that team home a year and a half later. It uses your one committed window.' }) },
-  { kind:'callisto_cargo', label:'Callisto Outpost Cargo', lane:'base', facility:'callisto_base', minEra:2, reqResearch:'rad_shielding', lead:12,
+  { kind:'callisto_cargo', client:'Callisto outpost scientists', label:'Callisto Outpost Cargo', lane:'base', facility:'callisto_base', minEra:2, reqResearch:'rad_shielding', lead:12,
     req:st=>typeof baseTier==='function' && baseTier('callisto_base')>=2,
     build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(campaignRandom()*5));
       return { name:'Callisto Outpost Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.callisto, minRep:0, reqResearch:'rad_shielding', body:'callisto',
@@ -1709,7 +1709,7 @@ const CONTRACT_ARCHETYPES=[
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Jupiter Injection', dv:6300, by:'transfer'},{name:'Jovian Orbit Insertion', dv:1000, by:'transfer'}],
         payout:round2((230+12*eraIdx)*0.6*baseCustomerTierMult('callisto_base')+payload*5), rep:14,
         blurb:'Radiation-hardened experiment racks and ice-drilling spares for the outpost on Callisto — a three-year cruise to the base shuttle in Jovian orbit. The customers pay on delivery.' }; } },
-  { kind:'titan_cargo', label:'Titan Station Cargo', lane:'base', facility:'titan_base', minEra:2, reqResearch:'nuclear_electric', lead:12,
+  { kind:'titan_cargo', client:'Titan station scientists', label:'Titan Station Cargo', lane:'base', facility:'titan_base', minEra:2, reqResearch:'nuclear_electric', lead:12,
     req:st=>typeof baseTier==='function' && baseTier('titan_base')>=2,
     build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(campaignRandom()*5));
       return { name:'Titan Station Cargo', reqDv:9400, payload, crew:0, days:LOGI_TRANSIT_DAYS.titan, minRep:0, reqResearch:'nuclear_electric', body:'titan',

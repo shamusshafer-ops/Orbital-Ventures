@@ -19,7 +19,7 @@ fresh();
 { const before=JSON.stringify([state.contractOffers,state.passiveContracts,state.clients,state.activeMission,state.money,state.windows]), rng=state.randomState, p=page();
   check('the offer names the customer, need, deadline, fee, setup and terms', [/National Weather Service/,/300 kg to orbit every 6 months, 6 times/,/First one due/,/Each delivery pays/,/You pay to sign/,/If one is missed/,/Same fee if every promise is kept/].every(r=>r.test(p)));
   check('reading an offer changes nothing', JSON.stringify([state.contractOffers,state.passiveContracts,state.clients,state.activeMission,state.money,state.windows])===before&&state.randomState===rng); }
-check('only one contract is a customer so far', PASSIVE_CONTRACT_DEFS.filter(d=>d.client).length===1);
+check('weather, communications and imaging are customers', PASSIVE_CONTRACT_DEFS.filter(d=>d.client).map(d=>d.id).join()==='sat_weather,sat_comms,sat_imaging');
 
 // signing, and a delivery on time
 signPassiveContract(ID);
@@ -76,7 +76,7 @@ fresh(); signPassiveContract(ID);
 
 // older saves and other contracts
 fresh(); signPassiveContract(ID); { const s=JSON.parse(JSON.stringify({v:81,state})); delete s.state.clients; applyLoadedSave(s); check('a running contract from an older save gets a record', term().promises.length===1&&term().promises[0].id===offers()[0].id); }
-fresh(); signPassiveContract('sat_comms'); check('a contract without a customer keeps no record', !clientRecord('sat_comms')&&!/Comms/.test(page()));
+fresh(); signPassiveContract('mil_launch'); check('a contract without a customer keeps no record', !clientRecord('mil_launch')&&!/Defense/.test(clientsHTML()));
 fresh(); state.passiveContracts=[{id:ID,income:1,monthsLeft:9}]; check('a bare contract does not break the page', typeof page()==='string');
 fresh(); state.completed.first_sat=false; check('no customers before the first satellite', page()==='');
 fresh(); signPassiveContract(ID); check('nothing leaks into the page', !/undefined|NaN|\[object|\$-/.test(page()));
