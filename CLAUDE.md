@@ -94,6 +94,12 @@ decals and variation overlay are gone. RULE: anything new placed on the ground n
 anything that must sit on the flat datum goes into `cape3dSitePlan` (rects/roads) BEFORE the terrain is built. Building
 detail lives in `cape3dFacilityDetail` (batched). Suite: `test-graphics-pass3-2026-11.js`.
 
+**Graphics pass 4 (2026-12-21):** the launch site is modelled in Blender. `tools/blender/*.py` → `assets/cape-models.js`
+(inlined in the release) → `src/cape-site.js` (`capeKit*`), which places the models, weathering, reflections, floodlights and
+the pad stand. RULE: never hand-edit `assets/cape-models.js`; change the Python and re-export. RULE: the pad deck is 12 m up
+(`CAPE3D_PAD_DECK_Y`, `DECK` in launch_complex.py); keep the two equal. RULE: without the model file the older geometry in
+render.js is still used, so keep both paths working. The stand refits to the flown rocket (`capeKitFitPad`). Suite: `test-cape-models.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

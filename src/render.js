@@ -2369,9 +2369,9 @@ const CAPE3D_SITE_SPREAD = 1.5;
 const CAPE3D_PAD_STANDOFF_M = 700;
 const CAPE3D_PAD_ZONE_GX = [5.75, 6.0];
 const CAPE3D_PAD_ANCHOR = {gx:6.2, x:6.2*120*1.15};
-// The launch-pad slab tops out at y=2. Keep the nozzle exit visibly above it so
+// The pad deck is a raised mound topping out at this height (the flame trench vents beneath it). Keep the nozzle exit visibly above it so
 // the parked vehicle reads as supported by the mount instead of clipping into concrete.
-const CAPE3D_PAD_DECK_Y = 2;
+const CAPE3D_PAD_DECK_Y = 12;
 const CAPE3D_NOZZLE_CLEARANCE = 4;
 const CAPE3D_COAST_X = 1000;
 const CAPE3D_EXTENDED_LAND_INLAND_M = 180000;
@@ -2562,9 +2562,11 @@ function cape3dClouds(root){
   }
   root.add(g); return clouds;
 }
-function cape3dPracticalLights(root,descriptors){
+function cape3dPracticalLights(root,descriptors,kit){
   const g=new THREE.Group(); g.name='cape3d_practical_lights'; const lamps=[];
   descriptors.filter(d=>['pad','rivalpad','vab','control','prod'].includes(d.type)).forEach((d,i)=>{
+    if(kit){ if(d.type==='pad'||d.type==='rivalpad'){ lamps.push(...capeKitPadLights(root,d,d.key==='pad')); return; } /* real fixtures: masts at the pads, a wash over each entrance */
+      const l=new THREE.PointLight(0xffe2b4,.8,190,2), f=capeWorldPoint(0,ISO_AV).z>=d.position.z?1:-1; l.position.set(d.position.x,16,d.position.z+f*(d.footprint.z*.5+18)); g.add(l); lamps.push({light:l,fixture:{material:root.userData.kit.lamp},boost:1500,day:0}); return; }
     const color=i<2?0xffb15e:0xb8dcff, light=new THREE.PointLight(color,.8,230,2); light.position.set(d.position.x,d.height*.72+7,d.position.z); g.add(light);
     const fixture=new THREE.Mesh(new THREE.SphereGeometry(i<2?3.8:2.5,10,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.15,roughness:.35})); fixture.position.copy(light.position); g.add(fixture); lamps.push({light,fixture,boost:i<2?9000:2600});
   });
@@ -2574,6 +2576,7 @@ function cape3dStreetLights(root,materials){
   const g=new THREE.Group(); g.name='cape3d_street_lights'; const lamps=[], roadZ=capeWorldPoint(0,ISO_AV).z;
   for(let i=0;i<15;i++){
     const x=capeWorldPoint(-1.1+i*.52,0).x, side=i%2?1:-1, z=roadZ+side*18, poleH=19;
+    if(materials.kit){ const fixture=capeKitStreetLamp(g,materials.kit,x,roadZ+side*10,side), light=new THREE.PointLight(0xffd69a,.35,105,2); light.position.set(fixture.position.x,10,fixture.position.z); g.add(light); lamps.push({light,fixture,boost:300,day:0}); continue; }
     cape3dCylinder(g,.65,poleH,materials.dark,x,poleH*.5,z); cape3dBox(g,7,.55,.55,materials.dark,x+side*3.2,poleH,z,false);
     const color=0xffd69a, light=new THREE.PointLight(color,.35,105,2); light.position.set(x+side*6.2,poleH-.3,z); g.add(light);
     const fixture=new THREE.Mesh(new THREE.SphereGeometry(1.65,10,8),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.08,roughness:.3})); fixture.position.copy(light.position); g.add(fixture); lamps.push({light,fixture,boost:420});
@@ -2991,9 +2994,10 @@ function cape3dCurveDrop(d){ const R=6371000, r=Math.min(Math.abs(Number(d)||0),
 // Every road on the site, as [from, to, width, kind]. Shared by the road meshes, the terrain flattening and
 // the placement checks that keep trees, lots and cars off the tarmac.
 function cape3dRoadPlan(){
-  const out=[[capeWorldPoint(-1.2,ISO_AV),capeWorldPoint(6.8,ISO_AV),14,'road']];
+  const end=capeWorldPoint(6.8,ISO_AV); if(capeKitReady()) end.x=capeWorldPoint(6.2,ISO_AV).x+22; /* stop short of the crawler ramp */
+  const out=[[capeWorldPoint(-1.2,ISO_AV),end,14,'road']];
   for(const b of ISO_BUILDINGS){ if(['pad','rivalpad','dishes'].includes(b.type)) continue; out.push([capeWorldPoint(b.gx,b.gy),capeWorldPoint(b.gx,ISO_AV),7,'road']); }
-  const route=crawlerRouteGrid(); for(let i=1;i<route.length;i++) out.push([capeWorldPoint(route[i-1][0],route[i-1][1]),capeWorldPoint(route[i][0],route[i][1]),25,'crawler']);
+  let route=crawlerRouteGrid().map(p=>capeWorldPoint(p[0],p[1])); if(capeKitReady()) route=capeKitCrawlerRoute(route); for(let i=1;i<route.length;i++) out.push([route[i-1],route[i],25,'crawler']);
   return out;
 }
 function cape3dSegDist(x,z,a,b){ const dx=b.x-a.x, dz=b.z-a.z, l2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)); return Math.hypot(x-a.x-dx*t,z-a.z-dz*t); }
@@ -3317,7 +3321,7 @@ function cape3dVegetation(root,materials,plan,coastX){
   // second time into a shadow map it never reaches.
   const casts=t=>Math.abs(t.x-R.siteX)<1100&&Math.abs(t.z-R.siteZ)<1100;
   ['pine','oak','palm','scrub'].forEach(k=>{ const nearL=lists[k].filter(casts), farL=lists[k].filter(t=>!casts(t));
-    if(nearL.length){ const im=cape3dInstanced(G[k],mat,nearL,k!=='scrub'); im.name='cape3d_trees_'+k; g.add(im); }
+    const fine=materials.kit&&k!=='scrub'; if(nearL.length){ const im=cape3dInstanced(fine?capeKitSolid(k):G[k],fine?materials.kit.leaf:mat,nearL,k!=='scrub'); im.name='cape3d_trees_'+k; g.add(im); }
     if(farL.length){ const im=cape3dInstanced(G[k],mat,farL,false); im.name='cape3d_trees_'+k+'_far'; g.add(im); } });
   g.userData.counts={pine:lists.pine.length,oak:lists.oak.length,palm:lists.palm.length,scrub:lists.scrub.length};
   root.add(g); return g;
@@ -3458,6 +3462,8 @@ function cape3dSiteExtras(root,plan,materials,coastX){
     break;
   }
   b.flush(g,true);
+  if(materials.kit){ const pal=[[.86,.87,.88],[.86,.87,.88],[.05,.055,.06],[.36,.39,.42],[.42,.035,.03],[.04,.09,.26],[.62,.56,.42],[.1,.17,.12],[.5,.6,.68]], by={car:[],van:[],pickup:[]}; cars.forEach(c=>{ const k=rnd(); by[k<.7?'car':k<.87?'pickup':'van'].push(c); });
+    for(const k in by) capeKitInstances(g,materials.kit,k,by[k],'cape3d_cars_'+k,()=>pal[Math.floor(rnd()*pal.length)]); capeKitInstances(g,materials.kit,'truck',trucks,'cape3d_trucks'); capeKitCrawler(g,materials); cars.length=trucks.length=0; }
   if(cars.length){
     const body=new THREE.BoxGeometry(1.9,1.1,4.5); body.translate(0,.75,0); const cab=new THREE.BoxGeometry(1.7,.75,2.4); cab.translate(0,1.65,-.2);
     const geo=cape3dMergeGeometries([{geo:body,color:0xffffff},{geo:cab,color:0x3a4650}]);
@@ -3485,7 +3491,7 @@ function cape3dTankFarm(root,plan,materials,descriptors){
   const X0=F.x-F.hx, X1=F.x+F.hx, Z0=F.z-F.hz, Z1=F.z+F.hz, W=X1-X0, tank=materials.tank, white=M.white, steel=M.steel, conc=M.plinth, trucks=[];
   const sx=f=>X0+W*f; /* zones by fraction of the farm's width */
   const legs=(x,z,r,yC)=>{ for(let k=0;k<8;k++){ const a=k/8*6.283; b.cyl(.55,yC,steel,x+Math.cos(a)*r*.78,yC/2,z+Math.sin(a)*r*.78,6); } b.cyl(r*.9,.6,steel,x,yC*.55,z,16); };
-  const sphere=(x,z,r,mat)=>{ const yC=r+6; b.box(r*2.4,.5,r*2.4,conc,x,.25,z); b.sphere(r,mat||white,x,yC,z); legs(x,z,r,yC); b.cyl(.35,yC+r+2,steel,x+r*1.05,(yC+r+2)/2,z,6); /* stair/riser */ };
+  const kitList=[]; const sphere=(x,z,r,mat)=>{ if(materials.kit){ kitList.push({m:'lox_sphere',x,y:0,z,s:r/9,ry:Math.PI/2}); return; } const yC=r+6; b.box(r*2.4,.5,r*2.4,conc,x,.25,z); b.sphere(r,mat||white,x,yC,z); legs(x,z,r,yC); b.cyl(.35,yC+r+2,steel,x+r*1.05,(yC+r+2)/2,z,6); /* stair/riser */ };
   const vtank=(x,z,r,h,mat)=>{ b.cyl(r,h,mat||tank,x,h/2,z,20); b.cyl(r*1.02,.6,M.trim,x,h+.3,z,20); b.cyl(r*.15,1.2,steel,x,h+.9,z,8); };
   const dike=(x0,z0,x1,z1,h)=>{ b.box(x1-x0,.3,z1-z0,conc,(x0+x1)/2,.15,(z0+z1)/2); for(const z of [z0,z1]) b.box(x1-x0,h,1,conc,(x0+x1)/2,h/2,z); for(const x of [x0,x1]) b.box(1,h,z1-z0,conc,x,h/2,(z0+z1)/2); };
   const pad=(x0,z0,x1,z1)=>b.box(x1-x0,.22,z1-z0,conc,(x0+x1)/2,.11,(z0+z1)/2);
@@ -3509,7 +3515,7 @@ function cape3dTankFarm(root,plan,materials,descriptors){
   { const x0=sx(.345), x1=sx(.525), cx=(x0+x1)/2; pad(x0,top,x1,bot);
     for(const [dx,h] of [[-22,46],[8,40]]){ const x=cx+dx, z=zc-25; b.box(10,h,10,M.white,x,h/2,z); b.box(10.6,.6,10.6,M.trim,x,h+.3,z); for(let y=8;y<h;y+=9) b.box(11.2,.25,11.2,steel,x,y,z); b.cyl(2.6,h+8,steel,x+9,(h+8)/2,z-3,12); b.cyl(2,h-6,steel,x+9,(h-6)/2,z+5,12); }
     b.box(x1-x0-16,14,24,materials.building,cx,7,zc+18); b.box(x1-x0-15,.8,25,M.trim,cx,14.4,zc+18); for(let k=0;k<6;k++) b.cyl(1.6,6,M.hvac,x0+16+k*(x1-x0-32)/5,17,zc+18,10);
-    const ct=top+14; for(const ox of [-26,26]){ b.box(40,10,14,M.trim,cx+ox,5,ct); for(let k=0;k<3;k++){ b.cyl(4.6,3.6,M.hvac,cx+ox-13+k*13,11.8,ct,16,4.2); b.cyl(4,.4,M.fan,cx+ox-13+k*13,13.7,ct,12); } }
+    const ct=top+14; for(const ox of [-26,26]){ b.box(40,10,14,M.trim,cx+ox,5,ct); for(let k=0;k<3;k++){ b.cyl(4.6,3.6,M.hvac,cx+ox-13+k*13,11.8,ct,16,4.2); b.cyl(4,.4,M.fan,cx+ox-13+k*13,13.7,ct,12); (g.userData.steam=g.userData.steam||[]).push({x:cx+ox-13+k*13,y:14,z:ct}); } }
     const ss=bot-12; for(let k=0;k<5;k++){ b.box(5,6,4,M.door,x0+14+k*9,3,ss); b.cyl(.35,9,steel,x0+14+k*9,4.5,ss+5,6); } b.box(44,.4,.4,steel,x0+32,9,ss+5);
     for(let x=x0+6;x<=x0+60;x+=3) for(const z of [ss-7,ss+9]) b.box(.2,2.4,.2,M.fence,x,1.2,z); }
   /* 4. LOX storage: 2 x 3 spheres + vacuum-jacketed verticals */
@@ -3528,7 +3534,7 @@ function cape3dTankFarm(root,plan,materials,descriptors){
       for(const o of [-1.8,-.6,.6,1.8]){ const mx=(ax+bx)/2, mz=(az+bz)/2; b.cyl(.35,len,o===-1.8?M.blue:white,mx+(alongX?0:o),H+.9,mz+(alongX?o:0),8,null,alongX?0:Math.PI/2,alongX?Math.PI/2:0); } };
     const xA=sx(.2), xB=X1+20; run(xA,rz,xB,rz);
     if(pad){ const pz=pad.position.z, px=pad.position.x-pad.footprint.x*.7-6; run(xB,rz,xB,pz); run(xB,pz,px,pz); } }
-  b.flush(g,true);
+  b.flush(g,true); if(materials.kit){ capeKitPlace(g,materials.kit,kitList); capeKitInstances(g,materials.kit,'tanker',trucks,'cape3d_tankers'); trucks.length=0; }
   if(trucks.length){
     const trailer=new THREE.CylinderGeometry(1.4,1.4,12,12); trailer.rotateX(Math.PI/2); trailer.translate(0,2.6,0); const cabG=new THREE.BoxGeometry(2.5,3.2,3.4); cabG.translate(0,2,-8.2);
     const im=new THREE.InstancedMesh(cape3dMergeGeometries([{geo:trailer,color:0xdfe5e8},{geo:cabG,color:0x1f4f8a}]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.5}),trucks.length), m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0), p=new THREE.Vector3(), s=new THREE.Vector3(1,1,1);
@@ -3539,10 +3545,12 @@ function cape3dTankFarm(root,plan,materials,descriptors){
 function cape3dFacilityGroup(d, materials){
   const g=new THREE.Group(); g.name='cape3d_'+d.key; g.userData.facilityKey=d.key;
   g.position.set(d.position.x,0,d.position.z);
+  if(materials.kit){ if(d.type==='pad'||d.type==='rivalpad'){ capeKitPad(g,d,materials); return g; } if(capeKitFacility(g,d,materials)) return g; }
   const w=d.footprint.x, z=d.footprint.z, h=d.height;
   const dark=materials.dark, metal=materials.metal, concrete=materials.concrete, glass=materials.glass;
   if(d.type==='pad'||d.type==='rivalpad'){
-    cape3dBox(g,w,z*0.08,z,concrete,0,1,0,false);
+    /* fallback geometry: lifted so its slab meets the raised deck height the vehicle stands on */
+    g.position.y=CAPE3D_PAD_DECK_Y-(1+z*.04); cape3dBox(g,w,z*0.08+g.position.y,z,concrete,0,1-g.position.y*.5,0,false);
     const launchX=-w*.18, warning=cape3dMaterial(0xf2bd58,.55,.2), profile=d.type==='rivalpad'?cape3dVehicleDetailProfile({totalH:120,maxW:18}):cape3dCurrentVehicleDetailProfile();
     g.userData.padClass=profile.kind;
     // Every pad has a real exhaust opening and hold-down table; their scale grows with the vehicle.
@@ -3903,7 +3911,8 @@ function cape3dLandscapeTextureRepeat(layout,metresPerTile){
 }
 function cape3dRoads(materials){
   const g=new THREE.Group(); g.name='cape3d_roads';
-  for(const r of cape3dRoadPlan()) cape3dRoadSegment(g,r[0],r[1],r[2],r[3]==='crawler'?materials.crawlerway:materials.road);
+  if(materials.kit) capeKitRoads(g,materials);
+  for(const r of cape3dRoadPlan()) if(!(materials.kit&&r[3]==='crawler')) cape3dRoadSegment(g,r[0],r[1],r[2],r[3]==='crawler'?materials.crawlerway:materials.road);
   return g;
 }
 const cape3dTrajectoryCache=new Map(), cape3dTrajectoryObjectCache=typeof WeakMap!=='undefined'?new WeakMap():null;
@@ -4278,6 +4287,7 @@ function cape3dUpdateGroundSmoke(smoke, phase, progress, ignition){
     const d=puff.userData, radial=d.radius*q.spread*k, drift=(progress||0)*(18+i*2.4)*k, s=d.size*k*(.9+q.strength*(2.3+(i%5)*.28));
     puff.visible=true;
     puff.position.set(smoke.origin.x+Math.cos(d.angle)*radial+Math.cos(d.angle+.8)*drift,smoke.origin.y+s*.3+d.lift*q.lift*k,smoke.origin.z+Math.sin(d.angle)*radial+Math.sin(d.angle+.8)*drift*.5);
+    if(smoke.trench&&i%2){ const run=radial*1.7+18*k, w=Math.sin(i*1.7)*(7+radial*.16); puff.position.set(smoke.origin.x+w+drift*.4,Math.max(3,smoke.origin.y-9)+s*.3+d.lift*q.lift*k*(.4+radial*.012),smoke.origin.z+run+drift); } /* half the exhaust leaves by the flame trench */
     puff.scale.set(s*1.25,s,1); puff.material.opacity=q.strength*(.30+(i%4)*.06); puff.material.color.setScalar(lum*(i%3?.92:.82));
   });
 }
@@ -4950,7 +4960,7 @@ function cape3dInstallFlightVehicle(source){
     root.userData.launchRocket=rocket;
     root.userData.launchBase=rocket.position.clone();
     root.userData.launchEffects=cape3dLaunchEffects(rocket);
-    root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects);
+    root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects); try{ capeKitFitPad(root,vehicleSpec); }catch(e){}
     if(root.userData.groundSmoke&&root.userData.groundSmoke.origin) root.userData.groundSmoke.origin.copy(rocket.position);
   }
   const launchOk=cape3dRocketMatchesVehicle(root.userData.launchRocket,vehicleSpec);
@@ -5182,19 +5192,21 @@ function buildCape3DScene(scene){
     roof:cape3dMaterial(0x56646f,.86,.2), apron:new THREE.MeshStandardMaterial({color:0x9a9f9f,map:concreteTx,roughness:.92}), accent:new THREE.MeshStandardMaterial({color:0x0c2c3c,emissive:0x4cc9f0,emissiveIntensity:.3,roughness:.5}), facades:[],
     detail:{trim:cape3dMaterial(0x8c979e,.7,.35), plinth:new THREE.MeshStandardMaterial({color:0xb9b4a8,map:concreteTx,roughness:.9}), hvac:cape3dMaterial(0xa7afb3,.6,.45), fan:cape3dMaterial(0x23292d,.5,.4), door:cape3dMaterial(0x2b3236,.8,.3), steel:cape3dMaterial(0x9aa4aa,.45,.7), white:cape3dMaterial(0xe9edef,.45,.2), red:cape3dMaterial(0xb3312b,.6,.1), blue:cape3dMaterial(0x1f4f8a,.6,.1), asphalt:new THREE.MeshStandardMaterial({color:0x2d3236,map:pavementTx,roughness:.95}), stripe:cape3dMaterial(0xe7e6df,.8,0), fence:cape3dMaterial(0x7d878c,.6,.6), skylight:new THREE.MeshStandardMaterial({color:0x9fc4d6,roughness:.15,metalness:.3}), scorch:cape3dMaterial(0x2a2724,1,0)},
   };
+  if(capeKitReady()){ materials.kit=capeKitMaterials(); root.userData.kit=materials.kit; root.userData.kitMaterials=materials; }
   // Site plan first: the terrain is graded flat under everything it lists.
   const descriptors=syncCape3DFromState(), growth=cape3dGrowthDescriptors(), plan=cape3dSitePlan(descriptors.concat(growth),coastX);
   const padD=descriptors.find(d=>d.key==='pad'), origin=padD?{x:padD.position.x-padD.footprint.x*.18,z:padD.position.z}:null, roadZ=capeWorldPoint(0,ISO_AV).z;
   const regionA=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.width,depth:CAPE3D_REGION.depth,fine:false}), regionB=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.nearWidth,depth:CAPE3D_REGION.nearDepth,fine:true});
   const terrain=cape3dTerrain(root,plan,coastX,origin,{groundTx,regionA,regionB});
   root.userData.terrainUniforms=terrain.material.userData.terrainUniforms; root.userData.groundTx=groundTx; root.userData.sitePlan=plan;
-  const roads=cape3dRoads(materials); root.add(roads);
+  root.userData.terrainMaterial=terrain.material; const roads=cape3dRoads(materials); root.add(roads);
   const facilities=new THREE.Group(); facilities.name='cape3d_facilities'; root.add(facilities);
   descriptors.forEach(d=>facilities.add(cape3dFacilityGroup(d,materials))); const vegetation=cape3dVegetation(root,materials,plan,coastX), extras=cape3dSiteExtras(root,plan,materials,coastX);
-  root.userData.clouds=cape3dClouds(root); root.userData.practicalLights=[...cape3dPracticalLights(root,descriptors),...cape3dStreetLights(root,materials)]; root.userData.windowMaterial=materials.glass; root.userData.facadeMaterials=materials.facades; root.userData.accentMaterial=materials.accent;
+  root.userData.clouds=cape3dClouds(root); root.userData.practicalLights=[...cape3dPracticalLights(root,descriptors,!!materials.kit),...cape3dStreetLights(root,materials)]; root.userData.windowMaterial=materials.glass; root.userData.facadeMaterials=materials.facades; root.userData.accentMaterial=materials.accent;
   const pad=padD; if(pad){ const rocket=cape3dVehicleMesh(); rocket.position.set(pad.position.x-pad.footprint.x*.18,cape3dLaunchBaseY(rocket),pad.position.z); root.add(rocket); root.userData.launchPad=pad; root.userData.launchRocket=rocket; root.userData.launchBase=rocket.position.clone(); root.userData.launchEffects=cape3dLaunchEffects(rocket); root.userData.groundSmoke=cape3dGroundSmoke(root,rocket.position); root.userData.launchSplash=cape3dSplashEffects(root); root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects); root.userData.ascentWorld=cape3dAscentWorld(root,pad,root.userData.launchBase); root.userData.orbitWorld=cape3dOrbitWorld(root); root.userData.transferWorld=cape3dTransferWorld(root); root.userData.reentryWorld=cape3dReentryWorld(root); root.userData.sepPuffs=cape3dSepPuffPool(root); root.userData.cloudShells=[root.userData.ascentWorld,root.userData.orbitWorld].map(w=>w&&w.cloudShell).filter(Boolean); }
   // One continuous surface (land, beach, lagoon and sea) fades with the rest of the site during ascent.
   const tankFarm=cape3dTankFarm(root,plan,materials,descriptors);
+  if(materials.kit){ capeKitFitPad(root,null); const tr=root.getObjectByName('cape3d_infra'); root.userData.dishHeads=tr&&tr.userData.dishHeads||[]; if(tankFarm) capeKitSteam(root,tankFarm.userData.steam); }
   root.userData.siteObjects=[terrain,roads,facilities,vegetation,extras]; if(tankFarm) root.userData.siteObjects.push(tankFarm);
   // State-driven growth: extra pads use the full pad model; operations buildings get simple massing plus detail.
   try{
@@ -5298,8 +5310,8 @@ function cape3dTick(){
     if(cape3d.skyDome&&cape3d.sky) cape3d.sky.visible=false;
     if(cape3d.skyDome){ const fs=cape3dFlightSunDir(!!root.userData.flightNight,az); cape3dUpdateSkyDome(cape3d.skyDome,cape3d.camera,sp,new THREE.Vector3(fs.x,fs.y,fs.z)); if(cape3d.scene.fog) cape3d.scene.fog.color.setRGB(sp.horizon[0],sp.horizon[1],sp.horizon[2]); }
   } else if(cape3d.skyDome) cape3d.skyDome.visible=false;
-  const night=Math.max(0,1-sunA);
-  if(cape3d.root&&cape3d.root.userData.practicalLights) cape3d.root.userData.practicalLights.forEach(l=>{ l.light.intensity=(.04+night*3.1)*(l.boost||1); l.fixture.material.emissiveIntensity=.08+night*2.6; });
+  const night=Math.max(0,1-sunA); { const now=realNow/1000, dt=Math.min(1,Math.max(0,now-(cape3d._kitLast||now))); cape3d._kitLast=now; capeKitTick(root,t,night,sunA,launchActive,dt,reducedMotion()); }
+  if(cape3d.root&&cape3d.root.userData.practicalLights) cape3d.root.userData.practicalLights.forEach(l=>{ l.light.intensity=((l.day===undefined?.04:l.day)+night*3.1)*(l.boost||1); l.fixture.material.emissiveIntensity=.08+night*2.6; });
   if(cape3d.root&&cape3d.root.userData.facadeMaterials){ const glowI=.01+Math.pow(night,2.4)*1.5; cape3d.root.userData.facadeMaterials.forEach(m=>{ m.emissiveIntensity=glowI; }); }
   if(cape3d.root&&cape3d.root.userData.accentMaterial) cape3d.root.userData.accentMaterial.emissiveIntensity=.22+night*1.5;
   if(cape3d.root&&cape3d.root.userData.windowMaterial) cape3d.root.userData.windowMaterial.emissiveIntensity=.08+night*2.25;
@@ -5329,7 +5341,7 @@ function startCape3D(hostId,width,height){
     // Earth-scale altitude. The earlier low-power PointLight fell off as distance² and contributed
     // almost nothing by staging, leaving a present upper stack indistinguishable from black space.
     const flightFill=new THREE.DirectionalLight(0xcbe8ff,0); scene.add(flightFill); scene.add(flightFill.target);
-    const root=buildCape3DScene(scene), sky=cape3dSkyDome(scene);
+    const root=buildCape3DScene(scene), sky=cape3dSkyDome(scene); try{ if(root.userData.kit) capeKitEnvironment(renderer,root); }catch(e){}
     cape3d={renderer,scene,camera,sun,hemi,flightFill,root,sky,quality,descriptors:syncCape3DFromState(),mountId:hostId||'ccSceneHost',paused:false,startedAt:Date.now(),raf:0,cam:cape3dDefaultCam(),raycaster:new THREE.Raycaster(),inputAttached:false};
     renderer.domElement.style.position='absolute'; renderer.domElement.style.inset='0'; renderer.domElement.style.width='100%'; renderer.domElement.style.height='100%'; renderer.domElement.style.display='block';
     cape3dApplyCamera(); mountCape3D(hostId); resizeCape3D(width,height); attachCape3DInput(); renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop);

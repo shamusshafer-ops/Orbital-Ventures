@@ -51,3 +51,11 @@ map converted losslessly to an 8-bit grayscale PNG (white = water), used as the 
   `…8k earth nightmap.jpg`, `…8k earth clouds.jpg`, `…2k earth specular map.tif`
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
 - Changes: resized, re-encoded (JPEG/PNG), clouds desaturated, specular map converted to grayscale.
+
+## Launch-site models (2026-12-21)
+
+`cape-models.js` holds the pad complex, campus buildings, vehicles and near trees. They are original models made for
+this project in Blender by the scripts in `tools/blender/` (no third-party meshes). The raised lettering uses Blender's
+built-in font. To rebuild after editing a script:
+`blender -b --factory-startup -P tools/blender/export.py` (add `-- vab,mount` to redo only some models, or
+`-- --blend C:\path\kit.blend` to also save an editable copy). Then run `node build.js`.

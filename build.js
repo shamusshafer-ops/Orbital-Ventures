@@ -20,7 +20,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const MODULES = [
-  'data.js', 'parts.js', 'sim.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'departments.js', 'pages.js', 'attention.js', 'bench.js', 'main.js',
+  'data.js', 'parts.js', 'sim.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'cape-site.js', 'departments.js', 'pages.js', 'attention.js', 'bench.js', 'main.js',
 ];
 // 2K equirectangular maps are embedded as data URLs in both browser artifacts. The release is
 // routinely opened as file://, where Firefox may deny Three.TextureLoader's separate image fetches
@@ -69,10 +69,13 @@ function createBuildArtifacts(root = ROOT) {
   if (shell[afterIdx] === 13) afterIdx++; // CR in CRLF
   if (shell[afterIdx] === 10) afterIdx++; // LF
   const after = shell.slice(afterIdx);
+  // Launch-site models: a plain script, so it loads from file:// and is inlined in the release.
+  const kitFile = path.join(root, 'assets', 'cape-models.js'), hasKit = fs.existsSync(kitFile);
+  const kitScript = hasKit ? Buffer.concat([Buffer.from('<script>'), read(kitFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);
-  const releaseHtml = Buffer.concat([before, textureScript, scriptBlock, after]);
-  const devTags = Buffer.from(MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
+  const releaseHtml = Buffer.concat([before, textureScript, kitScript, scriptBlock, after]);
+  const devTags = Buffer.from((hasKit ? '<script src="assets/cape-models.js"></script>\n' : '') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
   // Tier 0.1 (2026-08-04): the dev build doesn't carry the file://-safety constraint the release build
   // does (embeddedTextureScript's comment above explains why the release needs it) — index.html is run
   // from a folder that already has assets/ sitting right next to it, so map3dPhotoTexture/cape3dTexture's
