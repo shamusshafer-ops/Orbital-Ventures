@@ -1334,7 +1334,7 @@ const PASSIVE_CONTRACT_DEFS=[
   {id:'svc_orbit', cat:'sat', service:{every:6, payload:2.0, allow:7, label:'servicing tug'},  name:'Satellite Servicing Fleet', income:2.6, term:30, setup:20.0,
     reqResearch:'onorbit_servicing', minRep:150, blurb:'Robotic tugs refuel, repair and relocate customer satellites on retainer — the fleet On-Orbit Servicing research put in reach.'},
   // satellite services — open up once you can reach orbit
-  {id:'sat_weather', cat:'sat', service:{every:6, payload:0.3, allow:5, label:'weather satellite'},  name:'Weather Satellite Operations', income:0.9, term:36, setup:8.0,
+  {id:'sat_weather', cat:'sat', client:'National Weather Service', service:{every:6, payload:0.3, allow:5, label:'weather satellite'},  name:'Weather Satellite Operations', income:0.9, term:36, setup:8.0,
     reqMission:'first_sat', minRep:40, blurb:'Feed meteorological data to shipping, agriculture and media clients under a commercial met-data contract.',
     eraVariants:[{maxEra:3, blurb:'Operate a meteorological satellite for the national weather service.'}]}, // P6 6.3: government weather service (eras 0-3) → commercial met-data (era 4+)
   {id:'sat_comms', cat:'sat', service:{every:6, payload:0.6, allow:5.5, label:'relay satellite'},  name:'Commercial Comms Relay', income:1.6, term:36, setup:16.0,

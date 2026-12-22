@@ -289,7 +289,7 @@ function outlinerItems(){
     state.review.chosen.forEach(o=>{ const p=objectiveProgress(o), met=p.have>=p.need;
       push(met?'✓':'🎯', `${objectiveLabel(o)} (${Math.min(p.have,p.need)}/${p.need})`, met?Infinity:daysLeft, ()=>{ if(o.missionId) selectMission(o.missionId); }, met?'var(--ok)':(daysLeft<=60?'var(--warn)':'var(--ignite)')); }); }
   // step 5a: open service flights — a deadline you can act on, and a stop point for "next event"
-  (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=(o.expiresAbs-nowM+1)*DAYS_PER_MONTH;
+  (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=promiseDueDay(o)-nowD;
     push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); });
   // committed launch window
   if(state.committedWindow){ const m=missionById(state.committedWindow.missionId);
@@ -889,7 +889,7 @@ function railContractsHTML(){
     html+=top.map(d=>{
       const inc=passiveIncomeNow(d.id);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12px">
-        <div style="min-width:0"><div style="color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${passiveContractDisplay(d).name}</div><div class="dim">${isServiceContract(d)?`${fM(round2(inc*d.service.every+(d.service.allow||0)))}/flight every ${d.service.every} mo`:`+${fM(inc)}/mo`} · ${fM(passiveSetupCost(d))} setup</div></div>
+        <div style="min-width:0"><div style="color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${passiveContractDisplay(d).name}</div><div class="dim">${isServiceContract(d)?`${fM(serviceFee({income:inc},d))}/flight every ${d.service.every} mo`:`+${fM(inc)}/mo`} · ${fM(passiveSetupCost(d))} setup</div></div>
         <button class="btn" style="font-size:11px;padding:3px 8px;flex-shrink:0" onclick="signPassiveContract('${d.id}')">Sign</button>
       </div>`;
     }).join('');
@@ -13486,12 +13486,12 @@ function renderPassiveContracts(targetId){
         btn=`<button class="btn" disabled>On cooldown</button>`;
       } else if(st==='capped'){
         pill=' <span class="pill lock">portfolio full</span>';
-        right=`<div class="reward"><div class="p">${isServiceContract(d)?`${fM(round2(passiveIncomeNow(d.id)*d.service.every+(d.service.allow||0)))}/flight`:`+${fM(passiveIncomeNow(d.id))}/mo`}</div><div class="r">${d.term} mo term</div></div>`;
+        right=`<div class="reward"><div class="p">${isServiceContract(d)?`${fM(serviceFee({income:passiveIncomeNow(d.id)},d))}/flight`:`+${fM(passiveIncomeNow(d.id))}/mo`}</div><div class="r">${d.term} mo term</div></div>`;
         btn=`<button class="btn" disabled title="Let a running contract expire to free a slot (${activeN}/${capN} active)">Portfolio full</button>`;
       } else {
         const inc=passiveIncomeNow(d.id), setup=passiveSetupCost(d), afford=state.money>=setup;
         right=isServiceContract(d)
-          ? `<div class="reward"><div class="p">${fM(round2(inc*d.service.every+(d.service.allow||0)))}/flight</div><div class="r">every ${d.service.every} mo · ${Math.floor(d.term/d.service.every)} flights</div></div>`
+          ? `<div class="reward"><div class="p">${fM(serviceFee({income:inc},d))}/flight</div><div class="r">every ${d.service.every} mo · ${Math.floor(d.term/d.service.every)} flights</div></div>`
           : `<div class="reward"><div class="p">+${fM(inc)}/mo</div><div class="r">${d.term} mo term</div></div>`;
         btn=`<button class="btn" onclick="signPassiveContract('${d.id}')" ${afford?'':'disabled'}>Sign · ${fM(setup)}</button>`;
       }

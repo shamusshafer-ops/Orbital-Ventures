@@ -42,6 +42,7 @@ function createFreshState(difficulty){
     engineStockTested:{}, // #7 slice 3: bench-tested subset of engineStock (engId -> count)
     partStock:{}, // #7 sub-assemblies slice 2: pre-built tank sets / crew modules ("kind:sub" -> count)
     partStockTested:{}, // #7 slice 3: bench-tested subset of partStock ("kind:sub" -> count)
+    clients:{}, // OV-C3.2: lasting customer records by contract id (src/clients.js)
     ledger:null, // OV-C3.1: dated entries, monthly books and the forecast each month opened with (src/ledger.js)
     lastMonth:{revenue:0,expenses:0,net:0,flights:0}, // #18: rolling ops-summary ledger
     history:{}, // #18: missionId -> completion year, for the Home timeline
@@ -1423,7 +1424,7 @@ function passiveActive(id){ return (state.passiveContracts||[]).find(c=>c.id===i
 function passiveSignings(id){ return (state.contractSignings||{})[id]||0; }
 function passiveCooldownLeft(id){ return (state.contractCooldown||{})[id]||0; }
 // diminishing multiplier applied to the NEXT signing, given how many times it's been signed
-function passiveDiminish(id){ return clampA(Math.pow(PASSIVE_DIMINISH, passiveSignings(id)), PASSIVE_FLOOR, 1); }
+function passiveDiminish(id){ return clampA(Math.pow(PASSIVE_DIMINISH, Math.max(0,passiveSignings(id)-clientWaived(id))), PASSIVE_FLOOR, 1); }
 // income the contract would pay if signed right now (base × diminishing, rounded)
 function passiveIncomeNow(id){ const d=passiveDef(id); return d?round2(d.income*passiveDiminish(id)):0; }
 function passiveReqMet(d){
@@ -1456,7 +1457,7 @@ function signPassiveContract(id){
   const rec={id, monthsLeft:d.term, income};
   if(isServiceContract(d)){ rec.service=true; rec.seq=0; rec.missed=0; rec.flown=0; }
   state.passiveContracts.push(rec);
-  if(rec.service) postServiceFlight(rec,d); // the first delivery is due straight away
+  if(rec.service){ clientSigned(rec,d,passiveSetupCost(d)); postServiceFlight(rec,d); } // the first delivery is due straight away
   state.contractSignings=state.contractSignings||{};
   const n=(state.contractSignings[id]=passiveSignings(id)+1);
   if(d.support) addSupport(d.support,'contractSigned');
@@ -1488,7 +1489,7 @@ function postServiceFlight(c,d){
     name:`${disp.name} — ${d.service.label}`, minRep:0, payout:serviceFee(c,d), rep:2, expiresAbs:absMonth()+every,
     blurb:`Service flight ${c.seq} under the ${disp.name} contract. Fly it before the next one is due (${every} months) or it pays nothing.`}, serviceMission(c,d));
   (state.contractOffers=state.contractOffers||[]).push(offer);
-  c.dueIn=every;
+  c.dueIn=every; clientPromised(offer);
   log('note',`${disp.name}: service flight ${c.seq} is on the board — ${fM(offer.payout)} on delivery, due within ${every} months.`);
 }
 function serviceOfferFor(c){ return (state.contractOffers||[]).find(o=>o.service&&o.service.contractId===c.id); }
@@ -1499,12 +1500,12 @@ function serviceFlightDelivered(m){
 }
 function serviceFlightMissed(o){
   const c=(state.passiveContracts||[]).find(x=>x.id===o.service.contractId&&x.service); const d=c&&passiveDef(c.id);
-  state.rep=Math.max(0,state.rep-SERVICE_MISS_REP);
+  state.rep=Math.max(0,state.rep-SERVICE_MISS_REP); { const live=(state.passiveContracts||[]).find(x=>x.id===o.service.contractId&&x.service); clientMissed(o,!!live&&(live.missed||0)+1>=SERVICE_MISS_LIMIT); }
   if(!c||!d){ log('bad',`${o.name}: the service flight went unflown.`); return; }
   c.missed=(c.missed||0)+1;
   if(c.missed>=SERVICE_MISS_LIMIT){
     state.passiveContracts=(state.passiveContracts||[]).filter(x=>x!==c);
-    state.contractCooldown=state.contractCooldown||{}; state.contractCooldown[c.id]=(d.cooldown||PASSIVE_COOLDOWN);
+    state.contractCooldown=state.contractCooldown||{}; state.contractCooldown[c.id]=(d.cooldown||PASSIVE_COOLDOWN); clientTermEnded(c.id,'cancelled');
     log('bad',`${passiveContractDisplay(d).name}: ${SERVICE_MISS_LIMIT} service flights missed in a row — the client has cancelled the contract (−${SERVICE_MISS_REP} rep).`);
   } else log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — no payment, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`);
 }
@@ -1521,13 +1522,13 @@ function tickPassiveContracts(){
       const d=passiveDef(c.id);
       state.contractCooldown=state.contractCooldown||{};
       const cd=(d&&d.cooldown)||PASSIVE_COOLDOWN;
-      state.contractCooldown[c.id]=cd;
+      state.contractCooldown[c.id]=cd; clientTermEnded(c.id,'completed');
       if(d) log('note',`${passiveContractDisplay(d).name} contract has run its term — renewable in ${cd} months.`);
     } else still.push(c);
   });
   state.passiveContracts=still;
   const cool=state.contractCooldown||{};
-  for(const k in cool){ if(cool[k]>0) cool[k]--; }
+  for(const k in cool){ if(cool[k]>0){ cool[k]--; if(!cool[k]&&clientRecord(k)) log('note',`${clientName(k)} is ready to talk about a new contract. See Commercial.`); } }
 }
 function monthlyPayroll(){ return round2((state.staff||[]).reduce((a,s)=>{const p=personById(s.id);return a+(p?p.salary:0);},0)); }
 /* ---------- Special contracts: the game comes to you ----------
@@ -1614,6 +1615,7 @@ function contractOfferReferenced(id){
 function tickContractOffers(){
   state.contractOffers=(state.contractOffers||[]).filter(o=>{
     if(o.deliverModule||o.stationVisit||o.orbitDeployment||o.vehicleDocking) return true; // player-committed infrastructure/docking missions keep their exact target reservation until flown or cancelled
+    if(clientReleased(o)) return false; /* the client cancelled and expects nothing more */
     if(absMonth()<=o.expiresAbs || contractOfferReferenced(o.id)) return true; // still open, or committed to (build queue/hangar/selected) — don't yank it out from under a build
     if(o.service){ serviceFlightMissed(o); return false; }
     log('note',`${o.name}: contract window closed — the client went elsewhere.`);
@@ -8204,7 +8206,7 @@ function finalizeLaunch(ctx, ops){
   const opsPayoutMult=(ops.payoutMult==null?1:ops.payoutMult);
   const opsRep=ops.repDelta||0;
   const ab=ctx.ab||(crewed?astroBonus():{rel:0,payoutMult:1}); // 1.2b: astronaut bonus snapshotted at launch (deferred crewed flights free the live slot)
-  let flightRevenue=0;
+  let flightRevenue=0; const settledDay=absDay();
   const success=outcome.kind==='success';
   noteEarlyLesson(success, outcome.kind); /* P1: a green company's failure makes the next attempt likelier */
   const rel=outcome.rel;
@@ -8431,6 +8433,7 @@ function finalizeLaunch(ctx, ops){
   // investigation costs separate from the cash ledger.
   const postedCost=tx?.quote?.buildCost+tx?.quote?.flightBurn;
   recordFlightLedger(flightRevenue, Number.isFinite(postedCost)?postedCost:flightExpense);
+  clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue);
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
   state.testLevel=0; // campaign applies to one flight

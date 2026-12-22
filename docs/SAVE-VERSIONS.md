@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v82 — Customer records (OV-C3.2)
+
+`state.clients[contractId]` holds `since`, `waived` (signings that did not lower the fee) and `terms`. Each term keeps
+its signing terms, `outcome` and `promises`; each promise keeps its offer id, due day, fee, status, attempts, hull and
+what was paid. A contract already running in an older save starts its record on the day it is loaded.
+
 ## v81 — Company ledger (OV-C3.1)
 
 `state.ledger` holds `entries` (dated one-off payments: month, day, amount, kind, label, balance after, optional `ref`),

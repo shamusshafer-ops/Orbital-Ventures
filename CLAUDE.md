@@ -115,6 +115,11 @@ RULE: a monthly figure shown anywhere must equal `liveRecurringEconomy()`.
 (one-off, dated) or `bookFlow(amount,kind)` (running, monthly total); an unbooked change shows on Finance as "Not itemized". RULE: booking never changes cash,
 dates or random numbers. `closeLedgerMonth()` stays last in `tickMonthlyBoundary`. Suite: `test-finance-ledger.js`.
 
+**Customers (2026-12-21, OV-C3.2, `src/clients.js`, SAVE_VERSION 82):** a `PASSIVE_CONTRACT_DEFS` entry with `client:'Name'` gets a lasting record in
+`state.clients`; only `sat_weather` has one until OV-C3.3. RULE: contract rules stay in sim.js; the record is written by `clientSigned/clientPromised/clientFlightSettled/
+clientMissed/clientTermEnded` and read back only through `clientWaived` (renewal fee). RULE: a delivery date shown anywhere uses `promiseDueDay(o)`, and
+"order by" advice includes launch preparation (`jobView().flyDays`). Suite: `test-clients.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they
