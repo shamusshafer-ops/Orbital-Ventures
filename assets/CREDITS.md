@@ -52,6 +52,14 @@ map converted losslessly to an 8-bit grayscale PNG (white = water), used as the 
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
 - Changes: resized, re-encoded (JPEG/PNG), clouds desaturated, specular map converted to grayscale.
 
+## Bench part pictures (2026-12-21)
+
+`part-art.js` holds one picture of each Design Bench part (engines, tanks, adapters, decoupler, nosecone, solids, capsule,
+guidance section). They are original models made for this project in Blender by `tools/blender/parts.py` (studio, materials,
+shapes) and `part_models.py` (the parts); no third-party meshes or images. To rebuild:
+`blender -b --factory-startup -P tools/blender/parts.py -- --samples 128` (add part names, e.g. `-- engine_f1,tank_std`, to redo
+only some, or `--blend C:\path\parts.blend` to save an editable copy). Then run `node build.js`.
+
 ## Launch-site models (2026-12-21)
 
 `cape-models.js` holds the pad complex, campus buildings, vehicles and near trees. They are original models made for

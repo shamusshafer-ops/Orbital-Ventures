@@ -69,13 +69,13 @@ function createBuildArtifacts(root = ROOT) {
   if (shell[afterIdx] === 13) afterIdx++; // CR in CRLF
   if (shell[afterIdx] === 10) afterIdx++; // LF
   const after = shell.slice(afterIdx);
-  // Launch-site models: a plain script, so it loads from file:// and is inlined in the release.
-  const kitFile = path.join(root, 'assets', 'cape-models.js'), hasKit = fs.existsSync(kitFile);
-  const kitScript = hasKit ? Buffer.concat([Buffer.from('<script>'), read(kitFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
+  // Blender assets (launch-site models, bench part pictures): plain scripts, so they load from file:// and are inlined in the release.
+  const kits = ['cape-models.js', 'part-art.js'].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
+  const kitScript = Buffer.concat(kits.flatMap((f) => [Buffer.from('<script>'), read(path.join(root, 'assets', f)), Buffer.from('</script>\n')]));
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);
   const releaseHtml = Buffer.concat([before, textureScript, kitScript, scriptBlock, after]);
-  const devTags = Buffer.from((hasKit ? '<script src="assets/cape-models.js"></script>\n' : '') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
+  const devTags = Buffer.from(kits.map((f) => `<script src="assets/${f}"></script>\n`).join('') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
   // Tier 0.1 (2026-08-04): the dev build doesn't carry the file://-safety constraint the release build
   // does (embeddedTextureScript's comment above explains why the release needs it) — index.html is run
   // from a folder that already has assets/ sitting right next to it, so map3dPhotoTexture/cape3dTexture's

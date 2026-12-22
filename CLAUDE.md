@@ -100,6 +100,11 @@ the pad stand. RULE: never hand-edit `assets/cape-models.js`; change the Python 
 (`CAPE3D_PAD_DECK_Y`, `DECK` in launch_complex.py); keep the two equal. RULE: without the model file the older geometry in
 render.js is still used, so keep both paths working. The stand refits to the flown rocket (`capeKitFitPad`). Suite: `test-cape-models.js`.
 
+**Bench part pictures (2026-12-21):** the part bench shows Blender renders. `tools/blender/parts.py` + `part_models.py` → `assets/part-art.js` (inlined in
+the release) → `partArt*` in `src/parts.js`. RULE: a new or resized `PART_DEFS` entry needs a matching `@part(width, length)` model and a re-export. RULE: the
+generated graph stores the real engine in `_engOverride`, so pick a picture with `partArtId(def,part)`, never `def.id`. Without the file, and in blueprint
+view, the line drawing is used. Suite: `test-part-art.js`.
+
 **3D stall fixes (2026-12-21, `src/gpu-warm.js`):** freezes at launch and load were shader builds during play. RULE: never add a real light
 to a flight effect or toggle a light's visibility in the Cape scene (the light count is part of every shader); use `cape3dFxLight`. RULE: solid Cape
 materials use NoBlending (`cape3dShareSolid`) so fading reuses their program. RULE: per-material settings in `onBeforeCompile` go in

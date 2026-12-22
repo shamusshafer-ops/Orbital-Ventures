@@ -784,7 +784,37 @@ function sliderDesignToBuild(stages, opts){
    ============================================================================ */
 const PART_CAT_COLOR={ structural:'#8a97a3', propulsion:'#d0563a', avionics:'#5aa9e0', payload:'#c9b06b' };
 
-function renderPartSVG(def, x, yTop, scale){
+/* Part pictures modelled and rendered in Blender (tools/blender/parts.py -> assets/part-art.js). Each picture covers the part's
+   own px box plus PART_ART_MARGIN on every side, so swapping art in never moves a node or a neighbour. Without the file, and in
+   blueprint view, the line drawing below is used. */
+const PART_ART_MARGIN=8;
+let _partArtUrls={};
+function partArt(id){
+  const all=typeof window!=='undefined'&&window.__OV_PART_ART__, a=all&&all[id]; if(!a) return null;
+  if(!_partArtUrls[id]){
+    let url='data:image/webp;base64,'+a.src;
+    /* one shared object URL per part: the bench redraws on every edit and would otherwise re-parse the whole picture */
+    try{ const bin=atob(a.src), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); url=URL.createObjectURL(new Blob([u],{type:'image/webp'}))||url; }catch(_){}
+    _partArtUrls[id]=url;
+  }
+  return {w:a.w, h:a.h, url:_partArtUrls[id]};
+}
+function partArtImage(id, x, y, w, h){
+  const a=partArt(id); if(!a) return '';
+  const mx=PART_ART_MARGIN*w/a.w, my=PART_ART_MARGIN*h/a.h;
+  return `<image class="part-art" href="${a.url}" x="${x-mx}" y="${y-my}" width="${w+2*mx}" height="${h+2*my}" preserveAspectRatio="none"/>`;
+}
+/* A graph made from the stage sliders keeps one generic engine/booster part and stores the real choice in _engOverride:
+   show the hardware the stage really carries. An engine with no bench part of its own keeps the placed part's picture. */
+function partArtId(def, part){
+  const eng=part&&part._engOverride; if(!eng||eng===def.engId) return def.id;
+  const real=Object.values(PART_DEFS).find(d=>d.engId===eng); return real?real.id:def.id;
+}
+function partThumb(def){
+  const a=partArt(def.id); return a?`<img class="part-thumb" src="${a.url}" alt="" draggable="false">`:'';
+}
+
+function renderPartSVG(def, x, yTop, scale, part){
   // x,yTop = top-left of this part's bounding box in SVG units; scale applies uniformly.
   // Graphics pass (2026-11-15): parts are drawn as painted-metal hulls (the same white/grey vehicle the
   // 3D bench and the pad show) with the category colour kept as a thin identifying band, instead of
@@ -792,6 +822,7 @@ function renderPartSVG(def, x, yTop, scale){
   const w=(def.px.dia)*scale, len=(def.px.len)*scale, cx=x+w/2;
   const color=PART_CAT_COLOR[def.cat]||'#8a97a3', edge='#27333d', band=Math.max(2,Math.min(5,len*0.09));
   let s='';
+  if(!_benchBlueprint){ const art=partArtImage(partArtId(def,part),x,yTop,w,len); if(art) return art; }
   if(def.phys.isDecoupler){
     s+=`<rect x="${x}" y="${yTop}" width="${w}" height="${len}" fill="#c9a83a" stroke="#8a7420" stroke-width="1"/>`;
     s+=`<line x1="${x}" x2="${x+w}" y1="${yTop+len/2}" y2="${yTop+len/2}" stroke="#4a3f14" stroke-width="1" stroke-dasharray="3 2"/>`;
@@ -838,7 +869,9 @@ function renderBuildSVG(build, W, H, interactive){
   for(let i=0;i<spine.length;i++){
     const def=defs[i], w=def.px.dia*scale, len=def.px.len*scale;
     const x=cx-w/2, yTop=y;
-    body+=renderPartSVG(def, x, yTop, scale);
+    body+=renderPartSVG(def, x, yTop, scale, spine[i]);
+    const cluster=def.engId?(spine[i]._countOverride||1):1;
+    if(cluster>1) body+=`<text class="part-cluster" x="${x+w+6}" y="${yTop+len*0.75}" fill="${PART_CAT_COLOR.propulsion}" font-size="9" font-family="ui-monospace,monospace">×${cluster}</text>`;
     partYRanges.push({uid:spine[i].uid, top:yTop, bottom:yTop+len});
     // record every node's screen position (top-center / bottom-center; radial at side-center)
     for(const n of def.nodes){
@@ -865,6 +898,7 @@ function renderBuildSVG(build, W, H, interactive){
     const gap=6*scale;
     for(const side of [-1,1]){
       const bx=cx+side*(spineHalf+gap)-bw/2;
+      const art=_benchBlueprint?'':partArtImage(partArtId(bdef,part),bx,byTop,bw,blen); if(art){ boosterArt+=art; continue; }
       boosterArt+=`<rect x="${bx}" y="${byTop}" width="${bw}" height="${blen}" rx="${bw*0.15}" fill="url(#partHull)" stroke="#27333d" stroke-width="1"/>`;
       boosterArt+=`<rect x="${bx}" y="${byTop+blen*0.12}" width="${bw}" height="${Math.max(2,blen*0.05)}" fill="${PART_CAT_COLOR.propulsion}" opacity=".9"/>`;
       boosterArt+=`<path d="M ${bx} ${byTop+bw*0.5} Q ${bx+bw/2} ${byTop-bw*0.9} ${bx+bw} ${byTop+bw*0.5} Z" fill="url(#partHull)" stroke="#27333d" stroke-width="1"/>`;
@@ -997,24 +1031,24 @@ function partPaletteCard(def){
   const tip = `${def.name}\n${def.blurb||''}${def.hist?'\n\n'+def.hist:''}${engHist}${lockTip}`.replace(/"/g,'&quot;');
   if(locked){
     return `<div class="part-card locked" data-partid="${def.id}" title="${tip}"
-      style="border:1px dashed var(--line);border-radius:6px;padding:6px 8px;cursor:not-allowed;background:var(--panel2);min-width:120px;opacity:0.45">
+      style="border:1px dashed var(--line);border-radius:6px;padding:6px 8px;cursor:not-allowed;background:var(--panel2);min-width:0;opacity:0.45">${partThumb(def)}<div class="part-text">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
         <b style="color:${PART_CAT_COLOR[def.cat]||'#8a97a3'};font-size:12px">${def.name}</b>
         <span class="dim" style="font-size:10px">🔒</span>
       </div>
       <div class="dim" style="font-size:10px;margin-top:2px">${lockReason}</div>
-    </div>`;
+    </div></div>`;
   }
   return `<div class="part-card" role="button" tabindex="0" id="part-${def.id}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();benchPaletteClick('${def.id}')}" draggable="true" data-partid="${def.id}" title="${tip}"
       onclick="benchPaletteClick('${def.id}')"
       ondragstart="benchDragStart(event,'${def.id}')" ondragend="benchDragEnd()"
-      style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:grab;background:var(--panel2);min-width:120px">
+      style="border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:grab;background:var(--panel2);min-width:0">${partThumb(def)}<div class="part-text">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">
       <b style="color:${PART_CAT_COLOR[def.cat]||'#8a97a3'};font-size:12px">${def.name}</b>
-      <span class="dim" style="font-size:10px;font-family:var(--mono)">${def.short}</span>
+      <span class="dim part-code" style="font-size:10px;font-family:var(--mono)">${def.short}</span>
     </div>
     <div class="dim" style="font-size:11px;margin-top:2px">${stat}</div>
-  </div>`;
+  </div></div>`;
 }
 
 let _benchCatalog=false; /* OV-C2.5: the list starts with parts you can use; the full catalog is one click away */
@@ -1028,7 +1062,7 @@ function renderPartsPalette(){
     const parts=partsInCategory(c.id).filter(d=>!d.phys.isPayload&&(_benchCatalog||partAvailable(d))); if(!parts.length) return '';
     return `<div style="margin-bottom:8px">
       <div class="dim" style="font-size:11px;letter-spacing:1px;margin-bottom:4px">${c.icon} ${c.name.toUpperCase()}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${parts.map(partPaletteCard).join('')}</div>
+      <div class="part-grid">${parts.map(partPaletteCard).join('')}</div>
     </div>`;
   }).join('')+more;
 }
@@ -1115,7 +1149,7 @@ function renderPartsBench(msg){
   if(r.error){ host.innerHTML=toolbar+`<div class="flag warn">${r.error}</div>`; }
   else {
     // blueprint view: cyan-on-navy schematic tint via a wrapper class (CSS filter), rendered art otherwise
-    const wrapStyle=_benchBlueprint?'filter:hue-rotate(150deg) saturate(1.6) brightness(1.1);border:1px solid #2a5a7a;border-radius:8px':'';
+    const wrapStyle=_benchBlueprint?'filter:grayscale(1) sepia(1) hue-rotate(160deg) saturate(2.4);border:1px solid #2a5a7a;border-radius:8px':'';
     host.innerHTML=toolbar+`<div id="benchCanvasInner" style="${wrapStyle}">${r.svg}</div>`;
     host._nodePos=r.nodePos;
     // overlay clickable hit-targets on open nodes (bigger than the visual dot, for touch)
