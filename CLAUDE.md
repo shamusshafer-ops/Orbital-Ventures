@@ -134,6 +134,18 @@ mothballed facilities are skipped by every per-tick facility loop — a new loop
 perpetual (Gate 3 tests rely on that). Bot: `BOT_TEST/RELCUT/SHOCK=Y:f/SCIENCE/BASE` strategy knobs. Suites
 `test-comprehensive-p1.js`, `test-comprehensive-bases.js`. Full sweep 196/197 + 1 intentional skip.
 
+**Part trade-offs (2026-12-22, Claude, branch `part-tradeoffs`):** SAVE_VERSION 83 (78 on `main` before the merge). RULE: a part option's reliability is `haz` (a multiplier on its
+subsystem's hazard, `partsHazardMult`), never a flat number in the capped sum; `adv:{era,haz}` makes it an advanced part that
+qualifies through `state.partHeritage`. RULE: fit parts through `setPart`/`partUnlocked`. Suite: `test-part-tradeoffs.js`.
+
+**Station tiers (2026-12-22, Claude, branch `station-tiers`):** RULE: tiers are DERIVED (`stationTierFor`); anything the program uses reads
+`stationServiceTier()` (0 when starved/mothballed). `outpostTierFor`/`outpostTiers` cover both ladders; `fs.tierBest` stops repeat rep.
+RULE: `.flag` is a flex row — wrap mixed inline content in one `<span>`. Suite: `test-station-tiers.js`.
+
+**Redesign and `main` merged (2026-12-22, OV-R1, Claude, branch `roadmap-consolidation`):** RULE: any chance of success shown to the player comes from
+`shownOdds(m,v,sim)` or a quote's `successProbability`, never `v.reliability`, which leaves out parts, crew, family record, known flaws and the team
+ceiling. Suite: `test-redesign-merge.js`. The sweep runs in parallel with `run-gate0-evidence.js --jobs 6` (about 30 s).
+
 **In progress:** (none claimed right now).
 > When you start a task, replace this line with: `<task> — <Claude|Codex> — started <date>`.
 > When done, clear it back to "(none claimed right now)" and add your entry to the history below.

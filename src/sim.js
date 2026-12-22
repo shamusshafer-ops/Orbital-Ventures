@@ -35,7 +35,7 @@ function createFreshState(difficulty){
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
     econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
-    passiveContracts:[], contractCooldown:{}, contractSignings:{}, engineHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
+    passiveContracts:[], contractCooldown:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
     engineStock:{}, // #7 sub-assemblies: pre-built engines in the yard (engId -> count)
@@ -2910,7 +2910,7 @@ function flyModuleDelivery(facId, modId){
      4 Self-Sufficient — + a greenhouse and room for 8 crew: food grown locally, resupply ×0.5, and it can no longer be
                          abandoned for want of supplies (it only runs lean).
      5 Logistics Hub   — 8+ modules: the next world's base is founded 30% cheaper staged from here.
-   Orbital stations keep their own role (labs, depot, crew rotation) and are not tiered. */
+   The orbital station has its own ladder — STATION_TIERS below. */
 const BASE_TIERS=[
   {n:1, name:'Outpost',          need:'Founded.'},
   {n:2, name:'Research Base',    need:'A habitat, a lab or rover garage, and room for 4 crew.', gain:'Science ×1.25.'},
@@ -2931,6 +2931,38 @@ function baseTierFor(def, fs){
 }
 function baseTier(id){ const def=facilityById(id), fs=facilityState(id); return facilityBuilt(id)?baseTierFor(def,fs):0; }
 function baseTierResupplyMult(t){ return t>=4?0.5:t>=3?0.75:1; }
+/* ---------- Eval follow-up #6 (2026-12-22): station tiers ----------
+   A station's modules each earned less than they cost to run and never changed what the station WAS. Like a base, its tier is
+   DERIVED from what is docked (fs.tierSeen / fs.tierBest only record announcements), so every assembly flight works toward
+   a capability the rest of the program feels. Each rung lists its own checks so the panel can say exactly what is missing.
+   Crew is judged by berths (module capacity), not who is aboard: a rotation gap must not cost the station its tier. */
+const STATION_YARD_DISCOUNT=0.10, STATION_TIER_NODE='node_hub';
+const stationHas=(list,id)=>list.includes(id);
+const STATION_TIERS=[
+  {n:1, name:'Outpost', need:[]},
+  {n:2, name:'Orbital Laboratory', gain:'Science ×1.25.', need:[
+    {label:'a Research Laboratory', ok:x=>stationHas(x.list,'lab_mod')},
+    {label:'crew berths for its labs', ok:x=>x.berths>=x.crewReq},
+    {label:'power in surplus', ok:x=>x.power>=0}]},
+  {n:3, name:'Orbital Depot', gain:'Propellant is stored free of holding cost · resupply ×0.75.', need:[
+    {label:'a Propellant Depot Module', ok:x=>stationHas(x.list,'depot_mod')},
+    {label:'a Solar Power Truss', ok:x=>stationHas(x.list,'power_truss')}]},
+  {n:4, name:'Orbital Shipyard', gain:`Deep-space vehicles build ${Math.round(STATION_YARD_DISCOUNT*100)}% cheaper · orbital assembly adds no build time and half the docking risk.`, need:[
+    {label:'a Docking Node', ok:x=>stationHas(x.list,STATION_TIER_NODE)},
+    {label:'berths for 6 crew', ok:x=>x.berths>=6},
+    {label:'eight modules', ok:x=>x.list.length>=8},
+    {label:'Orbital Assembly & Docking research', ok:()=>!!state.research.orbital_assembly}]},
+];
+function isOrbitalStation(def){ return !!(def&&def.body==='earth'); }
+function stationTierFacts(fs){ const list=facilityModuleList(fs); let berths=0, crewReq=0; list.forEach(id=>{ const s=(stationModuleDef(id)||{}).stats||{}; berths+=s.crew||0; crewReq+=s.crewReq||0; }); return {list, berths, crewReq, power:facilityPower(fs).net}; }
+function stationTierFor(def,fs){ if(!isOrbitalStation(def)||!fs) return 0; const x=stationTierFacts(fs); let t=1;
+  for(const T of STATION_TIERS.slice(1)){ if(!T.need.every(q=>q.ok(x))) break; t=T.n; } return t; }
+/* what the rest of the program can use right now: a mothballed or starved station offers nothing */
+function stationServiceTier(){ const id='leo_station'; return facilityBuilt(id)&&!facilityMothballed(id)&&!facilityStarved(id)?stationTierFor(facilityById(id),facilityState(id)):0; }
+function shipyardDiscount(m){ return m&&m.profile&&!m.tanker&&(m.modules||[]).includes('transfer')&&stationServiceTier()>=4?STATION_YARD_DISCOUNT:0; }
+/* one authority for either ladder */
+function outpostTiers(def){ return isSurfaceBase(def)?BASE_TIERS:STATION_TIERS; }
+function outpostTierFor(def,fs){ return isSurfaceBase(def)?baseTierFor(def,fs):stationTierFor(def,fs); }
 function hubDiscountFor(id){ const def=facilityById(id); if(!isSurfaceBase(def)) return 0; return FACILITY_DEFS.some(f=>f.id!==id&&isSurfaceBase(f)&&baseTier(f.id)>=5)?0.3:0; }
 /* Station customers (2026-11-26): the LEO station's cash side. Measured with the bot (seeds 2/5/8 → 2010): a lunar
    base nets ≈ +$0.6B over a game, while an LEO station nets ≈ −$1.7B because its modules earn $0.3–0.5M/mo against
@@ -2948,11 +2980,12 @@ function stationCustomerMult(){ const n=stationCustomerLabs(); return n?1+STATIO
 function facilityFoundCost(id){ const def=facilityById(id); return def?round2(def.foundCost*(1-hubDiscountFor(id))):0; }
 function checkBaseTiers(){
   for(const fid in (state.facilities||{})){
-    if(!facilityBuilt(fid)) continue; const def=facilityById(fid), fs=facilityState(fid); if(!isSurfaceBase(def)) continue;
-    const t=baseTierFor(def,fs), seen=fs.tierSeen||1;
-    if(t>seen){ fs.tierSeen=t; const T=BASE_TIERS[t-1]; state.rep+=5*t;
-      log('ok',`${def.icon} ${def.name} is now a ${T.name} — ${T.gain} +${5*t} rep.`);
-      if(typeof pushFrontPage==='function') pushFrontPage('milestone',def.icon,`${def.name} becomes a ${T.name}`,T.gain); }
+    if(!facilityBuilt(fid)) continue; const def=facilityById(fid), fs=facilityState(fid);
+    const t=outpostTierFor(def,fs), seen=fs.tierSeen||1;
+    if(t>seen){ fs.tierSeen=t; const T=outpostTiers(def)[t-1], first=t>(fs.tierBest||1); /* rep is for reaching a tier, not for regaining it */
+      if(first){ fs.tierBest=t; state.rep+=5*t; }
+      log('ok',`${def.icon} ${def.name} is now ${/^[AEIOU]/.test(T.name)?'an':'a'} ${T.name} — ${T.gain}${first?` +${5*t} rep.`:''}`);
+      if(typeof pushFrontPage==='function') pushFrontPage('milestone',def.icon,`${def.name} becomes ${/^[AEIOU]/.test(T.name)?'an':'a'} ${T.name}`,T.gain); }
     else if(t<seen) fs.tierSeen=t; /* a lost module can drop it back; the next promotion is announced again */
   }
 }
@@ -2963,7 +2996,7 @@ function facilityProduction(def, fs){
   const sum={income:0,fuel:0,rep:0,sci:0};
   list.forEach((id,i)=>{ if(i===0) return; const d=stationModuleDef(id); if(d&&d.prod) for(const k in sum) sum[k]+=(d.prod[k]||0); });
   const maint=stationMaintenanceFactor(fs);
-  const tierSci=baseTierFor(def,fs)>=2?1.25:1; /* Phase 4: a Research Base */
+  const tierSci=outpostTierFor(def,fs)>=2?1.25:1; /* Phase 4: a Research Base; eval #6: an Orbital Laboratory */
   const add=(k)=> ((def.base[k]||0) + sum[k]*mult)*starve*crew.factor*maint*(syn[k]||1)*(k==='sci'?tierSci:1);
   return {income:round2(add('income')), fuel:round2(add('fuel')), rep:round2(add('rep')), sci:round2(add('sci')),
     modules:list.length, powerNet:pw.net, crew, synergies:facilitySynergies(fs)};
@@ -3037,7 +3070,7 @@ function boiloffMargin(months, controlled){ // extra-propellant factor needed to
   return 1/(1-frac);
 }
 const FUEL_BUY_BASE=round2(FUEL_BASE*(1+FUEL_SPREAD)); // baseline buy price the flat resupply cost implicitly assumed
-function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=baseTierResupplyMult(baseTierFor(def,fs)); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-0.15*facilityGreenhouses(fs)); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
+function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=isSurfaceBase(def)?baseTierResupplyMult(baseTierFor(def,fs)):(stationTierFor(def,fs)>=3?0.75:1); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-0.15*facilityGreenhouses(fs)); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
   const base=FAC_RESUPPLY_PER_MODULE*feedMod*bodyResupplyMult(def.body)*hazardResupplyMult(def.body)*fission*grn*tierMult; // pre-2.2 flat cost; C8: hostile environments cost more to sustain (inert at hazard 0, i.e. every pre-C8 body)
   // 2.2: fold in the live fuel market (marketRatio) and cryo boil-off margin (boiloffRatio) on the propellant fraction only.
   const marketRatio=fuelBuyPrice()/FUEL_BUY_BASE;                         // 1.0 at baseline fuel price → neutral
@@ -3797,6 +3830,7 @@ function launchGoNoGo(given){ /* given: a specific finished hull (Operations); o
       { const tm=plannedTeam(m), cls=missionFamClass(m); /* Phase 5: a tired team is a risk worth naming */
         [tm.director,...CONSOLE_SEATS.map(sx=>tm.console[sx.key])].filter(Boolean).forEach(id=>{ if(staffFatigue(id)>=60) risks.push(`${(personById(id)||{}).name||id} is worn out (${Math.round(staffFatigue(id))}% fatigue) — rest them or swap them out`); }); }
       open.forEach(x=>risks.push(x.finding==='flaw'?`a confirmed ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()} design flaw is still unfixed`:`the ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()} investigation is open — ${Math.round(x.est*100)}% it's a design flaw`)); } /* Phase 2 */
+    unprovenParts(spec&&spec.parts,testLevel).forEach(u=>risks.push(`${u.name} is new technology — ${u.flights}/${PART_QUAL_FLIGHTS} qualification flights`)); /* eval #5: last, so a graver risk leads */
   }
   return {verdict:!chk.ok?'blocked':risks.length?'risky':'go', why:!chk.ok?(chk.why||'Not ready to fly.'):(risks[0]||''), risks,
     reason:chk.reason||null, hull, mission:m, view, check:chk, quote:q,
@@ -4255,7 +4289,7 @@ function partCompCost(key){ const [kind,sub]=key.split(':');
   if(kind==='hab'){  const t=ECLSS[sub]||ECLSS.open; return round2((HAB_UNIT_BASE+0.4*t.sysBase)*diff().buildCostMult*eraCostMult()); }
   return 0; }
 function partCompBuildable(key){ const [kind,sub]=key.split(':');
-  if(kind==='tank') return !!TANK_MATERIALS[sub]; // tank materials carry no research gate
+  if(kind==='tank') return !!TANK_MATERIALS[sub]&&partUnlocked('tank',sub);
   if(kind==='hab'){ const t=ECLSS[sub]; return !!(t && (!t.research || (state.research&&state.research[t.research]))); }
   return false; }
 function partStockCount(key){ const s=state.partStock; return s? Math.max(0, Math.floor(s[key]||0)) : 0; }
@@ -4481,7 +4515,7 @@ function empireOpex(){
     const mod=Math.max(1, facilityState(id).modules||1);
     o += EMPIRE_FAC_OPEX_BASE + EMPIRE_FAC_OPEX_MODULE*(mod-1);
   }
-  o += EMPIRE_DEPOT_OPEX*Math.max(0, state.depot||0);                 // LEO propellant holding
+  if(stationServiceTier()<3) o += EMPIRE_DEPOT_OPEX*Math.max(0, state.depot||0);  /* eval #6: an Orbital Depot looks after it */               // LEO propellant holding
   if((state.pgmRoyalty||0)>0) o += EMPIRE_BELT_OPEX;                  // Belt mining operation
   o += EMPIRE_HANGAR_OPEX*hangarList().length;                       // standing fleet maintenance
   for(const id in (state.divisions||{})){                            // only explicitly trained/capitalized divisions carry standing operations
@@ -5697,7 +5731,7 @@ function dockingMissionOperations(m,build){
   // The optional assembly route retains its existing per-module operation and
   // reliability. EOR already includes those assembly operations above.
   if(assemblyOn(m)&&arch!=='eor'){
-    const p=build.guidance==='automated'?1-(1-ASSEMBLY_DOCK_REL)/2:ASSEMBLY_DOCK_REL;
+    const p=1-(1-ASSEMBLY_DOCK_REL)*(build.guidance==='automated'?0.5:1)*(stationServiceTier()>=4?0.5:1); /* eval #6: docked by the shipyard's crew */
     if(assemblyModules(m).includes('transfer')) ops.push(dockingOperationRecord(m,'assembly-transfer','Orbital transfer-stage assembly','transfer_module','transfer_module_port','departure_stack','departure_transfer_port',['fuel','power','data','permanent'],'orbital_assembly_route',p));
     if(assemblyModules(m).includes('lander')) ops.push(dockingOperationRecord(m,'assembly-lander','Orbital lander assembly','lander_module','lander_module_port','departure_stack','departure_lander_port',['cargo','power','data','permanent'],'orbital_assembly_route',p));
   }
@@ -6198,6 +6232,37 @@ function creditEngineHeritage(spec,mission){
     if(m.modules.includes('lander')){ ids.add(descent.eng); ids.add(ascent.eng); } }
   ids.forEach(id=>{ if(ENGINES[id]) state.engineHeritage[id]=Math.min(ENG_HERITAGE_MAX_FLIGHTS,(state.engineHeritage[id]||0)+1); });
 }
+/* ---------- Eval follow-up #5 (2026-12-22): proven vs advanced parts ----------
+   state.partHeritage['slot:id'] counts successful flights of each ADVANCED part. partHazard() is the multiplier the part
+   puts on its subsystem's failure hazard right now; partsHazardMult() feeds subsysHazardMult. */
+function partUnlocked(slot,id){ const p=(PART_TABLES[slot]||{})[id]; return !!p&&(!p.research||!!(state.research&&state.research[p.research])); }
+function partQualCredit(){ return (PART_TEST_CREDIT[state.testLevel]||0)+researchQualCredit(); }
+function partQualFlights(slot,id){ const p=(PART_TABLES[slot]||{})[id]; if(!p||!p.adv||eraIndex(currentEra())-p.adv.era>=2) return PART_QUAL_FLIGHTS;
+  return Math.min(PART_QUAL_FLIGHTS,((state.partHeritage&&state.partHeritage[slot+':'+id])||0)+partQualCredit()); }
+function partHazard(slot,id){ const p=(PART_TABLES[slot]||{})[id]; if(!p) return 1; if(!p.adv) return p.haz;
+  return p.haz+(p.adv.haz-p.haz)*(1-partQualFlights(slot,id)/PART_QUAL_FLIGHTS); }
+function partsHazardMult(sub,m){ const p=curParts(); let k=1;
+  for(const slot in PART_TABLES){ if(PART_SUBSYS[slot]!==sub||(slot==='fairing'&&m&&m.crew>0)) continue; k*=partHazard(slot,p[slot]); } /* crewed flights carry a capsule, not a fairing */
+  return k; }
+function partsHazardActive(){ const p=curParts(); return Object.keys(PART_TABLES).some(s=>partHazard(s,p[s])!==1); }
+/* the frozen spec of the vehicle that flew earns the credit, not whatever is on the bench when a long cruise settles */
+function creditPartHeritage(spec){
+  const parts=Object.assign(defaultParts(),spec&&spec.parts||curParts()); state.partHeritage=state.partHeritage||{};
+  for(const slot in PART_TABLES){ const p=PART_TABLES[slot][parts[slot]]; if(!p||!p.adv) continue;
+    const key=slot+':'+parts[slot]; state.partHeritage[key]=Math.min(PART_QUAL_FLIGHTS,(state.partHeritage[key]||0)+1); }
+}
+function unprovenParts(parts,testLevel){ const p=Object.assign(defaultParts(),parts||curParts()), keep=state.testLevel;
+  try{ if(testLevel!=null) state.testLevel=testLevel;
+    return Object.keys(PART_TABLES).filter(s=>partQualFlights(s,p[s])<PART_QUAL_FLIGHTS).map(s=>({slot:s,id:p[s],name:PART_TABLES[s][p[s]].name,flights:partQualFlights(s,p[s])})); }
+  finally{ state.testLevel=keep; } }
+/* success odds and delta-v the bench rocket would have with each option of one slot (same authority as the go/no-go block) */
+function partOptions(slot,m){
+  const keep=state.parts, base=curParts(), out={};
+  try{ for(const id in PART_TABLES[slot]){ state.parts=Object.assign({},base,{[slot]:id}); const v=computeVehicle(), sim=m.profile?simulateMission(m):null;
+    out[id]={odds:effectiveReliability(m,v,sim,m.crew>0), dv:v.totalDv, cost:v.buildCost}; } }
+  finally{ state.parts=keep; }
+  return out;
+}
 // is a solid the final stage doing orbital insertion? (last stage, non-profile orbital-class mission)
 function solidInsertionTax(m){
   const last=(state.stages||[])[ (state.stages||[]).length-1 ];
@@ -6238,6 +6303,7 @@ function buildCostBreakdown(m){
   { const ec=eraCostMult(); if(ec!==1) mult(`${currentEra().name}-era costs (×${ec.toFixed(2)})`, ec); } // step 5b
   const facDisc=facilityBonus((m&&m.body)||missionBody(m&&m.id)).buildDiscount;
   if(facDisc>0) mult(`Home-field facility (−${(facDisc*100).toFixed(0)}%)`, 1-facDisc);
+  { const yd=shipyardDiscount(m); if(yd>0) mult(`Orbital Shipyard (−${Math.round(yd*100)}%)`, 1-yd); }
   const fam=activeFamily(), famMult=familyBuildMult(fam);
   if(famMult<1) mult(`Family heritage${fam?` "${esc(fam.name)}"`:''} (×${famMult.toFixed(2)})`, famMult);
   const foundry=foundryCostMult();
@@ -6338,6 +6404,7 @@ function computeVehicle(){
   buildCost*=diff().buildCostMult; // difficulty: hardware-cost scaling
   buildCost*=eraCostMult(); // step 5b: hardware costs grow with the era
   buildCost*=(1-facilityBonus((m&&m.body)||missionBody(m&&m.id)).buildDiscount); // M17: home-field build discount from a base at the destination
+  buildCost*=(1-shipyardDiscount(m)); // eval #6: an Orbital Shipyard outfits deep-space vehicles
   buildCost*=familyBuildMult(activeFamily()); // #3: a proven lineage gets cheaper to build (manufacturing knowledge)
   buildCost*=foundryCostMult(); // #7: engine-foundry economies of scale cut marginal build cost
   const cadence=cadenceSurcharge(); if(cadence>0) buildCost*=1+cadence; // #7 slice 5: rush surcharge if recent build volume exceeds sustainable cadence
@@ -6349,7 +6416,7 @@ function computeVehicle(){
     if(recoveryRefly(m)) buildCost*=refurbCostMult(); // refurbish a recovered booster: 45% of new, rising with wear (each refly chips +8%)
     buildCost+=RECOVERY_HARDWARE; // legs, grid fins, reserved propellant — fitted on every recovery flight
   }
-  const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+partsRelBonus(crewed)+geoRelBonus()+benchRelBonus(m)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
+  const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+geoRelBonus()+benchRelBonus(m)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
   const hardware=hardwareMaturity(m); const reliability=Math.max(diff().relFloor*0.85, Math.min(diff().relCap, processRel*hardware.factor)); /* Phase 3: hardware maturity applies AFTER the company-process cap, so engine choice and engine experience matter all game */
   const launchCost=(((0.12+0.01*totalProp)*padLaunchMult()*groundLaunchMult()*doctrineMult('launch')) + assemblyFlights(m)*ASSEMBLY_LAUNCH_COST)*eraCostMult(); // step 5b: range costs grow with the era // #7: pads + #6b: Ground/Reuse research amortize launch ops; #6: dedicated assembly flights; CE3(a) doctrine launch-cost factor
   return {payload, dragLoss:perf.dragLoss||0, sm:perf.sm, stageDv:perf.stageDv, stageTwr:perf.stageTwr, stageGravLoss:perf.stageGravLoss, gravLoss:perf.gravLoss, totalDv:perf.totalDv, liftoff:perf.liftoff, twr:perf.twr,
@@ -6459,7 +6526,7 @@ function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_M
 function refurbRelPenalty(){ return Math.min(REFLY_WEAR_REL_CAP, REFLY_WEAR_REL_PER*refurbWear()); }
 function buildMonths(m){
   const extra=vehicleUnits(m)-1; // stages beyond the first + profile modules + assembly flights
-  let mo=BASE_BUILD_MONTHS+extra+bayBuildDelta(m); // #7: assembly-bay capacity speeds or stretches the build
+  let mo=BASE_BUILD_MONTHS+extra+bayBuildDelta(m)-(stationServiceTier()>=4?assemblyFlights(m):0); /* eval #6: the shipyard mates them in orbit */ // #7: assembly-bay capacity speeds or stretches the build
   if(recoveryRefly(m)) mo-=1; // M5: reflying a recovered booster shortens turnaround (floored below)
   mo-=Math.round(buildTimeCut()); // #6c: Manufacturing/Ground research shortens build/turnaround time
   mo=Math.round(mo*crisisBuildMult()); // B4: an Orbital Traffic Regulation crisis stretches every build (pure fn, so this shows live in the UI's build-time readouts too, and does NOT retroactively extend already-queued builds)
@@ -6618,7 +6685,7 @@ function subsystemFragilities(m,v,sim,crewed,dockingCapability){
   // this specific ascent actually loads the airframe (real peak dynamic pressure) against how well the
   // payload/structure choice tolerates it. Shifts ATTRIBUTION only — subsystemReport renormalizes so
   // ∏rel_i = R, so aggregate difficulty is unchanged; this just makes the fairing choice read against
-  // a real number. (The fairing's small flat reliability delta on R still applies via partsRelBonus.)
+  // a real number. (The fairing's own effect on R is its structures hazard — partsHazardMult.)
   ws *= structuralLoadAssessment(m, v, crewed).weightMult;
   list.push({key:'structures', label:SUBSYS_LABEL.structures, phase:'ascent', severity:'loss', weight:Math.max(0.04,ws)});
   const sepEvents=Math.max(0,stages.length-1)+((m.profile&&m.modules.includes('lander'))?2:0)+((m.profile||m.reqDv>=9000)?1:0);
@@ -7928,7 +7995,7 @@ function assetRegistryGroups(){
       id:'depot', icon:'⛽', name:'LEO Propellant Depot',
       status:`${t.toFixed(1)} t held`,
       detail:{ 'Location':'Low Earth orbit', 'Propellant held':t.toFixed(1)+' t',
-        'Holding cost':fM(round2(EMPIRE_DEPOT_OPEX*t))+'/mo', 'Note':'Boil-off + station-keeping priced into the holding cost.' } }] });
+        'Holding cost':stationServiceTier()>=3?'free — Orbital Depot':fM(round2(EMPIRE_DEPOT_OPEX*t))+'/mo', 'Note':'Boil-off + station-keeping priced into the holding cost.' } }] });
   }
 
   // --- Science program / space telescope ---
@@ -8228,6 +8295,7 @@ function finalizeLaunch(ctx, ops){
     if(m.crew>0){ state.crewFlown=(state.crewFlown||0)+m.crew; } // chronicle: souls carried
     if(isLeoClassMission(m)) state.leoFlights=(state.leoFlights||0)+1; // P11: the crisis trigger's own counter — the empire's launch history creating its own hazard
     if(m.profile) state.deepFlights=(state.deepFlights||0)+1; // I3: solar-storm crisis's own trigger counter
+    creditPartHeritage(tx&&tx.spec||null);
     creditEngineHeritage(tx&&tx.spec||null,m); // the exact launched engines earn heritage, even if the Bench changes during a deferred cruise
     state.staticFixBonus=0;  // the static-fire fix flies once
 
@@ -8715,7 +8783,7 @@ const INV_PROGRAMS={
   redesign:{icon:'🛠', label:'Redesign',             months:3, costFrac:0.70, floor:0.8},
 };
 let _hazardTruth=false; /* true only while resolveFlight rolls an outcome */
-function hazardModsActive(){ const st=state; if(teamConsoleActive()||researchHazardActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
+function hazardModsActive(){ const st=state; if(teamConsoleActive()||researchHazardActive()||partsHazardActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
 /* Eval follow-up #4 (2026-11-26): eleven "Improvement" nodes outside the Testing track used to add a flat +2–3% to process
    reliability, which is capped by the end of Early Orbital — measured, they changed nothing on most flights. Each now cuts
    the failure hazard of ONE subsystem (effect.hazard {sub, mult, when}), applied after the cap through the same Σw·k/Σw
@@ -8737,6 +8805,7 @@ function researchHazardMult(sub,m){ let k=1; for(const r of HAZARD_NODES){ const
 function researchHazardActive(){ return HAZARD_NODES.some(r=>state.research[r.id]); }
 function subsysHazardMult(sub, truth, m){
   let k=1; const st=state;
+  k*=partsHazardMult(sub,m); /* eval #5: tank material, avionics, fairing */
   k*=researchHazardMult(sub,m); /* eval #4: known, so it counts in the planner's belief and in the roll alike */
   if(truth){ if(st.flaws&&st.flaws[sub]) k*=FLAW_MULT; }
   else { const b=st.flawBelief&&st.flawBelief[sub]||0; if(b>0) k*=1+b*(FLAW_MULT-1); }
@@ -8903,7 +8972,8 @@ function autoSizePlan(m){
   const measure=()=>{ const v=computeVehicle(), sim=multi?simulateMission(m):null;
     const fly=v.twr>AUTOSIZE_MIN_TWR&&v.liftoff<=cap;
     return {v, sim, ok:fly&&(multi?legsOK(sim):v.totalDv>=need*AUTOSIZE_MARGIN)}; };
-  const v0=computeVehicle(), sim0=multi?simulateMission(m):null;
+  const odds=(v,sim)=>effectiveReliability(m,v,sim,m.crew>0); /* the go/no-go figure, taken while that design is loaded */
+  const v0=computeVehicle(), sim0=multi?simulateMission(m):null, rel0=odds(v0,sim0);
   if(multi?(sim0&&sim0.ok):v0.totalDv>=need) return {ok:false, fits:true, why:multi?'Every leg already closes.':'This rocket already has the Δv.'};
   const slots=autoSizeSlots(m), orig=slots.map(s=>s.get()), restore=()=>slots.forEach((s,i)=>s.set(orig[i]));
   /* the smallest load on one slot (others as they stand) that makes test() pass, rounded up to 0.1 t */
@@ -8917,7 +8987,7 @@ function autoSizePlan(m){
     if(!test()){ slot.set(p0); return null; } return to; };
   const full=()=>measure().ok;
   let best=null, chainShort=null;
-  const consider=changes=>{ const r=measure(); if(r.ok&&(!best||r.v.buildCost<best.cost)) best={changes, v:r.v, sim:r.sim, cost:r.v.buildCost}; };
+  const consider=changes=>{ const r=measure(); if(r.ok&&(!best||r.v.buildCost<best.cost)) best={changes, v:r.v, sim:r.sim, cost:r.v.buildCost, rel:odds(r.v,r.sim)}; };
   try{
     /* one tank */
     slots.forEach((s,i)=>{ restore(); const to=minLoad(s,full); if(to!=null) consider([{slot:s.id, stage:s.stage, module:s.module, label:s.label, from:orig[i], to}]); });
@@ -8949,8 +9019,8 @@ function autoSizePlan(m){
       :'More propellant alone can’t close the gap — add an engine or a stage.'};
   }
   const c0=best.changes[0];
-  return {ok:true, missionId:m.id, multi, need, dvBefore:v0.totalDv, costBefore:v0.buildCost, twrBefore:v0.twr, relBefore:v0.reliability, legsBefore:sim0?sim0.legs.filter(l=>l.pass).length:0, changes:best.changes,
-    stage:c0.stage, module:c0.module, from:c0.from, to:c0.to, dv:best.v.totalDv, cost:best.cost, twr:best.v.twr, rel:best.v.reliability,
+  return {ok:true, missionId:m.id, multi, need, dvBefore:v0.totalDv, costBefore:v0.buildCost, twrBefore:v0.twr, relBefore:rel0, legsBefore:sim0?sim0.legs.filter(l=>l.pass).length:0, changes:best.changes,
+    stage:c0.stage, module:c0.module, from:c0.from, to:c0.to, dv:best.v.totalDv, cost:best.cost, twr:best.v.twr, rel:best.rel,
     legs:multi&&best.sim?best.sim.legs.length:0};
 }
 function autoSizeChangeText(p){ return (p.changes||[]).map(c=>`${c.label} propellant ${c.from.toFixed(1)} → ${c.to.toFixed(1)} t`).join(' + '); }
@@ -8988,20 +9058,31 @@ function renderBlueprints(){
 }
 // BC2: performance-parts controls
 function ensureParts(){ if(!state.parts) state.parts=defaultParts(); return state.parts; }
-function setPart(slot,value){ if(!guardOrdinaryAction('Vehicle redesign')) return false;ensureParts()[slot]=value; render(); }
+function setPart(slot,value){ if(!guardOrdinaryAction('Vehicle redesign')) return false; if(!partUnlocked(slot,value)) return false; ensureParts()[slot]=value; render(); }
+function partHazardText(slot,id){
+  const p=PART_TABLES[slot][id], k=partHazard(slot,id), pct=Math.round((k-1)*100), sub=(SUBSYS_LABEL[PART_SUBSYS[slot]]||'').toLowerCase();
+  const now=pct===0?'':`${pct>0?'+':'−'}${Math.abs(pct)}% ${sub} failure risk.`;
+  const q=partQualFlights(slot,id); if(!p.adv||q>=PART_QUAL_FLIGHTS) return now;
+  const end=Math.round((p.haz-1)*100);
+  return `<span style="color:var(--warn)">New technology: ${now} Qualified ${q}/${PART_QUAL_FLIGHTS} — each success brings it toward ${end>0?'+':'−'}${Math.abs(end)}%.</span>`;
+}
 function renderParts(){
   const el=$('partsCard'); if(!el) return;
   const p=curParts();
   const crewed=!!(curMission()&&curMission().crew>0);
+  const m=curMission();
   const group=(slot, table, sel, opts)=>{
-    const btns=Object.keys(table).map(k=>`<button class="btn ${sel===k?'':'ghost'}" style="font-size:12px;padding:4px 8px" onclick="setPart('${slot}','${k}')">${table[k].name}</button>`).join(' ');
+    const ignored=slot==='fairing'&&crewed;
+    let o=null; try{ o=m&&!ignored?partOptions(slot,m):null; }catch(e){}
+    const btns=Object.keys(table).map(k=>{ const open=partUnlocked(slot,k), need=open?null:RESEARCH.find(r=>r.id===table[k].research);
+      return `<button class="btn ${sel===k?'':'ghost'}" ${open?'':'disabled'} title="${open?'':'Needs '+(need?need.name:table[k].research)}" style="font-size:12px;padding:4px 8px" onclick="setPart('${slot}','${k}')">${open?'':'🔒 '}${table[k].name}${open&&o&&o[k]?` · ${(o[k].odds*100).toFixed(1)}%`:''}</button>`; }).join(' ');
     return `<div style="margin-top:8px"><div class="mission-tag" style="text-align:left">${opts.label}</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin:4px 0">${btns}</div>
-      <div class="dim" style="font-size:12px">${table[sel].desc}</div>${opts.note||''}</div>`;
+      <div class="dim" style="font-size:12px">${table[sel].desc}${ignored?'':' '+partHazardText(slot,sel)}</div>${opts.note||''}</div>`;
   };
   el.innerHTML=`<h2>🔧 Performance Parts</h2>
-    ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material (structure σ)'})}
-    ${group('avionics', AVIONICS, p.avionics, {label:'Avionics / guidance'})}
+    ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material (structure σ) · odds with each'})}
+    ${group('avionics', AVIONICS, p.avionics, {label:'Avionics / guidance · odds with each'})}
     ${group('fairing', FAIRINGS, p.fairing, {label:'Payload fairing', note:crewed?`<div class="dim" style="font-size:12px;color:var(--warn)">Crewed flight — flies a capsule; fairing choice is ignored this mission.</div>`:''})}`;
 }
 function renderLivery(){

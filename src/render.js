@@ -1437,8 +1437,8 @@ function missionAdvisor(){
     if(mm.profile){ const fails=sim.legs.filter(l=>!l.pass).length; reqs.push({ok:fails===0, label: fails?`${fails} mission leg${fails>1?'s':''} short on Δv`:'Δv — all legs pass'}); if(fails) actions.push({label:'Boost Δv — Vehicle Design',tab:'bench'}); }
     else { const need=effectiveReqDv(mm); const ok=v.totalDv>=need; reqs.push({ok, label:`Δv ${fI(v.totalDv)} / ${fI(need)} m/s`}); if(!ok) actions.push({label:'Add capability — Vehicle Design',tab:'bench'});
       if(v.twr<=1.0){ reqs.push({ok:false, label:`TWR ${v.twr.toFixed(2)} — won't lift off`}); actions.push({label:'Add engines — Vehicle Design',tab:'bench'}); } }
-    const relTarget=goRelTarget(mm), relOk=v.reliability>=relTarget;
-    reqs.push({ok:relOk, label:`Reliability ${(v.reliability*100|0)}% (target ${(relTarget*100)|0}%)`});
+    const relTarget=goRelTarget(mm), relNow=shownOdds(mm,v,sim), relOk=relNow>=relTarget;
+    reqs.push({ok:relOk, label:`Reliability ${Math.round(relNow*100)}% (target ${(relTarget*100)|0}%)`});
     if(!relOk){ if(!state.research.test_program) actions.push({label:'Research Static Fire Test Program (+8% permanent)',tab:'rnd'}); else actions.push({label:'Run a per-flight test campaign / upgrade QA',tab:'bench'}); }
   } else {
     reqs.push({ok:false, label:'Design a vehicle for this mission'});
@@ -6310,12 +6310,12 @@ function renderAssemblyToggle(){
   const m=curMission();
   if(!assemblyAvailable(m)) return '';
   const on=assemblyOn(m), n=assemblyModules(m).length, dock=assemblyDockPenalty(m);
-  const hit=Math.round((1-dock)*100);
+  const hit=(1-dock)*100, hitTxt=hit>0&&hit<9.95?hit.toFixed(1).replace(/\.0$/,''):Math.round(hit), yard=stationServiceTier()>=4;
   const mods=assemblyModules(m).map(k=>k==='transfer'?'transfer stage':'lander').join(' + ');
   return `<div class="stage-head" style="margin-top:12px"><span class="label">ORBITAL ASSEMBLY (route)</span>
       <button class="btn ghost" style="font-size:12px;padding:4px 10px;${on?'border-color:var(--ignite);color:var(--ignite)':''}" onclick="setAssembleOrbit(${on?'false':'true'})">${on?'On ✓':'Off'}</button></div>
     <div class="sub">${on
-      ? `Assembling <b>${mods}</b> in LEO across <b>${n}</b> extra launch${n>1?'es':''}. The main rocket no longer lifts ${n>1?'them':'it'} — but pays +${n} mo build, +${fM(n*ASSEMBLY_LAUNCH_COST)} launch, and a ${hit}% docking-reliability hit${state.research.auto_rendezvous?' (halved by auto-rendezvous)':''}.`
+      ? `Assembling <b>${mods}</b> in LEO across <b>${n}</b> extra launch${n>1?'es':''}. The main rocket no longer lifts ${n>1?'them':'it'} — but pays ${yard?'':`+${n} mo build, `}+${fM(n*ASSEMBLY_LAUNCH_COST)} launch, and a ${hitTxt}% docking-reliability hit${state.research.auto_rendezvous?' (halved by auto-rendezvous)':''}.${yard?' Your Orbital Shipyard mates them: no added build time, half the docking risk.':''}`
       : `Launch the heavy in-space modules separately and dock them in orbit, so a smaller rocket can fly the mission. Trades raw lift for extra flights and docking risk.`}</div>`;
 }
 
@@ -6393,8 +6393,8 @@ function plannerSteps(){
   if(m.crew>0){ const assigned=state.assignedAstronaut&&(state.staff||[]).some(s=>s.id===state.assignedAstronaut); steps.push({key:'crew',n:4,title:'Assign crew',done:!!assigned,detail:assigned?`${(personById(state.assignedAstronaut)||{}).name||'Astronaut'} assigned`:'No astronaut assigned to this crewed flight.',tab:'personnel',actLabel:'Personnel'}); }
   else steps.push({key:'crew',n:4,title:'Crew',done:true,skip:true,detail:'Uncrewed mission — no crew required.'});
   // reliability (advisory, not a hard gate)
-  const relTarget=goRelTarget(m), relOk=v.reliability>=relTarget;
-  steps.push({key:'reliability',n:5,title:'Review reliability',done:relOk,detail:`${(v.reliability*100|0)}% reliability vs ${(relTarget*100)|0}% recommended${relOk?'':' — consider a test campaign or QA'}`,tab:'bench',actLabel:'Tune'});
+  const relTarget=goRelTarget(m), relNow=readyView&&readyView.quote?readyView.quote.successProbability:shownOdds(m,v,sim), relOk=relNow>=relTarget;
+  steps.push({key:'reliability',n:5,title:'Review reliability',done:relOk,detail:`${Math.round(relNow*100)}% reliability vs ${(relTarget*100)|0}% recommended${relOk?'':' — consider a test campaign or QA'}`,tab:'bench',actLabel:'Tune'});
   // launch — gated by the same canLaunch the bench uses
   const actionView=readyView||launchCommitmentActionView(m,v,sim), chk=actionView.check;
   steps.push({key:'launch',n:6,title:readyView?'Fly exact hangar hull':'Integrate & launch',done:chk.ok,ready:chk.ok,detail:chk.ok?(readyView?`${ready.hullId} is ready — ${fM(actionView.quote.flightBurn)} flight + ${fM(actionView.quote.launchCarry)} reserve.`:'All systems go — commit the displayed build and flight stages.'):chk.why,launch:true,actionView});
@@ -6407,20 +6407,23 @@ function plannerStepClick(s){ return s.focus==='mission'?'plannerChoose()':(s.ta
 // mapExpanded) — not persisted, so no SAVE_VERSION bump. '__bench__' compares the
 // live bench config; any other id is a saved family.
 let cmpA=null, cmpB=null;
+/* OV-R1: the chance of success every readout shows, from the same calculation as the go/no-go block. v.reliability is only the
+   company-process part: it leaves out part choices, crew, family record, known flaws and the team ceiling. */
+function shownOdds(m,v,sim){ return effectiveReliability(m,v,sim===undefined?(m&&m.profile?simulateMission(m):null):sim,!!(m&&m.crew>0)); }
 function setCompare(side,id){ if(side==='A') cmpA=id; else cmpB=id; render(); }
 // Compute a comparison row's metrics by temporarily applying the design's spec to the
 // live state, running the existing computeVehicle/buildMonths, then restoring. The
 // active mission (curMission) is the shared yardstick both designs are measured against.
 function compareMetrics(id){
   const m=curMission();
-  if(id==='__bench__'){ const v=computeVehicle(); return {label:'Current bench', v, months:buildMonths(m)}; }
+  if(id==='__bench__'){ const v=computeVehicle(); return {label:'Current bench', v, odds:shownOdds(m,v), months:buildMonths(m)}; }
   const fam=familyById(id); if(!fam) return null;
   const save={}; for(const k of ['stages','boosters','transfer','descent','ascent','eclss','powerSource','recovery','engineOut','parts','activeVehicle']) save[k]=state[k];
   try{
     applyFullSnapshot(fam.spec);
     state.activeVehicle=fam.id;
     const v=computeVehicle(); const months=buildMonths(curMission());
-    return {label:fam.name, v, months, fam};
+    return {label:fam.name, v, odds:shownOdds(curMission(),v), months, fam};
   } finally { Object.assign(state, save); }
 }
 // the comparison grid HTML — two selectable designs, six metrics, better value in green
@@ -6444,7 +6447,7 @@ function vehicleCompareHTML(){
     row('Payload', A.v.payload, B.v.payload, t=>t.toFixed(1)+' t','high'),
     row('Δv', A.v.totalDv, B.v.totalDv, t=>fI(t)+' m/s','high'),
     row('TWR', A.v.twr, B.v.twr, t=>t.toFixed(2),'high'),
-    row('Reliability', A.v.reliability, B.v.reliability, t=>(t*100|0)+'%','high'),
+    row('Reliability', A.odds, B.odds, t=>Math.round(t*100)+'%','high'),
     row('Build cost', A.v.buildCost, B.v.buildCost, t=>fM(t),'low'),
     row('Build time', A.months, B.months, t=>t+' mo','low'),
   ].join('');
@@ -7981,7 +7984,7 @@ function renderReadout(){
   const fillColor=meets?'var(--ok)':(pct>70?'var(--warn)':'var(--bad)');
   const markerPos=Math.min(100,(need/Math.max(v.totalDv,need))*100);
   const chk=canLaunch(v,m);
-  const economics=missionNetEconomics(m,v,null,chk.quote);
+  const economics=missionNetEconomics(m,v,null,chk.quote), rel=shownOdds(m,v,null);
   const e0=v.sm[0].eng;
   const ispEff=(((e0.ispSL+e0.ispVac)/2)*ispMult()).toFixed(0); // #2b: reflect research Isp bonus in the shown equation
 
@@ -7998,13 +8001,13 @@ function renderReadout(){
   if(v.twr<=1.0) flags+=`<div class="flag bad">▲ Liftoff TWR ${v.twr.toFixed(2)} ≤ 1 — won't leave the pad (add engines or cut mass).</div>`;
   else if(v.twr<1.2) flags+=`<div class="flag warn">△ Liftoff TWR ${v.twr.toFixed(2)} is marginal — leaves the pad sluggishly. (Upper-stage TWR is shown per stage but is advisory: Δv here is the ideal rocket equation, with no gravity-loss penalty.)</div>`;
   if(v.gravLoss>200){ const worst=(v.stageGravLoss||[]).reduce((b,l,i)=>l>(b.l||0)?{l,i}:b,{l:0,i:0}); flags+=`<div class="flag ${v.gravLoss>800?'warn':''}">▾ Gravity losses −${fI(v.gravLoss)} m/s from low thrust-to-weight${(v.stageGravLoss&&v.stageGravLoss.length>1)?` (worst: stage ${worst.i+1})`:''} — add or upsize engines to recover that Δv.</div>`; }
-  if(meets && v.twr>1.2) flags+=`<div class="flag ok">✓ Cleared to fly. Reliability ${(v.reliability*100|0)}%.</div>`;
+  if(meets && v.twr>1.2) flags+=`<div class="flag ok">✓ Cleared to fly. Reliability ${Math.round(rel*100)}%.</div>`;
   if(bayBuildDelta(m)>0) flags+=`<div class="flag warn">△ Over assembly-bay capacity (${vehicleUnits(m)}/${bayCapacity()} units) — build runs +${bayBuildDelta(m)} mo and −${(overstretchRelPenalty(m)*100).toFixed(1)}% reliability. Expand Assembly Bays in Orbital Ops.</div>`;
   if(cadenceSurcharge()>0) flags+=`<div class="flag warn">△ Build cadence ${Math.round(cadenceLoad()*100)}% of sustainable — rush surcharge +${Math.round(cadenceSurcharge()*100)}% on this build. Slow down or expand Assembly Bays.</div>`;
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
   { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Sign a supply contract or stockpile in Manufacturing Capacity.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on this build.</div>`; }
   { const _drew=MATERIAL_DEFS.filter(d=>{const s=materialState(d.key); return s&&s.stock>=1;}); if(_drew.length>0){ const lbls=_drew.map(d=>`${d.name} @ ${materialState(d.key).avgCost.toFixed(2)}×`).join(', '); flags+=`<div class="flag ok">📦 Drawing from inventory: ${lbls}. This build leaves the yard with ${_drew.map(d=>materialState(d.key).stock-1).join('/')} build${_drew.length===1?'':'s'}-worth remaining.</div>`; } }
-  if(v.crewed && v.twr>1.2 && meets && !state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${(100-(v.reliability*100|0))}% odds loses the crew.</div>`;
+  if(v.crewed && v.twr>1.2 && meets && !state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
   if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`reflown on this routine mission: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`first flight proves it (+${fM(RECOVERY_HARDWARE)} hardware; refly discount once routine)`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
@@ -8032,7 +8035,7 @@ function renderReadout(){
     <div class="metrics">
       <div class="metric" title="Thrust-to-weight ratio at liftoff. Below 1.0 the vehicle can't lift off at all; below ~1.2 it wastes Δv fighting gravity on the way up (see Gravity loss)."><div class="k">Liftoff TWR</div><div class="v" style="color:${v.twr>1.2?'var(--ink)':(v.twr>1?'var(--warn)':'var(--bad)')}">${v.twr.toFixed(2)}</div></div>
       <div class="metric" title="Δv bled by stages whose TWR is below nominal — raise thrust to recover it"><div class="k">Gravity loss</div><div class="v" style="color:${v.gravLoss>800?'var(--bad)':(v.gravLoss>200?'var(--warn)':'var(--ink)')}">${v.gravLoss>1?'−'+fI(v.gravLoss)+' m/s':'—'}</div></div>
-      <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Reliability</div><div class="v">${(v.reliability*100|0)}%</div></div>
+      <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Reliability</div><div class="v">${Math.round(rel*100)}%</div></div>
       <div class="metric"><div class="k">Liftoff mass</div><div class="v">${v.liftoff.toFixed(1)} t</div></div>
       <div class="metric"><div class="k">Payload</div><div class="v">${v.payload>=1?v.payload.toFixed(2)+' t':(v.payload*1000).toFixed(0)+' kg'}</div></div>
       <div class="metric"><div class="k">${domDot('economy')}Build cost</div><div class="v">${fM(v.buildCost)}</div></div>
@@ -8058,7 +8061,7 @@ function renderProfileReadout(m){
   const sim=simulateMission(m);
   const chk=canLaunch(v,m,sim);
   const economics=missionNetEconomics(m,v,sim,chk.quote);
-  const rel=Math.max(0.30, v.reliability*Math.pow(0.985, sim.inSpaceLegs));
+  const rel=shownOdds(m,v,sim);
   const fails=sim.legs.filter(l=>!l.pass).length;
   const legRows=sim.legs.map(l=>{
     const VEHICLE_LABEL={transfer:'transfer stage',descent:'descent stage',ascent:'ascent stage'};
@@ -8080,7 +8083,7 @@ function renderProfileReadout(m){
     flags+=`<div class="flag" style="opacity:.85">📏 Vehicle scale: ${dims.totalHeightM.toFixed(1)} m tall · ${dims.maxDiameterM.toFixed(1)} m diameter${dims.stages.length>1?` (stage ${dims.stages.map((s,i)=>(i+1)+': '+s.heightM.toFixed(0)+'m').join(', ')})`:''}</div>`; }
   flags+=structuralLoadFlag(m, v);
   if(fails) flags+=`<div class="flag bad">▲ ${fails} leg${fails>1?'s':''} short — fix the red rows above.</div>`;
-  else flags+=`<div class="flag ok">✓ Every leg passes. Mission reliability ${(rel*100|0)}%.</div>`;
+  else flags+=`<div class="flag ok">✓ Every leg passes. Mission reliability ${Math.round(rel*100)}%.</div>`;
   if(sim.boiloff) flags+= sim.boiloff.controlled
     ? `<div class="flag ok">❄ Cryo boil-off (controlled): ~${sim.boiloff.lost} t evaporates as coast phases progress.</div>`
     : `<div class="flag warn">❄ Cryo boil-off: ~${sim.boiloff.lost} t of cryogenic propellant evaporates during coast phases. Cryogenic Boil-off Control research cuts the rate ~4×.</div>`;
@@ -8091,7 +8094,7 @@ function renderProfileReadout(m){
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
   { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Sign a supply contract or stockpile in Manufacturing Capacity.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on this build.</div>`; }
   { const _drew=MATERIAL_DEFS.filter(d=>{const s=materialState(d.key); return s&&s.stock>=1;}); if(_drew.length>0){ const lbls=_drew.map(d=>`${d.name} @ ${materialState(d.key).avgCost.toFixed(2)}×`).join(', '); flags+=`<div class="flag ok">📦 Drawing from inventory: ${lbls}. This build leaves the yard with ${_drew.map(d=>materialState(d.key).stock-1).join('/')} build${_drew.length===1?'':'s'}-worth remaining.</div>`; } }
-  if(!state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${(100-(rel*100|0))}% odds loses the crew.</div>`;
+  if(!state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
   if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`reflown on this routine mission: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`first flight proves it (+${fM(RECOVERY_HARDWARE)} hardware; refly discount once routine)`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
@@ -8113,7 +8116,7 @@ function renderProfileReadout(m){
     <div class="legs">${legRows}</div>
 
     <div class="metrics">
-      <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Mission reliability</div><div class="v">${(rel*100|0)}%</div></div>
+      <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Mission reliability</div><div class="v">${Math.round(rel*100)}%</div></div>
       <div class="metric"><div class="k">${domDot('crew')}Crew module</div><div class="v">${sim.crewMass.toFixed(2)} t</div></div>
       <div class="metric"><div class="k">LV liftoff mass</div><div class="v">${v.liftoff.toFixed(1)} t</div></div>
       <div class="metric"><div class="k">To LEO</div><div class="v">${v.payload.toFixed(2)} t</div></div>
@@ -12165,11 +12168,11 @@ function mothballHTML(def){
 }
 /* Phase 4: the base's progression ladder — where it is, what the next tier needs, what it would give */
 function baseTierLadderHTML(def,fs){
-  if(!isSurfaceBase(def)) return '';
-  const t=baseTierFor(def,fs);
-  return `<div style="margin-top:8px"><div class="mission-tag">Base progression — ${BASE_TIERS[t-1].name}</div>${BASE_TIERS.map(T=>{
+  if(!fs) return ''; const base=isSurfaceBase(def), TIERS=outpostTiers(def), t=outpostTierFor(def,fs), x=base?null:stationTierFacts(fs);
+  const needs=T=>base?T.need:T.need.map(q=>`<span style="color:var(--${q.ok(x)?'ok':'warn'})">${q.ok(x)?'✓':'○'} ${q.label}</span>`).join(' · ');
+  return `<div style="margin-top:8px"><div class="mission-tag">${base?'Base':'Station'} progression — ${TIERS[t-1].name}</div>${TIERS.map(T=>{
     const done=T.n<=t, next=T.n===t+1;
-    return `<div class="flag ${done?'ok':next?'warn':''}" style="margin:3px 0${done||next?'':';opacity:.55'}">${done?'✓':next?'→':'·'} <b>${T.name}</b>${T.gain?` — ${T.gain}`:''}${next?`<br><span class="dim">Needs: ${T.need}</span>`:''}</div>`; }).join('')}</div>`;
+    return `<div class="flag ${done?'ok':next?'warn':''}" style="margin:3px 0${done||next?'':';opacity:.55'}"><span>${done?'✓':next?'→':'·'}</span><span><b>${T.name}</b>${T.gain?` — ${T.gain}`:''}${next?`<br><span class="dim">Needs: ${needs(T)}</span>`:''}</span></div>`; }).join('')}</div>`;
 }
 function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base bench reuses this panel with its own focus state
   focusId=focusId||state.stationFocus; focusFn=focusFn||'setStationFocus';

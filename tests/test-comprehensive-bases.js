@@ -13,7 +13,7 @@ const add=(F,id)=>{ const fs=facilityState(F), list=facilityModuleList(fs); list
 // ---------- tiers ----------
 const fs=setupBase('lunar_base'), def=facilityById('lunar_base');
 check('a fresh base is an Outpost (tier 1)', baseTier('lunar_base')===1);
-check('the LEO station is not a surface base and has no tier', baseTierFor(facilityById('leo_station'),{moduleList:['can_std','lab_mod']})===0 && !isSurfaceBase(facilityById('leo_station')));
+check('the LEO station is not a surface base and has no BASE tier', baseTierFor(facilityById('leo_station'),{moduleList:['can_std','lab_mod']})===0 && !isSurfaceBase(facilityById('leo_station')));
 const sci1=facilityProduction(def,fs).sci, res1=resupplyCostFull('lunar_base')/facilityModuleList(fs).length;
 add('lunar_base','hab_dome');
 check('a habitat alone is not a Research Base', baseTier('lunar_base')===1);
@@ -53,8 +53,8 @@ check('…once', state.rep===rep1);
 
 // ---------- UI ladder ----------
 { const f3=setupBase('lunar_base'); add('lunar_base','hab_dome'); const h=baseTierLadderHTML(facilityById('lunar_base'),f3);
-  check('the ladder shows the current tier and what the next one needs', /Base progression — Outpost/.test(h) && /→ <b>Research Base<\/b>/.test(h) && /Needs: A habitat, a lab or rover garage/.test(h));
-  check('the station gets no ladder', baseTierLadderHTML(facilityById('leo_station'),{moduleList:['can_std']})===''); }
+  check('the ladder shows the current tier and what the next one needs', /Base progression — Outpost/.test(h) && /→<\/span><span><b>Research Base<\/b>/.test(h) && /Needs: A habitat, a lab or rover garage/.test(h));
+  check('the station has its own ladder (eval #6)', /Station progression — Outpost/.test(baseTierLadderHTML(facilityById('leo_station'),{moduleList:['can_std']}))); }
 
 // ---------- outpost demand: contracts only a Research Base creates ----------
 { setupBase('lunar_base'); const arch=k=>CONTRACT_ARCHETYPES.find(a=>a.kind===k);

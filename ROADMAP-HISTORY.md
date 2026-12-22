@@ -8673,6 +8673,22 @@ knobs, reliability/base summary lines, a second build line behind long builds, m
 `test-failure-learning` updated for the intended changes. Full sweep 196/197 + 1 intentional skip. Matrix: non-floor
 bankruptcies 18/21 → 8/21, flights at the reliability cap 81–94% → 26–53%, opening out-of-loans 7/30 → 4/30.
 
+## 2026-12-22 — Proven vs advanced parts (Claude, comprehensive evaluation follow-up #5)
+
+Measured first: with process reliability at the 95% cap, all ten tank/avionics/fairing options gave identical odds. The flat
+part bonus is gone; `haz` on each option feeds `subsysHazardMult`. Advanced parts carry `adv:{era,haz}` and qualify over
+`PART_QUAL_FLIGHTS` successes of the flown spec (`creditPartHeritage`), with credit for uncrewed test flights and Testing
+research. New options: Carbon composite tanks (`composite_isogrid_structures`) and Digital fly-by-wire (`digital_computer`).
+SAVE_VERSION 78. `test-part-tradeoffs.js` 32 checks, fails on the previous build. Parts card checked in headless Chromium.
+
+## 2026-12-22 — Station tiers (Claude, comprehensive evaluation follow-up #6)
+
+The LEO station gets a derived four-rung ladder — Outpost, Orbital Laboratory, Orbital Depot, Orbital Shipyard — shown on its panel with
+each rung's requirements ticked off. Crew is judged by berths, so a rotation gap costs no tier. The shipyard discount applies to every
+transfer-stage mission rather than to the assembly toggle, because that toggle is a launch-time choice and is not in the build spec.
+`fs.tierBest` (additive facility field, absent reads as 1; no SAVE_VERSION bump) pays each tier's rep once. `test-station-tiers.js` 26 checks;
+`test-outer-bases` and `test-comprehensive-bases` re-pinned for the intended changes. Panel checked in headless Chromium.
+
 ### 2026-12-22 — One roadmap (Claude)
 
 At the owner's request, `ROADMAP.md` became the only work list: 30 open steps in order, one line per finished step,
@@ -8681,3 +8697,18 @@ parked ideas and the decision log. The previous `ROADMAP.md`, `docs/company-rede
 item went (merged, parked or closed) and why. Full evidence for OV-C1.1 to OV-C3.2 is in
 `docs/archive/COMPANY-REDESIGN-ROADMAP-through-C3.2.md`. Open labels were checked against the source; several "not
 started" items were already built and several ticked ones were not. Documentation only; no game or test changes.
+
+### 2026-12-22 — OV-R1: `main` merged into the redesign (Claude)
+
+Part trade-offs (`6aeeb7d`) and station tiers (`37b00b6`) joined the redesign on `roadmap-consolidation`. Text conflicts were the
+save version (part heritage is now v83), SAVE-VERSIONS, this file and the roadmap. Station tiers change running costs through
+`empireOpex()`, which Finance already reads, so no ledger work was needed.
+
+One conflict git could not see: part choices now act on subsystem hazard, so they no longer move `v.reliability`, which the bench
+readout, "Cleared to fly" line, checklist, flight plan, design comparison and resize preview all printed. A first Al-Li flight showed
+65% there and 56% in the go/no-go. All of them now use `shownOdds()` or the quote. Display only.
+
+`test-redesign-merge.js` 20/20 covers the ledger, quote, families, random sequence, settlement, reload and a save from the last `main`
+build. Full sweep 217/218 with one intentional skip. Bot seeds 2, 3 and 5 to 1947 are identical before and after.
+`test-station-economics.js` still fails at random at the same rate (15 of 60 runs before, 16 of 60 after): OV-R5. The bench at
+1366 px and the station ladder were checked in headless Firefox with no script errors.

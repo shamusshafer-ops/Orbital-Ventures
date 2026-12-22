@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v83 — Advanced-part qualification (comprehensive evaluation follow-up #5)
+
+Adds `state.partHeritage` (`'slot:id'` → successful flights, capped at 6) for advanced parts: Al-Li and composite tanks,
+digital fly-by-wire. Missing reads as 0. Part options no longer carry a flat reliability number.
+Also (same day, station tiers): facility records may carry `tierBest`, the highest tier whose reputation has been paid; missing reads as 1.
+Builds of `main` between December 22, 2026 and the redesign merge called this v78.
+
 ## v82 — Customer records (OV-C3.2)
 
 `state.clients[contractId]` holds `since`, `waived` (signings that did not lower the fee) and `terms`. Each term keeps

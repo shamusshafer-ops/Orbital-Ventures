@@ -2033,21 +2033,33 @@ function curLivery(){ const l=state&&state.livery; return l?Object.assign(defaul
 // computeVehicle. The DEFAULT of each lever is a zero-impact baseline (sigmaMult 1, cost 0,
 // rel 0, mass 0) so default vehicles compute EXACTLY as before — every option is a real
 // tradeoff away from that baseline, keeping existing balance intact.
+/* Eval follow-up #5 (2026-12-22), proven vs advanced: a part's reliability is a HAZARD multiplier on the one subsystem it
+   belongs to (`haz`: tank and fairing -> structures, avionics -> guidance), applied after the process cap through the
+   Phase 2 ratio. The old flat +/-% sat inside the capped sum: measured on a mature program, every option gave the same
+   95.0% - Al-Li's risk was free, steel's ruggedness and better avionics bought nothing.
+   `adv:{era,haz}` marks an ADVANCED part: its first flight carries `adv.haz`, falling to the part's own `haz` over
+   PART_QUAL_FLIGHTS successful flights of that part. Off-the-shelf (fully qualified) once the world is two eras past `era`. */
 const TANK_MATERIALS={
-  standard:{name:'Aluminum alloy',    sigmaMult:1.00, costMult:1.00, rel:0,     desc:'Baseline tank structure.'},
-  alli:    {name:'Aluminum-lithium',  sigmaMult:0.85, costMult:1.30, rel:-0.01, desc:'−15% structural mass (more Δv), +30% build cost, −1% reliability (thinner walls).'},
-  steel:   {name:'Stainless steel',   sigmaMult:1.20, costMult:0.78, rel:0.02,  desc:'+20% structural mass (less Δv), −22% build cost, +2% reliability (rugged).'},
+  standard:{name:'Aluminum alloy',    sigmaMult:1.00, costMult:1.00, haz:1,    desc:'Baseline tank structure.'},
+  alli:    {name:'Aluminum-lithium',  sigmaMult:0.85, costMult:1.30, haz:1.1,  adv:{era:2,haz:1.8}, desc:'−15% structural mass (more Δv), +30% build cost. Thinner walls.'},
+  composite:{name:'Carbon composite', sigmaMult:0.74, costMult:1.60, haz:1.15, adv:{era:3,haz:2.4}, research:'composite_isogrid_structures', desc:'−26% structural mass, +60% build cost. Bonded joints and cryogenic microcracking take flights to learn.'},
+  steel:   {name:'Stainless steel',   sigmaMult:1.20, costMult:0.78, haz:0.75, desc:'+20% structural mass (less Δv), −22% build cost. Rugged.'},
 };
 const AVIONICS={
-  basic:   {name:'Basic guidance',    rel:0,    cost:0,   mass:0,    desc:'Minimal autopilot — baseline.'},
-  standard:{name:'Inertial + radio',  rel:0.03, cost:0.4, mass:0.05, desc:'+3% reliability · +$0.4M · +0.05 t.'},
-  triple:  {name:'Triple-redundant',  rel:0.06, cost:1.0, mass:0.12, desc:'+6% reliability · +$1.0M · +0.12 t.'},
+  basic:   {name:'Basic guidance',    haz:1,    cost:0,   mass:0,    desc:'Minimal autopilot — baseline.'},
+  standard:{name:'Inertial + radio',  haz:0.7,  cost:0.4, mass:0.05, desc:'+$0.4M · +0.05 t.'},
+  triple:  {name:'Triple-redundant',  haz:0.45, cost:1.0, mass:0.12, desc:'+$1.0M · +0.12 t.'},
+  digital: {name:'Digital fly-by-wire',haz:0.55,cost:0.7, mass:0.04, adv:{era:2,haz:1.5}, research:'digital_computer', desc:'+$0.7M · +0.04 t. Light and precise — once the software has flown.'},
 };
 const FAIRINGS={
-  standard:{name:'Standard fairing',  mass:0,   cost:0,    rel:0,     desc:'Protects the payload through max-Q — baseline.'},
-  none:    {name:'No fairing',        mass:0,   cost:-0.1, rel:-0.02, desc:'Strip the shroud — −$0.1M but −2% reliability (exposed payload). Uncrewed only.'},
-  heavy:   {name:'Extended fairing',  mass:0.5, cost:0.4,  rel:0.02,  desc:'Larger shroud: +2% reliability but +0.5 t to loft and +$0.4M.'},
+  standard:{name:'Standard fairing',  mass:0,   cost:0,    haz:1,    desc:'Protects the payload through max-Q — baseline.'},
+  none:    {name:'No fairing',        mass:0,   cost:-0.1, haz:1.3,  desc:'Strip the shroud — −$0.1M, payload exposed. Uncrewed only.'},
+  heavy:   {name:'Extended fairing',  mass:0.5, cost:0.4,  haz:0.75, desc:'Larger shroud: +0.5 t to loft and +$0.4M.'},
 };
+const PART_TABLES={tank:TANK_MATERIALS, avionics:AVIONICS, fairing:FAIRINGS};
+const PART_SUBSYS={tank:'structures', avionics:'avionics', fairing:'structures'};
+const PART_QUAL_FLIGHTS=6;
+const PART_TEST_CREDIT=[0,1,3]; // per TEST_LEVELS index: a ground test teaches little about a tank or flight software; an uncrewed flight teaches more
 function defaultParts(){ return {tank:'standard', avionics:'basic', fairing:'standard'}; }
 function curParts(){ const p=state&&state.parts; return p?Object.assign(defaultParts(),p):defaultParts(); }
 function tankMaterial(){ return TANK_MATERIALS[curParts().tank]||TANK_MATERIALS.standard; }
@@ -2055,8 +2067,6 @@ function avionicsPart(){ return AVIONICS[curParts().avionics]||AVIONICS.basic; }
 function fairingPart(){ return FAIRINGS[curParts().fairing]||FAIRINGS.standard; }
 // extra lofted mass from parts (avionics always; fairing only on uncrewed flights, which use a capsule)
 function partsExtraMass(m){ const crewed=!!(m&&m.crew>0); return avionicsPart().mass + (crewed?0:fairingPart().mass); }
-// reliability delta from parts (tank + avionics always; fairing only uncrewed)
-function partsRelBonus(crewed){ return avionicsPart().rel + tankMaterial().rel + (crewed?0:fairingPart().rel); }
 // additive part build cost (fairing only on uncrewed)
 function partsBuildCost(crewed){ return avionicsPart().cost + (crewed?0:fairingPart().cost); }
 // BC3: per-stage geometry — diameter as a multiplier around the natural (volume-derived)
