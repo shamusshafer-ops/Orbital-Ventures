@@ -10,14 +10,14 @@
 |---:|---|---|---|
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
-| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 4 steps |
+| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 3 steps |
 | 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
 | 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next to build: OV-R5, then OV-C3.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next to build: OV-C3.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -38,7 +38,7 @@
 - [ ] **OV-R3 · Owner: Phase 2 exit check.** At 1366×768 and 1920×1080, play the opening using only visible controls. Check keyboard focus, zoom, contrast, compact and expert views, reduced motion and the view without 3D. Note the minutes taken and the first hesitation.
   - *Also covers:* the part bench playtest, never done (drag and snap, delete, symmetry, undo, blueprint view, per-stage figures); docking and satellite visuals; the four color themes.
 - [ ] **OV-R4 · Owner: keep or drop the Blender bench parts.** They are on `blender-rocket-parts` (`ae79618`). Do not merge without the owner's word. Either way, carry over two fixes: the bench draws a V-2 engine and a Castor booster on every design, and blueprint view is dark red.
-- [ ] **OV-R5 · Repair the tools and remove dead code.** Fix the two suites that fail at random (`test-station-economics.js`, `test-decision-loop-phase0.js`). Fix `run-browser-gate0.js`, which stops at an opening button that no longer exists. Replace the 18 SVG `fill="var(…)"` and `stroke="var(…)"` attributes if a browser shows they do not work. Remove the unused `StationScene` and `FlightScene`.
+- [x] **OV-R5 · Tools repaired, dead code removed** — `6946e10`
 
 <a id="phase-3"></a>
 ## Phase 3 — Company management
