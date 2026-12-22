@@ -6283,12 +6283,12 @@ function renderAssemblyToggle(){
   const m=curMission();
   if(!assemblyAvailable(m)) return '';
   const on=assemblyOn(m), n=assemblyModules(m).length, dock=assemblyDockPenalty(m);
-  const hit=Math.round((1-dock)*100);
+  const hit=(1-dock)*100, hitTxt=hit>0&&hit<9.95?hit.toFixed(1).replace(/\.0$/,''):Math.round(hit), yard=stationServiceTier()>=4;
   const mods=assemblyModules(m).map(k=>k==='transfer'?'transfer stage':'lander').join(' + ');
   return `<div class="stage-head" style="margin-top:12px"><span class="label">ORBITAL ASSEMBLY (route)</span>
       <button class="btn ghost" style="font-size:12px;padding:4px 10px;${on?'border-color:var(--ignite);color:var(--ignite)':''}" onclick="setAssembleOrbit(${on?'false':'true'})">${on?'On ✓':'Off'}</button></div>
     <div class="sub">${on
-      ? `Assembling <b>${mods}</b> in LEO across <b>${n}</b> extra launch${n>1?'es':''}. The main rocket no longer lifts ${n>1?'them':'it'} — but pays +${n} mo build, +${fM(n*ASSEMBLY_LAUNCH_COST)} launch, and a ${hit}% docking-reliability hit${state.research.auto_rendezvous?' (halved by auto-rendezvous)':''}.`
+      ? `Assembling <b>${mods}</b> in LEO across <b>${n}</b> extra launch${n>1?'es':''}. The main rocket no longer lifts ${n>1?'them':'it'} — but pays ${yard?'':`+${n} mo build, `}+${fM(n*ASSEMBLY_LAUNCH_COST)} launch, and a ${hitTxt}% docking-reliability hit${state.research.auto_rendezvous?' (halved by auto-rendezvous)':''}.${yard?' Your Orbital Shipyard mates them: no added build time, half the docking risk.':''}`
       : `Launch the heavy in-space modules separately and dock them in orbit, so a smaller rocket can fly the mission. Trades raw lift for extra flights and docking risk.`}</div>`;
 }
 
@@ -12138,11 +12138,11 @@ function mothballHTML(def){
 }
 /* Phase 4: the base's progression ladder — where it is, what the next tier needs, what it would give */
 function baseTierLadderHTML(def,fs){
-  if(!isSurfaceBase(def)) return '';
-  const t=baseTierFor(def,fs);
-  return `<div style="margin-top:8px"><div class="mission-tag">Base progression — ${BASE_TIERS[t-1].name}</div>${BASE_TIERS.map(T=>{
+  if(!fs) return ''; const base=isSurfaceBase(def), TIERS=outpostTiers(def), t=outpostTierFor(def,fs), x=base?null:stationTierFacts(fs);
+  const needs=T=>base?T.need:T.need.map(q=>`<span style="color:var(--${q.ok(x)?'ok':'warn'})">${q.ok(x)?'✓':'○'} ${q.label}</span>`).join(' · ');
+  return `<div style="margin-top:8px"><div class="mission-tag">${base?'Base':'Station'} progression — ${TIERS[t-1].name}</div>${TIERS.map(T=>{
     const done=T.n<=t, next=T.n===t+1;
-    return `<div class="flag ${done?'ok':next?'warn':''}" style="margin:3px 0${done||next?'':';opacity:.55'}">${done?'✓':next?'→':'·'} <b>${T.name}</b>${T.gain?` — ${T.gain}`:''}${next?`<br><span class="dim">Needs: ${T.need}</span>`:''}</div>`; }).join('')}</div>`;
+    return `<div class="flag ${done?'ok':next?'warn':''}" style="margin:3px 0${done||next?'':';opacity:.55'}"><span>${done?'✓':next?'→':'·'}</span><span><b>${T.name}</b>${T.gain?` — ${T.gain}`:''}${next?`<br><span class="dim">Needs: ${needs(T)}</span>`:''}</span></div>`; }).join('')}</div>`;
 }
 function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base bench reuses this panel with its own focus state
   focusId=focusId||state.stationFocus; focusFn=focusFn||'setStationFocus';

@@ -2881,7 +2881,7 @@ function flyModuleDelivery(facId, modId){
      4 Self-Sufficient — + a greenhouse and room for 8 crew: food grown locally, resupply ×0.5, and it can no longer be
                          abandoned for want of supplies (it only runs lean).
      5 Logistics Hub   — 8+ modules: the next world's base is founded 30% cheaper staged from here.
-   Orbital stations keep their own role (labs, depot, crew rotation) and are not tiered. */
+   The orbital station has its own ladder — STATION_TIERS below. */
 const BASE_TIERS=[
   {n:1, name:'Outpost',          need:'Founded.'},
   {n:2, name:'Research Base',    need:'A habitat, a lab or rover garage, and room for 4 crew.', gain:'Science ×1.25.'},
@@ -2902,6 +2902,38 @@ function baseTierFor(def, fs){
 }
 function baseTier(id){ const def=facilityById(id), fs=facilityState(id); return facilityBuilt(id)?baseTierFor(def,fs):0; }
 function baseTierResupplyMult(t){ return t>=4?0.5:t>=3?0.75:1; }
+/* ---------- Eval follow-up #6 (2026-12-22): station tiers ----------
+   A station's modules each earned less than they cost to run and never changed what the station WAS. Like a base, its tier is
+   DERIVED from what is docked (fs.tierSeen / fs.tierBest only record announcements), so every assembly flight works toward
+   a capability the rest of the program feels. Each rung lists its own checks so the panel can say exactly what is missing.
+   Crew is judged by berths (module capacity), not who is aboard: a rotation gap must not cost the station its tier. */
+const STATION_YARD_DISCOUNT=0.10, STATION_TIER_NODE='node_hub';
+const stationHas=(list,id)=>list.includes(id);
+const STATION_TIERS=[
+  {n:1, name:'Outpost', need:[]},
+  {n:2, name:'Orbital Laboratory', gain:'Science ×1.25.', need:[
+    {label:'a Research Laboratory', ok:x=>stationHas(x.list,'lab_mod')},
+    {label:'crew berths for its labs', ok:x=>x.berths>=x.crewReq},
+    {label:'power in surplus', ok:x=>x.power>=0}]},
+  {n:3, name:'Orbital Depot', gain:'Propellant is stored free of holding cost · resupply ×0.75.', need:[
+    {label:'a Propellant Depot Module', ok:x=>stationHas(x.list,'depot_mod')},
+    {label:'a Solar Power Truss', ok:x=>stationHas(x.list,'power_truss')}]},
+  {n:4, name:'Orbital Shipyard', gain:`Deep-space vehicles build ${Math.round(STATION_YARD_DISCOUNT*100)}% cheaper · orbital assembly adds no build time and half the docking risk.`, need:[
+    {label:'a Docking Node', ok:x=>stationHas(x.list,STATION_TIER_NODE)},
+    {label:'berths for 6 crew', ok:x=>x.berths>=6},
+    {label:'eight modules', ok:x=>x.list.length>=8},
+    {label:'Orbital Assembly & Docking research', ok:()=>!!state.research.orbital_assembly}]},
+];
+function isOrbitalStation(def){ return !!(def&&def.body==='earth'); }
+function stationTierFacts(fs){ const list=facilityModuleList(fs); let berths=0, crewReq=0; list.forEach(id=>{ const s=(stationModuleDef(id)||{}).stats||{}; berths+=s.crew||0; crewReq+=s.crewReq||0; }); return {list, berths, crewReq, power:facilityPower(fs).net}; }
+function stationTierFor(def,fs){ if(!isOrbitalStation(def)||!fs) return 0; const x=stationTierFacts(fs); let t=1;
+  for(const T of STATION_TIERS.slice(1)){ if(!T.need.every(q=>q.ok(x))) break; t=T.n; } return t; }
+/* what the rest of the program can use right now: a mothballed or starved station offers nothing */
+function stationServiceTier(){ const id='leo_station'; return facilityBuilt(id)&&!facilityMothballed(id)&&!facilityStarved(id)?stationTierFor(facilityById(id),facilityState(id)):0; }
+function shipyardDiscount(m){ return m&&m.profile&&!m.tanker&&(m.modules||[]).includes('transfer')&&stationServiceTier()>=4?STATION_YARD_DISCOUNT:0; }
+/* one authority for either ladder */
+function outpostTiers(def){ return isSurfaceBase(def)?BASE_TIERS:STATION_TIERS; }
+function outpostTierFor(def,fs){ return isSurfaceBase(def)?baseTierFor(def,fs):stationTierFor(def,fs); }
 function hubDiscountFor(id){ const def=facilityById(id); if(!isSurfaceBase(def)) return 0; return FACILITY_DEFS.some(f=>f.id!==id&&isSurfaceBase(f)&&baseTier(f.id)>=5)?0.3:0; }
 /* Station customers (2026-11-26): the LEO station's cash side. Measured with the bot (seeds 2/5/8 → 2010): a lunar
    base nets ≈ +$0.6B over a game, while an LEO station nets ≈ −$1.7B because its modules earn $0.3–0.5M/mo against
@@ -2919,11 +2951,12 @@ function stationCustomerMult(){ const n=stationCustomerLabs(); return n?1+STATIO
 function facilityFoundCost(id){ const def=facilityById(id); return def?round2(def.foundCost*(1-hubDiscountFor(id))):0; }
 function checkBaseTiers(){
   for(const fid in (state.facilities||{})){
-    if(!facilityBuilt(fid)) continue; const def=facilityById(fid), fs=facilityState(fid); if(!isSurfaceBase(def)) continue;
-    const t=baseTierFor(def,fs), seen=fs.tierSeen||1;
-    if(t>seen){ fs.tierSeen=t; const T=BASE_TIERS[t-1]; state.rep+=5*t;
-      log('ok',`${def.icon} ${def.name} is now a ${T.name} — ${T.gain} +${5*t} rep.`);
-      if(typeof pushFrontPage==='function') pushFrontPage('milestone',def.icon,`${def.name} becomes a ${T.name}`,T.gain); }
+    if(!facilityBuilt(fid)) continue; const def=facilityById(fid), fs=facilityState(fid);
+    const t=outpostTierFor(def,fs), seen=fs.tierSeen||1;
+    if(t>seen){ fs.tierSeen=t; const T=outpostTiers(def)[t-1], first=t>(fs.tierBest||1); /* rep is for reaching a tier, not for regaining it */
+      if(first){ fs.tierBest=t; state.rep+=5*t; }
+      log('ok',`${def.icon} ${def.name} is now ${/^[AEIOU]/.test(T.name)?'an':'a'} ${T.name} — ${T.gain}${first?` +${5*t} rep.`:''}`);
+      if(typeof pushFrontPage==='function') pushFrontPage('milestone',def.icon,`${def.name} becomes ${/^[AEIOU]/.test(T.name)?'an':'a'} ${T.name}`,T.gain); }
     else if(t<seen) fs.tierSeen=t; /* a lost module can drop it back; the next promotion is announced again */
   }
 }
@@ -2934,7 +2967,7 @@ function facilityProduction(def, fs){
   const sum={income:0,fuel:0,rep:0,sci:0};
   list.forEach((id,i)=>{ if(i===0) return; const d=stationModuleDef(id); if(d&&d.prod) for(const k in sum) sum[k]+=(d.prod[k]||0); });
   const maint=stationMaintenanceFactor(fs);
-  const tierSci=baseTierFor(def,fs)>=2?1.25:1; /* Phase 4: a Research Base */
+  const tierSci=outpostTierFor(def,fs)>=2?1.25:1; /* Phase 4: a Research Base; eval #6: an Orbital Laboratory */
   const add=(k)=> ((def.base[k]||0) + sum[k]*mult)*starve*crew.factor*maint*(syn[k]||1)*(k==='sci'?tierSci:1);
   return {income:round2(add('income')), fuel:round2(add('fuel')), rep:round2(add('rep')), sci:round2(add('sci')),
     modules:list.length, powerNet:pw.net, crew, synergies:facilitySynergies(fs)};
@@ -3008,7 +3041,7 @@ function boiloffMargin(months, controlled){ // extra-propellant factor needed to
   return 1/(1-frac);
 }
 const FUEL_BUY_BASE=round2(FUEL_BASE*(1+FUEL_SPREAD)); // baseline buy price the flat resupply cost implicitly assumed
-function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=baseTierResupplyMult(baseTierFor(def,fs)); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-0.15*facilityGreenhouses(fs)); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
+function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=isSurfaceBase(def)?baseTierResupplyMult(baseTierFor(def,fs)):(stationTierFor(def,fs)>=3?0.75:1); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-0.15*facilityGreenhouses(fs)); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
   const base=FAC_RESUPPLY_PER_MODULE*feedMod*bodyResupplyMult(def.body)*hazardResupplyMult(def.body)*fission*grn*tierMult; // pre-2.2 flat cost; C8: hostile environments cost more to sustain (inert at hazard 0, i.e. every pre-C8 body)
   // 2.2: fold in the live fuel market (marketRatio) and cryo boil-off margin (boiloffRatio) on the propellant fraction only.
   const marketRatio=fuelBuyPrice()/FUEL_BUY_BASE;                         // 1.0 at baseline fuel price → neutral
@@ -4440,7 +4473,7 @@ function empireOpex(){
     const mod=Math.max(1, facilityState(id).modules||1);
     o += EMPIRE_FAC_OPEX_BASE + EMPIRE_FAC_OPEX_MODULE*(mod-1);
   }
-  o += EMPIRE_DEPOT_OPEX*Math.max(0, state.depot||0);                 // LEO propellant holding
+  if(stationServiceTier()<3) o += EMPIRE_DEPOT_OPEX*Math.max(0, state.depot||0);  /* eval #6: an Orbital Depot looks after it */               // LEO propellant holding
   if((state.pgmRoyalty||0)>0) o += EMPIRE_BELT_OPEX;                  // Belt mining operation
   o += EMPIRE_HANGAR_OPEX*hangarList().length;                       // standing fleet maintenance
   for(const id in (state.divisions||{})){                            // only explicitly trained/capitalized divisions carry standing operations
@@ -5653,7 +5686,7 @@ function dockingMissionOperations(m,build){
   // The optional assembly route retains its existing per-module operation and
   // reliability. EOR already includes those assembly operations above.
   if(assemblyOn(m)&&arch!=='eor'){
-    const p=build.guidance==='automated'?1-(1-ASSEMBLY_DOCK_REL)/2:ASSEMBLY_DOCK_REL;
+    const p=1-(1-ASSEMBLY_DOCK_REL)*(build.guidance==='automated'?0.5:1)*(stationServiceTier()>=4?0.5:1); /* eval #6: docked by the shipyard's crew */
     if(assemblyModules(m).includes('transfer')) ops.push(dockingOperationRecord(m,'assembly-transfer','Orbital transfer-stage assembly','transfer_module','transfer_module_port','departure_stack','departure_transfer_port',['fuel','power','data','permanent'],'orbital_assembly_route',p));
     if(assemblyModules(m).includes('lander')) ops.push(dockingOperationRecord(m,'assembly-lander','Orbital lander assembly','lander_module','lander_module_port','departure_stack','departure_lander_port',['cargo','power','data','permanent'],'orbital_assembly_route',p));
   }
@@ -6203,6 +6236,7 @@ function buildCostBreakdown(m){
   { const ec=eraCostMult(); if(ec!==1) mult(`${currentEra().name}-era costs (×${ec.toFixed(2)})`, ec); } // step 5b
   const facDisc=facilityBonus((m&&m.body)||missionBody(m&&m.id)).buildDiscount;
   if(facDisc>0) mult(`Home-field facility (−${(facDisc*100).toFixed(0)}%)`, 1-facDisc);
+  { const yd=shipyardDiscount(m); if(yd>0) mult(`Orbital Shipyard (−${Math.round(yd*100)}%)`, 1-yd); }
   const fam=activeFamily(), famMult=familyBuildMult(fam);
   if(famMult<1) mult(`Family heritage${fam?` "${esc(fam.name)}"`:''} (×${famMult.toFixed(2)})`, famMult);
   const foundry=foundryCostMult();
@@ -6303,6 +6337,7 @@ function computeVehicle(){
   buildCost*=diff().buildCostMult; // difficulty: hardware-cost scaling
   buildCost*=eraCostMult(); // step 5b: hardware costs grow with the era
   buildCost*=(1-facilityBonus((m&&m.body)||missionBody(m&&m.id)).buildDiscount); // M17: home-field build discount from a base at the destination
+  buildCost*=(1-shipyardDiscount(m)); // eval #6: an Orbital Shipyard outfits deep-space vehicles
   buildCost*=familyBuildMult(activeFamily()); // #3: a proven lineage gets cheaper to build (manufacturing knowledge)
   buildCost*=foundryCostMult(); // #7: engine-foundry economies of scale cut marginal build cost
   const cadence=cadenceSurcharge(); if(cadence>0) buildCost*=1+cadence; // #7 slice 5: rush surcharge if recent build volume exceeds sustainable cadence
@@ -6424,7 +6459,7 @@ function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_M
 function refurbRelPenalty(){ return Math.min(REFLY_WEAR_REL_CAP, REFLY_WEAR_REL_PER*refurbWear()); }
 function buildMonths(m){
   const extra=vehicleUnits(m)-1; // stages beyond the first + profile modules + assembly flights
-  let mo=BASE_BUILD_MONTHS+extra+bayBuildDelta(m); // #7: assembly-bay capacity speeds or stretches the build
+  let mo=BASE_BUILD_MONTHS+extra+bayBuildDelta(m)-(stationServiceTier()>=4?assemblyFlights(m):0); /* eval #6: the shipyard mates them in orbit */ // #7: assembly-bay capacity speeds or stretches the build
   if(recoveryRefly(m)) mo-=1; // M5: reflying a recovered booster shortens turnaround (floored below)
   mo-=Math.round(buildTimeCut()); // #6c: Manufacturing/Ground research shortens build/turnaround time
   mo=Math.round(mo*crisisBuildMult()); // B4: an Orbital Traffic Regulation crisis stretches every build (pure fn, so this shows live in the UI's build-time readouts too, and does NOT retroactively extend already-queued builds)
@@ -7906,7 +7941,7 @@ function assetRegistryGroups(){
       id:'depot', icon:'⛽', name:'LEO Propellant Depot',
       status:`${t.toFixed(1)} t held`,
       detail:{ 'Location':'Low Earth orbit', 'Propellant held':t.toFixed(1)+' t',
-        'Holding cost':fM(round2(EMPIRE_DEPOT_OPEX*t))+'/mo', 'Note':'Boil-off + station-keeping priced into the holding cost.' } }] });
+        'Holding cost':stationServiceTier()>=3?'free — Orbital Depot':fM(round2(EMPIRE_DEPOT_OPEX*t))+'/mo', 'Note':'Boil-off + station-keeping priced into the holding cost.' } }] });
   }
 
   // --- Science program / space telescope ---

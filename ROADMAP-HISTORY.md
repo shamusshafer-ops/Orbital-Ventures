@@ -8681,3 +8681,11 @@ part bonus is gone; `haz` on each option feeds `subsysHazardMult`. Advanced part
 `PART_QUAL_FLIGHTS` successes of the flown spec (`creditPartHeritage`), with credit for uncrewed test flights and Testing
 research. New options: Carbon composite tanks (`composite_isogrid_structures`) and Digital fly-by-wire (`digital_computer`).
 SAVE_VERSION 78. `test-part-tradeoffs.js` 32 checks, fails on the previous build. Parts card checked in headless Chromium.
+
+## 2026-12-22 — Station tiers (Claude, comprehensive evaluation follow-up #6)
+
+The LEO station gets a derived four-rung ladder — Outpost, Orbital Laboratory, Orbital Depot, Orbital Shipyard — shown on its panel with
+each rung's requirements ticked off. Crew is judged by berths, so a rotation gap costs no tier. The shipyard discount applies to every
+transfer-stage mission rather than to the assembly toggle, because that toggle is a launch-time choice and is not in the build spec.
+`fs.tierBest` (additive facility field, absent reads as 1; no SAVE_VERSION bump) pays each tier's rep once. `test-station-tiers.js` 26 checks;
+`test-outer-bases` and `test-comprehensive-bases` re-pinned for the intended changes. Panel checked in headless Chromium.

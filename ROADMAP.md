@@ -2076,6 +2076,13 @@ Open, in descending impact (eval §6):
       each option; the go/no-go names unproven parts. Default bot byte-identical (seeds 2/3 → 1975). `BOT_PARTS=tank:avionics`,
       seeds 2/3/5 → 1965: no tank material dominates (differences within seed noise). NOT measured by the bot: composite and digital, which it
       had not unlocked by 1965. KNOWN LIMIT: an unstaffed team ceiling still hides part choices. Suite: `test-part-tradeoffs.js`.)*
-- [ ] Station tiers (lab → depot → shipyard) so each assembly flight unlocks a capability.
+- [x] Station tiers (lab → depot → shipyard) so each assembly flight unlocks a capability.
+      *(2026-12-22: `STATION_TIERS`, derived from docked modules like base tiers (recommended option, taken on the owner's "continue").
+      Laboratory: science ×1.25. Depot: free propellant holding, resupply ×0.75. Shipyard (8 modules, node, 6 berths, Orbital Assembly
+      research): deep-space vehicles −10% build cost; the orbital-assembly route adds no build months and half the docking risk. A starved
+      or mothballed station serves nothing. Also fixed: regaining a lost tier paid its rep again (bases too), and ladder rows broke into
+      columns. Staffed lean bot, seeds 2/5 → 1985: cash $1.73B→$1.80B / $1.69B→$0.95B, nodes 93→93 / 92→80, no busts — mixed, two seeds, cause
+      of the seed-5 drop not isolated. LIMITS: that bot never docks a depot module, so Depot and Shipyard are NOT bot-measured; it ends with
+      2,700–3,100 unspent science, so the Laboratory bonus is weak late. Suite: `test-station-tiers.js`.)*
 - [ ] Opening: 4/30 Engineer openings still need reorganization; smooth the First Satellite cost cliff if wanted.
 

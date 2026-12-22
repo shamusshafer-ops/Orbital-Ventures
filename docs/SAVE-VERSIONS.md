@@ -25,6 +25,7 @@ Two things still apply:
 
 Adds `state.partHeritage` (`'slot:id'` → successful flights, capped at 6) for advanced parts: Al-Li and composite tanks,
 digital fly-by-wire. Missing reads as 0. Part options no longer carry a flat reliability number.
+Also (same day, station tiers): facility records may carry `tierBest`, the highest tier whose reputation has been paid; missing reads as 1.
 
 ## v77 — Early-program learning (comprehensive evaluation, P1)
 

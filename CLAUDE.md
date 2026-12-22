@@ -108,6 +108,10 @@ perpetual (Gate 3 tests rely on that). Bot: `BOT_TEST/RELCUT/SHOCK=Y:f/SCIENCE/B
 subsystem's hazard, `partsHazardMult`), never a flat number in the capped sum; `adv:{era,haz}` makes it an advanced part that
 qualifies through `state.partHeritage`. RULE: fit parts through `setPart`/`partUnlocked`. Suite: `test-part-tradeoffs.js`.
 
+**Station tiers (2026-12-22, Claude, branch `station-tiers`):** RULE: tiers are DERIVED (`stationTierFor`); anything the program uses reads
+`stationServiceTier()` (0 when starved/mothballed). `outpostTierFor`/`outpostTiers` cover both ladders; `fs.tierBest` stops repeat rep.
+RULE: `.flag` is a flex row — wrap mixed inline content in one `<span>`. Suite: `test-station-tiers.js`.
+
 **In progress:** (none claimed right now).
 > When you start a task, replace this line with: `<task> — <Claude|Codex> — started <date>`.
 > When done, clear it back to "(none claimed right now)" and add your entry to the history below.
