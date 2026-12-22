@@ -11,13 +11,13 @@
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
-| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 2 steps |
+| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 1 step |
 | 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
 | 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next to build: OV-C3.4.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next to build: OV-C3.5.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -48,8 +48,7 @@
 - [x] **OV-C3.1 · Finance** — `43b7961`
 - [x] **OV-C3.2 · First persistent customer** — `391ffaa`
 - [x] **OV-C3.3 · Commercial comparison** — `2801254`
-- [ ] **OV-C3.4 · Make expansion compete with work.** Compare keeping reserves, hiring, buying capacity, investing in research and committing to a rival first. Use dated scenarios and existing production capacity. Show our earliest credible launch beside the rival estimate. Explain what is still worth earning after losing.
-  - *Also covers:* Give Rivals and Doctrine real pages; they are the last two dialogs (Rivals under Commercial, Doctrine under Headquarters, per [ROUTES.md](docs/company-redesign/ROUTES.md)).
+- [x] **OV-C3.4 · Work or growth, races, Rivals and Doctrine pages** — `5bcb000`
 - [ ] **OV-C3.5 · Exercise recovery.** Test late work, loss, debt, declining a contract, insolvency and reorganization with live obligations. Explain what survives, what is suspended and when operations resume. Avoid an invisible second penalty for the same event.
   - *Also covers:* The Gate 3 reorganization re-audit that never ran.
 
@@ -76,7 +75,7 @@
 **Player outcome.** A full exploration career has roughly twenty hours of changing problems. A specialist can pursue a shorter ambition and keep operating.
 
 - [ ] **OV-C5.1 · Establish checkpoints.** Use the nine bands in design §8. Record owner time at first launch, first satellite, sustained service, crew orbit, lunar landing, scaled operations, sustained Mars work, outer-system activity and retrospective. Preserve starting settings and strategy.
-- [ ] **OV-C5.2 · Measure the opening and first satellite.** Compare Napkin and Engineer, at least one loss streak, conservative testing and aggressive development. Log affordable retries, reorganization, unproductive waits and the cost jump to orbit. Adjust one source of difficulty at a time.
+- [ ] **OV-C5.2 · Measure the opening and first satellite.** Compare Napkin and Engineer, at least one loss streak, conservative testing and aggressive development. Log affordable retries, reorganization, unproductive waits and the cost jump to orbit. Adjust one source of difficulty at a time. Decide whether finishing the Pioneer Program should pull rivals forward ten years.
   - *Also covers:* 4 of 30 seeded Engineer openings still end in reorganization. If the jump to First Satellite is the cause, one paid job at about 8,000 m/s would smooth it.
 - [ ] **OV-C5.3 · Test economic alternatives.** Compare a service specialist, an exploration program and an infrastructure operator. Measure capacity utilization, income mix, unspent cash relative to the next objective, chosen investments and abandoned commitments. Diagnose dominant strategies before changing costs.
   - *Also covers:* Too much late-game cash: engaged programs held decades of operating costs by 1990. A draft answer, Grand Programs (multi-year capital projects) and outpost leases, exists uncommitted in the owner's local clone from November 19. Review it here before designing a new one.
