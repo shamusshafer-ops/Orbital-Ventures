@@ -7,6 +7,7 @@ function showOlderLog(){ _tlVisible+=TL_RENDER_PAGE; renderLog(); }
 const _prevObjDoneSet=new Set();
 let _objSectionOpen=false;
 function resetRenderTransients(){
+  financeMonth=null; ledgerShown=12;
   if(railClickTimer){ try{ clearTimeout(railClickTimer); }catch(e){} railClickTimer=null; }
   try{ closeVehPopout(); }catch(e){}
   try{ closeStationPopout(); closeBasePopout(); closeMapPopout(); closeEarthPopout(); closeCCPopout(); closeContractsPopout(); }catch(e){}
@@ -1516,9 +1517,9 @@ function financesBreakdown(){
     {label:'Base overhead', amount:round2(diff().overhead*eraCostMult())}, /* the same era cost growth liveRecurringEconomy() charges */
     {label:'Market/event surcharge', amount:Math.max(0,econOverheadAdd())},
     {label:'Production upkeep', amount:productionUpkeep()},
-    {label:'Other empire operating cost', amount:otherEmpireCost},
+    {label:'Sites, depot and stored rockets', amount:otherEmpireCost},
     {label:`Expanded research divisions · ${capitalizedDivisionCount()} × ${fM(EMPIRE_DIV_OPEX)}`, amount:divisionCost},
-    {label:'Bridge-loan interest', amount:loanInterest()},
+    {label:'Loan repayments', amount:loanInterest()},
     {label:'Research partnerships', amount:partnershipUpkeep()},
     {label:'Tracking stations', amount:trackingUpkeep()},
     {label:'Payroll', amount:monthlyPayroll()},
@@ -1526,26 +1527,6 @@ function financesBreakdown(){
   const revenue=round2(revenueItems.reduce((a,x)=>a+x.amount,0));
   const expenses=round2(expenseItems.reduce((a,x)=>a+x.amount,0));
   return {revenueItems, expenseItems, revenue, expenses, net:round2(revenue-expenses)};
-}
-// Best-effort $ amount pulled from a log line's own already-formatted fM() text (e.g. "+$12.00M",
-// "−$2.50M") — same heuristic-text-sniffing spirit as logCategory(), not a formal transaction ledger
-// (that would mean instrumenting every one of the ~47 state.money call sites across the file).
-function tlMoneyAmount(msg){
-  const s=tlStripPlain(msg);
-  const m=s.match(/([+−-])\s*\$([\d,]+\.?\d*)M/);
-  if(!m) return null;
-  const val=parseFloat(m[2].replace(/,/g,''));
-  if(!isFinite(val)) return null;
-  return (m[1]==='+'?1:-1)*val;
-}
-function recentCashEvents(n){
-  const out=[];
-  for(const l of state.log){
-    const amt=tlMoneyAmount(l.msg); if(amt==null) continue;
-    out.push({when:l.when, msg:tlStrip(l.msg), amount:amt});
-    if(out.length>=(n||12)) break;
-  }
-  return out;
 }
 // Linear projection at the current recurring net rate, plus the known upcoming one-time deltas
 // already sitting in state (a mandate bonus on the way, a passive contract about to lapse, a
@@ -6661,7 +6642,7 @@ function canStaticFire(){
 function staticFire(){
   if(!guardOrdinaryAction('A separate Bench static fire')) return false;
   const chk=canStaticFire(); if(!chk.ok) return;
-  state.money-=STATIC_FIRE_COST;
+  state.money-=STATIC_FIRE_COST; bookCash(-STATIC_FIRE_COST,'tests','Static fire on the bench');
   const eng=chk.eng, def=ENGINES[eng]||{};
   const clean=campaignRandom() < (0.62 + 0.3*engineHeritageFrac(eng)); // greener engines find more faults — as they should
   state._staticFires=(state._staticFires||{}); state._staticFires[eng]=(state._staticFires[eng]||0);

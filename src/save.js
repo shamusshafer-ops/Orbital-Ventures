@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=80; // v80: which recommendation was dismissed. See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=81; // v81: the company ledger. See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -293,6 +293,7 @@ function applyLoadedSave(payload){
   if(lifecycleErrors.length) throw new Error(`Save lifecycle is inconsistent: ${lifecycleErrors.slice(0,3).join('; ')}`);
   const reorganizationErrors=auditReorganizationState(state);
   if(reorganizationErrors.length) throw new Error(`Save reorganization state is inconsistent: ${reorganizationErrors.slice(0,3).join('; ')}`);
+  if(!state.ledger) startLedger(); // a save from before v81 starts its books today
   return saved;
 }
 function _applySaveFromPayload(payload, srcLabel){

@@ -2150,7 +2150,7 @@ function commitLunarArch(id){
     log('ok',`Lunar architecture committed: ${a.name}. Your whole lunar program is built around it now.`);
   }else{
     const cost=lunarSwitchCost();
-    state.money=round2(state.money-cost); state.lunarArch=id;
+    state.money=round2(state.money-cost); bookCash(-cost,'plan',`Lunar route: ${a.name}`); state.lunarArch=id;
     log('note',`Lunar program re-architected to ${a.name} — ${fM(cost)} and ${LUNAR_SWITCH_MONTHS} months of redesign.`);
     advance(LUNAR_SWITCH_MONTHS);
   }

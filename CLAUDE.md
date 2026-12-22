@@ -111,6 +111,10 @@ Suite: `test-gpu-warm.js`.
 shares one scope, so a new helper can silently replace a simulation function; `test-company-pages.js` fails on any duplicate name.
 RULE: a monthly figure shown anywhere must equal `liveRecurringEconomy()`.
 
+**Company ledger (2026-12-21, OV-C3.1, `src/ledger.js`, SAVE_VERSION 81):** RULE: every change to `state.money` is followed by `bookCash(amount,kind,label,ref)`
+(one-off, dated) or `bookFlow(amount,kind)` (running, monthly total); an unbooked change shows on Finance as "Not itemized". RULE: booking never changes cash,
+dates or random numbers. `closeLedgerMonth()` stays last in `tickMonthlyBoundary`. Suite: `test-finance-ledger.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

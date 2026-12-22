@@ -42,6 +42,7 @@ function createFreshState(difficulty){
     engineStockTested:{}, // #7 slice 3: bench-tested subset of engineStock (engId -> count)
     partStock:{}, // #7 sub-assemblies slice 2: pre-built tank sets / crew modules ("kind:sub" -> count)
     partStockTested:{}, // #7 slice 3: bench-tested subset of partStock ("kind:sub" -> count)
+    ledger:null, // OV-C3.1: dated entries, monthly books and the forecast each month opened with (src/ledger.js)
     lastMonth:{revenue:0,expenses:0,net:0,flights:0}, // #18: rolling ops-summary ledger
     history:{}, // #18: missionId -> completion year, for the Home timeline
     metricHist:defaultMetricHist(), // #28: monthly trend buffers for dashboard sparklines
@@ -106,6 +107,7 @@ function newGame(difficulty){
   state.onboarding.tracked=true; // #4: this campaign's checklist runs from step 1 (older saves that have flown count as done)
   log('info','Public-private venture founded in the alternate 1942 timeline. The pad is yours — go make some noise.');
   reconcileEngineMods(); // reset engine stats to base for a fresh company
+  startLedger(); // OV-C3.1
 }
 
 /* ---------- helpers ---------- */
@@ -317,7 +319,7 @@ function setDoctrine(id){
     log('ok',`Company doctrine declared: ${DOCTRINES[id].icon} ${DOCTRINES[id].name} — ${DOCTRINES[id].tag}.`);
   }else{
     const cost=doctrineSwitchCost();
-    state.money=round2(state.money-cost); state.rep=Math.max(0,state.rep-DOCTRINE_SWITCH_REP);
+    state.money=round2(state.money-cost); bookCash(-cost,'plan',`Doctrine: ${DOCTRINES[id].name}`); state.rep=Math.max(0,state.rep-DOCTRINE_SWITCH_REP);
     state.doctrine=id;
     log('note',`Doctrine drift — refocused to ${DOCTRINES[id].icon} ${DOCTRINES[id].name} at a cost of ${fM(cost)}, ${DOCTRINE_SWITCH_REP} rep and ${DOCTRINE_SWITCH_MONTHS} months of upheaval.`);
     advance(DOCTRINE_SWITCH_MONTHS);
@@ -358,7 +360,7 @@ function upgradeTech(id){
   if(!guardOrdinaryAction('Technology upgrades')) return false;
   const chk=canUpgradeTech(id); if(!chk.ok) return;
   const d=TECH_LEVELS[id], cost=techUpgradeCost(id);
-  state.money-=cost;
+  state.money-=cost; bookCash(-cost,'research',`${(RESEARCH.find(x=>x.id===id)||{}).name} upgrade`,id);
   advance(d.months); // development time — the new level comes online after the work
   if(state.over){ render(); return; }
   if(!state.techLevel) state.techLevel={};
@@ -460,7 +462,7 @@ function buildTrackingStation(id){
   if(!guardOrdinaryAction('Tracking-station construction')) return false;
   const chk=canBuildStation(id); if(!chk.ok) return;
   const s=stationDef(id);
-  state.money-=s.setup; state.trackingStations=state.trackingStations||[]; state.trackingStations.push(id);
+  state.money-=s.setup; bookCash(-s.setup,'sitebuild',s.name); state.trackingStations=state.trackingStations||[]; state.trackingStations.push(id);
   log('ok', `Tracking station built — ${s.name} (${fM(s.setup)} setup · −${fM(s.upkeep)}/mo). Deep-space missions are online.`);
   render();
 }
@@ -476,7 +478,7 @@ function canFormPartnership(id){
 function formPartnership(id){
   if(!guardOrdinaryAction('Research partnerships')) return false;
   const chk=canFormPartnership(id); if(!chk.ok) return;
-  const p=partnerDef(id); state.money-=p.setup; state.partnerships=state.partnerships||[]; state.partnerships.push(id);
+  const p=partnerDef(id); state.money-=p.setup; bookCash(-p.setup,'research',`Partnership: ${p.name}`); state.partnerships=state.partnerships||[]; state.partnerships.push(id);
   log('ok', `Partnership formed — ${p.name} (${fM(p.setup)} setup · −${fM(p.upkeep)}/mo). +${Math.round(p.speed*100)}% R&D speed on ${p.tracks.map(t=>(TRACKS.find(x=>x.key===t)||{}).label||t).join(', ')}.`);
   render();
 }
@@ -500,7 +502,7 @@ function trainDivision(id){
   if(!guardOrdinaryAction('Division training')) return false;
   const chk=canTrainDivision(id); if(!chk.ok) return;
   const establishes=!divisionCapitalized(id);
-  const cost=divisionTrainCost(id); state.money-=cost;
+  const cost=divisionTrainCost(id); state.money-=cost; bookCash(-cost,'research',`${divisionDef(id).name} training`);
   if(!state.divisions) state.divisions={};
   const cur=divisionState(id);
   state.divisions[id]={skill:Math.min(1, cur.skill+DIV_TRAIN_SKILL), exp:cur.exp, morale:Math.min(100, cur.morale+DIV_TRAIN_MORALE)};
@@ -622,7 +624,7 @@ function resolveSetback(choice){
   if(!ar || ar.id!==s.rId){ _pendingSetback=null; hideModal(); render(); return; } // research ended underneath us — just clear
   if(choice==='fund'){
     if(state.money<s.fundCost) return; // guarded; button is disabled when unaffordable
-    state.money-=s.fundCost;
+    state.money-=s.fundCost; bookCash(-s.fundCost,'research',`${s.rName} setback`,s.rId);
     log('note',`Emergency funding cleared the ${s.rName} setback — no schedule slip.`);
   } else if(choice==='delay'){
     ar.monthsLeft+=s.delay;
@@ -676,7 +678,7 @@ function resolveMishap(choice){
   const def=facilityById(s.facId);
   if(choice==='expedite'){
     if(state.money<s.expediteCost) return; // guarded; the button is disabled when unaffordable
-    state.money-=s.expediteCost;
+    state.money-=s.expediteCost; bookCash(-s.expediteCost,'supply',`${def?def.name:'Site'} resupply expedited`,s.facId);
     log('note',`${def?def.icon+' '+def.name:'Facility'} resupply expedited — the shipment holds its original arrival (−${fM(s.expediteCost)}).`);
   } else { // accept the delay
     fl.arriveAbs=(fl.arriveAbs||0)+s.delay;
@@ -736,7 +738,7 @@ function showSampleDecisionModal(){
 function resolveSampleDecision(choice){
   const s=_pendingSampleDecision; if(!s) return;
   if(choice==='sell'){
-    state.money+=s.moneyAmount;
+    state.money+=s.moneyAmount; bookCash(s.moneyAmount,'sale',`${s.mName} sample licensed`);
     log('ok',`${s.mName}: sample licensed to industry — +${fM(s.moneyAmount)}, no science banked.`);
   } else {
     state.science=round2((state.science||0)+s.sciAmount);
@@ -792,7 +794,7 @@ function resolveDiscovery(choice){
   const sp=state.scienceProgram;
   if(choice==='fund' && sp){
     if(state.money<s.cost) return; // guarded; button disabled when unaffordable
-    state.money-=s.cost; sp.health=100;
+    state.money-=s.cost; bookCash(-s.cost,'supply','Observatory repair'); sp.health=100;
     log('ok','Orbital Observatory fault repaired — the instrument is back to full health.');
   } else if(sp){
     sp.health=Math.max(0,sp.health-TELESCOPE_FAULT_HEALTH);
@@ -838,7 +840,7 @@ function resolveHearing(choice){
   const s=_pendingHearing; if(!s) return;
   if(choice==='fund'){
     const cost=hearingFundCost(); if(state.money<cost) return; // guarded; button disabled when unaffordable
-    state.money-=cost; addSupport(HEARING_SUPPORT_FUND,'hearingFunded');
+    state.money-=cost; bookCash(-cost,'event',`Safety program after ${s.mName}`); addSupport(HEARING_SUPPORT_FUND,'hearingFunded');
     log('ok',`Budget hearing: funded a safety program after the ${s.mName} loss. −${fM(cost)}, +${HEARING_SUPPORT_FUND} support.`);
   } else if(choice==='defend'){
     state.rep=Math.max(0,state.rep-HEARING_REP_COST_DEFEND); addSupport(HEARING_SUPPORT_DEFEND,'hearingDefended');
@@ -928,13 +930,13 @@ function advanceDays(days){
 }
 // the smooth daily flows — inputs are stable within a month, so 30 days sum to the monthly total.
 function tickContinuousDay(){
-  state.money-=perDay(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep())); // step 5b: fixed overhead grows with the era // overhead (difficulty + market events + #7 production upkeep + CE4(a) empire carrying cost + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep)
+  { const fixed=fixedMonthlyCosts(); state.money-=perDay(fixed.total); for(const k in fixed.parts) bookFlow(-perDay(fixed.parts[k]),k); } // step 5b: fixed overhead grows with the era // overhead (difficulty + market events + #7 production upkeep + CE4(a) empire carrying cost + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep)
   loanRepayDay(); /* P1: bridge-loan service pays the balance down */
-  if(state.pgmRoyalty>0) state.money+=perDay(state.pgmRoyalty); // M7: platinum-group royalties from an established Belt claim
-  state.staff.forEach(s=>{ const p=personById(s.id); if(p) state.money-=perDay(p.salary); }); // M6: personnel salary
+  if(state.pgmRoyalty>0){ state.money+=perDay(state.pgmRoyalty); bookFlow(perDay(state.pgmRoyalty),'royalty'); } // M7: platinum-group royalties from an established Belt claim
+  state.staff.forEach(s=>{ const p=personById(s.id); if(p){ state.money-=perDay(p.salary); bookFlow(-perDay(p.salary),'payroll'); } }); // M6: personnel salary
   { const rate=publicSupport()>SUPPORT_BASE ? SUPPORT_REVERT_DAY*0.5 : SUPPORT_REVERT_DAY; // earned goodwill fades half as fast as bad blood heals
     state.publicSupport=clampA(publicSupport()+(SUPPORT_BASE-publicSupport())*rate, SUPPORT_MIN, SUPPORT_MAX); } // #8: mood reverts toward neutral
-  state.money+=perDay(govMonthlyFunding()); // #8: public support buys government funding (slice 3a: accrues daily)
+  { const grant=perDay(govMonthlyFunding()); state.money+=grant; bookFlow(grant,'grant'); } // #8: public support buys government funding (slice 3a: accrues daily)
   tickInvestigations(); /* Phase 2: investigation programs finish on their day */
   restStaff(); /* Phase 5: fatigue recovers with rest */
   if(state.activeResearch && !_pendingSetback){ // #26: R&D progresses daily; a pending setback freezes it
@@ -949,7 +951,7 @@ function tickContinuousDay(){
   for(const fid in (state.facilities||{})){
     if(!facilityBuilt(fid)||facilityMothballed(fid)) continue; /* Phase 7: a mothballed facility produces nothing */
     const factor=facilitySupplyFactor(fid)*crisisFacilityMult(), pr=facilityProduction(facilityById(fid), facilityState(fid)); // B4: an ISRU Supply Shock crisis cuts every stream this facility produces
-    state.money+=perDay(pr.income*factor); state.rep+=perDay(pr.rep*factor);
+    state.money+=perDay(pr.income*factor); bookFlow(perDay(pr.income*factor),'sites'); state.rep+=perDay(pr.rep*factor);
     if(pr.fuel>0) state.depot+=perDay(pr.fuel*factor);
     if(pr.sci>0) state.science=(state.science||0)+perDay(pr.sci*factor);
   }
@@ -1055,6 +1057,7 @@ function tickMonthlyBoundary(){
     tryStartQueuedResearch(); // I5: retry monthly in case the queued pick just became affordable/unlocked (the immediate try lives in completeResearch)
     pushMetricHistory(); // #28: snapshot this month's core metrics for the dashboard sparklines
     if(state.month===0) annualReviewTick(); // spine step 7: the yearly heartbeat
+    closeLedgerMonth(); // OV-C3.1: last, so the month's books include everything above
 }
 // #28/E0.5-B: keep the dashboard's recent monthly window, but roll evicted samples into
 // quarter-sized averages for the Chronicle. This preserves a lightweight full-campaign trend instead
@@ -1243,7 +1246,7 @@ function annualReviewTick(){
   const prev=state.review, graded=[];
   if(prev&&prev.chosen){
     for(const o of prev.chosen){ const met=objectiveMet(o,prev.snap);
-      if(met){ state.money=round2(state.money+(o.reward.money||0)); state.rep+=(o.reward.rep||0); if(o.reward.support) addSupport(o.reward.support,'reviewObjective'); }
+      if(met){ state.money=round2(state.money+(o.reward.money||0)); bookCash(o.reward.money||0,'bonus','Annual objective met'); state.rep+=(o.reward.rep||0); if(o.reward.support) addSupport(o.reward.support,'reviewObjective'); }
       else addSupport(-REVIEW_MISS_SUPPORT,'reviewObjectiveMissed');
       graded.push(Object.assign({},o,{met, progress:objectiveProgress(o,prev.snap)})); }
   }
@@ -1338,7 +1341,7 @@ function fulfillMandateIfMatch(missionId){
   if(absMonth()<=md.deadlineAbs){
     const scheduleMult=mandateScheduleMultiplier(md,absMonth());
     const bonus=round2(md.bonus*scheduleMult);
-    state.money+=bonus; addSupport(MANDATE_SUPPORT_WIN,'mandateWon');
+    state.money+=bonus; bookCash(bonus,'bonus','Government mandate met'); addSupport(MANDATE_SUPPORT_WIN,'mandateWon');
     const pressureTxt=scheduleMult>1.01?` (schedule-pressure premium ×${scheduleMult.toFixed(2)} — cut it close)`:'';
     log('ok',`📜 Mandate fulfilled: ${md.name}. +${fM(bonus)} bonus${pressureTxt}, +${MANDATE_SUPPORT_WIN} public support.`);
   }
@@ -1448,7 +1451,7 @@ function signPassiveContract(id){
   const d=passiveDef(id); if(!d || passiveStatus(id)!=='available') return false;
   const mult=passiveDiminish(id);
   const income=round2(d.income*mult);
-  state.money=round2(state.money-passiveSetupCost(d));
+  state.money=round2(state.money-passiveSetupCost(d)); bookCash(-passiveSetupCost(d),'deal',passiveContractDisplay(d).name);
   state.passiveContracts=state.passiveContracts||[];
   const rec={id, monthsLeft:d.term, income};
   if(isServiceContract(d)){ rec.service=true; rec.seq=0; rec.missed=0; rec.flown=0; }
@@ -1512,7 +1515,7 @@ function tickPassiveContracts(){
     if(c.service){ // step 5a: pays on delivery; post the next service flight when due (the open one then expires as missed)
       c.dueIn=(c.dueIn||0)-1;
       if(c.dueIn<=0 && c.monthsLeft>1){ const d=passiveDef(c.id); if(d) postServiceFlight(c,d); }
-    } else state.money=round2(state.money+(c.income||0));
+    } else { state.money=round2(state.money+(c.income||0)); bookFlow(c.income||0,'contract'); }
     c.monthsLeft--;
     if(c.monthsLeft<=0){
       const d=passiveDef(c.id);
@@ -1584,7 +1587,7 @@ function tickSpecialContract(){
 function fulfillSpecialIfMatch(missionId){
   const sc=state.specialContract; if(!sc || sc.missionId!==missionId) return;
   if(absMonth()<=sc.deadlineAbs){
-    state.money+=sc.bonus; addSupport(3,'scoopBonus'); state.rep+=2;
+    state.money+=sc.bonus; bookCash(sc.bonus,'bonus',sc.title); addSupport(3,'scoopBonus'); state.rep+=2;
     log('ok',`★ Special contract fulfilled: ${sc.title}. +${fM(sc.bonus)} bonus, +3 support, +2 rep.`);
   }
   state.specialContract=null; state.specialCooldown=SPECIAL_COOLDOWN_MO;
@@ -1726,7 +1729,7 @@ function applyEconEvent(inst){
   } else if(inst.logiMishap){ // 2.3: raise a route-interruption decision (applied/logged in triggerLogiMishap; modal shown post-tick)
     triggerLogiMishap(inst);
   } else if(inst.money!=null){
-    state.money+=inst.money;
+    state.money+=inst.money; bookCash(inst.money,'event',inst.label);
     log(inst.kind==='good'?'ok':'bad', `Market — ${inst.label}: ${inst.money>=0?'+':'−'}${fM(Math.abs(inst.money))}. ${inst.blurb}`);
   } else {
     state.econEvents.push(inst);
@@ -1789,7 +1792,7 @@ function checkPrograms(){
   for(const p of PROGRAMS){
     if(programComplete(p) && !state.programsAwarded[p.id]){
       state.programsAwarded[p.id]=true;
-      state.money+=p.reward.money; state.rep+=p.reward.rep;
+      state.money+=p.reward.money; bookCash(p.reward.money,'bonus',`${p.name} complete`); state.rep+=p.reward.rep;
       log('ok',`★ ${p.name} complete — all objectives flown. Program bonus: +${fM(p.reward.money)}, +${p.reward.rep} rep.`);
     }
   }
@@ -2450,7 +2453,7 @@ function repairStation(facId){
   if(!guardOrdinaryAction('Station maintenance')) return false;
   const fs=facilityState(facId), def=facilityById(facId), cost=stationMaintenanceCost(facId);
   if(!fs||!def||cost<=0||state.money<cost) return;
-  state.money-=cost; stationOps(fs).maintenanceEnabled=true; stationOps(fs).condition=STATION_MAINT_MAX;
+  state.money-=cost; bookCash(-cost,'supply',`${def.name} maintenance`,facId); stationOps(fs).maintenanceEnabled=true; stationOps(fs).condition=STATION_MAINT_MAX;
   log('ok',`${def.icon} ${def.name}: maintenance campaign complete — condition restored to 100% (−${fM(cost)}).`);
   render();
 }
@@ -2508,7 +2511,7 @@ function signResupplyContract(facId){
   const fs=facilityState(facId), def=facilityById(facId), cost=resupplyContractCost(facId); if(!fs||!def||stationContractActive(fs)||state.money<cost) return;
   stationOps(fs).maintenanceEnabled=true;
   stationOps(fs).resupplyContract={untilAbs:absMonth()+STATION_RESUPPLY_CONTRACT_TERM, premium:STATION_RESUPPLY_CONTRACT_PREMIUM};
-  state.money-=cost;
+  state.money-=cost; bookCash(-cost,'supply',`${def.name} supply contract`,facId);
   log('ok',`${def.icon} ${def.name}: signed a ${STATION_RESUPPLY_CONTRACT_TERM}-month resupply contract (−${fM(cost)} setup). It will reorder at ${AUTO_RESUPPLY_THRESHOLD} months.`);
   render();
 }
@@ -2631,7 +2634,7 @@ function addStationModule(facId, modId){
   // queues into the same assembly bays vehicles use, so a module build competes for bay capacity
   // and time passes only when the player chooses to advance it.
   const mo=md.buildMo||4;
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'sitebuild',md.name,facId);
   buildQueueList().push(makeOrderRecord({ id:'ord'+(state.orderSeq=(state.orderSeq||0)+1),
     kind:'station-module', name:`${md.name} → ${def.name}`, facilityId:facId, moduleId:modId,
     units:1, monthsTotal:mo, monthsLeft:mo, cost:chk.cost, status:'queued', started:false }));
@@ -2661,7 +2664,7 @@ function contractStationModule(facId, modId){
   if(!guardOrdinaryAction('Facility module contracts')) return false;
   const chk=canContractStationModule(facId, modId); if(!chk.ok) return;
   const md=stationModuleDef(modId);
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'sitebuild',md.name,facId);
   advance(md.buildMo||4); if(state.over){ render(); return; }
   dockModuleNow(facId, modId, `${fM(chk.cost)} contracted delivery, ${md.buildMo} mo`);
   render();
@@ -3063,7 +3066,7 @@ function resupplyFacility(id, source){
   if(state.money<cost) return;
   const missing=Math.max(0, FAC_SUPPLY_MONTHS-facilitySupply(id)); // months actually shipped (matches the cost basis)
   const transit=logiTransitDays(def.body);
-  state.money-=cost; // 2.1: pay on order, regardless of whether the run is instant or a live cruise
+  state.money-=cost; bookCash(-cost,'supply',`${def.name} resupply`,id); // 2.1: pay on order, regardless of whether the run is instant or a live cruise
   if(transit<DEFER_CRUISE_DAYS){ // Earth/Moon: resolves instantly, byte-identical to pre-2.1 behavior
     fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0;
     log('ok',`${def.icon} ${def.name} resupplied — ${FAC_SUPPLY_MONTHS} months of provisions aboard (−${fM(cost)}).`);
@@ -3173,7 +3176,7 @@ function reactivateFacility(id){
   if(!guardOrdinaryAction('Reactivating a facility')) return false;
   const fs=facilityState(id), def=facilityById(id), cost=reactivateCost(id); if(!fs||!fs.mothballed) return false;
   if(state.money<cost){ log('note',`Reactivating ${def.name} needs ${fM(cost)}.`); render(); return false; }
-  state.money-=cost; fs.mothballed=false;
+  state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} reactivated`,id); fs.mothballed=false;
   log('ok',`${def.icon} ${def.name} reactivated (−${fM(cost)}). Check its provisions — it resumes consuming them now.`);
   render(); return true;
 }
@@ -3188,7 +3191,7 @@ function foundFacility(id){
   if(!guardOrdinaryAction('Founding a facility')) return false;
   const chk=canFound(id); if(!chk.ok) return;
   const def=facilityById(id);
-  state.money-=facilityFoundCost(id); /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
+  { const cost=facilityFoundCost(id); state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} founded`,id); } /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
   advance(def.foundMonths); // construction — facility is not yet producing
   if(state.over){ render(); return; }
   state.facilities[id]={built:true, modules:1, since:state.year, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, maintenanceEnabled:true, condition:STATION_MAINT_MAX, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+STATION_ROTATION_MONTHS}; // CE4(b): founded fully provisioned; 2.4: auto-resupply opt-in, off by default
@@ -3201,7 +3204,7 @@ function expandFacility(id){
   if(!facilityBuilt(id)) return;
   const def=facilityById(id), cost=expandCost(id);
   if(state.money<cost) return;
-  state.money-=cost;
+  state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} expansion`,id);
   advance(expandMonths(def)); // construction at the current module count
   if(state.over){ render(); return; }
   const fs=facilityState(id); facilityModuleList(fs).push('can_std'); fs.modules=fs.moduleList.length;
@@ -3842,7 +3845,7 @@ function queueBuild(committed,requestId){
   }
   const chk=canQueue(m,v,sim); if(!chk.ok){ announceAction(chk.why||'Build unavailable.'); return null; }
   { const _ac=flightAttemptCost(m); if(_ac>0){ state.lastAttemptCost=state.lastAttemptCost||{}; state.lastAttemptCost[m.id]=round2(_ac); } } /* Phase 8: the advisor knows what a retry costs */
-  state.money-=v.buildCost;                       // build cost committed up front
+  state.money-=v.buildCost; bookCash(-v.buildCost,'build',m.name,'ord'+((state.orderSeq||0)+1));                       // build cost committed up front
   consumeMaterialsForBuild();                     // #7 s7: draw materials now (the build is starting)
   buildQueueList();                               // ensure array
   state.recentBuilds=state.recentBuilds||[];      // #7 s5: cadence load is incurred when work begins
@@ -3894,7 +3897,7 @@ function cancelOrder(id){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Cancelling production')) return false;
   const q=buildQueueList(); const i=q.findIndex(o=>o.id===id); if(i<0) return;
   const o=q[i];
-  if(!o.started){ state.money+=o.cost; log('note',`Manufacturing — cancelled ${o.name}; ${fM(o.cost)} refunded (build not yet started).`); }
+  if(!o.started){ state.money+=o.cost; bookCash(o.cost,'build',`${o.name} cancelled, refund`,o.id); log('note',`Manufacturing — cancelled ${o.name}; ${fM(o.cost)} refunded (build not yet started).`); }
   else { log('note',`Manufacturing — scrapped ${o.name} mid-build; the committed ${fM(o.cost)} is lost.`); }
   q.splice(i,1); render();
 }
@@ -3982,7 +3985,7 @@ function tickStandingProduction(){
   if(!sp || !sp.enabled || !isJuggernaut()) return;
   if(standingHangarCount() >= standingStockCap()) return;        // stock full — idle until a copy is flown
   if(state.money - sp.buildCost < STANDING_RESERVE) return;      // protect the cash reserve
-  state.money = round2(state.money - sp.buildCost);
+  state.money = round2(state.money - sp.buildCost); bookCash(-sp.buildCost,'build',`${sp.name}, standing order`);
   const ready=makeOrderRecord({ id:'sp'+(state.orderSeq=(state.orderSeq||0)+1), name:sp.name, missionId:sp.missionId,
     missionName:sp.missionName, spec:sp.spec, units:sp.units, cost:sp.buildCost, status:'fulfilled', started:true, standing:true, builtAbs:absDay() });
   assignHullToHangar(ready); hangarList().push(ready);
@@ -4115,7 +4118,7 @@ function buyMaterialDip(key){
   if(!guardOrdinaryAction('Buying materials')) return false;
   const chk=canBuyMaterialDip(key); if(!chk.ok) return;
   const s=materialState(key), d=materialDef(key), units=chk.units;
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'stock',d.name);
   const newStock=s.stock+units;
   s.avgCost = round2((s.stock*s.avgCost + units*materialDipUnitCost(key))/newStock);
   s.stock=newStock;
@@ -4202,7 +4205,7 @@ function buildEngineStock(engId, count, tested){
   if(!guardOrdinaryAction('Engine-stock manufacturing')) return false;
   count=count||1;
   const chk=canBuildEngineStock(engId,count,tested); if(!chk.ok) return;
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'stock',`${count} × ${(ENGINES[engId]||{}).name||'engine'}`);
   state.engineStock=state.engineStock||{};
   state.engineStock[engId]=engineStockCount(engId)+count;
   if(tested){ state.engineStockTested=state.engineStockTested||{}; state.engineStockTested[engId]=engineStockTestedCount(engId)+count; }
@@ -4295,7 +4298,7 @@ function buildPartStock(key, count, tested){
   if(!guardOrdinaryAction('Component-stock manufacturing')) return false;
   count=count||1;
   const chk=canBuildPartStock(key,count,tested); if(!chk.ok) return;
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'stock','Tanks and modules');
   state.partStock=state.partStock||{};
   state.partStock[key]=partStockCount(key)+count;
   if(tested){ state.partStockTested=state.partStockTested||{}; state.partStockTested[key]=partStockTestedCount(key)+count; }
@@ -4460,7 +4463,7 @@ function depotCapacity(){ const fs=facilityState('leo_station'); const n=fs&&fac
 function exportDepotOverflow(){
   const over=round2((state.depot||0)-depotCapacity()); if(!(over>0)) return 0;
   state.depot=round2(state.depot-over);
-  if(state.research&&state.research.orbital_depot){ const rev=round2(over*fuelSellPrice()); state.money+=rev; if(over>=0.5) log('ok',`Depot full (${depotCapacity()} t) — exported ${over.toFixed(1)} t of propellant for +${fM(rev)}.`); return rev; }
+  if(state.research&&state.research.orbital_depot){ const rev=round2(over*fuelSellPrice()); state.money+=rev; bookCash(rev,'sale','Surplus propellant'); if(over>=0.5) log('ok',`Depot full (${depotCapacity()} t) — exported ${over.toFixed(1)} t of propellant for +${fM(rev)}.`); return rev; }
   if(over>=0.5) log('note',`Depot full (${depotCapacity()} t) — ${over.toFixed(1)} t of propellant vented. Orbital Depot research lets you sell the surplus.`);
   return 0;
 }
@@ -4495,7 +4498,7 @@ function upgradeProduction(key){
   if(!guardOrdinaryAction('Production expansion')) return false;
   const chk=canUpgradeProduction(key); if(!chk.ok) return;
   const d=prodDef(key), cost=prodUpgradeCost(key);
-  state.money-=cost;
+  state.money-=cost; bookCash(-cost,'factory',d.name);
   advance(d.months); // construction/installation — capacity comes online after the build
   if(state.over){ render(); return; }
   if(!state.production) state.production={bays:1,foundry:1,pads:1};
@@ -4512,7 +4515,7 @@ function buyFuel(t){
   t=round2(t); if(t<=0) return;
   const cost=round2(t*fuelBuyPrice());
   if(state.money<cost) return;
-  state.money-=cost; state.depot=round2(state.depot+t);
+  state.money-=cost; bookCash(-cost,'supply',`${t.toFixed(1)} t of propellant`); state.depot=round2(state.depot+t);
   log('note',`Bought ${t.toFixed(1)} t propellant for −${fM(cost)} at ${fM(fuelBuyPrice())}/t — depot now ${state.depot.toFixed(1)} t.`);
   render();
 }
@@ -4529,7 +4532,7 @@ function sellFuel(t){
   }
   const rest=round2(t-premiumSold); if(rest>0) revenue+=rest*fuelSellPrice();
   revenue=round2(revenue);
-  state.depot=round2(state.depot-t); state.money+=revenue;
+  state.depot=round2(state.depot-t); state.money+=revenue; bookCash(revenue,'sale',`${t.toFixed(1)} t of propellant`);
   log('ok',`Sold ${t.toFixed(1)} t propellant for +${fM(revenue)}${premiumSold>0?` (${premiumSold.toFixed(1)} t to ${state.fuelBuyer?state.fuelBuyer.name:'a buyer'} at premium)`:''}.`);
   render();
 }
@@ -4725,7 +4728,7 @@ function mountRivalRescue(){
   const cost=rivalRescueCost(), chance=rivalRescueChance();
   if(state.money<cost) return;                     // guarded; the button is hidden when unaffordable
   _pendingRivalDisaster=null; hideModal();
-  state.money-=cost;                               // cost is committed whether or not the rescue succeeds
+  state.money-=cost; bookCash(-cost,'rival','Rescue for a rival crew');                               // cost is committed whether or not the rescue succeeds
   log('note', `Rescue launched toward ${r?r.name:'the stranded crew'} — ${fM(cost)} committed; your contingency teams scramble.`);
   if(campaignRandom()<chance){
     state.rep+=RIVAL_RESCUE_REP; addSupport(RIVAL_RESCUE_SUPPORT,'rivalRescue');
@@ -4806,7 +4809,7 @@ function counterPoach(rivalId){
   const r=RIVALS.find(x=>x.id===rivalId); if(!r) return false;
   if(state.money<RIVAL_COUNTERPOACH_COST){ log('note','Not enough capital to counter-poach right now.'); return false; }
   const rs=rivalStateFor(r);
-  state.money=round2(state.money-RIVAL_COUNTERPOACH_COST);
+  state.money=round2(state.money-RIVAL_COUNTERPOACH_COST); bookCash(-RIVAL_COUNTERPOACH_COST,'rival',`Counter-offer against ${r.name}`);
   rs.momentum=Math.max(RIVAL_MOM_MIN, rs.momentum-RIVAL_COUNTERPOACH_MOM);
   (state.staff||[]).forEach(s=>{ s.morale=clampA((s.morale||50)+RIVAL_COUNTERPOACH_MORALE,0,100); });
   state.rep+=2;
@@ -4856,7 +4859,7 @@ function buyRivalIntel(rivalId){
   const r=RIVALS.find(x=>x.id===rivalId); if(!r) return false;
   if(rivalIntelOwned(rivalId)){ log('note',`You already hold an intel dossier on ${r.name}.`); return false; }
   if(state.money<RIVAL_INTEL_COST){ log('note','Not enough capital to buy an intel dossier right now.'); return false; }
-  state.money=round2(state.money-RIVAL_INTEL_COST);
+  state.money=round2(state.money-RIVAL_INTEL_COST); bookCash(-RIVAL_INTEL_COST,'rival',`Dossier on ${r.name}`);
   state.rivalIntel=state.rivalIntel||{};
   state.rivalIntel[rivalId]=true;
   log('ok', `${r.flag} Intel dossier acquired on ${r.name} — their full remaining program timeline is now projected. −${fM(RIVAL_INTEL_COST)}.`);
@@ -5779,13 +5782,13 @@ function applyStationVisitTransfer(m,ctx,snapshot){
     if(!services.includes('cargo')) return makeDockTransferReceipt({kind:visit.kind,status:'none',services});
     /* Phase 4b: a full pod tops the station up to full; the provisions aren't bought, and the tenants pay for what was delivered */
     const delivered=Math.max(0,FAC_SUPPLY_MONTHS-facilitySupply(visit.facilityId)), paid=stationDeliveryValue(visit.facilityId,delivered);
-    fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; state.money=round2(state.money+paid);
+    fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; state.money=round2(state.money+paid); bookCash(paid,'payout',`${def.name} supply delivery`);
     log('ok',`${def.icon} ${def.name}: cargo pod hard-docked and transferred ${delivered.toFixed(1)} months of provisions — the station's tenants paid ${fM(paid)}.`);
     return makeDockTransferReceipt({kind:visit.kind,status:'applied',services,cargo:{monthsShipped:delivered,cost:0,paid},appliedAbs:absDay()});
   }
   if(visit.kind==='module_delivery'){
     const modId=visit.transfer&&visit.transfer.modId||m.deliverModule&&m.deliverModule.modId, cost=m.moduleCost;
-    state.money-=cost;
+    state.money-=cost; bookCash(-cost,'sitebuild',(stationModuleDef(modId)||{}).name||'Site module',visit.facilityId);
     const applied=services.includes('permanent')&&dockModuleNow(visit.facilityId,modId,`${fM(cost)}, flown`);
     return makeDockTransferReceipt({kind:visit.kind,status:applied?'applied':'none',services,cargo:{modId,moduleCost:cost},appliedAbs:applied?absDay():null});
   }
@@ -7487,7 +7490,7 @@ function mountRescue(txnId,revision){
   return runLaunchMutationGroup(()=>{
     if(state.launchTxn){ const selected=selectLaunchDecision('rescue','mount',txnId,revision,result); if(!selected.ok||selected.replay) return false; }
     _pendingRescue=null; hideModal();
-    state.money-=cost;
+    state.money-=cost; bookCash(-cost,'event',`${m.name} crew rescue`);
     log('note',`${m.name}: emergency rescue launched — ${fM(cost)} committed; crews work around the clock.`);
     advance(months);
     finalizeLaunch(ctx, result);
@@ -7648,7 +7651,7 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
         announceAction('The restricted sponsor escrow could not fund this exact launch; no campaign Capital was substituted.');
         return false;
       }
-    }else{ state.money-=(quote.buildCost+quote.flightBurn); tx.applied.cash=true; }
+    }else{ state.money-=(quote.buildCost+quote.flightBurn); { const hull=(prebuilt&&prebuilt.hullId)||tx.hullId||''; bookCash(-quote.buildCost,'build',m.name,hull); bookCash(-quote.flightBurn,'flight',m.name,hull); } tx.applied.cash=true; }
   }
   if(!tx.applied.stock){
     if(draw.total>0){ consumeEngineStock(draw.draw); log('note',`Assembly — fitted ${draw.total} pre-built engine${draw.total===1?'':'s'} from the yard (${fM(draw.credit)} pre-paid, ~${draw.saveDays} d faster).`); }
@@ -8253,11 +8256,11 @@ function finalizeLaunch(ctx, ops){
       const delivered=tankerDelivery();
       state.depot+=delivered;
       payout = 0.4*delivered; // tankers earn by the tonne delivered, not a flat contract fee
-      state.money+=payout; state.rep+=rep; flightRevenue=payout;
+      state.money+=payout; bookCash(payout,'payout',m.name,ctx.hullId); state.rep+=rep; flightRevenue=payout;
       log('ok',`${m.name}: SUCCESS. Delivered ${delivered.toFixed(1)} t to the LEO depot (now ${state.depot.toFixed(1)} t). +${fM(payout)}, +${rep} rep, +${sciGain} sci.${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
       appendAnnal('ok',`${m.name} — success (${delivered.toFixed(1)} t to LEO depot).`);
     }else{
-      state.money+=payout; state.rep+=rep; flightRevenue=payout;
+      state.money+=payout; bookCash(payout,'payout',m.name,ctx.hullId); state.rep+=rep; flightRevenue=payout;
       fulfillSpecialIfMatch(m.id); // special contract bonus on a matching routine/repeat flight
       const qTxt = m.window?(windowQuality>1.05?' Favorable window geometry boosted the payload value.':windowQuality<0.92?' A marginal window cut into the payload value.':''):'';
       const scoopTxt = (!routine && state.scooped[m.id]) ? ' (scooped — reduced first-time payout)' : '';
@@ -8298,7 +8301,7 @@ function finalizeLaunch(ctx, ops){
       // The cost is charged unconditionally and deliberately: you built and flew the module, so it is
       // sunk whether or not the destination survived the cruise. dockModuleNow returns false (and logs
       // the loss) if the target was abandoned mid-flight — no refund, no throw. See dockModuleNow.
-      state.money-=m.moduleCost;
+      state.money-=m.moduleCost; bookCash(-m.moduleCost,'sitebuild',(stationModuleDef(m.deliverModule.modId)||{}).name||'Site module',m.deliverModule.facId);
       dockModuleNow(m.deliverModule.facId, m.deliverModule.modId, `${fM(m.moduleCost)}, flown`);
     }
     autoAdvanceMission();
@@ -8306,7 +8309,7 @@ function finalizeLaunch(ctx, ops){
     // reached space but off-target — salvage some value, but the objective is not complete
     let payout=(routine?m.payout*reflightPayoutFrac(m):m.payout)*windowQuality*diff().payoutMult*econPayoutMult()*PARTIAL_PAYOUT_MULT*opsPayoutMult*doctrineMult('payout'); // CE3(a): doctrine payout factor; step 2
     if(routine) recordReflight(m);
-    state.money+=payout; flightRevenue=payout;
+    state.money+=payout; bookCash(payout,'payout',`${m.name}, partial`,ctx.hullId); flightRevenue=payout;
     const rep=Math.max(0,Math.round((routine?2:m.rep)*0.25)+opsRep);
     state.rep+=rep;
     addSupport(supportDelta('partial'), 'partial'); // #8: a salvaged flight still reads as progress
@@ -8790,7 +8793,7 @@ function startInvestigationProgram(id,kind){
   if(!guardOrdinaryAction('Failure investigation')) return false;
   const inv=investigationById(id), q=inv&&investigationActions(inv).find(x=>x.kind===kind);
   if(!q||state.money<q.cost) return false;
-  state.money=round2(state.money-q.cost);
+  state.money=round2(state.money-q.cost); bookCash(-q.cost,'tests',`Investigation: ${inv.mName}`);
   inv.program={kind, cost:q.cost, startAbs:absDay(), doneAbs:absDay()+Math.round(q.months*DAYS_PER_MONTH)};
   log('note',`${q.icon} ${q.label} — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName}): ${fM(q.cost)}, results ${dayToDate(inv.program.doneAbs)}.`);
   render(); return true;
@@ -9028,7 +9031,7 @@ function reqsMet(r){
 // I5: shared "actually start it" mutation for both the manual buy and the queued auto-start.
 function startResearchProject(r, viaQueue, crash){
   const sciNeed=sciGateCost(r), cost=crash?crashCost(r):rdCostOf(r), months=crash?crashMonths(r):r.months;
-  state.money=round2(state.money-cost);
+  state.money=round2(state.money-cost); bookCash(-cost,'research',r.name,r.id);
   if(sciNeed) state.science=round2((state.science||0)-sciNeed);
   state.activeResearch={id:r.id, monthsLeft:months, rushed:0, crash:!!crash||undefined};
   if(crash) log('note',`Crash program started: ${r.name} — ${eraName(r.eraMin)}-era technology pulled forward (${fM(cost)}, ${months} mo)${sciNeed?` · ${sciNeed} ⚛ science invested`:''}.`);
@@ -9109,7 +9112,7 @@ function rushResearch(){
   if(ar.monthsLeft<=1) return; // floor: can't rush below 1 month
   const cost=rushCost(ar.rushed||0);
   if(state.money<cost) return;
-  state.money-=cost; ar.monthsLeft--; ar.rushed=(ar.rushed||0)+1;
+  state.money-=cost; bookCash(-cost,'research',`${(RESEARCH.find(x=>x.id===ar.id)||{}).name} rushed`,ar.id); ar.monthsLeft--; ar.rushed=(ar.rushed||0)+1;
   const r=RESEARCH.find(x=>x.id===ar.id);
   log('note',`R&D rush: spent ${fM(cost)} to shave a month off ${r.name} — ${fmtTimeLeft(ar.monthsLeft)} left.`);
   if(state.money<0) gameOver(); else render();
@@ -9232,7 +9235,7 @@ function trainDepartment(deptId){
   const chk=canTrainDepartment(deptId); if(!chk.ok) return;
   state.departments=state.departments||defaultDepartments();
   state.departments[deptId]=state.departments[deptId]||{lead:null,training:0};
-  state.money-=chk.cost;
+  state.money-=chk.cost; bookCash(-chk.cost,'people',`${departmentDef(deptId).name} training`);
   state.departments[deptId].training++;
   deptMembers(deptId).forEach(sr=>{ sr.xp=(sr.xp||0)+TRAIN_XP_BUMP; sr.morale=clampA((sr.morale||50)+TRAIN_MORALE_BUMP,0,100); });
   const def=departmentDef(deptId);
@@ -9608,7 +9611,7 @@ function giveRaise(id){
   const p=personById(id); const sr=staffRecord(id); if(!p||!sr) return;
   p.salary+=RAISE_SALARY_BUMP;
   sr.morale=Math.min(100,sr.morale+RAISE_MORALE_BUMP);
-  state.money-=0.05; // signing cost
+  state.money-=0.05; bookCash(-0.05,'people',`Raise for ${p.name}`); // signing cost
   log('note',`Raise given to ${p.name}: salary now ${p.salary.toFixed(2)}M/mo. Morale +${RAISE_MORALE_BUMP}.`);
   render();
 }
@@ -9666,7 +9669,7 @@ function checkPersonnelEvents(){
       log('ok',`${p.name} (${tr.name}) had a breakthrough — a month shaved off ${RESEARCH.find(r=>r.id===state.activeResearch.id).name}, +3 rep.`); }
     else log('ok',`${p.name} (${tr.name}) published a breakthrough — +3 rep, morale up.`);
   } else if(type==='mistake'){
-    const loss=round2(0.3+campaignRandom()*0.9); state.money-=loss; s.morale=Math.max(0,s.morale-6);
+    const loss=round2(0.3+campaignRandom()*0.9); state.money-=loss; bookCash(-loss,'event',`Mistake by ${p.name}`); s.morale=Math.max(0,s.morale-6);
     log('bad',`${p.name} (${tr.name}) made a costly mistake — −${fM(loss)}, morale down.`);
   } else if(type==='raise'){
     s.morale=Math.max(0,s.morale-5);
@@ -10007,7 +10010,7 @@ function fundCrisisRemediation(){
   if(!guardOrdinaryAction('Crisis spending')) return false;
   const def=activeCrisisDef(); if(!def || !canFundCrisisRemediation()) return;
   const cost=crisisFundCost(def);
-  state.money=round2(state.money-cost);
+  state.money=round2(state.money-cost); bookCash(-cost,'event',`${def.name} response`);
   state.crisis.fundedUntilAbs=absMonth()+CRISIS_FUND_MONTHS;
   log('note',`${def.remedyName} funded — ${fM(cost)}, active for ${CRISIS_FUND_MONTHS} months.`);
   render();

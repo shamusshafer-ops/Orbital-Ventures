@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v81 — Company ledger (OV-C3.1)
+
+`state.ledger` holds `entries` (dated one-off payments: month, day, amount, kind, label, balance after, optional `ref`),
+`months` (the last 24 closed months: opening and closing cash, totals by kind, the forecast made on the first day, and
+what changed), `years` (older months summed by group) and `cur`, the open month. A save without one starts its books on
+the day it is loaded.
+
 ## v80 — Dismissed recommendation (OV-C2.4)
 
 `state.onboarding.nextDismissed` holds the key of the recommendation the player dismissed (`nextActionKey`) instead of

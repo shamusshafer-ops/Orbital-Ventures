@@ -94,7 +94,7 @@ function applyOperatingSupportDay(){
   const dailyCap=reorganizationAccrual(support.monthlyCap/DAYS_PER_MONTH);
   const paid=reorganizationAccrual(Math.min(dailyCap,eligibleBurn,support.remaining));
   if(paid>0){
-    state.money+=paid; support.remaining=reorganizationAccrual(support.remaining-paid); support.paid=reorganizationAccrual(support.paid+paid);
+    state.money+=paid; bookFlow(paid,'relief'); support.remaining=reorganizationAccrual(support.remaining-paid); support.paid=reorganizationAccrual(support.paid+paid);
   }
   support.monthsLeft=Math.max(0,REORGANIZATION_RULES.exitSupportMonths-Math.floor(elapsed/DAYS_PER_MONTH));
   support.receipts=support.receipts||{};
@@ -162,7 +162,7 @@ function acceptReorganization(insolvencyId,requestId){
     supportBefore,supportLoss:penalties.supportLoss,supportAfter:publicSupport(),legacyBefore,legacyLoss:penalties.legacyLoss,legacyAfter:state.legacyPenalty};
   r.receipts.debt={atAbs:acceptedAbs,interestBefore:debt.interestBefore,interestAfter:debt.interestAfter,
     alreadyRenegotiatedBefore:debt.alreadyRenegotiatedBefore,renegotiatedNow:debt.renegotiatedNow};
-  state.money=0; state.reorganizationAttempts=sequence; state.reorganization=r;
+  { const before=state.money; state.money=0; bookCash(-before,'finance','Debts written off in reorganization'); } state.reorganizationAttempts=sequence; state.reorganization=r;
   insolvency.status='reorganization'; insolvency.reorganizationId=id; insolvency.revision=(insolvency.revision||0)+1;
   insolvency.receipts=insolvency.receipts||{}; insolvency.receipts.acceptedReorganization={atAbs:acceptedAbs,reorganizationId:id};
   recordRequestReceipt(requestId,'reorganization',fingerprint,id,REORGANIZATION_RULES.recoveryMissionId,insolvency.id);
@@ -397,7 +397,7 @@ function settleAdministrativeArrival(tx){
   if(!administrativeArrivalTransaction(tx)) return false;
   const r=activeReorganization(), admin=tx.context.administration;
   if(!r||r.id!==admin.reorganizationId) return false;
-  const captured=round2(state.money-finiteRecordNumber(admin.cashBefore)); state.money=finiteRecordNumber(admin.cashBefore);
+  const captured=round2(state.money-finiteRecordNumber(admin.cashBefore)); state.money=finiteRecordNumber(admin.cashBefore); bookCash(-captured,'finance','Assigned to the restructuring estate');
   r.receipts.administrativeArrivals=r.receipts.administrativeArrivals||{};
   r.receipts.administrativeArrivals[tx.id]={atAbs:absDay(),outcome:tx.outcome&&tx.outcome.kind||null,capturedCash:captured};
   log('note',`${tx.context&&tx.context.m&&tx.context.m.name||'Deferred mission'} settled during sponsor administration. ${captured>=0?fM(captured)+' in proceeds':'A '+fM(Math.abs(captured))+' cash consequence'} was assigned to the restructuring estate and did not enter player Capital.`);
@@ -416,7 +416,7 @@ function completeAdministrativeArrivalForeground(){
   if(!hold||!r||r.id!==hold.reorganizationId||administrativePostFlightDecisionPending()) return false;
   const receipt=r.receipts&&r.receipts.administrativeArrivals&&r.receipts.administrativeArrivals[hold.transactionId];
   const postDecisionCaptured=round2(state.money-finiteRecordNumber(hold.cashBaseline));
-  state.money=finiteRecordNumber(hold.cashBaseline);
+  state.money=finiteRecordNumber(hold.cashBaseline); bookCash(-postDecisionCaptured,'finance','Assigned to the restructuring estate');
   if(receipt){
     receipt.postDecisionCapturedCash=postDecisionCaptured;
     receipt.capturedCash=round2(finiteRecordNumber(receipt.capturedCash)+postDecisionCaptured);
@@ -462,7 +462,7 @@ function settleSponsoredAttempt(tx,outcome){
     // pre-flight baseline, mirroring settleAdministrativeArrival. Done before
     // the record is snapshotted so lastReorganization carries the receipt.
     const capitalBefore=finiteRecordNumber(funding.capitalBefore);
-    r.receipts.settlement.capturedRevenue=round2(state.money-capitalBefore); state.money=round2(capitalBefore);
+    r.receipts.settlement.capturedRevenue=round2(state.money-capitalBefore); state.money=round2(capitalBefore); bookCash(-r.receipts.settlement.capturedRevenue,'finance','Assigned to the restructuring estate');
     r.receipts.settlement.capitalAtSettlement=state.money;
   }
   const insolvency=state.insolvency;
@@ -474,7 +474,7 @@ function settleSponsoredAttempt(tx,outcome){
     const support=beginOperatingSupport(r.id); state.over=false;
     log('ok',`Program Reorganization complete — First Flight succeeded. ${capturedRevenue>0?`${fM(capturedRevenue)} in sponsored flight proceeds was assigned to the restructuring estate and did not enter player Capital. `:''}Ordinary operations resume with ${fM(support.remaining)} of restricted three-month operating support; it is not Capital.`);
   }else{
-    state.money=0; archiveResolvedInsolvency(insolvency,'closure');
+    { const before=state.money; state.money=0; bookCash(-before,'finance','Company closed'); } archiveResolvedInsolvency(insolvency,'closure');
     createInsolvencyRecord(tx.id,0); state.over=true;
     log('bad',`Sponsor-directed return-to-flight attempt unsuccessful — escrow ${r.id} is closed. A new reorganization requires a fresh 360-day stand-down and new penalties.`);
   }
@@ -530,7 +530,7 @@ function chooseBridgeLoan(insolvencyId,requestId){
   const terms=bailoutTerms(), fingerprint=requestIntentFingerprint('bridge-loan',{insolvencyId:ins.id,uses:state.bailouts||0,terms});
   const replay=inspectRequestReceipt(requestId,'bridge-loan',fingerprint); if(!replay.ok) return false;
   if(replay.replay) return true;
-  state.bailouts=(state.bailouts||0)+1; state.money=round2(state.money+terms.amount); state.rep=Math.max(0,state.rep-terms.repCost);
+  state.bailouts=(state.bailouts||0)+1; state.money=round2(state.money+terms.amount); bookCash(terms.amount,'finance','Emergency bridge loan'); state.rep=Math.max(0,state.rep-terms.repCost);
   state.loanInterest=round2(loanInterest()+terms.interest); state.loanBalance=round2((state.loanBalance||0)+terms.amount*LOAN_REPAY_MULT); state.over=false; /* P1: amortizing, not perpetual */
   recordRequestReceipt(requestId,'bridge-loan',fingerprint,ins.id,null,ins.id); archiveResolvedInsolvency(ins,'loan');
   log('note',`Emergency bridge loan: +${fM(terms.amount)}, −${terms.repCost} rep, +${fM(terms.interest)}/mo debt service until ${fM(terms.amount*LOAN_REPAY_MULT)} is repaid (~${Math.round(LOAN_REPAY_MULT/BAILOUT_INTEREST)} months). (${2-state.bailouts} remaining)`);

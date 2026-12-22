@@ -80,6 +80,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openHistoryRecord` | Company History on its record tab | Company History |
 | `openPrograms` | Company History on its Programs and ambition tab | Company History |
 | `openPublicSupport` | Finance, at the public support card | Finance |
+| `openLedgerRef` | From a payment on Finance to its rocket, site, order or department | Finance |
 | `openRoutePlan` | The bench on its Mission tab, from the route card in Solar System | Engineering |
 | `showFrontPage` | One newspaper front page | Company History |
 | `openOutposts` | Last used outpost board, from the Infrastructure page | Infrastructure |

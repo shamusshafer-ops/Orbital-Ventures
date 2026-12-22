@@ -1254,6 +1254,21 @@
   button.fin-row:hover{color:var(--ignite)}
   .fin-row b{flex:0 0 auto;font-variant-numeric:tabular-nums}
   .fin-total{border-top:2px solid var(--line);font-size:14px}
+  .fin-sub{color:var(--muted)}
+  .fin-metrics{grid-template-columns:repeat(5,1fr);margin:0}
+  .fin-metrics .k{letter-spacing:.02em}
+  @media(max-width:1000px){.fin-metrics{grid-template-columns:1fr 1fr}}
+  .fin-bal{flex:0 0 84px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .fin-event b{min-width:78px;text-align:right}
+  .fin-event .dim{flex:0 0 88px}
+  .fin-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .fin-head .btn{padding:2px 11px;margin-left:6px}
+  .fin-table{width:100%;border-collapse:collapse;font-size:13px}
+  .fin-table th,.fin-table td{padding:5px 0 5px 12px;border-top:1px solid var(--line);text-align:right;font-weight:400;font-variant-numeric:tabular-nums;vertical-align:top}
+  .fin-table th:first-child{text-align:left;padding-left:0}
+  .fin-table thead th{border-top:0;color:var(--muted)}
+  .fin-table small{display:block;color:var(--muted);font-size:12px}
+  .fin-table tfoot th,.fin-table tfoot td{border-top:2px solid var(--line);font-weight:600}
   .fin-event span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .research-lead{margin-bottom:12px}
   .bench-handoff{width:100%;margin-bottom:6px;font-size:12px}

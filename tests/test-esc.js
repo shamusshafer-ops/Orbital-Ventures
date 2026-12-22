@@ -36,15 +36,11 @@ check('logCategory: raw "R&D" text still categorizes as research',
   logCategory({msg:'R&D complete: Kerosene engine breakthrough.'})==='research');
 check('logNav: raw "R&D" text still routes to rnd tab', logNav({msg:'R&D started on Hypergolic fuels.'})==='rnd');
 
-// ---------- 4. recentCashEvents: single-escape only (double-escape regression guard) ----------
-state.log.unshift({when:dateStr(), kind:'info', msg:'Royalty payment: +$12.00M from "Vanguard" & co.'});
-const cashEvents=recentCashEvents(5);
-check('recentCashEvents: found the seeded cash event', cashEvents.length>0 && cashEvents[0].amount===12);
-if(cashEvents.length){
-  const m=cashEvents[0].msg;
-  check('recentCashEvents: msg escaped once (no raw & survives)', !m.includes(' & co') && m.includes('&amp; co'));
-  check('recentCashEvents: msg NOT double-escaped', !m.includes('&amp;amp;') && !m.includes('&amp;quot;'));
-}
+// ---------- 4. ledger payments: labels escaped exactly once ----------
+state.money+=12; bookCash(12,'sale','Royalty from "Vanguard" & <img src=x>');
+{ const m=ledgerEntryHTML(state.ledger.entries[state.ledger.entries.length-1]);
+  check('ledger entry: escaped', !m.includes('<img') && m.includes('&amp; &lt;img'));
+  check('ledger entry: not double-escaped', !m.includes('&amp;amp;') && !m.includes('&amp;quot;')); }
 
 // ---------- 5. Blueprint name (sim.js renderBlueprints) ----------
 blueprints().push({id:'bp_xss', name:'<img src=x onerror=window.__pwnBp=1>', born:dateStr(), summary:'test'});

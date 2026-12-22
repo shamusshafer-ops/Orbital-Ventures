@@ -41,6 +41,7 @@ function cashForecast(){
   const steps=[], perDay=liveRecurringEconomy().net/DAYS_PER_MONTH, orders=buildQueueList(), at=(day,amount,rate,label)=>{ if(day<=CASH_HORIZON_DAYS) steps.push({day:Math.max(0,Math.ceil(day)),amount,rate,label}); };
   for(const b of flightBillsDue()){ const o=orders.find(x=>x.id===b.id); at(o?o.monthsLeft*DAYS_PER_MONTH:0,-b.bill,0,`flying ${b.name}`); }
   for(const c of (state.passiveContracts||[])) if(!c.service&&c.income>0&&Number.isFinite(c.monthsLeft)) at(c.monthsLeft*DAYS_PER_MONTH,0,-c.income/DAYS_PER_MONTH,'contract income ending');
+  { const debt=debtView(); if(debt&&debt.months) at(debt.balance/debt.service*DAYS_PER_MONTH,0,debt.service/DAYS_PER_MONTH,'the last loan repayment'); }
   steps.sort((a,b)=>a.day-b.day);
   let cash=state.money, rate=perDay, day=0, low={cash,day:0,label:''}, broke=null; const points=[{day:0,cash}];
   const to=d=>{ const next=cash+rate*(d-day); if(broke===null&&next<0) broke=cash<0?day:Math.ceil(day+cash/-rate); cash=next; day=d; };
