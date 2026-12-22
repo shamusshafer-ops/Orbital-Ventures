@@ -1297,6 +1297,7 @@
   .year-ends{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--dim)}
   .cash-low{display:block;width:100%;border:0;background:none;padding:3px 2px 6px;font:inherit;font-size:12px;line-height:1.35;text-align:left;color:var(--muted);cursor:pointer}
   .cash-low.bad{color:var(--bad)}.cash-low:hover{color:var(--ink)}
+  .cape3d-opening{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-family:var(--sans);font-size:14px;letter-spacing:.04em;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1630,6 +1631,7 @@
 <script type="module">
   import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js')
     .then(m => {
+      if(typeof window.tuneThreeShaders==='function') window.tuneThreeShaders(m); /* before anything is drawn */
       window.THREE = m;
       // The Map or Cape may have initially fallen back while this async module loaded. Re-render
       // the active 3D-capable tab once Three is ready so it mounts without a manual tab switch.

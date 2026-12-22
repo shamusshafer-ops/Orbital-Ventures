@@ -27,14 +27,15 @@ function capeKitMerge(list){
   const out={};
   for(const surf in by){
     let nv=0, ni=0; by[surf].forEach(([g])=>{ nv+=g.n; ni+=g.idx.length; });
-    const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), col=new Float32Array(nv*3), idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni); let v=0, o=0;
+    const pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), col=new Float32Array(nv*3), idx=nv<65536?new Uint16Array(ni):new Uint32Array(ni); let v=0, o=0, x0=1e9, y0=1e9, z0=1e9, x1=-1e9, y1=-1e9, z1=-1e9;
     for(const [g,pl] of by[surf]){
-      const c=Math.cos(pl.ry||0), s=Math.sin(pl.ry||0), sx=pl.sx||pl.s||1, sy=pl.sy||pl.s||1, sz=pl.sz||pl.s||1;
-      for(let i=0;i<g.n;i++){ const a=i*3, b=(v+i)*3, x=g.pos[a]*sx, z=g.pos[a+2]*sz; pos[b]=(pl.x||0)+x*c+z*s; pos[b+1]=(pl.y||0)+g.pos[a+1]*sy; pos[b+2]=(pl.z||0)-x*s+z*c;
-        const nx=g.nor[a]/sx, ny=g.nor[a+1]/sy, nz=g.nor[a+2]/sz, l=Math.hypot(nx,ny,nz)||1; nor[b]=(nx*c+nz*s)/l; nor[b+1]=ny/l; nor[b+2]=(-nx*s+nz*c)/l; }
+      const c=Math.cos(pl.ry||0), s=Math.sin(pl.ry||0), sx=pl.sx||pl.s||1, sy=pl.sy||pl.s||1, sz=pl.sz||pl.s||1, px=pl.x||0, py=pl.y||0, pz=pl.z||0, even=sx===sy&&sy===sz, P=g.pos, Q=g.nor, n3=g.n*3;
+      for(let a=0,b=v*3;a<n3;a+=3,b+=3){ const x=P[a]*sx, z=P[a+2]*sz, X=px+x*c+z*s, Y=py+P[a+1]*sy, Z=pz-x*s+z*c; pos[b]=X; pos[b+1]=Y; pos[b+2]=Z;
+        if(X<x0) x0=X; if(X>x1) x1=X; if(Y<y0) y0=Y; if(Y>y1) y1=Y; if(Z<z0) z0=Z; if(Z>z1) z1=Z;
+        let nx=Q[a], ny=Q[a+1], nz=Q[a+2]; if(!even){ nx/=sx; ny/=sy; nz/=sz; const l=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1); nx*=l; ny*=l; nz*=l; } nor[b]=nx*c+nz*s; nor[b+1]=ny; nor[b+2]=-nx*s+nz*c; }
       col.set(g.col,v*3); for(let i=0;i<g.idx.length;i++) idx[o+i]=g.idx[i]+v; v+=g.n; o+=g.idx.length;
     }
-    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nor,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.computeBoundingSphere(); out[surf]=geo;
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal',new THREE.BufferAttribute(nor,3)); geo.setAttribute('color',new THREE.BufferAttribute(col,3)); geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2); out[surf]=geo;
   }
   return out;
 }
@@ -56,20 +57,21 @@ function cape3dMergeKitParts(parts){
 /* --- surfaces --- */
 /* Weathering in world space: broad tone changes, fine grain that fades with distance, rain streaks on walls. */
 function capeKitWeather(material,amount,lit){
-  material.onBeforeCompile=sh=>{
+  material.onBeforeCompile=sh=>{ /* strength and window glow are uniforms, so all kit surfaces share one GPU program */
+    sh.uniforms.uKitWear={value:amount}; sh.uniforms.uKitLit={value:lit?1:0};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKitP; varying vec3 vKitN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvKitP=(modelMatrix*vec4(transformed,1.)).xyz; vKitN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vKitP; varying vec3 vKitN;
+      varying vec3 vKitP; varying vec3 vKitN; uniform float uKitWear; uniform float uKitLit;
       float kitH(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
       float kitNoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(kitH(i),kitH(i+vec2(1,0)),f.x),mix(kitH(i+vec2(0,1)),kitH(i+vec2(1,1)),f.x),f.y); }`)
      .replace('#include <color_fragment>',`#include <color_fragment>
       { float flatness=smoothstep(.55,.85,abs(vKitN.y)); vec2 uv=flatness>.5?vKitP.xz:vec2(vKitP.x*abs(vKitN.z)+vKitP.z*abs(vKitN.x),vKitP.y);
         float px=max(length(fwidth(uv)),1e-4), broad=kitNoise(uv*.07)*.6+kitNoise(uv*.23)*.4, grain=(kitNoise(uv*1.9)-.5)*clamp(1.-px*1.2,0.,1.)+(kitNoise(uv*7.)-.5)*clamp(1.-px*5.,0.,1.);
         float streak=(1.-flatness)*smoothstep(.55,.95,kitNoise(vec2(uv.x*1.1,uv.y*.035)))*clamp(1.-px*.7,0.,1.);
-        diffuseColor.rgb*=1.+${amount.toFixed(3)}*((broad-.5)*1.5+grain*.8-streak*.9); }`);
-    if(lit) sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance*=.35+.95*kitH(floor(vKitP.xz*.23)+floor(vKitP.y*.24)*7.);');
+        diffuseColor.rgb*=1.+uKitWear*((broad-.5)*1.5+grain*.8-streak*.9); }`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(uKitLit>.5) totalEmissiveRadiance*=.35+.95*kitH(floor(vKitP.xz*.23)+floor(vKitP.y*.24)*7.);');
   };
-  material.customProgramCacheKey=()=>'kit'+amount+(lit?'L':''); return material;
+  material.customProgramCacheKey=()=>'ov-kit'; return material;
 }
 function capeKitMaterials(){
   const std=(o,w,lit)=>capeKitWeather(new THREE.MeshStandardMaterial(Object.assign({vertexColors:true},o)),w,lit);

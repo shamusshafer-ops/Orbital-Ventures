@@ -590,7 +590,7 @@ function beginFlight3DSession(spec){
   if(!startCape3D('flight3dHost',fsz.w,fsz.h)) return false;
   clearFlight3DDecision(); clearFlight3DReadout(); if(typeof cape3d!=='undefined'&&cape3d) cape3d.flightPan={x:0,y:0}; flight3dSession={active:true,spec,returnMount,returnHotspots,snapshot:null,handedOff:false};
   host.style.display='block'; const fallback=$('flightZoom'); if(fallback) fallback.style.visibility='hidden';
-  mountCape3D('flight3dHost',null); resizeCape3D(fsz.w,fsz.h); resumeCape3D(); return cape3dEnterLaunchPresentation(spec);
+  mountCape3D('flight3dHost',null); resizeCape3D(fsz.w,fsz.h); if(cape3d) cape3d.opening=false; resumeCape3D(); const shown=cape3dEnterLaunchPresentation(spec); if(shown) cape3dWarmVehicle(cape3d); /* this rocket's own plume and vapour effects, during the countdown */ return shown;
 }
 function flight3dHandoffToFallback(s,reason){
   if(!s||s.handedOff) return false;
@@ -778,6 +778,7 @@ document.addEventListener('keydown',function(e){
   if(e.repeat||isNativeInteractive(e)) return;
   cycleFlightCamera(); e.preventDefault();
 });
+const FLIGHT_GL_OPTIONS={alpha:false,antialias:true,stencil:true,premultipliedAlpha:false};
 function playMission(spec, done, seedP){
   $('animTitle').textContent=spec.title+(spec.crewed?'  ·  crewed':'');
   $('animOverlay').classList.remove('hidden');
@@ -795,7 +796,7 @@ function playMission(spec, done, seedP){
   // bench / map scenes; only the flight scene is disabled.
   // if(phaserOK() && startFlightScene(spec, done)) return;  // disabled 2026-06-25 — see note above
   const cv=$('flightCanvas');
-  const gl=cv&&cv.getContext('webgl',{alpha:false,antialias:true,stencil:true,premultipliedAlpha:false});
+  const gl=cv&&cv.getContext('webgl',FLIGHT_GL_OPTIONS);
   let ctx;
   if(gl){
     const textCv=$('flightTextCanvas');

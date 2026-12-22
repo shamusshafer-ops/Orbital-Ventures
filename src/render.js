@@ -2981,13 +2981,16 @@ function cape3dCoastOffset(z){
 function cape3dCoastAt(z,coastX){ return (Number.isFinite(coastX)?coastX:CAPE3D_COAST_X)+cape3dCoastOffset(z); }
 /* A headland of cliffs ~11 km up the coast and ~9.5 km down it (in view from the site, where the grid still
    resolves a rock face), and more stretches at random further out. */
-function cape3dCliff(z){
+/* one row of the terrain grid asks for the same z hundreds of times: the last answer is kept */
+function cape3dCliff(z){ if(cape3dCliff._z!==z){ cape3dCliff._v=cape3dCliffAt(z); cape3dCliff._z=z; } return cape3dCliff._v; }
+function cape3dCliffAt(z){
   const T=CAPE3D_TERRAIN, d=z-T.siteZ, dz=Math.abs(d); if(dz<7000) return 0;
   const band=d>0?Math.exp(-Math.pow((d-11000)/2200,2)):Math.exp(-Math.pow((d+9500)/1700,2)), far=cape3dSmooth(14000,20000,dz)*cape3dSmooth(.5,.62,cape3dFbm2(z/16000,5.5,3,T.seed+83));
   return Math.min(1,cape3dSmooth(7000,8500,dz)*Math.max(band*1.5,far));
 }
 /* the lagoon pinches out ~20 km up and down the coast instead of breaking into segments on the coarse far grid */
-function cape3dLagoon(z,coastX){ return {x:cape3dCoastAt(z,coastX)-5200+900*Math.sin(z/5200)+480*Math.sin(z/1700+1), w:(760+360*Math.sin(z/3100+.6))*(1-cape3dSmooth(13000,21000,Math.abs(z-CAPE3D_TERRAIN.siteZ)))}; }
+function cape3dLagoon(z,coastX){ const L=cape3dLagoon; if(L._z!==z||L._c!==coastX){ L._v=cape3dLagoonAt(z,coastX); L._z=z; L._c=coastX; } return L._v; }
+function cape3dLagoonAt(z,coastX){ return {x:cape3dCoastAt(z,coastX)-5200+900*Math.sin(z/5200)+480*Math.sin(z/1700+1), w:(760+360*Math.sin(z/3100+.6))*(1-cape3dSmooth(13000,21000,Math.abs(z-CAPE3D_TERRAIN.siteZ)))}; }
 // Earth curvature: zero near the site (splashdowns and the near range stay on the flat datum), the exact
 // sphere drop from 150 km out.
 function cape3dCurveDrop(d){ const R=6371000, r=Math.min(Math.abs(Number(d)||0),R*.999); return (R-Math.sqrt(R*R-r*r))*cape3dSmooth(CAPE3D_TERRAIN.curveFrom,CAPE3D_TERRAIN.curveFull,r); }
@@ -4157,7 +4160,7 @@ function cape3dApplySiteOpacity(objects,opacity){
       if(!material||seen.has(material)) continue; seen.add(material); material.userData=material.userData||{};
       if(material.userData.capeBaseOpacity==null){ material.userData.capeBaseOpacity=material.opacity==null?1:material.opacity; material.userData.capeBaseTransparent=!!material.transparent; material.userData.capeBaseDepthWrite=material.depthWrite!==false; }
       const transparent=material.userData.capeBaseTransparent||op<.999, depthWrite=(op>.995||material.userData.capeKeepDepth)?material.userData.capeBaseDepthWrite:false; /* the terrain keeps depth while it fades so its hills still occlude each other */
-      if(material.transparent!==transparent){ material.transparent=transparent; material.needsUpdate=true; }
+      if(material.transparent!==transparent){ material.transparent=transparent; if(material.userData.capeSolid) material.blending=transparent?THREE.NormalBlending:THREE.NoBlending; material.needsUpdate=true; }
       material.opacity=material.userData.capeBaseOpacity*op; material.depthWrite=depthWrite;
     } };
     if(typeof object.traverse==='function') object.traverse(apply); else apply(object);
@@ -4234,7 +4237,7 @@ function cape3dLaunchEffects(rocket){
   for(let i=0;i<3;i++){ const cell=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),shockMat.clone()); cell.position.y=-17-i*18; cell.scale.set(3.0+i*.28,5.2+i*.35,3.0+i*.28); shock.add(cell); } g.add(shock);
   const smoke=new THREE.Group(), smokeTx=cape3dPlumeTexture();
   for(let i=0;i<9;i++){ const size=14+(i%3)*8, mat=new THREE.SpriteMaterial({map:smokeTx,color:0xdfe7e7,transparent:true,opacity:0,depthWrite:false}), puff=new THREE.Sprite(mat); puff.userData.size=size; puff.position.set((i%3-1)*12,-50-i*13,((i*7)%3-1)*10); smoke.add(puff); } g.add(smoke);
-  const glow=new THREE.PointLight(0xff8b35,0,360,2); glow.position.y=-8; g.add(glow);
+  const glow=cape3dFxLight(0xff8b35,0,360,2); glow.position.y=-8; g.add(glow);
   // Cinematic layer: the shader plume carries the body/turbulence/diamonds; the sprite envelope above
   // stays as its soft luminous halo (and is the whole plume if a shader ever fails to compile).
   g.traverse(o=>{ if(o.isSprite||(o.isMesh&&o.material&&o.material.transparent)) o.renderOrder=Math.max(o.renderOrder||0,CINE_AIR_ORDER); });
@@ -4701,7 +4704,7 @@ function cape3dFlightCraftModel(source,scale,plumeRadius,plumeLength,withGlow){
   const flareMat=new THREE.SpriteMaterial({map:cape3dPlumeTexture(),color:0xffffff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}), flare=new THREE.Sprite(flareMat); flare.position.y=-3; flare.scale.set(plumeRadius*.65,plumeRadius*.92,1); plume.add(flare); plume.userData.fx.flare=flare;
   try{ const sp=cape3dShaderPlume(); plume.add(sp.group); plume.userData.fx.shader=sp; plume.userData.fx.dims={radius:plumeRadius*.42,length:plumeLength}; }catch(e){}
   plume.position.y=craft.userData.nozzleY||-10; craft.add(plume); // trails along -Y: craft is oriented nose-forward along its path
-  let glow=null; if(withGlow){ glow=new THREE.PointLight(0xffa04d,0,280,2); glow.position.y=craft.userData.nozzleY||-10; craft.add(glow); }
+  let glow=null; if(withGlow){ glow=cape3dFxLight(0xffa04d,0,280,2); glow.position.y=craft.userData.nozzleY||-10; craft.add(glow); }
   return {craft,plume,glow};
 }
 function cape3dSetCompactPlume(plume,burn,clock){
@@ -4817,7 +4820,7 @@ function cape3dReentryWorld(root){
       float a=uI*(pow(f,1.6)*.9+.25)*(.6+.6*n)*smoothstep(.0,.35,-normalize(vP).y+.15); vec3 col=mix(vec3(1.0,.42,.16),vec3(1.0,.86,.95),pow(f,3.0)); gl_FragColor=vec4(col,clamp(a,0.0,1.0)); }`});
   const shock=new THREE.Mesh(new THREE.SphereGeometry(34,32,20),shockMat); shock.scale.set(1.05,.72,1.05); shock.renderOrder=CINE_AIR_ORDER+4; g.add(shock);
   let wake=null; try{ wake=cape3dShaderPlume(); g.add(wake.group); }catch(e){ wake=null; }
-  const glow=new THREE.PointLight(0xff7a3a,0,520,2); g.add(glow);
+  const glow=cape3dFxLight(0xff7a3a,0,520,2); g.add(glow);
   // Ionised trail left high in the sky behind the capsule.
   const trail=[], ttx=cape3dPlumeTexture(); for(let i=0;i<26;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ttx,color:0xffa060,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); s.renderOrder=CINE_AIR_ORDER; g.add(s); trail.push(s); }
   const ctx=cape3dCanopyTexture(), drogues=[cape3dCanopy(9,ctx,10,70),cape3dCanopy(9,ctx,10,70)], mains=[cape3dCanopy(30,ctx,18,124),cape3dCanopy(30,ctx,18,124),cape3dCanopy(30,ctx,18,124)];
@@ -4886,7 +4889,7 @@ function cape3dFailureEffects(root,rocket,launchEffects){
   const fire=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTx,color:0xff7a28,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); g.add(fire);
   const core=new THREE.Sprite(new THREE.SpriteMaterial({map:cape3dPlumeTexture(),color:0xfff3c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); g.add(core);
   const pall=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTx,color:0x3a3533,transparent:true,opacity:0,depthWrite:false})); pall.renderOrder=-1; g.add(pall);
-  const flash=new THREE.PointLight(0xff8a36,0,720,2); g.add(flash);
+  const flash=cape3dFxLight(0xff8a36,0,720,2); g.add(flash);
   const pieces=[];
   const topGroup=(rocket.userData.stageGroups&&rocket.userData.stageGroups.length)?rocket.userData.stageGroups[rocket.userData.stageGroups.length-1].group:null;
   rocket.children.filter(child=>child!==launchEffects.group&&child!==rocket.userData.vapor).forEach((child,i)=>{
@@ -4899,7 +4902,7 @@ function cape3dFailureEffects(root,rocket,launchEffects){
   // cape3dStartFailure/cape3dUpdateFailure instead of joining the generic debris field — a bright,
   // brief abort-motor flash of its own, so the story ("the escape system pulled the crew clear")
   // has something to actually watch, not just a log line under the same explosion as a full loss.
-  const escapeFlash=new THREE.PointLight(0xdff3ff,0,260,2); escapeFlash.visible=false; g.add(escapeFlash);
+  const escapeFlash=cape3dFxLight(0xdff3ff,0,260,2); escapeFlash.visible=false; g.add(escapeFlash);
   const sparks=[]; const sparkMat=new THREE.MeshBasicMaterial({color:0xffd27b,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   for(let i=0;i<26;i++){ const spark=new THREE.Mesh(new THREE.SphereGeometry(2+(i%3),7,6),sparkMat.clone()); spark.visible=false; g.add(spark); const a=i*2.399; sparks.push({mesh:spark,velocity:new THREE.Vector3(Math.cos(a)*(75+(i%6)*15),30+(i%5)*20,Math.sin(a)*(75+(i%6)*15))}); }
   root.add(g); return {group:g,fire,core,pall,flash,escapeFlash,pieces,sparks,active:false,escaped:false,air:1,origin:new THREE.Vector3()};
@@ -4927,7 +4930,7 @@ function cape3dUpdateFailure(failure,p){
     // watched leaving, not vanish with the explosion.
     const et=escaping?Math.min(1,t*.62):t, podFade=escaping?Math.max(0,1-p*.30):fade;
     piece.mesh.position.copy(failure.origin).add(piece.local).addScaledVector(v,et); piece.mesh.position.y-=(escaping?18:68)*et*et; piece.mesh.rotation.x=piece.spin.x*(escaping?et*.15:t); piece.mesh.rotation.y=piece.spin.y*(escaping?et*.15:t); piece.mesh.rotation.z=piece.spin.z*(escaping?et*.15:t);
-    piece.mesh.traverse(node=>{ if(node.material&&'opacity' in node.material){ node.material.transparent=true; node.material.opacity=escaping?podFade:fade; } });
+    piece.mesh.traverse(node=>{ if(node.material&&'opacity' in node.material){ node.material.transparent=true; if(node.material.userData&&node.material.userData.capeSolid) node.material.blending=THREE.NormalBlending; node.material.opacity=escaping?podFade:fade; } });
   });
   failure.sparks.forEach(spark=>{ spark.mesh.position.copy(failure.origin).addScaledVector(spark.velocity,t); spark.mesh.position.y-=48*t*t; spark.mesh.material.opacity=Math.max(0,1-p*1.35); });
   if(failure.escaped){ failure.escapeFlash.position.copy(failure.origin).addScaledVector(new THREE.Vector3(0,210,0),Math.min(1,t*.62)*.28); failure.escapeFlash.intensity=6*Math.max(0,1-p*2.6); }
@@ -5242,7 +5245,7 @@ function resizeCape3DToHost(){
   const w=Math.round(host.clientWidth||0), h=Math.round(host.clientHeight||0);
   if(w<2||h<2) return false;
   resizeCape3D(w,h); cape3dProjectHotspots();
-  try{ if(cape3d.paused) renderCape3DFrame(); }catch(e){}
+  try{ if(cape3d.paused&&!cape3d.opening) renderCape3DFrame(); }catch(e){}
   return true;
 }
 function scheduleCape3DResize(){
@@ -5319,7 +5322,7 @@ function cape3dTick(){
   const clouds=cape3d.root&&cape3d.root.userData.clouds, cloudFade=(root&&(root.userData.orbitActive||root.userData.reentryActive))?0:(launchActive&&root.userData.launchVisual?root.userData.launchVisual.cloudOpacity:1); /* the orbit/reentry worlds share the origin with the Cape's decor clouds */ if(clouds){ const F=CAPE3D_CLOUD_FIELD; clouds.forEach((cloud,i)=>{ const u=cloud.userData; cloud.position.x=F.x0+((((u.baseX-F.x0+t*(u.speed||.32))%F.w)+F.w)%F.w); cloud.material.opacity=(u.baseOpacity!=null?u.baseOpacity:.14+(i%3)*.06)*(.38+sunA*.62)*cloudFade; }); }
   cape3dProjectHotspots();
 }
-function renderCape3DFrame(){ if(cape3d){ cape3dTick(); cape3d.renderer.render(cape3d.scene,cape3d.camera); } }
+function renderCape3DFrame(){ if(cape3d){ cape3dTick(); cape3dSyncFxLights(cape3d); cape3d.renderer.render(cape3d.scene,cape3d.camera); } }
 function cape3dLoop(){ if(!cape3d||cape3d.paused) return; renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop); }
 function startCape3D(hostId,width,height){
   if(!cape3dAvailable()) return false;
@@ -5342,14 +5345,16 @@ function startCape3D(hostId,width,height){
     // almost nothing by staging, leaving a present upper stack indistinguishable from black space.
     const flightFill=new THREE.DirectionalLight(0xcbe8ff,0); scene.add(flightFill); scene.add(flightFill.target);
     const root=buildCape3DScene(scene), sky=cape3dSkyDome(scene); try{ if(root.userData.kit) capeKitEnvironment(renderer,root); }catch(e){}
-    cape3d={renderer,scene,camera,sun,hemi,flightFill,root,sky,quality,descriptors:syncCape3DFromState(),mountId:hostId||'ccSceneHost',paused:false,startedAt:Date.now(),raf:0,cam:cape3dDefaultCam(),raycaster:new THREE.Raycaster(),inputAttached:false};
+    cape3d={renderer,scene,camera,sun,hemi,flightFill,root,sky,quality,descriptors:syncCape3DFromState(),mountId:hostId||'ccSceneHost',paused:false,startedAt:Date.now(),raf:0,cam:cape3dDefaultCam(),raycaster:new THREE.Raycaster(),inputAttached:false,fxBank:cape3dFxBank(scene)};
     renderer.domElement.style.position='absolute'; renderer.domElement.style.inset='0'; renderer.domElement.style.width='100%'; renderer.domElement.style.height='100%'; renderer.domElement.style.display='block';
-    cape3dApplyCamera(); mountCape3D(hostId); resizeCape3D(width,height); attachCape3DInput(); renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop);
+    cape3dApplyCamera(); mountCape3D(hostId); resizeCape3D(width,height); attachCape3DInput();
+    /* first look: build the programs in the background, then draw. A flight that starts meanwhile draws at once. */
+    const mine=cape3d; mine.paused=true; mine.opening=true; cape3dOpeningNote(mine,true); cape3dKeepPrograms(mine); cape3dShareSolid(scene); cape3dTick(); gpuCompile(renderer,scene,camera,30000).then(()=>{ cape3dOpeningNote(mine,false); if(cape3d!==mine) return; if(mine.opening){ mine.opening=false; resumeCape3D(); } cape3dWarm(mine); });
     return true;
   }catch(e){ disposeCape3D(); return false; }
 }
-function pauseCape3D(){ if(cape3d){ cape3d.paused=true; if(cape3d.raf) cancelAnimationFrame(cape3d.raf); cape3d.raf=0; } }
-function resumeCape3D(){ if(cape3d&&cape3d.paused){ cape3d.paused=false; renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop); } }
+function pauseCape3D(){ if(cape3d){ cape3d.opening=false; cape3d.paused=true; if(cape3d.raf) cancelAnimationFrame(cape3d.raf); cape3d.raf=0; } }
+function resumeCape3D(){ if(cape3d&&cape3d.paused&&!cape3d.opening){ cape3dOpeningNote(cape3d,false); cape3d.paused=false; renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop); } }
 function disposeCape3D(){
   if(!cape3d) return;
   try{ if(cape3d.raf) cancelAnimationFrame(cape3d.raf); detachCape3DInput(); cape3d.renderer.dispose(); const d=cape3d.renderer.domElement; if(d&&d.parentNode) d.parentNode.removeChild(d); }catch(e){}
@@ -9109,6 +9114,7 @@ function startMap3D(hostId='mapHost', W=MAP_W, H=MAP_H){
   try{
     if(!ensureMapHost(hostId, hostId==='mapHost'?'mapCanvas':null)) return false;
     const host=$(hostId);
+    const fresh=!map3d;
     if(!map3d){
       const renderer=new THREE.WebGLRenderer({antialias:true});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,(MAP3D_QUALITY[map3dQuality]||MAP3D_QUALITY.balanced).pixelRatio));
@@ -9189,7 +9195,7 @@ function startMap3D(hostId='mapHost', W=MAP_W, H=MAP_H){
       host.appendChild(map3d.dom);
     }
     observeMap3DHost();
-    if(!map3d.raf) map3dRenderLoop(); // guard: never start a second rAF chain (would double-speed the scene)
+    if(fresh) gpuOpenThen(map3d,()=>map3d,map3dRenderLoop); else if(!map3d.raf) map3dRenderLoop(); // guard: never start a second rAF chain (would double-speed the scene)
     return true;
   }catch(e){
     map3dFallbackTo2D(hostId, e);
@@ -12089,18 +12095,18 @@ function startAssembly3D(sceneId,cur){
     if(assembly3d.dom.parentNode!==host) host.appendChild(assembly3d.dom);
     assembly3d.hostId=a.hostId; host.style.display='block'; if(fallback) fallback.style.display='none';
     const spec=assembly3dSceneSpec(sceneId,cur), signature=assembly3dSpecKey(spec);
-    assembly3d.cur=cur; assembly3d.spec=spec;
+    assembly3d.cur=cur; assembly3d.spec=spec; let fresh=false;
     if(assembly3d.sceneId!==sceneId||assembly3d.signature!==signature){
       assembly3dDisposeScene(assembly3d.scene);
       assembly3d.hoverIndex=undefined;
       assembly3d.scene=new THREE.Scene(); assembly3d.sceneId=sceneId; assembly3d.signature=signature;
       if(sceneId==='station') assembly3dBuildStation(assembly3d.scene,spec); else assembly3dBuildBase(assembly3d.scene,spec);
       const d=assembly3dCameraDefault(sceneId,spec.ids.length); assembly3d.yaw=d.yaw;assembly3d.pitch=d.pitch;assembly3d.dist=assembly3d.defaultDist=d.dist;assembly3d.target.set(0,d.targetY,0);
-      assembly3d.width=assembly3d.height=0;
+      assembly3d.width=assembly3d.height=0; fresh=true;
     }
     assembly3dResize(); assembly3dApplyCamera();
     if(assembly3dSelection&&assembly3dSelection.sceneId===sceneId) assembly3dSelectNode(sceneId,assembly3dSelection.index); else assembly3dUpdateEditUI();
-    if(!assembly3d.raf) assembly3dLoop();
+    if(fresh) gpuOpenThen(assembly3d,()=>assembly3d,assembly3dLoop); else if(!assembly3d.raf) assembly3dLoop();
     return true;
   }catch(e){
     console.warn('assembly 3D failed, using SVG:',e);

@@ -100,6 +100,12 @@ the pad stand. RULE: never hand-edit `assets/cape-models.js`; change the Python 
 (`CAPE3D_PAD_DECK_Y`, `DECK` in launch_complex.py); keep the two equal. RULE: without the model file the older geometry in
 render.js is still used, so keep both paths working. The stand refits to the flown rocket (`capeKitFitPad`). Suite: `test-cape-models.js`.
 
+**3D stall fixes (2026-12-21, `src/gpu-warm.js`):** freezes at launch and load were shader builds during play. RULE: never add a real light
+to a flight effect or toggle a light's visibility in the Cape scene (the light count is part of every shader); use `cape3dFxLight`. RULE: solid Cape
+materials use NoBlending (`cape3dShareSolid`) so fading reuses their program. RULE: per-material settings in `onBeforeCompile` go in
+uniforms, not in the shader text. A new 3D view starts its loop through `gpuOpenThen`. Firefox has no parallel compile: measure there too.
+Suite: `test-gpu-warm.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they
