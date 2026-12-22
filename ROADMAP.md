@@ -11,13 +11,13 @@
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
-| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 3 steps |
+| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 2 steps |
 | 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
 | 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next to build: OV-C3.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next to build: OV-C3.4.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -47,7 +47,7 @@
 
 - [x] **OV-C3.1 · Finance** — `43b7961`
 - [x] **OV-C3.2 · First persistent customer** — `391ffaa`
-- [ ] **OV-C3.3 · Build the Commercial comparison.** Compare two jobs against one eligible vehicle and available windows. Show obligations displaced, margin, readiness and client impact. Generalize the proven service flow to communications and imaging, then applicable station and base clients. Preserve special contract rules.
+- [x] **OV-C3.3 · Commercial comparison** — `2801254`
 - [ ] **OV-C3.4 · Make expansion compete with work.** Compare keeping reserves, hiring, buying capacity, investing in research and committing to a rival first. Use dated scenarios and existing production capacity. Show our earliest credible launch beside the rival estimate. Explain what is still worth earning after losing.
   - *Also covers:* Give Rivals and Doctrine real pages; they are the last two dialogs (Rivals under Commercial, Doctrine under Headquarters, per [ROUTES.md](docs/company-redesign/ROUTES.md)).
 - [ ] **OV-C3.5 · Exercise recovery.** Test late work, loss, debt, declining a contract, insolvency and reorganization with live obligations. Explain what survives, what is suspended and when operations resume. Avoid an invisible second penalty for the same event.
