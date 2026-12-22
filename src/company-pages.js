@@ -73,6 +73,7 @@ function financePageHTML(){
     ${financeLeadHTML(p,f)}
     <div class="card"><div class="metrics fin-metrics">${metric('Cash',fM(p.cash))}${metric('Promised to flights',fM(p.committed))}${metric('Available',fM(p.available),p.available<0?'--bad':'')}${metric('Net each month',signedM(b.net),b.net>=0?'--ok':'--bad')}${metric('Lowest in a year',fM(f.low.cash),f.low.cash<0?'--bad':'','At today’s running costs, flying every ordered rocket and counting no flight payment.')}</div></div>
     ${operatingSupportPanelHTML()}
+    ${capitalHTML()}
     <div class="fin-grid">
       <div class="card"><h3>Each month</h3>${b.revenueItems.map(x=>financeRowHTML(x,1)).join('')||'<p class="muted">No standing income yet.</p>'}${b.expenseItems.map(x=>financeRowHTML(x,-1)).join('')}
         <div class="fin-row fin-total"><span>Net</span><b style="color:var(${b.net>=0?'--ok':'--bad'})">${signedM(b.net)}</b></div>${commitmentsHTML()}</div>
@@ -190,5 +191,7 @@ function renderCompanyPages(){
   if(t==='finance') setHTML($('financePage'),financePageHTML());
   else if(t==='personnel'){ setHTML($('personnelPage'),pageHeadHTML('Personnel','Who works here, what they are ready for, and who you could hire.','--dom-crew')+personnelLeadHTML()); renderPersonnel(); }
   else if(t==='sites'){ setHTML($('sitesPage'),pageHeadHTML('Infrastructure','Stations, bases and fuel depots. What you build keeps working, and keeps costing.','--dom-exploration')+sitesLeadHTML()+outpostSwitcherHTML(null)); renderInfrastructure(); }
+  else if(t==='rivals'){ setHTML($('rivalsPage'),rivalsPageHTML()); renderRivals(); }
+  else if(t==='doctrine') setHTML($('doctrinePage'),doctrinePageHTML());
   else if(t==='history'){ setHTML($('historyPage'),historyPageHTML()); const on=historyTab==='programs', el=$('historyPrograms'); if(el) el.classList.toggle('hidden',!on); if(on) renderPrograms(); }
 }

@@ -18,7 +18,7 @@ function jobView(m){
     const view=primaryLaunchActionView(); if(!view) return null;
     const q=view.quote, e=view.economics||missionNetEconomics(view.mission,view.vehicle,view.simulation,q);
     return {ready:view.kind==='ready', ok:view.check.ok, fits:view.check.ok||!/shortfall|falls? short|TWR|thrust/i.test(view.check.why||''), why:view.check.why||'', odds:q.successProbability||0, spend:q.endToEndRunway,
-      payout:e.payout, net:e.net, contribution:e.contribution, buildCost:q.buildCost, toFly:q.requiredAtFlight, missionDays:q.missionDays, flyDays:q.preparationDays+q.launchDays, buildDays:q.buildDays, ifLost:round2(state.money-q.endToEndRunway)};
+      payout:e.payout, net:e.net, contribution:e.contribution, buildCost:q.buildCost, toFly:q.requiredAtFlight, direct:e.directCost, maiden:e.maiden, flightBurn:q.flightBurn, missionDays:q.missionDays, flyDays:q.preparationDays+q.launchDays, buildDays:q.buildDays, ifLost:round2(state.money-q.endToEndRunway)};
   }catch(err){ return null; }
   finally{ state.activeMission=prior; }
 }

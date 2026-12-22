@@ -21,7 +21,7 @@
 | Company History | Chronicle, Wire, annals, memorial wall, programs, ambition |
 | Menu (not a department) | Settings, saves, shortcuts, help |
 
-Rivals and Doctrine have no department in the design. Proposed here: Rivals under Commercial, because the choice is which work to race for, and Doctrine under Headquarters, because it is a company-wide priority.
+Rivals and Doctrine have no department in the design. They live here: Rivals under Commercial, because the choice is which work to race for, and Doctrine under Headquarters, because it is a company-wide priority.
 
 ## Scenes
 
@@ -40,10 +40,12 @@ Rivals and Doctrine have no department in the design. Proposed here: Rivals unde
 | `personnel` | New in OV-C2.6: the job waiting on people, departments, hiring, roster | 8 | first hire, staffing gap or crewed job | Personnel |
 | `sites` | New in OV-C2.6: supply warnings, every site, founding, propellant market. The boards open from here | 9 | as `station` or `base` | Infrastructure |
 | `history` | New in OV-C2.6: the record, memorial, Wire, retirement; Programs and ambition on a second tab | — | first flight | Company History |
+| `rivals` | New in OV-C3.4: races for a first, rival forecasts, dossiers, counter-offers | — | — | Commercial |
+| `doctrine` | New in OV-C3.4: company doctrine and what each does to the job in hand | — | — | Headquarters |
 
 The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
 
-Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `personnel` is a screen again. `RETIRED_TABS` sends `missions` to Commercial, `programs` to Company History, `infra` to the Infrastructure page and the rest to Command Center. All seven still resolve.
+Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `personnel` and `rivals` are screens again. `RETIRED_TABS` sends `missions` to Commercial, `programs` to Company History, `infra` to the Infrastructure page and the rest to Command Center. All seven still resolve.
 
 ## Cape buildings
 
@@ -57,8 +59,8 @@ Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `
 | `personnel` | Personnel | Personnel *(moved in OV-C2.6)* | Personnel |
 | `infra` | Orbital Ops | Infrastructure *(moved in OV-C2.6)* | Infrastructure |
 | `map` | Solar System | Solar System | Solar System |
-| `rivals` | Rivals | Rivals dialog | Commercial |
-| `doctrine` | Doctrine | Doctrine dialog | Headquarters |
+| `rivals` | Rivals | Rivals page | Commercial |
+| `doctrine` | Doctrine | Doctrine page | Headquarters |
 
 Before OV-C2.3, three buildings opened the same dialog. Manufacturing and Production now open the Production page. Orbital Ops opens the Infrastructure page since OV-C2.6.
 
@@ -70,8 +72,6 @@ These are places to work, not interruptions. In the new shell they become depart
 |---|---|---|
 | `openContractsPopout` | Contracts in a large overlay | Commercial |
 | `showTeamPicker` | Flight director and console seats for one mission | Operations, linked from Personnel |
-| `showRivalsModal` | Rival agencies, intel, counter-offers | Commercial |
-| `showDoctrineModal` | Company doctrine | Headquarters |
 | `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3; the OV-C4.1 registry later |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
@@ -85,7 +85,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showFrontPage` | One newspaper front page | Company History |
 | `openOutposts` | Last used outpost board, from the Infrastructure page | Infrastructure |
 
-OV-C2.6 replaced five dialogs with pages: Infrastructure, Personnel, Finances, Public support and Programs. The Chronicle's everyday view became a page too. Rivals and Doctrine are still dialogs, listed under Commercial and Headquarters.
+OV-C2.6 replaced five dialogs with pages: Infrastructure, Personnel, Finances, Public support and Programs. The Chronicle's everyday view became a page too. OV-C3.4 did the same for Rivals and Doctrine, listed under Commercial and Headquarters.
 
 ## Decisions and notices
 

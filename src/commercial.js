@@ -42,7 +42,7 @@ function comparePlan(m){
       catch(e){} finally{ state.activeMission=prior; } } }
   const j=got.j; if(!j) return null;
   const buy=hull||order?0:j.buildCost, toFly=j.toFly, sc=state.specialContract, bonus=sc&&sc.missionId===m.id?sc:null;
-  return {m,j,hull,order,resize,fits:j.fits||!!order,buildDays:got.buildDays,buy,toFly,spend:order?round2(j.spend-j.buildCost):j.spend,bonus,
+  return {m,j,hull,order,resize,fits:j.fits||!!order,buildDays:got.buildDays,buy,toFly,bill:j.flightBurn,spend:order?round2(j.spend-j.buildCost):j.spend,bonus,
     prep:Math.ceil(j.flyDays), away:Math.round(j.missionDays||0), cruises:(j.missionDays||0)>=DEFER_CRUISE_DAYS, lapse:compareLapse(m), held:!!(hull||order)};
 }
 /* The last day an offer can still be ordered. Ordering holds it, whoever else is bidding. */
@@ -141,5 +141,5 @@ function compareHTML(){
     ${row('For the customer',(p,i)=>compareCustomerText(p,alone[i]))}
     ${row('If this one goes first',effect)}
     </tbody><tfoot><tr><td></td>${P.map(p=>`<td>${p.hull?pageButton('Decide whether to fly',`goToHull('${p.hull.hullId}')`,true):p.order?pageButton('Open Production',"setTab('production')"):pageButton(p.m.id===state.activeMission?'Continue in Engineering':'Take it to Engineering',`selectMission('${p.m.id}')`)}</td>`).join('')}</tr></tfoot></table>
-    <p class="muted cmp-note">Dates assume you order today, launch as soon as you can and lose nothing. Prices are today’s.${unknown?` ${unknown} other promise${unknown===1?' needs':'s need'} a different rocket and ${unknown===1?'is':'are'} not counted.`:''}</p></div>`;
+    <p class="muted cmp-note">Dates assume you order today, launch as soon as you can and lose nothing. Prices are today’s.${unknown?` ${unknown} other promise${unknown===1?' needs':'s need'} a different rocket and ${unknown===1?'is':'are'} not counted.`:''}</p><div class="page-actions">${pageButton('Compare with growing the company',"setTab('finance')")}</div></div>`;
 }

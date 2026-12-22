@@ -905,6 +905,8 @@ function fmtTimeLeft(months){
   if(d<=0) return mo+' mo';
   return mo+' mo '+d+' d';
 }
+/* Months of work done on a project per month. #6: partnerships, orbital labs and science staff add speed; B4: a Talent Exodus crisis slows it. */
+function researchRate(node){ return (1+engRdSpeedBonus()+stationRdSpeedBonus()+divisionSpeedBonus(node)+partnerSpeedBonus(node)+sciStaffRdBonus())*crisisResearchMult(); }
 function advance(months){ advanceDays(daysFor(months)); }
 function advanceDays(days){
   if(typeof ordinaryActionsSuspended==='function'&&ordinaryActionsSuspended()&&!(typeof reorganizationClockRunning==='function'&&reorganizationClockRunning())){
@@ -942,8 +944,7 @@ function tickContinuousDay(){
   restStaff(); /* Phase 5: fatigue recovers with rest */
   if(state.activeResearch && !_pendingSetback){ // #26: R&D progresses daily; a pending setback freezes it
     const _rdNode=RESEARCH.find(r=>r.id===state.activeResearch.id);
-    const rdBonus=engRdSpeedBonus()+stationRdSpeedBonus()+divisionSpeedBonus(_rdNode)+partnerSpeedBonus(_rdNode)+sciStaffRdBonus(); // #6: research partnerships accelerate their track; orbital labs add station R&D speed; science staff add R&D speed
-    state.activeResearch.monthsLeft-=perDay((1+rdBonus)*crisisResearchMult()); // rate reads (monthly-drifting) morale — stable within a month; B4: a Talent Exodus crisis slows the rate
+    state.activeResearch.monthsLeft-=perDay(researchRate(_rdNode)); // rate reads (monthly-drifting) morale — stable within a month
     if(state.activeResearch.monthsLeft<=0) completeResearch();
   }
   // M17: persistent facilities produce daily (slice 3b). The supply factor is stable within a month —
@@ -4604,19 +4605,21 @@ function playerFirstsScore(){ return Object.keys(state.completed||{}).length; }
 // CE1: seed (or migrate) a rival's agent state. Back-compat: a save with goals already
 // fired by the OLD calendar code (state.rivalFired) advances `idx` past them so they're
 // never re-fired, and prevYear picks up where the timeline left off.
+/* credit the savings a rival would have made over the years the world clock skipped */
+function creditRivalLead(r,rs,jump,year){
+  if(rs.idx>=r.firsts.length) return;
+  const f=r.firsts[rs.idx], prof=RIVAL_PROFILES[r.id]||{income:1};
+  const open=(rs.prevYear==null)?f.year-RIVAL_FIRST_RUNWAY:rs.prevYear;
+  const yrs=Math.max(0, Math.min(jump, year-open));
+  const window=Math.max(RIVAL_MIN_WINDOW, f.year-open), cost=prof.income*12*window;
+  if(rs.prevYear==null) rs.prevYear=open;
+  rs.capital=Math.max(rs.capital||0, Math.min(cost*RIVAL_CATCHUP_CAP, (rs.capital||0)+prof.income*12*yrs*(rs.momentum||1)));
+}
 function syncRivalLead(){
   const lead=frontierLeadYears(), prev=state.rivalLead||0;
   if(lead<=prev) return 0;
   const jump=lead-prev; state.rivalLead=lead;
-  for(const r of RIVALS){ // credit the savings each rival would have made over the skipped years
-    const rs=rivalStateFor(r); if(rs.idx>=r.firsts.length) continue;
-    const f=r.firsts[rs.idx], prof=RIVAL_PROFILES[r.id]||{income:1};
-    const open=(rs.prevYear==null)?f.year-RIVAL_FIRST_RUNWAY:rs.prevYear;
-    const yrs=Math.max(0, Math.min(jump, rivalYear()-open));
-    const window=Math.max(RIVAL_MIN_WINDOW, f.year-open), cost=prof.income*12*window;
-    if(rs.prevYear==null) rs.prevYear=open;
-    rs.capital=Math.max(rs.capital||0, Math.min(cost*RIVAL_CATCHUP_CAP, (rs.capital||0)+prof.income*12*yrs*(rs.momentum||1)));
-  }
+  for(const r of RIVALS) creditRivalLead(r,rivalStateFor(r),jump,rivalYear());
   log('rival',`The world has caught up with your program — rival agencies are ${lead} years ahead of history now too.`);
   return jump;
 }
@@ -4640,27 +4643,29 @@ function tickRivals(options){
   const crowd=rivalCrowdFactor(); // CE1(b): contract crowding slows every rival's saving
   syncRivalLead(); // step 6: rivals keep pace with the frontier
   for(const r of RIVALS){
-    const prof=RIVAL_PROFILES[r.id]||{income:1.0};
-    const rs=rivalStateFor(r);
-    // --- momentum: drift toward a target set by how far ahead/behind the rival is ---
-    const lead=rs.idx-playerScore; // >0 rival ahead of player on firsts, <0 player ahead
-    let targetMom=clampA(1.0+lead*RIVAL_MOM_SENS, RIVAL_MOM_MIN, RIVAL_MOM_MAX);
-    if(lead<0) targetMom=Math.max(targetMom, RIVAL_MOM_RUBBER); // rubber-band: never fully stall
-    rs.momentum+=(targetMom-rs.momentum)*RIVAL_MOM_DRIFT;
-    if(rs.idx>=r.firsts.length) continue; // rival has claimed all its goals
-    const f=r.firsts[rs.idx];
-    if(rs.prevYear==null) rs.prevYear=f.year-RIVAL_FIRST_RUNWAY; // debut saving window opens here
-    if(rivalYear()<rs.prevYear) continue; // saving window not open yet (keeps early game quiet) — step 6: world clock
-    if(!options.administration) maybeRivalDisaster(r, rs); // transient rescue decisions cannot safely interrupt the persisted administrative clock
-    const window=Math.max(RIVAL_MIN_WINDOW, f.year-rs.prevYear);
-    const cost=prof.income*12*window;
-    rs.capital+=prof.income*rs.momentum*crowd; // monthly accrual, sped/slowed by momentum & market crowding
-    const earliest=f.year-RIVAL_MAX_PULL_IN; // historical floor — no absurdly early firsts
-    if(rs.capital>=cost && rivalYear()>=earliest){
-      fireRivalFirst(r,f);
-      rs.capital-=cost; rs.prevYear=rivalYear(); rs.idx++;
-    }
+    const f=rivalMonth(r,rivalStateFor(r),rivalYear(),playerScore,crowd,options.administration?null:maybeRivalDisaster); // transient rescue decisions cannot safely interrupt the persisted administrative clock
+    if(f) fireRivalFirst(r,f);
   }
+}
+/* One month of one rival. OV-C3.4: the forecast runs this same rule on a copy, so it can only be wrong about what has not
+   happened yet (a disaster, a poached team, a Program that moves the world clock). Returns the first it claims, if any. */
+function rivalMonth(r,rs,year,playerScore,crowd,disaster){
+  const prof=RIVAL_PROFILES[r.id]||{income:1.0};
+  // --- momentum: drift toward a target set by how far ahead/behind the rival is ---
+  const lead=rs.idx-playerScore; // >0 rival ahead of player on firsts, <0 player ahead
+  let targetMom=clampA(1.0+lead*RIVAL_MOM_SENS, RIVAL_MOM_MIN, RIVAL_MOM_MAX);
+  if(lead<0) targetMom=Math.max(targetMom, RIVAL_MOM_RUBBER); // rubber-band: never fully stall
+  rs.momentum+=(targetMom-rs.momentum)*RIVAL_MOM_DRIFT;
+  if(rs.idx>=r.firsts.length) return null; // rival has claimed all its goals
+  const f=r.firsts[rs.idx];
+  if(rs.prevYear==null) rs.prevYear=f.year-RIVAL_FIRST_RUNWAY; // debut saving window opens here
+  if(year<rs.prevYear) return null; // saving window not open yet (keeps early game quiet) — step 6: world clock
+  if(disaster) disaster(r, rs);
+  const window=Math.max(RIVAL_MIN_WINDOW, f.year-rs.prevYear), cost=prof.income*12*window;
+  rs.capital+=prof.income*rs.momentum*crowd; // monthly accrual, sped/slowed by momentum & market crowding
+  if(rs.capital<cost||year<f.year-RIVAL_MAX_PULL_IN) return null; // historical floor — no absurdly early firsts
+  rs.capital-=cost; rs.prevYear=year; rs.idx++;
+  return f;
 }
 // CE1(b) · Contract crowding — every active passive contract you hold removes income from
 // the market the rivals draw on, slowing their saving (cap RIVAL_CROWD_CAP). 1.0 = no squeeze.
@@ -4852,40 +4857,27 @@ function counterPoach(rivalId){
   state.rep+=2;
   log('ok', `${r.flag} You hired away ${r.name}'s engineers — their program loses momentum, your team is energised. −${fM(RIVAL_COUNTERPOACH_COST)}, +2 rep.`);
   render();
-  if(typeof $==='function' && $('rivalsCard')) renderRivals(); // CE1(c): refresh the open Standings panel
   return true;
 }
-// CE1(c) — snapshot projection of WHEN a rival will claim its pending goal, from its current
-// capital, momentum and the market crowding you're applying. Shifts live as those change;
-// the historical floor still applies. Returns null once a rival has claimed everything.
-// E1.1 slice B: thin wrapper over rivalFullProjection — the first entry is byte-identical to
-// the number this used to compute (guarded by a parity test), so every free player sees the same.
+/* WHEN a rival will claim each remaining goal (CE1(c), E1.1; rebuilt in OV-C3.4). It plays rivalMonth() forward on a copy, holding only
+   what the player controls: firsts flown and contracts held. The first entry is free everywhere; the rest is the paid dossier.
+   `lead` asks "what if the world clock had moved this far": see rivalCatchUp(). Reading a forecast never changes the campaign. */
+const RIVAL_FORECAST_MONTHS=2400;
 function rivalProjectedYear(r){ return rivalFullProjection(r)[0]||null; }
-// E1.1 slice B — the full remaining-firsts timeline, each goal momentum-adjusted the same way
-// rivalProjectedYear projects the pending one. The chain reuses today's live momentum/crowd
-// snapshot for every future goal (a projection, not a re-simulation), and each subsequent goal
-// saves toward its cost from the PREVIOUS goal's projected year (its window opens where the last
-// one lands). Powers the paid intel dossier; the pending goal (index 0) is what the free line uses.
-function rivalFullProjection(r){
-  const rs=rivalStateFor(r);
-  const prof=RIVAL_PROFILES[r.id]||{income:1.0};
-  const rate=prof.income*Math.max(0.01,rs.momentum)*rivalCrowdFactor(); // capital/month at the current snapshot, held for the whole chain
-  const out=[];
-  let prevYear=null;
-  for(let i=rs.idx;i<r.firsts.length;i++){
-    const f=r.firsts[i];
-    const first=(i===rs.idx);
-    if(first) prevYear=(rs.prevYear==null)?f.year-RIVAL_FIRST_RUNWAY:rs.prevYear;
-    const window=Math.max(RIVAL_MIN_WINDOW, f.year-prevYear);
-    const cost=prof.income*12*window;
-    const capNow=first?((rivalYear()>=prevYear)?(rs.capital||0):0):0; // only the pending goal has capital already saved; future goals start fresh
-    const monthsLeft=Math.max(0,(cost-capNow)/rate);
-    const proj=Math.max(rivalYear(), prevYear)+monthsLeft/12; // step 6: world clock
-    const year=Math.round(Math.max(proj, f.year-RIVAL_MAX_PULL_IN));
-    out.push({goal:f, year:year-(state.rivalLead||0), nominal:f.year}); // shown in calendar years
-    prevYear=year; // next goal's saving window opens where this one is projected to land
+function rivalFullProjection(r,lead){
+  const rs=Object.assign({},(state.rivalState||{})[r.id]||seedRivalState(r)), now=absMonth(), had=state.rivalLead||0, L=Math.max(had,lead||0), score=playerFirstsScore(), crowd=rivalCrowdFactor(), out=[];
+  if(L>had) creditRivalLead(r,rs,L-had,state.year+L);
+  for(let n=1;n<=RIVAL_FORECAST_MONTHS&&rs.idx<r.firsts.length;n++){
+    const year=1942+Math.floor((now+n)/12), f=rivalMonth(r,rs,year+L,score,crowd);
+    if(f) out.push({goal:f, year, abs:now+n, nominal:f.year}); // calendar years and months
   }
   return out;
+}
+/* The next Program that moves the world clock, and how far it would move it if finished today. Rivals jump with it. */
+function rivalCatchUp(){
+  const p=PROGRAMS.filter(x=>x.opensEra!=null&&x.opensEra>frontierEraIndex()&&!programDoneByWorld(x)).sort((a,b)=>a.opensEra-b.opensEra)[0]; if(!p) return null;
+  const lead=p.opensEra>calendarEraIndex()?ERAS[p.opensEra].from-state.year:0;
+  return lead>(state.rivalLead||0)?{program:p,lead}:null;
 }
 // E1.1 slice B — has the player bought the intel dossier for this rival? (lazy-default, no migrate)
 function rivalIntelOwned(id){ return !!(state.rivalIntel && state.rivalIntel[id]); }
@@ -4901,7 +4893,6 @@ function buyRivalIntel(rivalId){
   state.rivalIntel[rivalId]=true;
   log('ok', `${r.flag} Intel dossier acquired on ${r.name} — their full remaining program timeline is now projected. −${fM(RIVAL_INTEL_COST)}.`);
   render();
-  if(typeof $==='function' && $('rivalsCard')) renderRivals(); // refresh the open Standings panel
   return true;
 }
 // M5 + CE1(b): rivals poach your most vulnerable (lowest-morale) staff — morale is your
@@ -8617,6 +8608,8 @@ const SCENE_DEFS = Object.freeze({
   personnel: Object.freeze({ id:'personnel', label:'Personnel', icon:'👥', layout:'page', viewId:'personnelView', navId:'tabPersonnel', badgeId:'badgePersonnel', railId:'outlinerCard', dockOrder:11 }), /* OV-C2.6 */
   sites: Object.freeze({ id:'sites', label:'Infrastructure', icon:'⬡', navAlias:'station', layout:'page', viewId:'sitesView', navId:'tabSites', badgeId:'badgeSites', railId:'outlinerCard', dockOrder:12 }), /* OV-C2.6 */
   history: Object.freeze({ id:'history', label:'Company History', icon:'▤', layout:'page', viewId:'historyView', navId:'tabHistory', badgeId:'badgeHistory', railId:'outlinerCard', dockOrder:13 }), /* OV-C2.6 */
+  rivals: Object.freeze({ id:'rivals', label:'Rivals', icon:'◆', navAlias:'commercial', layout:'page', viewId:'rivalsView', navId:'tabRivals', badgeId:'badgeRivals', railId:'outlinerCard', dockOrder:14 }), /* OV-C3.4 */
+  doctrine: Object.freeze({ id:'doctrine', label:'Doctrine', icon:'⚑', navAlias:'command', layout:'page', viewId:'doctrineView', navId:'tabDoctrine', badgeId:'badgeDoctrine', railId:'outlinerCard', dockOrder:15 }), /* OV-C3.4 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
@@ -8632,50 +8625,23 @@ function sceneDef(t){ return SCENE_DEFS[t]||null; }
 // slice 4: Planner folded into the left-rail advisor. slice 5: Missions → the Command
 // Center "Mission Control" drill. slice 6: Programs/Rivals/Personnel → modals + hub drills.
 // All land on Command Center (their new homes hang off the hub).
-const RETIRED_TABS = { planner:'command', missions:'commercial', programs:'history', rivals:'command', infra:'sites', settings:'command' };
+const RETIRED_TABS = { planner:'command', missions:'commercial', programs:'history', infra:'sites', settings:'command' };
 function isSceneTab(t){ return !!sceneDef(t); }
 // slice 5/6: a legacy "go to tab X" intent → the onclick expression for X's new home
 // (a hub drill or a modal). Used by the advisor, alerts, planner steps and hub buildings.
 function tabIntent(t){
   if(t==='missions')  return "setTab('commercial')";
   if(t==='programs')  return "openPrograms()";
-  if(t==='rivals')    return "showRivalsModal()";
   if(t==='infra')     return "setTab('sites')";
   if(t==='settings')  return "showSettingsMenu()";
   return `setTab('${t}')`;
 }
-// slice 6: deep views (Rivals/Doctrine) are live modals. activeModal is a thunk
+// slice 6: some deep views are live modals (Rivals and Doctrine became pages in OV-C3.4). activeModal is a thunk
 // that rebuilds the open modal's body; render() re-runs it so the modal tracks state changes.
 // Navigation (setTab/openHubPanel/flyTo/selectMission) clears it so leaving closes the modal.
 let activeModal=null;
 function closeLiveModal(){ if(!activeModal) return; const mb=$('modalBody'); _navClosedDialog={show:activeModal,top:(mb&&mb.scrollTop)||0}; hideModal(); } // navigation dismisses an open deep-view modal and restores its trigger focus
 function modalClose(){ return `<div style="text-align:right;margin-top:12px"><button class="btn ghost" onclick="hideModal()">Close</button></div>`; }
-function showRivalsModal(){ activeModal=()=>{ showModal(`<div id="rivalsCard"></div>${modalClose()}`,true); renderRivals(); }; activeModal(); }
-// CE3(a): Company Doctrine modal — declare/switch the company's strategic identity
-function doctrineModalHTML(){
-  const cur=state.doctrine;
-  const cards=Object.keys(DOCTRINES).map(id=>{
-    const d=DOCTRINES[id], active=cur===id, chk=canSetDoctrine(id);
-    const pros=d.pros.map(p=>`<li style="color:var(--ok,#4ade80)">▲ ${p}</li>`).join('');
-    const cons=d.cons.map(c=>`<li style="color:var(--bad,#f87171)">▼ ${c}</li>`).join('');
-    let btn;
-    if(active) btn=`<button class="btn ghost" disabled style="width:100%">✓ Current doctrine</button>`;
-    else if(chk.ok && chk.first) btn=`<button class="btn" style="width:100%" onclick="setDoctrine('${id}');showDoctrineModal()">Declare — free</button>`;
-    else if(chk.ok) btn=`<button class="btn" style="width:100%" onclick="setDoctrine('${id}');showDoctrineModal()">Switch — ${fM(doctrineSwitchCost())} · ${DOCTRINE_SWITCH_REP} rep · ${DOCTRINE_SWITCH_MONTHS} mo</button>`;
-    else btn=`<button class="btn ghost" disabled style="width:100%">Locked — ${chk.why}</button>`;
-    return `<div class="card" style="background:var(--panel2);border:1px solid ${active?'var(--readout,#e6c14a)':'#2a2a2a'};margin-bottom:8px">
-      <div style="font-weight:700">${d.icon} ${d.name} ${active?'<span class="pill ok">active</span>':''}</div>
-      <div class="dim" style="font-size:12px;font-style:italic">${d.tag}</div>
-      <p class="muted" style="font-size:12px;margin:4px 0">${d.blurb}</p>
-      <ul style="list-style:none;padding:0;margin:4px 0;font-size:12px;line-height:1.5">${pros}${cons}</ul>
-      ${btn}</div>`;
-  }).join('');
-  const head = cur
-    ? `<p class="muted" style="font-size:12px">Your company flies as <b>${DOCTRINES[cur].icon} ${DOCTRINES[cur].name}</b>. Switching is a heavy commitment — capital, reputation and ${DOCTRINE_SWITCH_MONTHS} months of upheaval.</p>`
-    : `<p class="muted" style="font-size:12px">Declare a doctrine to define what kind of company you are. The first choice is <b>free</b>; changing it later costs dearly. Each doctrine is a real trade — a standing strength bought with a standing weakness.</p>`;
-  return `<h2>⚑ Company Doctrine</h2>${head}${cards}`;
-}
-function showDoctrineModal(){ activeModal=()=>showModal(doctrineModalHTML()+modalClose(),true); activeModal(); }
 // slice 8: the HUD ⚙ menu — display toggles + save/load/new + the full Settings panel.
 // A live modal: the display toggles call render() to refresh in place; Settings controls
 // (difficulty/detail/sliders) refresh via renderSettings() on the same re-run. Save/Load/New
@@ -9670,11 +9636,15 @@ function astroBonus(){
   };
 }
 
+function newHireRecord(id){
+  const rec={id, morale:70, lowMoraleMonths:0, commendCooldown:0, xp:0, birthYear:state.year-startingHireAge(id)};
+  if(roleOf(id)==='astro') rec.trainedAbs=Math.round(absDay()+ASTRO_TRAIN_MONTHS*DAYS_PER_MONTH); // spine step 8: astronaut training pipeline
+  return rec;
+}
 function hirePersonnel(id){
   if(!guardOrdinaryAction('Hiring personnel')) return false;
   if(isHired(id)) return;
-  const rec={id, morale:70, lowMoraleMonths:0, commendCooldown:0, xp:0, birthYear:state.year-startingHireAge(id)};
-  if(roleOf(id)==='astro') rec.trainedAbs=Math.round(absDay()+ASTRO_TRAIN_MONTHS*DAYS_PER_MONTH); // spine step 8: astronaut training pipeline
+  const rec=newHireRecord(id);
   state.staff.push(rec);
   const p=personById(id);
   log('note',`Hired ${p.name} (${p.salary.toFixed(2)}M/mo salary).${rec.trainedAbs?` In astronaut training until ${dayToDate(rec.trainedAbs)}.`:''}`);
@@ -10194,7 +10164,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

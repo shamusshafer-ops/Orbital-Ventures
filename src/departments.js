@@ -3,9 +3,9 @@
    launches or advances time, and nothing here is saved. docs/company-redesign/ROUTES.md maps every older route. */
 const NAV_DEPTS=Object.freeze([
   {id:'hq',         label:'Headquarters',    icon:'⌂', key:'1', scene:'command', open:()=>setTab('command'), blurb:'The Cape, what needs you, and what happens next.',
-    also:[['Doctrine','showDoctrineModal()']]},
+    also:[['Doctrine',"setTab('doctrine')"]]},
   {id:'commercial', label:'Commercial',      icon:'✍', key:'2', scene:'commercial', open:()=>setTab('commercial'), blurb:'Flight contracts, standing services and the competition.',
-    also:[['Contracts, large view','openContractsPopout()'],['Rivals','showRivalsModal()']]},
+    also:[['Contracts, large view','openContractsPopout()'],['Rivals',"setTab('rivals')"]]},
   {id:'engineering',label:'Engineering',     icon:'✎', key:'3', scene:'bench', open:()=>setTab('bench'), blurb:'The Design Bench: rockets, tests, families and failure investigations.',
     also:[['Vehicle editor, large view','openVehPopout()']]},
   {id:'production', label:'Production',      icon:'⚙', key:'4', scene:'production', open:()=>setTab('production'), blurb:'Build orders, assembly bays, engines, parts and materials.',

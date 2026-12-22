@@ -113,7 +113,7 @@ state.rivalThreat={}; RIVALS.forEach(r=>{ state.rivalThreat[r.id]=1; });
   state.rivalThreat={}; RIVALS.forEach(r=>{ state.rivalThreat[r.id]=1; });
   renderCCRight();
   const html=htmlOf('ccRight');
-  check('Deep view button still present and wired to showRivalsModal()', html.includes("showRivalsModal()"));
+  check('Deep view button still present and opens the Rivals page', html.includes("setTab('rivals')"));
   check('Chronicle button still present and opens Company History', html.includes('openHistoryRecord()'));
   check('threat pills still render (rivalThreatLabel output present)', /class="pill" style="color:/.test(html));
 }

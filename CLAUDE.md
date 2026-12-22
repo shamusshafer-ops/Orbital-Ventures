@@ -129,6 +129,12 @@ RULE: it only reads the campaign (use `compareWindow`, not `windowsFor`, which f
 holds the calendar until it ends, unless it is a long cruise); change them together. Station and base customers (`client:` on a `CONTRACT_ARCHETYPES` entry) keep a record in
 `state.siteClients` with no promise, penalty or renewal. Suite: `test-commercial-compare.js` plays each forecast out.
 
+**Work or growth, and the race (2026-12-22, OV-C3.4, `src/capital.js`, `src/race.js`):** Finance compares five uses of cash against one job; Rivals (under Commercial) and
+Doctrine (under Headquarters) are pages. RULE: rivals move only through `rivalMonth()`; `rivalFullProjection(r,lead)` plays the same function on a copy, so never write a second
+formula for a rival date. RULE: a "what if" goes through `whatIf({field:newContainer},read)`, which restores the campaign; pass new containers, never edit the live ones.
+RULE: `raceEntry(m).at` is set only when every step has a date and today's cash pays for it; `soonest` is only a lower bound. `rivalCatchUp()` is the date jump caused by
+finishing an era-opening Program. Research speed lives in `researchRate(node)`, a new hire in `newHireRecord(id)`. Suite: `test-expansion.js` carries each forecast out.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

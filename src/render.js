@@ -1658,8 +1658,8 @@ function siteBuildings(){
     {key:'infra', icon:'▣', name:'Orbital Ops', tab:'infra', act:"setTab('sites')",
      status: builtFac?`${builtFac} facilit${builtFac===1?'y':'ies'} · +${fM(totalFacilityIncome())}/mo`:'no facilities', planned:false},
     {key:'map', icon:'🪐', name:'Solar System', tab:'map', status:'plan & track missions', planned:false},
-    {key:'rivals', icon:'◆', name:'Rivals', tab:'rivals', act:"showRivalsModal()", status:`threat: ${threatTxt}`, planned:false},
-    {key:'doctrine', icon: state.doctrine?DOCTRINES[state.doctrine].icon:'⚑', name:'Doctrine', act:"showDoctrineModal()",
+    {key:'rivals', icon:'◆', name:'Rivals', tab:'rivals', act:"setTab('rivals')", status:`threat: ${threatTxt}`, planned:false},
+    {key:'doctrine', icon: state.doctrine?DOCTRINES[state.doctrine].icon:'⚑', name:'Doctrine', act:"setTab('doctrine')",
      status: state.doctrine?DOCTRINES[state.doctrine].name:'undeclared — pick an identity', planned:false},
   ];
 }
@@ -5830,7 +5830,7 @@ function renderCCRight(){
   // rivalFullProjection(r)[0] — is deliberately the FREE figure (see that function's own comment:
   // "the first entry is byte-identical to the number this used to compute... every free player sees
   // the same"); only the REST of the timeline is paid-intel-gated. Reusing that split here for free
-  // is correct, not a leak — this mirrors exactly what showRivalsModal's projTxt already shows, just
+  // is correct, not a leak — this mirrors exactly what the Rivals page already shows, just
   // condensed for a 3-row strip instead of a full card per rival.
   const rivalMini=RIVALS.map(r=>({r,score:(state.rivalThreat&&state.rivalThreat[r.id])||0}))
     .sort((a,b)=>b.score-a.score).slice(0,3)
@@ -5846,7 +5846,7 @@ function renderCCRight(){
         ${projLine}
       </div>`; }).join('');
   // Player's own drag on the market — one shared line, not per-rival (rivalCrowdFactor() is global,
-  // driven by state.passiveContracts.length, the same figure showRivalsModal calls crowdTxt).
+  // driven by state.passiveContracts.length, the same figure the Rivals page calls crowdTxt).
   const rivalCrowd=rivalCrowdFactor();
   const rivalCrowdLine = rivalCrowd<1
     ? `<div class="dim" style="font-size:11px;margin-top:4px">Your ${(state.passiveContracts||[]).length} passive contract${(state.passiveContracts||[]).length===1?'':'s'} are crowding the market — rival programs slowed to ×${rivalCrowd.toFixed(2)}</div>`
@@ -5857,7 +5857,7 @@ function renderCCRight(){
         <div class="cc-panel-h" style="margin:0">Rivals</div>
         <span style="display:flex;gap:5px">
         <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="openHistoryRecord()" title="Your century, scored — the timeline of firsts and your legacy grade">📖 Chronicle</button>
-        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="showRivalsModal()">Deep view →</button></span>
+        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="setTab('rivals')">Deep view →</button></span>
       </div>
       ${rivalMini}
       ${rivalCrowdLine}
@@ -10383,7 +10383,7 @@ function rivalThreatLabel(score){
 }
 function renderRivals(){
   const box=$('rivalsCard');
-  let html=`<h2>${domDot('military')}Rival Agencies &amp; Firms</h2>
+  let html=`<header class="page-head"><h2 class="scene-title">${domDot('military')}Rival agencies and firms</h2></header>
     <p class="muted" style="font-size:12px;margin:-4px 0 12px">Rivals are active competitors: they claim firsts (scooping your contracts), poach your low-morale staff, and when one commoditises launch the whole industry's payouts fall. Keep morale high and your edge sharp.</p>`;
   for(const r of RIVALS){
     const score=(state.rivalThreat&&state.rivalThreat[r.id])||0;
@@ -10398,7 +10398,7 @@ function renderRivals(){
       <p class="muted" style="font-size:12px;margin:2px 0 6px">${r.blurb}</p>
       <div class="dim" style="font-size:12px;margin-bottom:6px">${claimed}/${r.firsts.length} firsts claimed${priceWar?` · <span style="color:var(--bad)">price war active: payouts ×${priceWar.payoutMult} (${priceWar.monthsLeft} mo left)</span>`:''}</div>
       ${(()=>{ // CE1(c): Standings — momentum, live projection of the next goal, and the counter-poach lever
-        const rs=rivalStateFor(r), mom=rs.momentum||1;
+        const rs=(state.rivalState||{})[r.id]||{}, mom=rs.momentum||1;
         const arrow = mom>1.05?'<span style="color:var(--bad)">▲ surging</span>':(mom<0.95?'<span style="color:var(--ok)">▼ stalling</span>':'<span class="dim">▬ steady</span>');
         const pj=rivalProjectedYear(r);
         const projTxt = !pj ? '<span class="dim">all goals claimed</span>'
@@ -10458,7 +10458,7 @@ function renderRivals(){
     }
     html+=`</div></div>`;
   }
-  box.innerHTML=html;
+  setHTML(box,html);
 }
 
 

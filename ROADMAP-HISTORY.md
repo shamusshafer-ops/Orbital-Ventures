@@ -8764,3 +8764,28 @@ a day and margin within $0.75M of the books. Bot, lean station, to 1953, before 
 seed 5 280 → 292, 579 → 632. With the two customer names and the Up Next date undone, all three campaigns match the old build exactly.
 
 **Not covered.** The comparison prices the bench rocket, not a saved blueprint. It assumes no flight is lost. Comparing against a rival is OV-C3.4.
+
+### 2026-12-22 — OV-C3.4: expansion competes with work (Claude)
+
+**Work or growth (Finance).** Five uses of the same cash, each measured against one job: keep it, hire, expand the factory, research, or go for a first. Each row
+shows the price, the monthly cost, when the job then arrives, the lowest cash in the next year and how many such jobs pay it back. The first line says which choices the job
+survives. It makes visible that nothing can launch for 3 or 4 months while the factory is being expanded.
+
+**Rivals page (Commercial).** For each first a rival also wants: our earliest date beside theirs, what is still missing, the chance, the date of a second try, what each test
+campaign costs in days, and what second place still pays (60% of the first payment, with the same reputation, science and Program credit). A date is given only when every step has one
+and today's cash pays for it. Goals beyond a rival's next one still need the dossier.
+
+**Doctrine page (Headquarters).** Shows what each doctrine does to the job in hand, and which deliveries fall due during the six months a switch takes.
+
+**Rival forecast replaced.** Measured on four bot campaigns to 1959: the old formula held a rival's momentum fixed, so after a setback it was up to five years late (it said 1954, they
+flew in 1949). The forecast now runs the monthly rule itself and is within about two months unless something new happens; the worst miss was 0.7 years, just before an accident.
+Rivals behave as before.
+
+**Found, now shown.** Finishing a Program that opens an era moves every rival forward, by about ten years at the Pioneer Program (1957 to 1947 in one campaign). That is the existing
+frontier rule, but nothing told the player. The Rivals page now warns first. Whether ten years is right is a balance question for OV-C5.2.
+
+**Evidence.** `test-expansion.js` carries out each choice and compares cost, monthly change, lowest cash and arrival with the forecast; ten planted errors were all caught. Bot, lean
+station, to 1953, seeds 2, 3 and 5: identical to the build before. Nothing new is saved, so `SAVE_VERSION` stays 84.
+
+**Not covered.** The comparison takes one choice at a time and prices the bench rocket. Jobs that need a transfer window are not offered as the job to measure against. An extra bay is
+described but not given a money value.

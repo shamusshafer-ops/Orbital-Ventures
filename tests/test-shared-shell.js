@@ -48,7 +48,7 @@ check('Back returns to Commercial and its filter', state.tab==='commercial' && c
 navReset(); go('command'); go('bench'); render(); render(); check('redrawing a screen adds no steps', _navStack.length===1);
 for(let i=0;i<80;i++) go(i%2?'rnd':'bench'); check('the trail is limited', _navStack.length===NAV_BACK_MAX);
 newGame('engineer'); hideModal(); render(); check('Back never crosses into another campaign', !navBackTarget());
-go('command'); showRivalsModal(); closeLiveModal(); go('rnd'); goBack();
+go('command'); showSettingsMenu(); closeLiveModal(); go('rnd'); goBack();
 check('Back reopens the dialog a link was followed from', state.tab==='command' && typeof activeModal==='function'); 
 check('with a dialog open, Back only closes it', goBack()!==false && state.tab==='command' && activeModal===null);
 check('the trail is not saved', !/_navStack|_navHere/.test(JSON.stringify(state)));

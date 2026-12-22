@@ -1267,6 +1267,15 @@
   .cmp-table td{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .cmp-pick select{display:block;width:100%;margin-top:4px;min-height:34px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px}
   .cmp-note{margin:10px 0 0;font-size:12px}
+  .dept-page .cap-table th:first-child{width:27%;color:var(--ink)}
+  .cap-table .cap-note td{border-top:0;padding-top:0;color:var(--muted);font-size:12px}
+  .cap-card>.cmp-pick{display:block;max-width:420px;margin-bottom:12px}
+  .cap-resize{margin:-6px 0 12px;font-size:12px}
+  .link-btn{border:0;background:none;padding:0;color:var(--readout);font:inherit;text-decoration:underline;cursor:pointer}
+  .link-btn:hover{color:var(--ignite)}
+  .race-card h4{margin:12px 0 4px;font-size:13px}
+  .race-card .job-facts dt{flex:0 0 auto}
+  .doctrine-list{list-style:none;padding:0;margin:4px 0 8px;font-size:13px;line-height:1.5}
   .client-promise{border-left:3px solid var(--readout);padding:2px 0 2px 11px;margin:0 0 11px}
   .client-promise p{margin:3px 0}
   .client-card .job-facts dt{flex:0 0 auto}
@@ -1565,15 +1574,15 @@
   <div id="financeView" class="hidden dept-page"><div id="financePage"></div></div>
   <div id="personnelView" class="hidden dept-page"><div id="personnelPage"></div><div id="personnelCard"></div></div>
   <div id="sitesView" class="hidden dept-page"><div id="sitesPage"></div><div id="infraCard"></div></div>
+  <!-- OV-C3.4 -->
+  <div id="rivalsView" class="hidden dept-page"><div id="rivalsPage"></div><div id="rivalsCard"></div></div>
+  <div id="doctrineView" class="hidden dept-page"><div id="doctrinePage"></div></div>
   <div id="historyView" class="hidden dept-page"><div id="historyPage"></div><div id="historyPrograms" class="hidden"><div class="card" id="ambitionCard"></div><div class="card" id="programsCard"></div></div></div>
 
   <!-- Station and Base share a configuration-driven assembly shell. Their SVG renderers and
        simulation state remain separate; renderAssemblyShells supplies only common chrome. -->
   <div id="stationView" class="hidden assembly-view"></div>
   <div id="baseView" class="hidden assembly-view"></div>
-
-  <!-- Rivals retired in slice 6 → hub right-rail mini-leaderboard + the deep-view modal
-       (showRivalsModal builds #rivalsCard on demand). -->
 
   <!-- Settings retired in slice 8 → the HUD ⚙ menu (showSettingsMenu builds #settingsCard
        on demand via renderSettings). -->
