@@ -10,14 +10,14 @@
 |---:|---|---|---|
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
-| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 5 steps |
+| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 4 steps |
 | 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 3 steps |
 | 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
 | 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next to build: OV-R1, OV-R5, then OV-C3.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next to build: OV-R5, then OV-C3.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -33,8 +33,7 @@
 
 ## Clear the deck
 
-- [ ] **OV-R1 · Bring `main` and the redesign together.** `main` has two features the redesign lacks: part trade-offs (`6aeeb7d`) and station tiers (`37b00b6`). A trial merge conflicts only in `src/save.js` and `docs/SAVE-VERSIONS.md`, because both sides used save version 78 for different things. Keep the redesign's 78–82 and make part heritage 83. Book any new spending or income in the company ledger. Run the full sweep, then make the result `main`.
-  - *Built December 22, 2026 on `roadmap-consolidation`, not yet on `main`.* Neither feature moves cash directly, so the ledger needed no new entries. The bench, checklist, design comparison and resize preview now show the same odds as the go/no-go; they had ignored part choices. `tests/test-redesign-merge.js` 20/20. Full sweep 217/218 with one intentional skip. Bot seeds 2, 3 and 5 to 1947 are identical before and after. **Left: make it `main`, on the owner's word.**
+- [x] **OV-R1 · `main` and the redesign are one codebase** — `a739c68`
 - [ ] **OV-R2 · Owner: Phase 1 exit check.** On the shipped HTML, complete a success and recover from a loss. Save and reload at a pending decision. Confirm that animation on or off gives the same result, and that the Standard recovery route works once loans run out.
 - [ ] **OV-R3 · Owner: Phase 2 exit check.** At 1366×768 and 1920×1080, play the opening using only visible controls. Check keyboard focus, zoom, contrast, compact and expert views, reduced motion and the view without 3D. Note the minutes taken and the first hesitation.
   - *Also covers:* the part bench playtest, never done (drag and snap, delete, symmetry, undo, blueprint view, per-stage figures); docking and satellite visuals; the four color themes.
