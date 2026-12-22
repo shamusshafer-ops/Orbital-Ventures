@@ -8,7 +8,7 @@ function resetFlightTransients(){
   try{ if(active) sfxCleanupClickHandler(active); }catch(e){}
   animState=null;
   try{ endFlight3DSession(); }catch(e){}
-  try{ $('animOverlay').classList.add('hidden'); sleepFlightScene(); }catch(e){}
+  try{ $('animOverlay').classList.add('hidden'); }catch(e){}
   try{ for(const k in _prevStats) delete _prevStats[k]; }catch(e){}
   _lastUnlockedTech=null; _missionPulse=null; _prevLogLength=0;
 }
@@ -788,13 +788,6 @@ function playMission(spec, done, seedP){
   clearFlightAltitude();
   beginFlight3DSession(spec);
   initFlightZoom(); resetFlightZoom(); // attach camera listeners once; reset the view for this fresh flight (persists across its own phase transitions)
-  // The Phaser-hosted FlightScene (graphics Slices 1–3) rendered the ascent richly but its
-  // reused CanvasTexture blanked the post-ascent phases (orbit / suborbital / cislunar) in
-  // this WebGL setup — a GPU-texture issue we couldn't resolve from outside the browser.
-  // Reverted to the PROVEN direct renderer below (WebGL-2D `createGL2D`, with a 2D-canvas
-  // fallback), which draws every flight phase reliably. Phaser stays in use for the Cape /
-  // bench / map scenes; only the flight scene is disabled.
-  // if(phaserOK() && startFlightScene(spec, done)) return;  // disabled 2026-06-25 — see note above
   const cv=$('flightCanvas');
   const gl=cv&&cv.getContext('webgl',FLIGHT_GL_OPTIONS);
   let ctx;
@@ -825,12 +818,6 @@ function animLoop(){
   if(t>=A.totalDur){ endAnim(true); return; }
   A.raf=requestAnimationFrame(animLoop);
 }
-// E0.5-A: put the Phaser flight scene to sleep once the overlay is hidden. FlightScene.update
-// early-outs when playing=false, but Phaser keeps RENDERING the scene — its camera ColorMatrix
-// postFX plus the plume/atmosphere/city glow FX — every frame behind the hidden overlay until it
-// is slept. The next launch wakes it before scene.restart() (see startFlightScene). No-op in the
-// canvas fallback (flightScene is null) and while the overlay is still on-screen (hold frames).
-function sleepFlightScene(){ try{ if(flightScene && flightScene.scene && !flightScene.scene.isSleeping()) flightScene.scene.sleep(); }catch(e){} }
 function endAnim(hold){
   const A=animState; if(!A) return;
   cancelAnimationFrame(A.raf);
@@ -838,25 +825,22 @@ function endAnim(hold){
   if(hold && A.spec.mode==='depart'){ // Slice B: hold on the cruise-begins card until the player dismisses it
     A.held=true;
     drawDepartCard(DEPART_CARD_MS, true); // settled final frame + a Continue affordance
-    flightRefresh();
     return;
   }
   if(hold && A.spec.dock){ // #73 Slice 3: hold on the module-docked spectacle (checked before the generic post-flight card, which a delivery would otherwise match)
     A.held=true;
     drawDockCard(dockingCardDuration(A.spec), true); // settled hard-dock frame + Continue
-    flightRefresh();
     return;
   }
   if(hold && A.spec.success && (A.spec.isOrbital||A.spec.isCislunar)){
     A.held=true;
     flightReportCard(A.spec,true);
     drawPostFlight();
-    flightRefresh(); // push the post-flight frame to the Phaser texture (no-op in fallback)
     return;
   }
-  if(hold && A.spec.success){ A.held=true; flightReportCard(A.spec,true); drawFlightDebrief(); flightRefresh(); return; }
-  if(hold && !A.spec.success){ A.held=true; flightReportCard(A.spec,true); drawFlightDebrief(); flightRefresh(); return; }
-  animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); sleepFlightScene(); if(A.done) A.done();
+  if(hold && A.spec.success){ A.held=true; flightReportCard(A.spec,true); drawFlightDebrief(); return; }
+  if(hold && !A.spec.success){ A.held=true; flightReportCard(A.spec,true); drawFlightDebrief(); return; }
+  animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); if(A.done) A.done();
 }
 /* ---------- Flight-overlay manual camera (wheel-zoom + drag-pan) ----------
    New this slice: the full-screen flight overlay (ascent → trajectory → orbit, all
@@ -893,244 +877,8 @@ function initFlightZoom(){
   wrap.addEventListener('click',e=>{ if(moved>6){ e.stopPropagation(); e.preventDefault(); moved=0; } }, true);
   wrap.addEventListener('dblclick',()=>{ resetFlightZoom(); if(typeof cape3d!=='undefined'&&cape3d) cape3d.flightPan={x:0,y:0}; });
 }
-/* ---------- Hybrid Phaser layer (Slice 1): FlightScene ----------
-   Hosts the mission flight playback in Phaser. The proven drawScene renderer (its
-   2D path) draws each frame onto a Phaser CanvasTexture; Phaser owns the scene and
-   loop. Reuses spec/timing/sfx/post-flight/done verbatim. Lazily defined + guarded
-   so the headless vm harness still loads. Falls back to the legacy WebGL/RAF path. */
-let FlightScene=null, flightGame=null, flightScene=null, flightPending=null;
-function flightRefresh(){ if(flightScene && flightScene.tex){ try{ flightScene.tex.refresh(); }catch(e){} } }
-function defineFlightScene(){
-  if(FlightScene || !phaserOK()) return;
-  FlightScene=class extends Phaser.Scene {
-    constructor(){ super('flight'); }
-    create(){
-      this.tex = this.textures.exists('flightTex') ? this.textures.get('flightTex') : this.textures.createCanvas('flightTex',900,520);
-      this.add.image(0,0,'flightTex').setOrigin(0,0);
-      // "best of Phaser": cinematic postFX over the whole flight — bloom makes the
-      // plume / atmosphere limb / Earth / stars / orbital burns glow; vignette frames it.
-      // No full-screen bloom (it hazes the whole frame). Keep the rendered scene crisp
-      // and just lift overall brightness with a ColorMatrix; the glow lives on the plume.
-      this.bloom=null;
-      try{
-        const fx=this.cameras.main.postFX;
-        if(fx){ const cm=fx.addColorMatrix(); if(cm&&cm.brightness){ cm.brightness(1.18); } this.camFX=cm; }
-      }catch(e){ console.warn('flight postFX unavailable:',e); }
-      // native GPU particle layer (exhaust plume, launch smoke, staging sparks, debris/fireball)
-      this.np=false; const self=this; this._plumeAngle=90;
-      try{
-        const mk=(key,draw,w,h)=>{ if(!this.textures.exists(key)){ const g=this.make.graphics({x:0,y:0,add:false}); draw(g); g.generateTexture(key,w,h); g.destroy(); } };
-        mk('fxFlame',g=>{ g.fillStyle(0xffffff,1); g.fillCircle(12,12,12); },24,24);
-        mk('fxSmoke',g=>{ g.fillStyle(0xffffff,1); g.fillCircle(16,16,16); },32,32);
-        mk('fxChunk',g=>{ g.fillStyle(0xffffff,1); g.fillRect(0,0,6,6); },6,6);
-        // angle via onEmit callback so the plume reliably tracks the rocket's pitch each particle
-        this.plume=this.add.particles(0,0,'fxFlame',{ lifespan:{min:260,max:520}, speed:{min:70,max:190}, angle:{ onEmit:()=> self._plumeAngle + (Math.random()*16-8) }, scale:{start:0.6,end:0}, alpha:{start:0.95,end:0}, tint:[0xffffff,0xffe48a,0xffa83a,0xff5a22], blendMode:'ADD', frequency:12, quantity:2, emitting:false });
-        // Slice 3: a tighter, brighter inner core for a volumetric layered plume (bluish-white shock core)
-        this.plumeCore=this.add.particles(0,0,'fxFlame',{ lifespan:{min:150,max:320}, speed:{min:50,max:130}, angle:{ onEmit:()=> self._plumeAngle + (Math.random()*8-4) }, scale:{start:0.42,end:0}, alpha:{start:1,end:0}, tint:[0xffffff,0xe6f0ff,0xbfe0ff], blendMode:'ADD', frequency:10, quantity:2, emitting:false });
-        this.smoke=this.add.particles(0,0,'fxSmoke',{ lifespan:{min:700,max:1300}, speed:{min:20,max:70}, angle:{min:60,max:120}, scale:{start:0.3,end:1.5}, alpha:{start:0.35,end:0}, tint:[0xbfc7cf,0x8a949d], frequency:28, quantity:1, emitting:false });
-        this.sparks=this.add.particles(0,0,'fxFlame',{ lifespan:{min:300,max:700}, speed:{min:50,max:220}, scale:{start:0.4,end:0}, alpha:{start:1,end:0}, tint:[0xffe07a,0xff9836], blendMode:'ADD', emitting:false });
-        this.debris=this.add.particles(0,0,'fxChunk',{ lifespan:{min:900,max:1700}, speed:{min:80,max:300}, gravityY:160, scale:{start:1.1,end:0.3}, alpha:{start:1,end:0}, rotate:{min:0,max:360}, tint:[0x8a6a44,0x554433,0xff7a30], emitting:false });
-        this.fireball=this.add.particles(0,0,'fxFlame',{ lifespan:{min:400,max:900}, speed:{min:40,max:200}, scale:{start:1.3,end:0}, alpha:{start:1,end:0}, tint:[0xffffff,0xffd060,0xff5020,0x802000], blendMode:'ADD', emitting:false });
-        // glow localized to the exhaust/fireball — bright plume without hazing the scene
-        try{ if(this.plume.postFX) this.plume.postFX.addGlow(0xffd49a, 4, 0); }catch(_){}
-        try{ if(this.plumeCore && this.plumeCore.postFX) this.plumeCore.postFX.addGlow(0xcfe6ff, 3, 0); }catch(_){}
-        try{ if(this.fireball.postFX) this.fireball.postFX.addGlow(0xff7a30, 6, 0); }catch(_){}
-        this.np=true;
-      }catch(e){ console.warn('flight native particles unavailable:',e); this.np=false; }
-      try{ this.buildEarthFX(); }catch(e){ console.warn('flight earth FX unavailable:',e); }
-      try{ this.buildAscentFX(); }catch(e){ console.warn('flight ascent FX unavailable:',e); }
-      this.playing=false; this.didBoomShake=false; flightScene=this;
-      if(flightPending) this.beginFlight();
-    }
-    // Native orbital-Earth layer (slice 1): a parallax twinkling starfield, an additive
-    // glowing atmosphere limb rim, night-side city lights, and a sun glint — composited in
-    // front of the existing 2D limb. All additive/bloomed, which plain canvas can't do cheaply.
-    buildEarthFX(){
-      if(this.efxBuilt || !phaserOK()) return;
-      if(!this.textures.exists('fxDot')){ const g=this.make.graphics({x:0,y:0,add:false}); g.fillStyle(0xffffff,1); g.fillCircle(8,8,8); g.generateTexture('fxDot',16,16); g.destroy(); }
-      this.stars=[];
-      for(let i=0;i<120;i++){
-        const st=this.add.image(Math.random()*900, Math.random()*300, 'fxDot').setBlendMode('ADD').setDepth(1).setVisible(false);
-        st.setScale(0.04+Math.random()*0.10);
-        st.baseA=0.25+Math.random()*0.6; st.tw=Math.random()*6.28; st.twS=0.5+Math.random()*1.6; st.par=0.15+Math.random()*0.7;
-        this.stars.push(st);
-      }
-      this.cityPts=[]; for(let i=0;i<90;i++){ this.cityPts.push({a:-Math.PI/2+(Math.random()-0.5)*1.05, rf:1-(0.003+Math.random()*0.02), br:0.25+Math.random()*0.55, sz:0.6+Math.random()*1.1}); }
-      this.atmoG=this.add.graphics().setDepth(2).setVisible(false);
-      try{ if(this.atmoG.postFX) this.atmoG.postFX.addGlow(0x7fc7ff, 6, 0); }catch(_){}
-      this.cityG=this.add.graphics().setDepth(2).setVisible(false);
-      try{ if(this.cityG.postFX) this.cityG.postFX.addGlow(0xffd07a, 4, 0); }catch(_){}
-      this.glint=this.add.image(0,0,'fxDot').setBlendMode('ADD').setDepth(3).setVisible(false).setTint(0xfff4d0);
-      this.efxBuilt=true;
-    }
-    updateEarthFX(A,time){
-      if(!this.efxBuilt) return;
-      const on=!!A.earthPhase && !!A.earthGeom;
-      // Slice 2: stars also fade in during high-altitude ascent (the sky going black)
-      const ascentStars = !!A.ascentPhase && (A.altN||0)>0.45;
-      const showStars = !!A.earthPhase || ascentStars;
-      const ascA = ascentStars && !A.earthPhase ? clampA(((A.altN||0)-0.45)/0.45,0,1) : 1;
-      for(const st of this.stars){ if(!showStars){ if(st.visible) st.setVisible(false); continue; }
-        if(!st.visible) st.setVisible(true);
-        st.tw+=0.016*st.twS; st.setAlpha(st.baseA*(0.5+0.5*Math.sin(st.tw))*ascA);
-        st.x-=0.02*st.par; if(st.x<-4) st.x=904; }
-      if(!on){ this.atmoG.setVisible(false); this.cityG.setVisible(false); this.glint.setVisible(false); return; }
-      const {cx,cy,r,sunA}=A.earthGeom, sx=Math.cos(sunA), sy=Math.sin(sunA);
-      const ag=this.atmoG; ag.setVisible(true); ag.clear();
-      ag.lineStyle(7,0x8fd0ff,0.55);  ag.beginPath(); ag.arc(cx,cy,r+3, Math.PI*1.15, Math.PI*1.85); ag.strokePath();
-      ag.lineStyle(16,0x4fa6e8,0.20);  ag.beginPath(); ag.arc(cx,cy,r+12,Math.PI*1.12, Math.PI*1.88); ag.strokePath();
-      ag.lineStyle(32,0x2f7bd0,0.10);  ag.beginPath(); ag.arc(cx,cy,r+30,Math.PI*1.10, Math.PI*1.90); ag.strokePath();
-      const cg=this.cityG; cg.setVisible(true); cg.clear();
-      for(const p of this.cityPts){ const dx=Math.cos(p.a), dy=Math.sin(p.a); const lit=dx*sx+dy*sy;
-        if(lit>-0.04) continue; // night side only
-        const rr=r*p.rf, px=cx+dx*rr, py=cy+dy*rr; if(py<-2||py>522) continue;
-        cg.fillStyle(0xffd890, p.br); cg.fillCircle(px,py,p.sz); }
-      const ga=-Math.PI/2 + Math.max(-1,Math.min(1,sx))*0.5, litAt=Math.cos(ga)*sx+Math.sin(ga)*sy;
-      if(litAt>0.08){ this.glint.setVisible(true).setPosition(cx+Math.cos(ga)*(r-6), cy+Math.sin(ga)*(r-6)).setScale(1.5+0.5*Math.sin(time*0.005)).setAlpha(0.45); }
-      else this.glint.setVisible(false);
-    }
-    // Slice 2: native ascent atmosphere — parallax cloud decks the rocket climbs through,
-    // a max-Q vapor cone on the vehicle, and an additive horizon-scattering glow. All
-    // composited over the 2D scene, feature-guarded, and shown only during the ascent phase.
-    buildAscentFX(){
-      if(this.afxBuilt || !phaserOK()) return;
-      if(!this.textures.exists('fxCloud')){ const g=this.make.graphics({x:0,y:0,add:false}); for(let i=8;i>=1;i--){ g.fillStyle(0xffffff,0.05); g.fillCircle(32,32,i*4); } g.generateTexture('fxCloud',64,64); g.destroy(); }
-      this.clouds=[];
-      for(let i=0;i<12;i++){ const c=this.add.image(0,0,'fxCloud').setDepth(6).setVisible(false);
-        c.px=Math.random(); c.spd=0.04+Math.random()*0.10; c.phase=Math.random(); c.baseA=0.22+Math.random()*0.34; c.sclMin=1.1+Math.random()*1.1; c.warm=Math.random()<0.5;
-        this.clouds.push(c); }
-      this.vapor=this.add.image(0,0,'fxCloud').setDepth(5).setVisible(false).setBlendMode('ADD').setTint(0xcfe6ff);
-      // Slice 3: Mach (shock) diamonds — a row of bright nodes in the exhaust during atmospheric supersonic flight
-      this.machD=[];
-      for(let i=0;i<6;i++){ const d=this.add.image(0,0,'fxFlame').setDepth(5).setBlendMode('ADD').setVisible(false).setTint(0xfff0c0); this.machD.push(d); }
-      this.afxBuilt=true;
-    }
-    updateAscentFX(A,time){
-      if(!this.afxBuilt) return;
-      const active = !!A.ascentPhase && !A.exploding;
-      const altN = A.altN||0;
-      // clouds ramp in just off the pad and thin out by the mid-stratosphere
-      const cloudBand = active ? clampA(altN/0.06,0,1) * clampA(1-(altN-0.06)/0.5,0,1) : 0;
-      for(const c of this.clouds){
-        if(cloudBand<=0.02){ if(c.visible) c.setVisible(false); continue; }
-        if(!c.visible) c.setVisible(true);
-        const ph=((time*c.spd*0.004)+c.phase)%1;           // 0..1 stream progress (a few seconds per pass)
-        c.setPosition(c.px*900 + Math.sin(time*0.0003+c.phase*6)*22, -60 + ph*640);
-        c.setScale(c.sclMin*(0.6+ph*1.2));                  // grow as it sweeps down past the camera
-        c.setAlpha(c.baseA*cloudBand);
-        c.setTint(c.warm?0xeef2f6:0xdfe8f2);
-      }
-      // max-Q vapor cone hugging the vehicle through the transonic window
-      const q=A.qNorm||0;
-      if(active && q>0.15 && A.rocketX!=null){
-        if(!this.vapor.visible) this.vapor.setVisible(true);
-        this.vapor.setPosition(A.rocketX, A.rocketY-10).setScale(1.1+q*1.3, 0.7+q*0.7).setAlpha(clampA(q*0.5,0,0.5));
-      } else if(this.vapor.visible) this.vapor.setVisible(false);
-      // Mach (shock) diamonds along the exhaust during atmospheric supersonic flight; gone in vacuum
-      const aP=A.ascentP||0;
-      const showMach = active && this._plumeOn && A.rocketX!=null && altN<0.5 && aP>0.06 && aP<0.55;
-      if(this.machD){
-        if(showMach){
-          const ang=(this._plumeAngle||90)*Math.PI/180, dx=Math.cos(ang), dy=Math.sin(ang);
-          const fade=clampA(1-altN/0.5,0,1)*clampA((aP-0.06)/0.06,0,1);
-          for(let i=0;i<this.machD.length;i++){ const d=this.machD[i], dist=10+i*7, pulse=0.6+0.4*Math.sin(time*0.02+i);
-            d.setVisible(true).setPosition(A.rocketX+dx*dist, A.rocketY+dy*dist).setScale((0.5-i*0.06)*pulse).setAlpha(fade*(0.9-i*0.12)); }
-        } else { for(const d of this.machD) if(d.visible) d.setVisible(false); }
-      }
-    }
-    beginFlight(){
-      if(!flightPending) return;
-      const {spec,done}=flightPending; flightPending=null;
-      setupFlightState(spec, done, this.tex.context, this.tex.canvas, (flightGame&&flightGame.canvas)||this.tex.canvas);
-      animState.fxNative=!!this.np; // suppress the 2D plume/trail/flame only if native particles are live
-      animState.nativeStars=!!this.efxBuilt; // native parallax starfield replaces the canvas stars in the orbit phase
-      this.didBoomShake=false; this._lastDropped=0; this._didDebris=false;
-      try{ if(this.scene && !this.scene.isActive()) this.scene.wake(); }catch(e){} // E0.5-A: defensive — an inactive (now slept, not paused) flight scene won't drive particles; wake() un-sleeps AND un-pauses
-      // reset the exhaust emitters to a known-stopped state each flight so the plume reliably
-      // re-emits on repeat launches (a prior failure/explosion can leave .emitting stale)
-      this._plumeOn=false; this._smokeOn=false;
-      if(this.np){ try{ this.plume.stop(); this.smoke.stop(); if(this.plumeCore) this.plumeCore.stop(); }catch(e){} }
-      this.playing=true;
-      try{ this.cameras.main.setZoom(1); }catch(e){} // ensure no leftover zoom from a prior flight
-      try{ this.cameras.main.shake(1000, 0.006); }catch(e){} // liftoff rumble
-    }
-    aimPlume(pitch){ // exhaust fires straight out the nozzle, along the rocket's axis
-      this._plumeAngle = Math.atan2(Math.cos(pitch||0), -Math.sin(pitch||0))*180/Math.PI; // 90° = down when pitch 0
-    }
-    driveParticles(A){
-      const ascent=A.phase==='ascent', haveXY=A.rocketX!=null;
-      const fire = ascent && !A.exploding && haveXY && (A.ascentP==null || A.ascentP<0.96);
-      if(fire){ this.aimPlume(A.pitch);
-        const bloom=1+(A.altFrac||0)*1.2;   // Slice 3: vacuum plume blooms wider/longer with altitude
-        this.plume.setPosition(A.rocketX, A.rocketY); try{ this.plume.setScale(bloom); }catch(_){}
-        if(this.plumeCore){ this.plumeCore.setPosition(A.rocketX, A.rocketY); try{ this.plumeCore.setScale(1+(A.altFrac||0)*0.6); }catch(_){} }
-        if(!this._plumeOn){ this.plume.start(); if(this.plumeCore) this.plumeCore.start(); this._plumeOn=true; } }
-      else if(this._plumeOn){ this.plume.stop(); if(this.plumeCore) this.plumeCore.stop(); this._plumeOn=false; }
-      if(ascent && !A.exploding && haveXY && A.ascentP!=null && A.ascentP<0.14){ this.smoke.setPosition(A.rocketX, A.rocketY+4); if(!this._smokeOn){ this.smoke.start(); this._smokeOn=true; } }
-      else if(this._smokeOn){ this.smoke.stop(); this._smokeOn=false; }
-      if(A.dropped!=null && A.dropped>this._lastDropped){ this._lastDropped=A.dropped;
-        if(haveXY){ this.sparks.explode(40, A.rocketX, A.rocketY); this.fireball.explode(8, A.rocketX, A.rocketY); if(this.debris) this.debris.explode(6, A.rocketX, A.rocketY); } // Slice 3: punchier stage separation
-        try{ this.cameras.main.shake(180, 0.006); }catch(_){}
-      }
-      if(A.exploding && !this._didDebris){ this._didDebris=true; if(this._plumeOn){ this.plume.stop(); if(this.plumeCore) this.plumeCore.stop(); this._plumeOn=false; } if(this._smokeOn){ this.smoke.stop(); this._smokeOn=false; }
-        if(haveXY){ this.debris.explode(46, A.rocketX, A.rocketY-12); this.fireball.explode(34, A.rocketX, A.rocketY-14); } }
-    }
-    update(time,delta){
-      if(!this.playing) return;
-      const A=animState; if(!A||A.held){ this.playing=false; if(this.np){ if(this._plumeOn){ this.plume.stop(); if(this.plumeCore) this.plumeCore.stop(); this._plumeOn=false; } if(this._smokeOn){ this.smoke.stop(); this._smokeOn=false; } } return; }
-      A.virtT += (delta||16)*animSpeed();
-      const t=A.virtT;
-      try{ drawScene(t); this.tex.refresh(); }catch(e){ console.error('flight anim error:',e); this.playing=false; endAnim(); return; }
-      if(this.np){ try{ this.driveParticles(A); }catch(e){} }
-      try{ this.updateEarthFX(A,t); }catch(e){}
-      try{ this.updateAscentFX(A,t); }catch(e){}
-      // dynamic bloom: punch up engine glow during powered ascent, ease off in coast/orbit
-      if(this.bloom){ const want = (A.ascentP!=null && A.ascentP<0.95 && t<A.ascentDur) ? 1.0 : 0.7; this.bloom.strength += (want-this.bloom.strength)*0.05; }
-      if(A.exploding && !this.didBoomShake){ this.didBoomShake=true; try{ this.cameras.main.shake(700, 0.022); }catch(e){} } // vehicle-loss kick
-      if(t>=A.totalDur){ this.playing=false; if(this.np){ if(this._plumeOn){ this.plume.stop(); if(this.plumeCore) this.plumeCore.stop(); this._plumeOn=false; } if(this._smokeOn){ this.smoke.stop(); this._smokeOn=false; } } endAnim(true); }
-    }
-  };
-}
-function ensureFlightHost(){
-  const host=$('flightHost'); if(!host) return false;
-  host.style.display='block';
-  const c1=$('flightCanvas'), c2=$('flightTextCanvas');
-  if(c1) c1.style.display='none'; if(c2) c2.style.display='none';
-  return true;
-}
-function startFlightScene(spec, done){
-  defineFlightScene();
-  if(!ensureFlightHost()) return false;
-  try{
-    flightPending={spec,done}; // create()'s tail (and beginFlight) consume this
-    if(!flightGame){
-      flightGame=new Phaser.Game({ type:Phaser.AUTO, parent:'flightHost', width:900, height:520,
-        backgroundColor:'#04060a', banner:false, audio:{noAudio:true}, scale:{mode:Phaser.Scale.NONE}, scene:[FlightScene] });
-      const cv=flightGame.canvas; if(cv){ cv.style.maxWidth='100%'; cv.style.height='auto'; cv.style.display='block'; }
-      // first boot: create() runs and starts the flight from flightPending
-    } else if(flightScene){
-      // Reuse bug fix: rebuild the scene fresh each launch so ALL native FX (plume, smoke,
-      // clouds, vapor, starfield) are recreated — reusing one scene across flights left
-      // them in a dead state after a prior flight/explosion (no plume + no atmosphere on
-      // the 2nd launch). Generated textures are cached (exists() guards), so this is cheap.
-      // create()'s tail calls beginFlight() since flightPending is set.
-      // E0.5-A: a prior flight now leaves this scene SLEEPING (sleepFlightScene). Wake it first so
-      // restart() operates on a RUNNING scene — the known-good path this rebuild has always used —
-      // rather than relying on restart's stop/start handling a sleeping scene. No-op if awake.
-      try{ if(flightScene.scene.isSleeping()) flightScene.scene.wake(); }catch(e){}
-      flightScene.scene.restart();
-    }
-    // (game exists but scene not yet booted → create() will pick up flightPending)
-    return true;
-  }catch(e){
-    console.warn('flight scene failed, using fallback:',e);
-    const h=$('flightHost'); if(h) h.style.display='none';
-    const c1=$('flightCanvas'), c2=$('flightTextCanvas'); if(c1) c1.style.display=''; if(c2) c2.style.display='';
-    return false;
-  }
-}
 function sfxCleanupClickHandler(A){ if(A&&A.clickHandler){ const vc=A.viewCanvas||A.cv; if(vc) vc.removeEventListener('click',A.clickHandler); A.clickHandler=null; } }
-function dismissAnim(){ const A=animState; if(!A) return; sfxStop(); sfxCleanupClickHandler(A); const done=A.done; animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); sleepFlightScene(); if(done) done(); }
+function dismissAnim(){ const A=animState; if(!A) return; sfxStop(); sfxCleanupClickHandler(A); const done=A.done; animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); if(done) done(); }
 function presentPendingDecisionNow(A){
   if(!A||!A.pendingDecision) return false;
   cancelAnimationFrame(A.raf); sfxStop();
@@ -1144,7 +892,7 @@ function skipAnim(){
   const A=animState; if(!A) return;
   if(A.pendingDecision){ presentPendingDecisionNow(A); return; }
   if(A.held){ dismissAnim(); return; }
-  cancelAnimationFrame(A.raf); sfxStop(); sfxCleanupClickHandler(A); animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); sleepFlightScene(); if(A.done) A.done();
+  cancelAnimationFrame(A.raf); sfxStop(); sfxCleanupClickHandler(A); animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); if(A.done) A.done();
 }
 function drawPostFlight(){
   const A=animState; if(!A) return;
@@ -1489,7 +1237,7 @@ function drawDepartCard(ct, held){
   const A=animState, s=A.spec, ctx=A.ctx, W=A.cv.width, H=A.cv.height;
   const time=(A.padDur||0)+A.ascentDur+ct;
   const cp=clampA(ct/DEPART_CARD_MS,0,1);
-  spaceBg(ctx,W,H,time,A.nativeStars); // deep-space backdrop + parallax stars (native layer when Phaser-hosted)
+  spaceBg(ctx,W,H,time); // deep-space backdrop + parallax stars
   // Earth receding at lower-left — the world left behind at the start of the long cruise.
   const eR=Math.max(34,H*0.17), eCx=W*0.15, eCy=H*0.98;
   const eg=ctx.createRadialGradient(eCx-eR*0.32,eCy-eR*0.34,eR*0.2,eCx,eCy,eR);
@@ -1600,7 +1348,7 @@ function drawDockCard(ct,held){
   const A=animState,s=A.spec,ctx=A.ctx,W=A.cv.width,H=A.cv.height,d=s.dock||{},duration=dockingCardDuration(s);
   const time=(A.padDur||0)+A.ascentDur+A.cruiseDur+ct,reduce=typeof reducedMotion==='function'&&reducedMotion();
   const cp=dockingPlaybackProgress(ct,duration),contact=.82,docked=cp>=contact,telemetry=dockingTelemetry(cp,d);
-  spaceBg(ctx,W,H,time,A.nativeStars); drawDockingBody(ctx,W,H,d.body);
+  spaceBg(ctx,W,H,time); drawDockingBody(ctx,W,H,d.body);
   const targetY=H*.59,scene=d.scene||{},targetX=W*.72;
   let port;
   if(scene.targetType==='facility') port=drawDockingFacility(ctx,scene.facility,targetX,targetY,docked);
@@ -2756,7 +2504,7 @@ function drawAscent(t,canFail){
   if(exploding&&!A.sfxBoomFired){ A.sfxBoomFired=true; sfxEngineOff(); sfxBoom(); }
   ctx.save();
   ctx.translate(A.shakeX, A.shakeY);
-  if(!A.fxNative && p<0.5 && !exploding){
+  if(p<0.5 && !exploding){
     let ti=A.trail.length;
     while(ti-->0){
       const tr=A.trail[ti];
@@ -2830,8 +2578,8 @@ function drawAscent(t,canFail){
     const BOOST_SEP=0.14, base0=shape.segs[0];
     if(p<=BOOST_SEP){
       ctx.save(); ctx.translate(x,baseY); ctx.rotate(pitch);
-      const bflame=A.fxNative?0:(p>0.05?(9+Math.random()*7)*throttle:0);
-      drawStrapOns(ctx, base0, shape.boosters, scale, bflame, altFrac, A.fxNative&&p>0.04);
+      const bflame=p>0.05?(9+Math.random()*7)*throttle:0;
+      drawStrapOns(ctx, base0, shape.boosters, scale, bflame, altFrac, false);
       ctx.restore();
     } else {
       const bdt=(p-BOOST_SEP)*A.ascentDur;
@@ -2854,9 +2602,9 @@ function drawAscent(t,canFail){
   }
   if(!exploding){
     ctx.save(); ctx.translate(x,baseY); ctx.rotate(pitch);
-    const flameSize=A.fxNative?0:(10+Math.random()*8)*throttle*(1+p*0.5)*(A.ignite==null?1:A.ignite); // Slice A: ignite ramps 0→1 through the pad phase; always 1 once ascent is underway
+    const flameSize=(10+Math.random()*8)*throttle*(1+p*0.5)*(A.ignite==null?1:A.ignite); // Slice A: ignite ramps 0→1 through the pad phase; always 1 once ascent is underway
     const noseType = (fairingGone && shape.nose==='fairing') ? 'none' : shape.nose;
-    drawVehicle(ctx, remaining.length?remaining:[shape.segs[shape.segs.length-1]], noseType, scale, flameSize, altFrac, (A.fxNative && p>0.04)); // hide engine bells once lifted off (native plume covers the base)
+    drawVehicle(ctx, remaining.length?remaining:[shape.segs[shape.segs.length-1]], noseType, scale, flameSize, altFrac, false);
     ctx.restore();
   } else {
     drawBoom(ctx,x,baseY-18,t-A.ascentDur*0.5);
@@ -3089,14 +2837,14 @@ function earthLimb(ctx,W,H,detailed,sunAngle){
   }
   return {cx,cy,r};
 }
-function spaceBg(ctx,W,H,time,skipStars){
+function spaceBg(ctx,W,H,time){
   ctx.fillStyle='#04060a'; ctx.fillRect(0,0,W,H);
-  if(!skipStars) drawStars(ctx,W,H,time||0); // skipped when the Phaser scene paints a native parallax starfield
+  drawStars(ctx,W,H,time||0);
 }
 function drawOrbit(ct){
   const A=animState,s=A.spec,ctx=A.ctx,W=A.cv.width,H=A.cv.height,R=s.rng||{bow:0,pitchJitter:0};
   const time=ct+A.ascentDur;
-  spaceBg(ctx,W,H,time,A.nativeStars); // native parallax stars replace the canvas ones when the Phaser scene is live
+  spaceBg(ctx,W,H,time);
   const sunA=-0.6+time*0.0003;
   const E=earthLimb(ctx,W,H,true,sunA);
   A.earthGeom={cx:E.cx,cy:E.cy,r:E.r,sunA}; A.earthPhase=true; // hand the limb geometry to the native Earth FX layer

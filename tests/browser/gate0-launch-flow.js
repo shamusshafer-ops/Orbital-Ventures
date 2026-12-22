@@ -3,7 +3,9 @@ const {waitUntil}=require('./webdriver');
 const clickText=`
   const wanted=String(arguments[0]).toLowerCase();
   const visible=el=>!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);
-  const button=[...document.querySelectorAll('button')].find(el=>visible(el)&&!el.disabled&&
+  // An open pop-up covers the page, so a player can only press what is inside it.
+  const modal=document.getElementById('modal'), scope=modal&&!modal.classList.contains('hidden')?modal:document;
+  const button=[...scope.querySelectorAll('button')].find(el=>visible(el)&&!el.disabled&&
     (el.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase().includes(wanted));
   if(!button) return false;
   button.click(); return true;
@@ -57,7 +59,9 @@ async function runGate0LaunchFlow(driver,url){
   // Visible controls activated through synthetic DOM click(), not pointer hit-testing.
   await playerWaitClick('new game');
   await playerWaitClick('engineer');
-  await playerWaitClick('close');
+  // A new game opens straight onto the Cape: no pop-up may stand between the player and the first job.
+  await waitUntil(()=>driver.execute(`return document.getElementById('modal').classList.contains('hidden')&&window.eval('_gameStarted');`),
+    {timeout:12000,label:'the new campaign to open with no blocking pop-up'});
   const openingTopLevelNavigation=await driver.execute(`
     const visible=el=>!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);
     const nav=[...document.querySelectorAll('#sceneNav button.scene')].filter(visible).map(b=>({
@@ -155,6 +159,20 @@ async function runGate0LaunchFlow(driver,url){
     if(!b)return false; b.click(); return true;
   `);
   if(!committed) throw new Error('Gate 1 primary commitment action is unavailable');
+  metrics.syntheticPlayerDomActivations++;
+
+  // Launch calls follow a standing policy unless the player asks to make them. This flow is about an open call,
+  // so choose Manual on the Operations page, which Basic view lists once a rocket is on order. Then return to the bench.
+  const opsClicked=await driver.execute(`const b=[...document.querySelectorAll('button[data-dept="operations"]')].find(x=>x.offsetWidth||x.offsetHeight); if(!b||b.disabled)return false; b.click(); return true;`);
+  if(!opsClicked) throw new Error('Operations navigation is unavailable');
+  metrics.syntheticPlayerDomActivations++;
+  await waitUntil(()=>driver.execute(`
+    const b=[...document.querySelectorAll('button[role="radio"]')].find(x=>(x.offsetWidth||x.offsetHeight)&&(x.getAttribute('onclick')||'').includes("setLaunchPolicy('manual')"));
+    if(!b)return false; if(b.getAttribute('aria-checked')==='true')return true; b.click(); return false;`),
+    {timeout:5000,label:'the Manual launch-call policy to be selected'});
+  metrics.syntheticPlayerDomActivations++;
+  const benchAgain=await driver.execute(`const b=document.getElementById('tabBench'); if(!b||b.disabled)return false; b.click(); return true;`);
+  if(!benchAgain) throw new Error('Design Bench navigation is unavailable after choosing the launch-call policy');
   metrics.syntheticPlayerDomActivations++;
 
   // Advance through the actual outliner button until rollout. Benign opening modals

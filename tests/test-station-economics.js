@@ -55,7 +55,7 @@ const dock=(fs,id)=>{ fs.moduleList.push(id); fs.modules=fs.moduleList.length; }
   queueBuild(true,'svq'); let g=0; while(!hangarList().length&&g++<400) advanceDays(1);
   const h=hangarList()[0];
   const sup0=facilitySupply(F), money0=state.money;
-  _devForceOutcome='success'; launchFromHangar(h.id,h.hullId,'svf');
+  _devForceOutcome='success'; quietFlight(()=>launchFromHangar(h.id,h.hullId,'svf'));
   check('the delivery tops the station up to full', facilitySupply(F)===FAC_SUPPLY_MONTHS);
   { const line=(state.log.slice(0,20).find(l=>/tenants paid/.test(l.msg))||{}).msg||'', m=line.match(/transferred ([\d.]+) months.*paid \$([\d.]+)M/);
     check('…and the tenants pay for what was delivered, at the package price', !!m && Math.abs(+m[2]-stationDeliveryValue(F,+m[1]))<0.011 && +m[2]>0); }

@@ -91,17 +91,14 @@ function fakeGame(key){
     stats:()=>({active,sleeps,wakes})
   }};
 }
-capeGame=fakeGame('cape'); vehGame=fakeGame('vehprev'); mapGame=fakeGame('solarmap'); stationGame=fakeGame('station');
-flightGame=fakeGame('flight');
-flightScene={scene:{isSleeping:()=>!flightGame.scene.stats().active,sleep:()=>flightGame.scene.sleep('flight'),wake:()=>flightGame.scene.wake('flight')}};
+capeGame=fakeGame('cape'); vehGame=fakeGame('vehprev'); mapGame=fakeGame('solarmap');
 _hiddenVisuals=null;
 pauseVisualLoopsForHidden();
-check('all four persistent Phaser scenes sleep while hidden',
-  capeGame.scene.stats().sleeps===1&&vehGame.scene.stats().sleeps===1&&mapGame.scene.stats().sleeps===1&&stationGame.scene.stats().sleeps===1);
-check('flight Phaser scene sleeps while hidden', flightGame.scene.stats().sleeps===1);
+check('all three persistent Phaser scenes sleep while hidden',
+  capeGame.scene.stats().sleeps===1&&vehGame.scene.stats().sleeps===1&&mapGame.scene.stats().sleeps===1);
 resumeVisualLoopsFromHidden();
 check('all snapshotted Phaser scenes wake on return',
-  capeGame.scene.stats().wakes===1&&vehGame.scene.stats().wakes===1&&mapGame.scene.stats().wakes===1&&stationGame.scene.stats().wakes===1&&flightGame.scene.stats().wakes===1);
+  capeGame.scene.stats().wakes===1&&vehGame.scene.stats().wakes===1&&mapGame.scene.stats().wakes===1);
 
 earthPopoutOpen=false; ccPopoutOpen=false; animState=null; ccAnim=null;
 console.log(`\n${pass}/${pass+fail} checks passed`);

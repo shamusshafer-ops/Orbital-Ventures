@@ -48,18 +48,15 @@ for (const [label, tokenRe, literalRe] of MUST_BE_TOKEN) {
         'literal still present in render.js');
 }
 
-/* 3. no var() may sit in an SVG presentation attribute.
-      Presentation attributes are not parsed as full CSS values, so fill="var(--x)"
-      does not resolve the way style="fill:var(--x)" does. This guard exists so the
-      migration cannot introduce that shape. NOTE: 15 such sites (fill/stroke =
-      var(--ignite)) already existed before Gate 6 and are recorded as F8, pending
-      real-browser confirmation; they are counted here but not yet fixed, so the
-      assertion is a ceiling that must not rise. */
-const svgVar = RENDER.match(/(?:fill|stroke|stop-color)="var\(--[a-z-]+\)"/g) || [];
-const PREEXISTING_SVG_VAR = 15;
-check('no NEW var() in SVG presentation attributes',
-      svgVar.length <= PREEXISTING_SVG_VAR,
-      svgVar.length + ' found, ceiling ' + PREEXISTING_SVG_VAR);
+/* 3. var() in an SVG presentation attribute must name a token that exists.
+      fill="var(--x)" is a normal CSS value there: Firefox 161 resolves it to the
+      same colour as style="fill:var(--x)" (checked 2026-12-22, which closed F8).
+      An unknown token silently paints black, and that is what this guards. */
+const SIM = fs.readFileSync(path.join(__dirname, '..', 'src', 'sim.js'), 'utf8');
+const svgTokens = [...new Set((RENDER + SIM).match(/(?:fill|stroke|stop-color)="var\((--[a-z0-9-]+)\)"/g) || [])]
+  .map(x => x.match(/--[a-z0-9-]+/)[0]);
+check('SVG colour attributes were found to check', svgTokens.length > 0);
+for (const t of new Set(svgTokens)) check('SVG attribute token ' + t + ' is declared', new RegExp(t + '\\s*:').test(SHELL));
 
 /* 4. token references in render.js went up, not down */
 const varUses = (RENDER.match(/var\(--[a-z0-9-]+\)/g) || []).length;

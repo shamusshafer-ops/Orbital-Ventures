@@ -3,7 +3,9 @@ const {waitUntil}=require('./webdriver');
 const activateVisibleButton=`
   const wanted=String(arguments[0]).toLowerCase();
   const visible=el=>!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);
-  const button=[...document.querySelectorAll('button')].find(el=>visible(el)&&!el.disabled&&
+  // An open pop-up covers the page, so a player can only press what is inside it.
+  const modal=document.getElementById('modal'), scope=modal&&!modal.classList.contains('hidden')?modal:document;
+  const button=[...scope.querySelectorAll('button')].find(el=>visible(el)&&!el.disabled&&
     (el.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase().includes(wanted));
   if(!button) return false;
   button.click(); return true;
@@ -20,7 +22,8 @@ async function runGate0DuplicateControlFlow(driver,url){
     {timeout:30000,label:'Orbital Ventures startup for G0-B08'});
   await activate(driver,'new game');
   await activate(driver,'engineer');
-  await activate(driver,'close');
+  await waitUntil(()=>driver.execute(`return document.getElementById('modal').classList.contains('hidden')&&window.eval('_gameStarted');`),
+    {timeout:12000,label:'the new campaign to open for G0-B08'});
 
   const openedBench=await driver.execute(`
     const button=document.getElementById('tabBench');

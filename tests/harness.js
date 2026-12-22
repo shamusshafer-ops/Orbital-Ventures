@@ -217,6 +217,15 @@ global.restoreRNG = function () {
   Math.random = _nativeRandom;
 };
 
+// Fly without the two random interruptions that _devForceOutcome does not cover: an amber live call (the launch
+// policy may abort a crewed flight before the forced outcome is reached) and an in-flight anomaly (always waits for
+// the player, so a headless flight never settles). For tests about what happens after a known outcome.
+global.quietFlight = function (fn) {
+  const live=liveCallFlag, events=rollMissionEvents;
+  liveCallFlag=()=>null; rollMissionEvents=()=>null;
+  try { return fn(); } finally { liveCallFlag=live; rollMissionEvents=events; }
+};
+
 // Opt-in only. Standing policy and onboard AI run first. The harness answers
 // remaining prompts through the real commands, without changing playback.
 function installHeadlessAnswers(){

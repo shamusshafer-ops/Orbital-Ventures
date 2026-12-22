@@ -808,7 +808,6 @@ function renderSceneMain(){
   if(state.tab==='command')renderCommandCenter(); else { stopCCScene(); pauseCapeGame(); pauseCape3D(); }
   if(state.tab!=='bench') pauseVehGame();
   if(state.tab!=='map'){ pauseMapGame(); pauseMap3D(); }
-  if(state.tab!=='station') pauseStationGame();
   if(state.tab!=='station'&&state.tab!=='base') pauseAssembly3D();
   if(state.tab==='bench'){
     const v2=$('benchV2'); if(v2) v2.classList.toggle('hidden', !BENCH_V2);
@@ -5308,7 +5307,7 @@ function defineCapeScene(){
     update(time,delta){
       // Gate 6 F6: pad smoke is the one continuous Phaser-native effect layered over drawCape's
       // canvas art (which is frozen separately via ambientClockT below); toggle it the same way
-      // FlightScene toggles its plume/smoke emitters (this._plumeOn convention).
+      // plume/smoke emitters are toggled (this._plumeOn convention).
       const wantSmoke=!reducedMotion();
       if(this.padSmoke && wantSmoke!==this._smokeWanted){
         this._smokeWanted=wantSmoke;
@@ -9899,8 +9898,6 @@ function pauseVisualLoopsForHidden(){
     map:phaserSceneActive(mapGame,'solarmap'),
     map3d:!!(map3d&&map3d.raf),
     assembly3d:!!(assembly3d&&assembly3d.raf),
-    station:phaserSceneActive(stationGame,'station'),
-    flight:!!(typeof flightScene!=='undefined'&&flightScene&&flightScene.scene&&phaserSceneActive(flightGame,'flight')),
     flightCanvas:!!(typeof animState!=='undefined'&&animState&&animState.raf&&!animState.held),
     earth:earthAnim!=null,
     ccPop:ccPopAnim!=null
@@ -9912,8 +9909,6 @@ function pauseVisualLoopsForHidden(){
   if(_hiddenVisuals.map) pauseMapGame();
   if(_hiddenVisuals.map3d) pauseMap3D();
   if(_hiddenVisuals.assembly3d) pauseAssembly3D();
-  if(_hiddenVisuals.station) pauseStationGame();
-  if(_hiddenVisuals.flight) sleepFlightScene();
   if(_hiddenVisuals.flightCanvas){ try{ cancelAnimationFrame(animState.raf); animState.raf=0; }catch(e){} }
   if(_hiddenVisuals.earth){ try{ cancelAnimationFrame(earthAnim); earthAnim=null; }catch(e){} }
   if(_hiddenVisuals.ccPop){ try{ cancelAnimationFrame(ccPopAnim); ccPopAnim=null; }catch(e){} }
@@ -9928,8 +9923,6 @@ function resumeVisualLoopsFromHidden(){
   if(v.map) resumeMapGame();
   if(v.map3d) resumeMap3D();
   if(v.assembly3d) resumeAssembly3D();
-  if(v.station) resumeStationGame();
-  if(v.flight){ try{ if(flightScene&&flightScene.scene&&flightScene.scene.isSleeping()) flightScene.scene.wake(); }catch(e){} }
   if(v.flightCanvas && animState&&!animState.held&&!animState.raf){ animState.prevWall=performance.now(); animState.raf=requestAnimationFrame(animLoop); }
   if(v.earth && earthPopoutOpen&&!earthAnim){ earthLastT=0; earthAnim=requestAnimationFrame(earthLoop); }
   if(v.ccPop && ccPopoutOpen&&!ccPopAnim) ccPopAnim=requestAnimationFrame(ccPopLoop);
@@ -10757,13 +10750,7 @@ function renderMap(){
    renderStation()/renderStationStackSVG()/renderStationFacilityStats() + sim.js's facility* functions,
    all pure-SVG. What's still genuinely missing (see #73 in ROADMAP.md/BACKLOG.md): docking a module is
    an instant purchase today, not a real launch — that's the actual remaining "launch modules, dock"
-   scope, sliced separately.
-   The StationScene class below (Phaser pan/zoom of a single sample module) predates that real
-   assembly work and is now DEAD CODE — startStationScene() is never called; renderStation() always
-   takes the SVG path. Left in place rather than deleted here (Slice 0 is a truth-pass, not a debloat
-   pass) — a real candidate for a future cleanup commit. */
-const STN_W=760, STN_H=480;
-function stationActiveModule(){ return STATION_MODULES[0]; } // only the (dead) StationScene below still calls this
+   scope, sliced separately. */
 let stationExpanded=false;
 let stationPanX=0, stationPanY=0, stationZoom=1;
 function stationViewBox(W,H,zoom){
@@ -10774,76 +10761,6 @@ function setStationZoom(z){ stationZoom=Math.max(.65,Math.min(3,Number(z)||1)); 
 function zoomStation(f){ if(assembly3dIsScene('station')) zoomAssembly3D(f); else setStationZoom(stationZoom*f); }
 function resetStationView(){ stationPanX=0; stationPanY=0; stationZoom=1; if(assembly3dIsScene('station')) resetAssembly3DView('station'); else renderStation(); }
 function toggleStationExpand(){ stationExpanded=!stationExpanded; placeSceneContextualSlots(); renderCCLeft(); renderStation(); }
-let StationScene=null, stationGame=null, stationScene=null;
-function defineStationScene(){
-  if(StationScene || !phaserOK()) return;
-  StationScene=class extends Phaser.Scene{
-    constructor(){ super('station'); }
-    create(){
-      this.cam=this.cameras.main; this.cam.setBackgroundColor('#070b11');
-      for(let i=0;i<80;i++){ this.add.circle((Math.random()-0.5)*STN_W*3,(Math.random()-0.5)*STN_H*3, Math.random()*1.1+0.3, 0xffffff, 0.08+Math.random()*0.4).setScrollFactor(0.4); }
-      this.g=this.add.graphics(); this.labels=[];
-      this.drawModule(stationActiveModule());
-      // fit + centre, then drag-to-pan / wheel-to-zoom, exactly like the Solar System scene
-      const mod=stationActiveModule(), span=Math.max(mod.len, 360)+220;
-      this.fitZoom=Math.min(STN_W/span, STN_H/(mod.dia+360));
-      this.cam.centerOn(0,0); this.cam.setZoom(this.fitZoom);
-      this.input.on('pointermove',p=>{ if(p.isDown){ this.cam.scrollX-=(p.x-p.prevPosition.x)/this.cam.zoom; this.cam.scrollY-=(p.y-p.prevPosition.y)/this.cam.zoom; } });
-      this.input.on('wheel',(p,go,dx,dy)=>{ this.cam.setZoom(Phaser.Math.Clamp(this.cam.zoom*(dy>0?0.88:1.14), this.fitZoom*0.5, this.fitZoom*10)); });
-      stationScene=this;
-    }
-    drawModule(mod){
-      const g=this.g; g.clear(); this.labels.forEach(t=>t.destroy()); this.labels=[];
-      const L=mod.len, hd=mod.dia/2;
-      // solar wings (behind the hull)
-      [-1,1].forEach(sgn=>{ const wy=sgn*(hd+24), wh=110, ww=150;
-        g.fillStyle(0x12243a,1); g.fillRect(-ww/2, sgn>0?wy:wy-wh, ww, wh);
-        g.lineStyle(1,0x2f5a8a,0.9); for(let c=-ww/2;c<=ww/2;c+=16){ g.beginPath(); g.moveTo(c, sgn>0?wy:wy-wh); g.lineTo(c, sgn>0?wy+wh:wy); g.strokePath(); }
-        g.lineStyle(2,0x6a7782,1); g.beginPath(); g.moveTo(0,sgn*hd); g.lineTo(0,wy); g.strokePath(); }); // boom
-      // radiator (one side)
-      g.fillStyle(0x20262c,1); g.fillRect(-95-46, hd+8, 92, 54); g.lineStyle(1,0x3a444d,1); for(let r=hd+8;r<=hd+62;r+=10){ g.beginPath(); g.moveTo(-95-46,r); g.lineTo(-95+46,r); g.strokePath(); }
-      // pressurized hull (cylinder side view: body + end domes)
-      g.fillStyle(0xb8c0c7,1); g.fillRect(-L/2, -hd, L, mod.dia);
-      g.fillStyle(0x9aa3ab,1); g.fillEllipse(L/2, 0, 34, mod.dia); g.fillEllipse(-L/2, 0, 34, mod.dia); // domes
-      g.lineStyle(2,0x6c757d,1); g.strokeRect(-L/2,-hd,L,mod.dia);
-      g.lineStyle(1,0x8b949c,0.8); for(let x=-L/2+24;x<L/2;x+=28){ g.beginPath(); g.moveTo(x,-hd); g.lineTo(x,hd); g.strokePath(); } // ring frames
-      g.fillStyle(0x33424d,1); for(let x=-L/2+44;x<L/2-20;x+=52){ g.fillCircle(x,-hd*0.35,5); } // windows row
-      // micrometeoroid blanket hint
-      g.lineStyle(1,0xcfd6db,0.5); g.strokeRect(-L/2+6,-hd+6,L-12,mod.dia-12);
-      // axial docking node (forward)
-      g.fillStyle(0x7e8990,1); g.fillRect(L/2+22, -16, 26, 32); g.lineStyle(2,0x586066,1); g.strokeRect(L/2+22,-16,26,32);
-      g.fillStyle(0x2a333a,1); g.fillCircle(L/2+48, 0, 11);
-      // radial berthing ports (top + bottom)
-      [-1,1].forEach(sgn=>{ g.fillStyle(0x7e8990,1); g.fillRect(-16, sgn>0?hd:-hd-18, 32, 18); g.fillStyle(0x2a333a,1); g.fillEllipse(0, sgn>0?hd+16:-hd-16, 22, 12); });
-      // antennas: dish (aft-top) + whip (fwd-top)
-      const dx=-70,dy=-hd-30; g.lineStyle(2,0x9aa3ab,1); g.beginPath(); g.moveTo(dx,-hd); g.lineTo(dx,dy); g.strokePath();
-      g.lineStyle(2,0xcdd3d8,1); g.beginPath(); g.arc(dx,dy,15,Math.PI*0.15,Math.PI*0.85); g.strokePath(); g.fillStyle(0xcdd3d8,1); g.fillCircle(dx,dy,2);
-      const wx=70; g.lineStyle(1.5,0xbfc7cf,1); g.beginPath(); g.moveTo(wx,-hd); g.lineTo(wx,-hd-34); g.strokePath(); g.fillStyle(0xffd07a,1); g.fillCircle(wx,-hd-34,2.5);
-      // handrails along the hull
-      g.lineStyle(1.4,0xf5c84a,0.85); g.beginPath(); g.moveTo(-L/2+20,-hd+10); g.lineTo(L/2-20,-hd+10); g.strokePath();
-      // annotation leader lines + labels
-      for(const pr of mod.parts){ g.lineStyle(1,themeColorNum('readout'),0.55); g.beginPath(); g.moveTo(pr.x,pr.y); const lx=pr.x+(pr.x>=0?60:-60), ly=pr.y+(pr.y>=0?40:-40); g.lineTo(lx,ly); g.strokePath();
-        g.fillStyle(themeColorNum('readout'),1); g.fillCircle(pr.x,pr.y,2.4);
-        const t=this.add.text(lx+(pr.x>=0?4:-4), ly, pr.label, {fontFamily:'ui-monospace,monospace',fontSize:'11px',color:themeColor('readout')}).setOrigin(pr.x>=0?0:1,0.5);
-        this.labels.push(t); }
-      const title=this.add.text(0,-STN_H*0.5+10, mod.name, {fontFamily:'ui-monospace,monospace',fontSize:'13px',color:themeColor('muted')}).setOrigin(0.5,0); this.labels.push(title);
-    }
-  };
-}
-function ensureStationHost(){ const host=$('stationHost'); if(!host) return false; host.style.display='block'; const c=$('stationCanvas'); if(c) c.style.display='none'; return true; }
-function startStationScene(){
-  defineStationScene();
-  if(!ensureStationHost()) return false;
-  try{
-    if(!stationGame){
-      stationGame=new Phaser.Game({ type:Phaser.AUTO, parent:'stationHost', width:STN_W, height:STN_H, backgroundColor:'#070b11', banner:false, audio:{noAudio:true}, scale:{mode:Phaser.Scale.NONE}, scene:[StationScene] });
-      const c=stationGame.canvas; if(c){ c.style.maxWidth='100%'; c.style.height='auto'; c.style.display='block'; }
-    } else resumeStationGame();
-    return true;
-  }catch(e){ console.warn('station scene failed, using SVG:',e); const h=$('stationHost'); if(h) h.style.display='none'; const c=$('stationCanvas'); if(c) c.style.display='block'; return false; }
-}
-function pauseStationGame(){ if(stationGame){ try{ if(stationGame.scene.isActive('station')) stationGame.scene.sleep('station'); }catch(e){} } } // E0.5-A: sleep, not pause (stop render)
-function resumeStationGame(){ if(stationGame){ try{ stationGame.scene.wake('station'); }catch(e){} } }
 
 /* ---------- Station + Base shared Three.js assembly viewport ----------
    One renderer moves between the Station and Base hosts, so these benches add ONE WebGL context

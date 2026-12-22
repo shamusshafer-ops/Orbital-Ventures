@@ -159,7 +159,8 @@ contract on the thing a player can actually perceive.
 - `fill="var(--ignite)"` / `stroke="var(--ignite)"` as bare SVG presentation
   attributes (15 sites, pre-existing) are recorded as F8 and held at a ceiling
   rather than fixed under this contract, pending real-browser confirmation of
-  whether the value resolves at all. See Explicit non-goals.
+  whether the value resolves at all. See Explicit non-goals. *Closed December 22, 2026: it
+  resolves in Firefox 161, so no fix was needed.*
 
 ## Typography contract
 

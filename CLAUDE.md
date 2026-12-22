@@ -146,6 +146,11 @@ RULE: `.flag` is a flex row — wrap mixed inline content in one `<span>`. Suite
 `shownOdds(m,v,sim)` or a quote's `successProbability`, never `v.reliability`, which leaves out parts, crew, family record, known flaws and the team
 ceiling. Suite: `test-redesign-merge.js`. The sweep runs in parallel with `run-gate0-evidence.js --jobs 6` (about 30 s).
 
+**Tool repairs (2026-12-22, OV-R5, Claude, branch `r5-tool-repairs`):** RULE: a test that forces a flight's outcome and then checks what
+follows wraps the launch in `quietFlight(()=>…)` from `tests/harness.js`. `_devForceOutcome` does not cover amber live calls or in-flight
+anomalies. RULE: `_design` in the bot rejects on cheap necessary conditions before the full check; keep any new filter exact, and compare
+output with the old bot byte for byte. `StationScene` and `FlightScene` are gone; flights draw in 3D or on the 2D canvas.
+
 **In progress:** (none claimed right now).
 > When you start a task, replace this line with: `<task> — <Claude|Codex> — started <date>`.
 > When done, clear it back to "(none claimed right now)" and add your entry to the history below.
@@ -159,7 +164,7 @@ ceiling. Suite: `test-redesign-merge.js`. The sweep runs in parallel with `run-g
   `stackPerformance`). Human playtest still unrun: ROADMAP.md OV-R3.
 - Gate 6 browser items: re-capture `docs/ui-baseline/` (every existing file is smaller than its
   filename claims — `command-1920x1080.png` is actually 1003×1072, so no before/after comparison
-  against them is valid); confirm F8. The palettes are now LIVE (2026-11-14 layout/theme pass: Mission Dark,
+  against them is valid). The palettes are now LIVE (2026-11-14 layout/theme pass: Mission Dark,
   Control Room Green, Apollo Beige, and opt-in Era-evolving) and were reviewed in headless-Firefox
   screenshots — a human eye on them is still worthwhile.
 - Gate 3's engineering/design/aesthetic final re-audits never ran (agent hit its usage limit), so
@@ -219,9 +224,8 @@ review exists for it. A Gate 7 is referenced in `GATE-1-CONTRACTS.md` but never 
   path — only from `tests/browser/gate0-launch-flow.js`, which synthesises the `commandLegacy`
   surface that Gate 1's ready-hull check then asserts against. That contract validates a route no
   player can reach and will pass forever regardless of the real UI.
-- **F8 (deferred, needs a browser):** 15 pre-existing sites use `fill="var(--ignite)"` /
-  `stroke="var(--ignite)"` as bare SVG presentation attributes, which do not resolve `var()` the way
-  a `style=` value does. Held at a ceiling by `test-themeable-surfaces.js` so it cannot grow.
+- **F8 (closed 2026-12-22):** `fill="var(--ignite)"` as an SVG attribute works: Firefox 161 gives the same color as `style=`.
+  `test-themeable-surfaces.js` now checks that each such attribute names a declared token.
 
 **Earlier work (newest first) — see History and ROADMAP-HISTORY.md for full detail:**
 - Tiers 0–3 playability passes (Claude, 2026-08-04→10) — Tier 1 complete (anomaly pool, near-miss

@@ -8712,3 +8712,34 @@ readout, "Cleared to fly" line, checklist, flight plan, design comparison and re
 build. Full sweep 217/218 with one intentional skip. Bot seeds 2, 3 and 5 to 1947 are identical before and after.
 `test-station-economics.js` still fails at random at the same rate (15 of 60 runs before, 16 of 60 after): OV-R5. The bench at
 1366 px and the station ladder were checked in headless Firefox with no script errors.
+
+### 2026-12-22 — OV-R5: tools repaired, dead code removed (Claude)
+
+**Random failures.** Neither was a game bug. `test-station-economics.js` stopped at an in-flight anomaly, which always waits for the
+player. In `test-decision-loop-phase0.js` the launch policy sometimes aborted before the forced crew loss. Both now launch through
+`quietFlight()`. 100 of 100 runs pass for each; before, about 1 in 4 and 1 in 7 failed. Four full sweeps in a row were clean.
+
+**Browser runner.** `run-browser-gate0.js` passes 2 of 2 in Firefox. It waited for a pop-up that no longer exists, pressed the
+Engineering sidebar button instead of the Engineer difficulty, and expected a live call that the launch policy now answers. Clicks
+are now limited to an open pop-up, and the flow chooses Manual on the Operations page. Chromium was not available to test.
+
+**SVG colors.** They work, so the game did not change. The test's claim that they do not was wrong; see F8 in CLAUDE.md.
+
+**Dead code.** `StationScene`, `FlightScene` and their hooks are gone, about 340 lines. Flights were checked in Firefox with and without 3D.
+
+**Autoplay bot, 5 to 7 times faster.** It now skips designs that cannot fly or cannot win before the expensive checks. Output is byte-identical
+in six campaigns. Seed 2 with a station to 1955 went from 207 s to 31 s.
+
+**Station tiers over a long game.** Seeds 2 and 5 with a staffed station, 1942 to 1980, before and after the OV-R1 merge:
+
+| | Seed 2 before | Seed 2 after | Seed 5 before | Seed 5 after |
+|---|---|---|---|---|
+| Station science | 2,066 | 2,477 | 1,888 | 2,491 |
+| Cash ($M) | 1,856 | 2,659 | 2,126 | 1,814 |
+| Reputation | 3,287 | 3,798 | 4,053 | 3,686 |
+| Flights | 170 | 178 | 161 | 168 |
+
+No run went bankrupt or starved its station. Two seeds are too few to call the cash and reputation changes a trend. The bot never docks a
+propellant module, so the Depot and Shipyard tiers remain unmeasured (OV-C7.2).
+
+**Found, not fixed.** In the 2D flight view, the altitude at the top disagrees with the panel below it (398 km against 188 km in orbit).

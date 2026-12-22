@@ -130,7 +130,7 @@ function _design(m){
   const mods=m.modules||[]; let best=null;
   if(m.id==='luna_landing'&&typeof missionArchList==='function'&&!(state.lunarArch||state.arch)){ try{ commitLunarArch('lor'); }catch(e){} } // the historical choice; a real player picks one here
   const lprops=[2,4,6,9,12,16,20,25,30,40,55,70];
-  const N=m.profile?14000:6000;
+  const N=m.profile?14000:6000, massCap=padMassCap(), needDv=effectiveReqDv(m);
   for(let i=0;i<N;i++){
     const n=1+Math.floor(botDesignDraw()*3), st=[];
     for(let k=0;k<n;k++) st.push({eng:pick(engs),count:1+Math.floor(botDesignDraw()*(k?2:5)),prop:pick(props),dia:1});
@@ -140,11 +140,19 @@ function _design(m){
       if(mods.includes('descent')||mods.includes('lander')) state.descent={eng:pick(inSpace),prop:pick(lprops)};
       if(mods.includes('ascent')||mods.includes('lander')) state.ascent={eng:pick(inSpace),prop:pick(lprops)};
     }
-    let v, sim=null; try{ v=computeVehicle(); if(m.profile) sim=simulateMission(m); }catch(e){ continue; }
-    if(!v||!(v.twr>1.15)||v.liftoff>padMassCap()) continue;
-    const ok=canQueue(m,v,sim); if(!ok.ok) continue;
+    // Cheap rejections first. Drag only ever lowers delta-v, so a design that is short without it is short with it;
+    // liftoff mass and TWR do not depend on drag at all. Same designs accepted, in the same order, as the full check.
+    let v, sim=null;
+    try{
+      const q=stackPerformance(state.stages,lvPayload(curMission()));
+      if(!(q.twr>1.15)||q.liftoff>massCap||(!m.profile&&q.totalDv<needDv)) continue;
+      if(m.profile){ sim=simulateMission(m); if(!sim.ok) continue; }
+      v=computeVehicle();
+    }catch(e){ continue; }
+    if(!v||!(v.twr>1.15)||v.liftoff>massCap) continue;
     const cost=v.buildCost+v.launchCost-(v.reliability||0)*m.payout*.5;
-    if(!best||cost<best.cost) best={cost,stages:JSON.parse(JSON.stringify(st)),transfer:Object.assign({},state.transfer),descent:Object.assign({},state.descent),ascent:Object.assign({},state.ascent),v};
+    if(best&&!(cost<best.cost)) continue; // cannot win, so skip the expensive launch check
+    if(canQueue(m,v,sim).ok) best={cost,stages:JSON.parse(JSON.stringify(st)),transfer:Object.assign({},state.transfer),descent:Object.assign({},state.descent),ascent:Object.assign({},state.ascent),v};
   }
   if(!best&&m.profile){ try{ best=repairProfile(m); }catch(e){} }
   const sv=JSON.parse(save); Object.assign(state,{stages:sv.stages,boosters:sv.boosters,activeMission:sv.am,transfer:sv.transfer,descent:sv.descent,ascent:sv.ascent});
