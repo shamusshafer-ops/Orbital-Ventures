@@ -57,6 +57,7 @@ if(process.env.BOT_POLICY){ try{ state.launchPolicy=process.env.BOT_POLICY; }cat
    BOT_RELCUT=x    lower the difficulty's reliability cap and floor by x — an accident-prone program
    BOT_SHOCK=Y:f   multiply cash by f the first turn of year Y — the player entering the midgame broke
    BOT_SCIENCE=1   research science/deep-space nodes first — the science-focused player
+   BOT_PARTS=t[:a]  fit tank t and avionics a (e.g. alli:digital) whenever unlocked — the part trade-off player (eval #5)
    BOT_BASE=1      found and grow the lunar base once the landing is flown — the infrastructure player */
 if(process.env.BOT_RELCUT){ const x=+process.env.BOT_RELCUT; try{ const d=diff(); d.relCap=Math.max(.5,d.relCap-x); d.relFloor=Math.max(.2,d.relFloor-x); }catch(e){} }
 const SHOCK=(process.env.BOT_SHOCK||'').split(':').map(Number); let shockDone=false;
@@ -209,6 +210,7 @@ while(state.year<YEAR_END && stats.turns<4000){
   answerPending().forEach(k=>acts.push('resolve '+k));
   if(SHOCK.length===2&&!shockDone&&state.year>=SHOCK[0]){ shockDone=true; const m0=state.money; state.money=Math.round(state.money*SHOCK[1]*100)/100; acts.push('cash shock $'+m0.toFixed(1)+'M -> $'+state.money.toFixed(1)+'M'); stats.shock={year:state.year,from:m0,to:state.money}; }
   if(process.env.BOT_TEST){ const n=+process.env.BOT_TEST; state.testLevel=(typeof testLevelUnlocked==='function'&&!testLevelUnlocked(n))?Math.min(n,1):n; }
+  if(process.env.BOT_PARTS&&!state.launchTxn){ const [t,a]=process.env.BOT_PARTS.split(':'), ok=(sl,x)=>x&&(typeof partUnlocked!=='function'||partUnlocked(sl,x)); state.parts=Object.assign(defaultParts(),ok('tank',t)?{tank:t}:{},ok('avionics',a)?{avionics:a}:{}); }
   answerLaunch();
   // research
   // Until the first success the bot plays the First Flight checklist literally: research only what it

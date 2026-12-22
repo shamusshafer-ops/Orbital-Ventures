@@ -104,6 +104,10 @@ mothballed facilities are skipped by every per-tick facility loop — a new loop
 perpetual (Gate 3 tests rely on that). Bot: `BOT_TEST/RELCUT/SHOCK=Y:f/SCIENCE/BASE` strategy knobs. Suites
 `test-comprehensive-p1.js`, `test-comprehensive-bases.js`. Full sweep 196/197 + 1 intentional skip.
 
+**Part trade-offs (2026-12-22, Claude, branch `part-tradeoffs`):** SAVE_VERSION 78. RULE: a part option's reliability is `haz` (a multiplier on its
+subsystem's hazard, `partsHazardMult`), never a flat number in the capped sum; `adv:{era,haz}` makes it an advanced part that
+qualifies through `state.partHeritage`. RULE: fit parts through `setPart`/`partUnlocked`. Suite: `test-part-tradeoffs.js`.
+
 **In progress:** (none claimed right now).
 > When you start a task, replace this line with: `<task> — <Claude|Codex> — started <date>`.
 > When done, clear it back to "(none claimed right now)" and add your entry to the history below.

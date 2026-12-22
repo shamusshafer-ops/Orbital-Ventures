@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v78 — Advanced-part qualification (comprehensive evaluation follow-up #5)
+
+Adds `state.partHeritage` (`'slot:id'` → successful flights, capped at 6) for advanced parts: Al-Li and composite tanks,
+digital fly-by-wire. Missing reads as 0. Part options no longer carry a flat reliability number.
+
 ## v77 — Early-program learning (comprehensive evaluation, P1)
 
 Adds `state.earlyLessons` (0–3): failed flights a company with fewer than five successes has learned from; each stack adds

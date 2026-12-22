@@ -8673,3 +8673,11 @@ knobs, reliability/base summary lines, a second build line behind long builds, m
 `test-failure-learning` updated for the intended changes. Full sweep 196/197 + 1 intentional skip. Matrix: non-floor
 bankruptcies 18/21 → 8/21, flights at the reliability cap 81–94% → 26–53%, opening out-of-loans 7/30 → 4/30.
 
+
+## 2026-12-22 — Proven vs advanced parts (Claude, comprehensive evaluation follow-up #5)
+
+Measured first: with process reliability at the 95% cap, all ten tank/avionics/fairing options gave identical odds. The flat
+part bonus is gone; `haz` on each option feeds `subsysHazardMult`. Advanced parts carry `adv:{era,haz}` and qualify over
+`PART_QUAL_FLIGHTS` successes of the flown spec (`creditPartHeritage`), with credit for uncrewed test flights and Testing
+research. New options: Carbon composite tanks (`composite_isogrid_structures`) and Digital fly-by-wire (`digital_computer`).
+SAVE_VERSION 78. `test-part-tradeoffs.js` 32 checks, fails on the previous build. Parts card checked in headless Chromium.

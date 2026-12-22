@@ -2068,7 +2068,14 @@ Open, in descending impact (eval §6):
       that kind of flight. Bot, seeds 2/4/5/6/8 → 2010: research nodes 74.8→73.4 (hire) / 96.0→96.4 (lean), fail rate
       0.162→0.155 / 0.147→0.144, firsts 16.4→15.8 / 21.0→21.8, no busts — pace within the Phase 3 ±10% band. Suite:
       `test-hazard-research.js`.)*
-- [ ] Part-level "proven vs advanced" trade-offs (tank materials are the template).
+- [x] Part-level "proven vs advanced" trade-offs (tank materials are the template).
+      *(2026-12-22: the template itself was inert — part reliability sat in the capped sum, so on a mature program every tank,
+      avionics and fairing option gave the same 95.0%. Each option is now a hazard multiplier on its own subsystem (tank/fairing →
+      structures, avionics → guidance), after the cap. Advanced parts (Al-Li; new: composite tanks, digital fly-by-wire, both behind
+      existing research) start riskier and qualify over 6 successes, off-the-shelf two eras on. The picker shows the odds with
+      each option; the go/no-go names unproven parts. Default bot byte-identical (seeds 2/3 → 1975). `BOT_PARTS=tank:avionics`,
+      seeds 2/3/5 → 1965: no tank material dominates (differences within seed noise). NOT measured by the bot: composite and digital, which it
+      had not unlocked by 1965. KNOWN LIMIT: an unstaffed team ceiling still hides part choices. Suite: `test-part-tradeoffs.js`.)*
 - [ ] Station tiers (lab → depot → shipyard) so each assembly flight unlocks a capability.
 - [ ] Opening: 4/30 Engineer openings still need reorganization; smooth the First Satellite cost cliff if wanted.
 
