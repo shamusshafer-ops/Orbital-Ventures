@@ -23,7 +23,7 @@ restartCoach();
 state.money=1.20;
 check('declines inspection if delay would consume the retry',step()?.show==='retry' && !/Review inspection/.test(lastFlightCardHTML()));
 state.money=.30;
-check('underfunded flight shows the shortfall rather than an unaffordable commitment',step()?.show==='funds' && coachHTML().includes(fM(launchGoNoGo().money.runway-.30)) && /showFinancesModal/.test(coachHTML()));
+check('underfunded flight shows the shortfall rather than an unaffordable commitment',step()?.show==='funds' && coachHTML().includes(fM(launchGoNoGo().money.runway-.30)) && coachHTML().includes(esc("setTab('finance')")));
 state.money=10;
 state.flaws.propulsion=true;
 startInvestigationProgram(inv.id,'inspect');

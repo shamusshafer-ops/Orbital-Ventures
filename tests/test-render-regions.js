@@ -37,7 +37,7 @@ const REGION_IDS = {
     map: ['mapCanvas','empireStripWrap'],
     station: ['stationCanvas','stationStats'],
   },
-  modal: ['modalBody','infraCard'],
+  modal: ['modalBody','rivalsCard'],
 };
 const _allIds = [].concat(
   REGION_IDS.topbar, REGION_IDS.badges, REGION_IDS.railLeft, REGION_IDS.railRight,
@@ -173,9 +173,9 @@ const after=renderTwiceAndCompare('after 12mo advance', 'command', false);
 check('time advance actually changed the topbar date', before.topbar.stDate!==after.topbar.stDate);
 
 // ---------- modal region ----------
-showInfrastructureModal();
-const modalSnap=renderTwiceAndCompare('infra modal open', 'command', true);
-check('modal region actually has content while open', !!modalSnap.modal.modalBody || !!modalSnap.modal.infraCard);
+showRivalsModal();
+const modalSnap=renderTwiceAndCompare('rivals modal open', 'command', true);
+check('modal region actually has content while open', !!modalSnap.modal.modalBody || !!modalSnap.modal.rivalsCard);
 hideModal();
 renderTwiceAndCompare('after modal close', 'command', false);
 

@@ -1246,6 +1246,16 @@
   .page-lead>b{font-size:15px}
   .page-lead>p{margin:3px 0 9px}
   .page-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  /* ---- OV-C2.6: Finance and Company History ---- */
+  .fin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
+  .dept-page .fin-grid .card+.card{margin-top:0}
+  .fin-row{display:flex;justify-content:space-between;gap:12px;width:100%;padding:5px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:13px;text-align:left}
+  button.fin-row{cursor:pointer}
+  button.fin-row:hover{color:var(--ignite)}
+  .fin-row b{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .fin-total{border-top:2px solid var(--line);font-size:14px}
+  .fin-event span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .research-lead{margin-bottom:12px}
   .bench-handoff{width:100%;margin-bottom:6px;font-size:12px}
   /* ---- OV-C2.5: the bench brief, and the rocket as the centrepiece ---- */
   #benchV2:not(.hidden){display:grid;grid-template-columns:minmax(260px,1.15fr) minmax(200px,1fr);gap:12px;align-items:start}
@@ -1325,7 +1335,7 @@
       <div class="stat stat-next" title="The soonest dated event"><span class="k">Next event</span><button class="v" type="button" id="stNext" onclick="openNextEvent()">—</button></div>
       <div class="stat dom-exploration" title="Public trust in your venture, earned by successful missions — gates which missions you're allowed to attempt next."><span class="k">Reputation</span><span class="v" id="stRep">—</span></div>
       <div class="stat adv-only dom-engineering" title="Total missions flown."><span class="k">Flights</span><span class="v" id="stFlights">—</span></div>
-      <div class="stat adv-only dom-warn" title="Government/public backing. Above neutral, it unlocks a monthly funding grant — every point above baseline pays; below neutral, it pays nothing. Click for a breakdown of what's been moving it." style="cursor:pointer" onclick="showSupportBreakdown()"><span class="k">Public Support</span><span class="v" id="stSupport">—</span></div>
+      <div class="stat adv-only dom-warn" title="Government/public backing. Above neutral, it unlocks a monthly funding grant — every point above baseline pays; below neutral, it pays nothing. Click for a breakdown of what's been moving it." style="cursor:pointer" onclick="openPublicSupport()"><span class="k">Public Support</span><span class="v" id="stSupport">—</span></div>
       <div class="stat hidden adv-only dom-economy" id="stMarketWrap" title="Active economy events affecting your mission payouts and overhead right now — booms and downturns."><span class="k">Market</span><span class="v" id="stMarket">—</span></div>
       <div class="stat hidden adv-only dom-economy" id="stRoyaltyWrap" title="Standing monthly income from an established Belt platinum-group-metals claim."><span class="k">PGM Royalties</span><span class="v" id="stRoyalty">—</span></div>
       <div class="stat hidden adv-only dom-economy" id="stPassiveWrap" title="Standing monthly income from signed passive contracts (satellite services, tech licensing, etc.) — see the Passive Contracts panel."><span class="k">Passive Income</span><span class="v" id="stPassive">—</span></div>
@@ -1445,9 +1455,6 @@
   <!-- Missions tab retired in slice 5 — Contracts live in the right-rail "Mission Control"
        drill (railContracts), opened from the hub building or the advisor's Contracts link. -->
 
-  <!-- Programs retired in slice 6 → left-rail Objectives + the Programs detail modal
-       (showProgramsModal builds #ambitionCard/#programsCard on demand). -->
-
   <div id="rndView" class="hidden">
     <div id="rndWorkspaceHome" class="hidden">
       <div id="rndWorkspaceContext">
@@ -1460,6 +1467,7 @@
         <div class="card" id="techFilters"></div>
       </div>
     </div>
+    <div id="researchLead"></div>
     <div class="card dombar-research">
       <h2 class="scene-title"><span class="dom-dot" style="background:var(--dom-research)"></span>Technology Tree — capital + time into capability</h2>
       <p class="muted" style="font-size:12px;margin:-4px 0 10px">Each node unlocks an engine, material, or capability. Lines show prerequisites; dashed lines need a mission flown. Click a node to inspect it.</p>
@@ -1522,6 +1530,11 @@
   </div>
   <div id="productionView" class="hidden dept-page"><div id="productionPage"></div></div>
   <div id="operationsView" class="hidden dept-page"><div id="operationsPage"></div></div>
+  <!-- OV-C2.6: filled by renderCompanyPages() in company-pages.js. -->
+  <div id="financeView" class="hidden dept-page"><div id="financePage"></div></div>
+  <div id="personnelView" class="hidden dept-page"><div id="personnelPage"></div><div id="personnelCard"></div></div>
+  <div id="sitesView" class="hidden dept-page"><div id="sitesPage"></div><div id="infraCard"></div></div>
+  <div id="historyView" class="hidden dept-page"><div id="historyPage"></div><div id="historyPrograms" class="hidden"><div class="card" id="ambitionCard"></div><div class="card" id="programsCard"></div></div></div>
 
   <!-- Station and Base share a configuration-driven assembly shell. Their SVG renderers and
        simulation state remain separate; renderAssemblyShells supplies only common chrome. -->
@@ -1530,12 +1543,6 @@
 
   <!-- Rivals retired in slice 6 → hub right-rail mini-leaderboard + the deep-view modal
        (showRivalsModal builds #rivalsCard on demand). -->
-
-  <!-- Personnel retired in slice 6 → the Personnel hub-building drill modal
-       (showPersonnelModal builds #personnelCard on demand). -->
-
-  <!-- Infrastructure retired in slice 7 → the mfg/prod/orbital-ops hub buildings open
-       showInfrastructureModal (builds #infraCard on demand). -->
 
   <!-- Settings retired in slice 8 → the HUD ⚙ menu (showSettingsMenu builds #settingsCard
        on demand via renderSettings). -->
@@ -1552,7 +1559,8 @@
         <div class="card" id="readoutCard"></div>
       </div>
       <div id="railMap" class="rail-panel hidden">
-        <div class="card" id="bodyCard"></div>
+        <div class="card" id="mapPlanCard"></div>
+        <div class="card" id="bodyCard" style="margin-top:14px"></div>
         <div class="card" id="mapActivityCard" style="margin-top:14px"></div>
       </div>
       <div id="railRnd" class="rail-panel hidden">

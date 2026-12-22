@@ -19,7 +19,7 @@ scenes.forEach(t=>{
   try{ setTab(t); render(); check(`render scene ${t}`, true); }
   catch(e){ check(`render scene ${t}`, false); console.log(e.stack); }
 });
-try{ showInfrastructureModal(); check('render manufacturing modal (productionPanelHTML)', true); }
+try{ state.tab='sites'; render(); check('render the Infrastructure page', true); }
 catch(e){ check('render manufacturing modal (productionPanelHTML)', false); console.log(e.stack); }
 
 // ---------- Long smoke test: 600 monthly ticks (~50 years), forcing a dip mid-run ----------

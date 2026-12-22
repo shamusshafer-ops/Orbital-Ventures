@@ -106,6 +106,11 @@ materials use NoBlending (`cape3dShareSolid`) so fading reuses their program. RU
 uniforms, not in the shader text. A new 3D view starts its loop through `gpuOpenThen`. Firefox has no parallel compile: measure there too.
 Suite: `test-gpu-warm.js`.
 
+**Company pages (2026-12-21, OV-C2.6, `src/company-pages.js`):** Finance, Personnel, Infrastructure (`sites`) and Company History are pages;
+`showFinancesModal`, `showPersonnelModal`, `showInfrastructureModal`, `showProgramsModal` and `showSupportBreakdown` are gone. RULE: all source
+shares one scope, so a new helper can silently replace a simulation function; `test-company-pages.js` fails on any duplicate name.
+RULE: a monthly figure shown anywhere must equal `liveRecurringEconomy()`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

@@ -36,10 +36,14 @@ Rivals and Doctrine have no department in the design. Proposed here: Rivals unde
 | `commercial` | New in OV-C2.3: open jobs, then every contract and passive income | 2 | — | Commercial |
 | `production` | New in OV-C2.3: orders, finished rockets, factory, materials | 4 | first order or flight | Production |
 | `operations` | New in OV-C2.3: go/no-go per finished rocket, flights under way, launch calls, fleet | 5 | first order or flight | Operations |
+| `finance` | New in OV-C2.6: cash, promises, monthly lines with links to their source, transactions, public support | 6 | — | Finance |
+| `personnel` | New in OV-C2.6: the job waiting on people, departments, hiring, roster | 8 | first hire, staffing gap or crewed job | Personnel |
+| `sites` | New in OV-C2.6: supply warnings, every site, founding, propellant market. The boards open from here | 9 | as `station` or `base` | Infrastructure |
+| `history` | New in OV-C2.6: the record, memorial, Wire, retirement; Programs and ambition on a second tab | — | first flight | Company History |
 
 The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
 
-Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `RETIRED_TABS` sends `missions` to Commercial and the rest to Command Center, and `tabIntent` turns them into the dialogs below. The new shell must keep resolving all seven.
+Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `infra` or `settings`. `personnel` is a screen again. `RETIRED_TABS` sends `missions` to Commercial, `programs` to Company History, `infra` to the Infrastructure page and the rest to Command Center. All seven still resolve.
 
 ## Cape buildings
 
@@ -50,13 +54,13 @@ Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `
 | `mfg` | Manufacturing | Production *(moved in OV-C2.3)* | Production |
 | `prod` | Production | Production *(moved in OV-C2.3)* | Production |
 | `rnd` | R&D Lab | R&D | Research |
-| `personnel` | Personnel | Personnel dialog | Personnel |
-| `infra` | Orbital Ops | Infrastructure dialog | Infrastructure |
+| `personnel` | Personnel | Personnel *(moved in OV-C2.6)* | Personnel |
+| `infra` | Orbital Ops | Infrastructure *(moved in OV-C2.6)* | Infrastructure |
 | `map` | Solar System | Solar System | Solar System |
 | `rivals` | Rivals | Rivals dialog | Commercial |
 | `doctrine` | Doctrine | Doctrine dialog | Headquarters |
 
-Before OV-C2.3, three buildings opened the same dialog. Manufacturing and Production now open the Production page. Orbital Ops keeps the dialog, which holds facilities only.
+Before OV-C2.3, three buildings opened the same dialog. Manufacturing and Production now open the Production page. Orbital Ops opens the Infrastructure page since OV-C2.6.
 
 ## Working views
 
@@ -65,21 +69,22 @@ These are places to work, not interruptions. In the new shell they become depart
 | Route | Shows | New home |
 |---|---|---|
 | `openContractsPopout` | Contracts in a large overlay | Commercial |
-| `showInfrastructureModal` | Facilities and the propellant market. Bays, build queue, engines, parts, materials and standing production moved to the Production page in OV-C2.3 | Infrastructure |
-| `showPersonnelModal` | Hiring, morale, training, departments, astronaut assignment | Personnel |
 | `showTeamPicker` | Flight director and console seats for one mission | Operations, linked from Personnel |
-| `showFinancesModal` | Revenue, expenses, projection, transactions | Finance |
-| `showSupportBreakdown` | What moves public support | Finance |
 | `showRivalsModal` | Rival agencies, intel, counter-offers | Commercial |
-| `showProgramsModal` | Ambition and program ladder | Company History, next objective on Headquarters |
 | `showDoctrineModal` | Company doctrine | Headquarters |
 | `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3; the OV-C4.1 registry later |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showFlightsModal` | Missions in flight, recall | Operations |
-| `showChronicle` | Firsts, era scores, annals, memorial | Company History |
+| `showChronicle` | The 1990, 2060 and 2100 ceremonies, and retirement. The everyday record is the Company History page | Company History |
+| `openHistoryRecord` | Company History on its record tab | Company History |
+| `openPrograms` | Company History on its Programs and ambition tab | Company History |
+| `openPublicSupport` | Finance, at the public support card | Finance |
+| `openRoutePlan` | The bench on its Mission tab, from the route card in Solar System | Engineering |
 | `showFrontPage` | One newspaper front page | Company History |
-| `openOutposts` | Last used outpost board | Infrastructure |
+| `openOutposts` | Last used outpost board, from the Infrastructure page | Infrastructure |
+
+OV-C2.6 replaced five dialogs with pages: Infrastructure, Personnel, Finances, Public support and Programs. The Chronicle's everyday view became a page too. Rivals and Doctrine are still dialogs, listed under Commercial and Headquarters.
 
 ## Decisions and notices
 
@@ -155,7 +160,7 @@ Until OV-C2.4 the checklist, advisor, Last Flight card, Needs you and rail secti
 | `customize` | Engineering |
 | `designs` | Engineering |
 | `families` | Engineering |
-| `mission` | Solar System for routes and windows, Engineering for architecture |
+| `mission` | Engineering for architecture. Solar System shows the same launch windows and the active route since OV-C2.6 |
 
 Since OV-C2.5 the bench opens with the brief (`benchBriefHTML` in `src/bench.js`): the job, its limiting requirement, the resize preview and the lesson, with the guide as one row above it (`benchGuideHTML`). Locked parts sit behind **Show the full catalog** (`toggleBenchCatalog`). The flight ledger, breakdowns and notes sit behind **Full analysis**, which starts open in Expert.
 
@@ -191,7 +196,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 | `Tab` | Next scene before OV-C2.2 | **Changed.** Moves keyboard focus, as on any page |
 | `Escape` | Close dialog, leave a drill, then go to Command Center | **Changed.** Close, then Back |
 | `Space` | Fly the ready mission, or pause the clock | Keep |
-| `Enter` | Close the Infrastructure dialog, change playback speed | Keep in playback |
+| `Enter` | Change playback speed. Closing the Infrastructure dialog went with the dialog in OV-C2.6 | Keep in playback |
 | `F1` `F2` `F3` | Day, week, month | Keep |
 | `p` | Pause or resume | Keep |
 | `+` `-` | Clock speed, or tech tree zoom | Keep |

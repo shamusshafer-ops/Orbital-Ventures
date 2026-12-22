@@ -48,7 +48,7 @@ check('Back returns to Commercial and its filter', state.tab==='commercial' && c
 navReset(); go('command'); go('bench'); render(); render(); check('redrawing a screen adds no steps', _navStack.length===1);
 for(let i=0;i<80;i++) go(i%2?'rnd':'bench'); check('the trail is limited', _navStack.length===NAV_BACK_MAX);
 newGame('engineer'); hideModal(); render(); check('Back never crosses into another campaign', !navBackTarget());
-go('command'); showPersonnelModal(); closeLiveModal(); go('rnd'); goBack();
+go('command'); showRivalsModal(); closeLiveModal(); go('rnd'); goBack();
 check('Back reopens the dialog a link was followed from', state.tab==='command' && typeof activeModal==='function'); 
 check('with a dialog open, Back only closes it', goBack()!==false && state.tab==='command' && activeModal===null);
 check('the trail is not saved', !/_navStack|_navHere/.test(JSON.stringify(state)));
@@ -78,7 +78,7 @@ check('Tab is left to the browser outside dialogs', !/nextScene/.test(keys) && (
 check('the new top bar figures exist', ['stAvail','stNet','stNext'].every(id=>shell.includes(`id="${id}"`)));
 { let html=''; const real=showModal; showModal=h=>{ html=h; }; showAllDepartments(); showModal=real;
   check('All departments lists every one', NAV_DEPTS.every(d=>html.includes(`openDepartment('${d.id}')`)));
-  for(const id of ['commercial','production','operations']){ go(id); check(`${id} is a page, not a dialog`, currentDepartment()===id && !modalOpen()); }
+  for(const id of ['commercial','production','operations','finance','personnel','history']){ go(id); check(`${id} is a page, not a dialog`, currentDepartment()===id && !modalOpen()); }
   check('it explains the empty ones', /Nothing built yet/.test(html) && /No one hired yet/.test(html));
   /* the text alternative to the Cape: whatever a building opens is reachable from this list */
   const routes=html+NAV_DEPTS.map(d=>String(d.open)).join();

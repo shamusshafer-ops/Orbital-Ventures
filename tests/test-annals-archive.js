@@ -88,15 +88,13 @@ newGame('engineer');
 {
   newGame('engineer');
   appendAnnal('ok','Something historic.');
-  showChronicle('view');
-  const html=htmlOf('modalBody');
+  const html=historyPageHTML();
   check('the Chronicle shows an annals section when the archive is non-empty', /Venture annals/.test(html));
   check('the annals section shows the recorded entry', /Something historic\./.test(html));
   check('entries are grouped under an era heading', /Pioneer/.test(html));
 
   newGame('engineer'); state.annals=undefined;
-  showChronicle('view');
-  const html2=htmlOf('modalBody');
+  const html2=historyPageHTML();
   check('the annals section is omitted entirely when the archive is empty', !/Venture annals/.test(html2));
   check('the Chronicle still renders normally with an empty archive', html2.length>200);
 }
@@ -112,7 +110,7 @@ newGame('engineer');
   // an "old save" with no annals field loads and records forward without error
   newGame('engineer'); delete state.annals;
   let threw=null;
-  try{ appendAnnal('ok','forward'); showChronicle('view'); }catch(e){ threw=e; }
+  try{ appendAnnal('ok','forward'); historyPageHTML(); }catch(e){ threw=e; }
   check('a save with no annals field loads, records forward, and renders without error', threw===null);
   check('SAVE_VERSION was bumped for the additive field', SAVE_VERSION>=60);
 }

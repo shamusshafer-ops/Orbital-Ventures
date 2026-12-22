@@ -122,12 +122,12 @@ console.log('#53 — public support decomposition');
 {
   newGame('engineer');
   let threw=false;
-  try{ showSupportBreakdown(); }catch(e){ threw=true; console.log('  (empty-ledger modal threw:',e.message,')'); }
-  s53Check('the breakdown modal renders with an empty ledger', !threw);
+  try{ supportBreakdownHTML(); }catch(e){ threw=true; console.log('  (empty-ledger modal threw:',e.message,')'); }
+  s53Check('the breakdown renders with an empty ledger', !threw);
   addSupport(2,'routineSuccess'); addSupport(-12,'lossCrewed');
   threw=false;
-  try{ showSupportBreakdown(); }catch(e){ threw=true; console.log('  (populated modal threw:',e.message,')'); }
-  s53Check('the breakdown modal renders with a populated ledger', !threw);
+  try{ supportBreakdownHTML(); }catch(e){ threw=true; console.log('  (populated modal threw:',e.message,')'); }
+  s53Check('the breakdown renders with a populated ledger', !threw);
 }
 
 console.log('\n'+s53Pass+' passed, '+s53Fail+' failed');

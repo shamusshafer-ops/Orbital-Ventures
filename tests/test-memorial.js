@@ -41,14 +41,14 @@ finalizeLaunch(crewedCtx(m1, 'a03', {kind:'rescued', rel:0.3, story:'y', failPha
 check('rescued: no memorial entry', memorialRoll().length===0);
 check('rescued: astronaut still on staff', state.staff.some(s=>s.id==='a03'));
 
-// ---------- 5. Memorial Wall renders in the Personnel tab, escaped, only when non-empty ----------
+// ---------- 5. Memorial Wall renders in Company History, escaped, only when non-empty ----------
 newGame('engineer');
 renderPersonnel();
-check('no wall before any loss', !htmlOf('personnelCard').includes('Memorial Wall'));
+check('no wall before any loss', !historyPageHTML().includes('Memorial Wall'));
 hirePersonnel('a01');
 finalizeLaunch(crewedCtx(m1, 'a01', {kind:'loss', rel:0.3, story:'<b>evil</b> markup', subsystem:'propulsion', failPhase:'ascent'}), null);
 renderPersonnel();
-const html=htmlOf('personnelCard');
+const html=historyPageHTML(); check('Personnel points to it', htmlOf('personnelCard').includes('openHistoryRecord()'));
 check('wall appears after a loss', html.includes('Memorial Wall'));
 check('fallen astronaut name shown', html.includes('Jack Morrow'));
 check('story markup escaped, not raw', !html.includes('<b>evil</b>') && html.includes('&lt;b&gt;evil&lt;/b&gt;'));

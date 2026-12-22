@@ -134,7 +134,7 @@ check('fresh: skillGain is 0 at xp 0', state.staff.every(s=>skillGain(s.id)===0)
       if(i===12){ trainDepartment('propulsion'); }
       if(i===20){ promoteLead(deptMembers('propulsion')[0].id); }
       advanceDays(30);
-      if(i%40===0){ try{ showPersonnelModal(); }catch(e){ threw=true; console.log(e.stack); } }
+      if(i%40===0){ try{ state.tab='personnel'; render(); }catch(e){ threw=true; console.log(e.stack); } }
     }
   }catch(e){ threw=true; console.log('smoke threw:', e.stack); }
   check('smoke: 360 ticks with accrual+training+lead never throws', !threw);

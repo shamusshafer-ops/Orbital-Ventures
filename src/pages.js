@@ -88,6 +88,7 @@ function renderDepartmentPages(){
   if(state.tab==='commercial'){ setHTML($('commercialJobs'),commercialJobsHTML()); renderMissions(); renderContractsSubtabs(); }
   else if(state.tab==='production') setHTML($('productionPage'),productionPageHTML());
   else if(state.tab==='operations') setHTML($('operationsPage'),operationsPageHTML());
+  else renderCompanyPages();
 }
 /* A flight that settles while Operations is open reports back to Headquarters, where the result card leads. */
 function returnResultToHeadquarters(){ if(state.tab==='operations') state.tab='command'; }

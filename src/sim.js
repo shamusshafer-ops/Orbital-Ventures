@@ -8538,6 +8538,10 @@ const SCENE_DEFS = Object.freeze({
   commercial: Object.freeze({ id:'commercial', label:'Commercial', icon:'✍', layout:'page', viewId:'commercialView', navId:'tabCommercial', badgeId:'badgeCommercial', railId:'outlinerCard', dockOrder:7 }), /* OV-C2.3 */
   production: Object.freeze({ id:'production', label:'Production', icon:'⚙', layout:'page', viewId:'productionView', navId:'tabProduction', badgeId:'badgeProduction', railId:'outlinerCard', dockOrder:8 }), /* OV-C2.3 */
   operations: Object.freeze({ id:'operations', label:'Operations', icon:'🚀', layout:'page', viewId:'operationsView', navId:'tabOperations', badgeId:'badgeOperations', railId:'outlinerCard', dockOrder:9 }), /* OV-C2.3 */
+  finance: Object.freeze({ id:'finance', label:'Finance', icon:'$', layout:'page', viewId:'financeView', navId:'tabFinance', badgeId:'badgeFinance', railId:'outlinerCard', dockOrder:10 }), /* OV-C2.6 */
+  personnel: Object.freeze({ id:'personnel', label:'Personnel', icon:'👥', layout:'page', viewId:'personnelView', navId:'tabPersonnel', badgeId:'badgePersonnel', railId:'outlinerCard', dockOrder:11 }), /* OV-C2.6 */
+  sites: Object.freeze({ id:'sites', label:'Infrastructure', icon:'⬡', navAlias:'station', layout:'page', viewId:'sitesView', navId:'tabSites', badgeId:'badgeSites', railId:'outlinerCard', dockOrder:12 }), /* OV-C2.6 */
+  history: Object.freeze({ id:'history', label:'Company History', icon:'▤', layout:'page', viewId:'historyView', navId:'tabHistory', badgeId:'badgeHistory', railId:'outlinerCard', dockOrder:13 }), /* OV-C2.6 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
@@ -8553,30 +8557,25 @@ function sceneDef(t){ return SCENE_DEFS[t]||null; }
 // slice 4: Planner folded into the left-rail advisor. slice 5: Missions → the Command
 // Center "Mission Control" drill. slice 6: Programs/Rivals/Personnel → modals + hub drills.
 // All land on Command Center (their new homes hang off the hub).
-const RETIRED_TABS = { planner:'command', missions:'commercial', programs:'command', rivals:'command', personnel:'command', infra:'command', settings:'command' };
+const RETIRED_TABS = { planner:'command', missions:'commercial', programs:'history', rivals:'command', infra:'sites', settings:'command' };
 function isSceneTab(t){ return !!sceneDef(t); }
 // slice 5/6: a legacy "go to tab X" intent → the onclick expression for X's new home
 // (a hub drill or a modal). Used by the advisor, alerts, planner steps and hub buildings.
 function tabIntent(t){
   if(t==='missions')  return "setTab('commercial')";
-  if(t==='programs')  return "showProgramsModal()";
-  if(t==='personnel') return "showPersonnelModal()";
+  if(t==='programs')  return "openPrograms()";
   if(t==='rivals')    return "showRivalsModal()";
-  if(t==='infra')     return "showInfrastructureModal()";
+  if(t==='infra')     return "setTab('sites')";
   if(t==='settings')  return "showSettingsMenu()";
   return `setTab('${t}')`;
 }
-// slice 6: deep views (Programs/Rivals/Personnel) are live modals. activeModal is a thunk
+// slice 6: deep views (Rivals/Doctrine) are live modals. activeModal is a thunk
 // that rebuilds the open modal's body; render() re-runs it so the modal tracks state changes.
 // Navigation (setTab/openHubPanel/flyTo/selectMission) clears it so leaving closes the modal.
 let activeModal=null;
 function closeLiveModal(){ if(!activeModal) return; const mb=$('modalBody'); _navClosedDialog={show:activeModal,top:(mb&&mb.scrollTop)||0}; hideModal(); } // navigation dismisses an open deep-view modal and restores its trigger focus
 function modalClose(){ return `<div style="text-align:right;margin-top:12px"><button class="btn ghost" onclick="hideModal()">Close</button></div>`; }
-function showProgramsModal(){ activeModal=()=>{ showModal(`<div id="ambitionCard"></div><div id="programsCard" style="margin-top:14px"></div>${modalClose()}`,true); renderPrograms(); }; activeModal(); }
 function showRivalsModal(){ activeModal=()=>{ showModal(`<div id="rivalsCard"></div>${modalClose()}`,true); renderRivals(); }; activeModal(); }
-function showPersonnelModal(){ activeModal=()=>{ showModal(`<div id="personnelCard"></div>${modalClose()}`,true); renderPersonnel(); }; activeModal(); }
-let _prodModalOpen=false; // true while the Infrastructure/Production drill is the top layer → Enter (as well as Esc) minimizes it
-function showInfrastructureModal(){ activeModal=()=>{ showModal(`<div id="infraCard"></div>${modalClose()}`,true); renderInfrastructure(); }; activeModal(); _prodModalOpen=true; } // slice 7: the Infra tab → a hub-building drill modal
 // CE3(a): Company Doctrine modal — declare/switch the company's strategic identity
 function doctrineModalHTML(){
   const cur=state.doctrine;
@@ -10122,7 +10121,7 @@ function resetSimTransients(){
   _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
   _pendingReserve=null; _pendingRescue=null; _flightResolving=false; _launchMutationDepth=0; _flightSeq=0;
   try{ _reorganizationClockDepth=0; _reorganizationModalLocked=false; _administrativeArrivalHold=null; }catch(e){}
-  _procStaffSeq=0; _victoryWire=null; activeModal=null; _prodModalOpen=false;
+  _procStaffSeq=0; _victoryWire=null; activeModal=null;
   _modalReturnFocus=null; _modalReturnFocusId=null;
   try{ const me=$('modal'); if(me&&me.classList){ me.classList.add('hidden'); me.setAttribute('aria-hidden','true'); } }catch(e){}
 }
@@ -10189,7 +10188,7 @@ function hideModal(){
   if(_instantCall&&_instantCall.tx===state.launchTxn&&_instantCall.decision?.selected==null) return false;
   _instantCall=null;
   try{ if(_reorganizationModalLocked) return false; }catch(e){}
-  activeModal=null;_prodModalOpen=false;$('modal').classList.add('hidden');
+  activeModal=null;$('modal').classList.add('hidden');
   try{ $('modal').setAttribute('aria-hidden','true'); }catch(e){}
   try{ const el=resolveReturnFocus(_modalReturnFocus,_modalReturnFocusId,id=>document.getElementById(id),document.body); if(el && typeof el.focus==='function') el.focus(); }catch(e){}
   if(state&&(state.review?.pending||state.mandate?.noticePending||state.crisis?.noticePending)){

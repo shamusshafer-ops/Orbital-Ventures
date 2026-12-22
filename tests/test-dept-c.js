@@ -136,7 +136,7 @@ function hireAll(){ state.year=1990; availablePool().forEach(p=>hirePersonnel(p.
   promoteLead(deptMembers('production')[0].id);
   saveGame();
   loadGame();
-  check('save/load: renders after load with succession live', (()=>{ try{ render(); showPersonnelModal(); return true; }catch(e){ console.log(e.stack); return false; } })());
+  check('save/load: renders after load with succession live', (()=>{ try{ render(); state.tab='personnel'; render(); return true; }catch(e){ console.log(e.stack); return false; } })());
 }
 {
   newGame('engineer');

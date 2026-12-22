@@ -136,7 +136,7 @@ function oldEngScores(){
   newGame('engineer'); hireAll();
   promoteLead(deptMembers('propulsion')[0].id);
   let ok=true;
-  try{ showPersonnelModal(); }catch(e){ ok=false; console.log(e.stack); }
+  try{ state.tab='personnel'; render(); }catch(e){ ok=false; console.log(e.stack); }
   check('render: personnel modal builds with department grouping', ok);
 }
 

@@ -112,8 +112,8 @@ dismissEraInterstitial(1); hideModal();
   check('after building it the advisor moves on to the launch', trackingStationCount()===1 && recommendedAction().kind!=='tracking');
 }
 
-// ---- Programs modal copy ----
-newGame('engineer'); showProgramsModal();
+// ---- Programs copy (Company History page since OV-C2.6) ----
+newGame('engineer'); openPrograms(); state.tab='history'; render();
 check('Programs say which era they open', (document.getElementById('programsCard').innerHTML||'').includes('Completing it opens the <b>Early Orbital</b> era'));
 hideModal();
 

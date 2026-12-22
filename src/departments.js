@@ -13,19 +13,19 @@ const NAV_DEPTS=Object.freeze([
   {id:'operations', label:'Operations',      icon:'🚀', key:'5', scene:'operations', open:()=>setTab('operations'), blurb:'Finished rockets, flights under way and craft in orbit.',
     pinned:()=>productionStarted(), none:()=>productionStarted()?'':'No rockets yet. The first one appears here when it is built.',
     also:[['Missions in flight','showFlightsModal()']]},
-  {id:'finance',    label:'Finance',         icon:'$', key:'6', open:()=>showFinancesModal(), blurb:'Income, running costs, recent transactions and projection.',
-    also:[['Public support','showSupportBreakdown()']]},
+  {id:'finance',    label:'Finance',         icon:'$', key:'6', scene:'finance', open:()=>setTab('finance'), blurb:'Cash, promises, running costs and public support.',
+    also:[['Public support','openPublicSupport()']]},
   {id:'research',   label:'Research',        icon:'⚛', key:'7', scene:'rnd', open:()=>setTab('rnd'), blurb:'The technology tree, research divisions and partners.'},
-  {id:'personnel',  label:'Personnel',       icon:'👥', key:'8', open:()=>showPersonnelModal(), blurb:'Hire, train, assign and rest your people.',
+  {id:'personnel',  label:'Personnel',       icon:'👥', key:'8', scene:'personnel', open:()=>setTab('personnel'), blurb:'Hire, train, assign and rest your people.',
     pinned:()=>personnelRelevant(), none:()=>(state.staff||[]).length?'':'No one hired yet. You can fly the first missions without specialists.'},
-  {id:'infrastructure',label:'Infrastructure',icon:'⬡', key:'9', scene:'station', open:()=>openOutposts(), blurb:'Stations and surface bases. Plan them here before you can afford them.',
+  {id:'infrastructure',label:'Infrastructure',icon:'⬡', key:'9', scene:'station', open:()=>setTab('sites'), blurb:'Stations, surface bases and the propellant market. Plan them here before you can afford them.',
     pinned:()=>basicTabVisible('station')||basicTabVisible('base'), none:()=>Object.keys(state.facilities||{}).some(facilityBuilt)?'':'Nothing built yet. Crewed Orbit unlocks the first station. You can plan one now.',
-    also:[['Orbital station',"setTab('station')"],['Surface base',"setTab('base')"],['Found, supply and expand sites; propellant market','showInfrastructureModal()']]},
+    also:[['Orbital station',"setTab('station')"],['Surface base',"setTab('base')"]]},
   {id:'solar',      label:'Solar System',    icon:'☉', key:'m', scene:'map', open:()=>setTab('map'), blurb:'Routes, launch windows and tracking stations.',
     pinned:()=>basicTabVisible('map'), also:[['Earth and launch sites','openEarthPopout()']]},
-  {id:'history',    label:'Company History', icon:'▤', key:'', open:()=>showChronicle('view'), blurb:'Firsts, losses, newspapers and the long record.',
+  {id:'history',    label:'Company History', icon:'▤', key:'', scene:'history', open:()=>openHistoryRecord(), blurb:'Firsts, losses, newspapers and the long record.',
     pinned:()=>historyStarted(), none:()=>historyStarted()?'':'No history yet. Your first flight starts it.',
-    also:[['Programs and ambition','showProgramsModal()']]},
+    also:[['Programs and ambition','openPrograms()']]},
 ]);
 function departmentById(id){ return NAV_DEPTS.find(d=>d.id===id)||null; }
 function productionStarted(){ return state.flights>0||buildQueueList().length>0||hangarList().length>0; }
@@ -79,7 +79,7 @@ function navScrolls(){
 function navObserve(){
   const key=state.tab;
   if(_navHere&&_navHere.key!==key){
-    _navStack.push({..._navHere, benchTab, contractsSubTab, dialog:_navClosedDialog, scroll:navScrolls()});
+    _navStack.push({..._navHere, benchTab, contractsSubTab, historyTab, dialog:_navClosedDialog, scroll:navScrolls()});
     if(_navStack.length>NAV_BACK_MAX) _navStack.shift();
   }
   if(!_navHere||_navHere.key!==key){ _navHere={key, tab:state.tab, dept:currentDepartment()}; _navClosedDialog=null; }
@@ -90,7 +90,7 @@ function goBack(){
   if(modalOpen()) return hideModal();
   const s=_navStack.pop(); if(!s) return false;
   if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; const vp=document.querySelector('.viewport'); if(vp) revealViewport(vp); }
-  state.tab=s.tab; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab;
+  state.tab=s.tab; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab; historyTab=s.historyTab;
   if(isOutpostTab(s.tab)) state.outpostTab=s.tab;
   _navHere={key:s.key,tab:s.tab,dept:s.dept}; _navClosedDialog=null;
   render();

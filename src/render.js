@@ -82,7 +82,7 @@ function frontPageHTML(e, withFiller){
 }
 function showFrontPage(idx){
   const e=frontPages()[idx]; if(!e) return;
-  showModal(`${frontPageHTML(e)}<button class="btn" style="width:100%;margin-top:10px" onclick="showChronicle('view')">← Back to the Chronicle</button>`, 'newspaper');
+  showModal(`${frontPageHTML(e)}<button class="btn" style="width:100%;margin-top:10px" onclick="hideModal()">Close</button>`, 'newspaper');
 }
 function frontPagesHTML(){
   if(!frontPages().length) return '<div class="dim" style="font-size:12px">No wire copy yet — a first, a disaster or a scoop will file the opening edition.</div>';
@@ -94,7 +94,7 @@ function frontPagesHTML(){
   </div>`).join('');
   return rows+(visible.length<pages.length?`<button class="btn ghost" style="width:100%;margin-top:6px" onclick="showOlderFrontPages()">Show older editions · ${pages.length-visible.length} remaining</button>`:'');
 }
-function showOlderFrontPages(){ _frontPageVisible+=FRONT_PAGE_RENDER_PAGE; showChronicle('view',true); }
+function showOlderFrontPages(){ _frontPageVisible+=FRONT_PAGE_RENDER_PAGE; render(); }
 function chronicleTrendsHTML(){
   const money=chronicleMetricSeries('money'), rep=chronicleMetricSeries('rep'), support=chronicleMetricSeries('support');
   if(!money.length&&!rep.length&&!support.length) return '';
@@ -167,13 +167,12 @@ function chronicleAnnalsHTML(){
         <span style="font-family:var(--mono);color:var(--dim);flex:0 0 34px">${e.y}</span>
         <span style="flex:0 0 6px;color:${kindCol[e.kind]||'var(--muted)'}">•</span>
         <span style="color:var(--ink)">${esc(e.msg)}</span></div>`).join('');
-    return `<div style="margin-bottom:8px"><div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">${esc(ERAS[ei]?ERAS[ei].name:'—')}</div>${rows}</div>`;
+    return `<div style="margin-bottom:8px"><div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">${ERAS[ei]?ERAS[ei].name:'—'}</div>${rows}</div>`;
   }).join('');
   return `<div class="cc-panel-h" style="margin:0 0 4px">📜 Venture annals — ${a.length} recorded</div>
     <div style="max-height:200px;overflow:auto;border-bottom:1px solid var(--line);padding:2px 0 6px;margin-bottom:10px">${blocks}</div>`;
 }
-function showChronicle(mode,preservePage){ // mode: 'view' | 'era' (1990) | 'era2' (2100) | 'era3' (2060) | 'retire'
-  if(!preservePage) _frontPageVisible=FRONT_PAGE_RENDER_PAGE;
+function chronicleRecordHTML(){
   const L=legacyScore(); const entries=chronicleEntries();
   const gradeCol={S:'#ffd98a',A:'#58c47a',B:'#4fd1d9',C:'#e8b64c',D:'#e0564f'}[L.grade];
   const rows=entries.map(e=>{ const y=1942+Math.floor(e.abs/12);
@@ -184,19 +183,7 @@ function showChronicle(mode,preservePage){ // mode: 'view' | 'era' (1990) | 'era
       ${e.who!=='you'?`<span class="dim" style="font-size:11px">— ${e.who}</span>`:''}
     </div>`; }).join('') || '<div class="dim" style="font-size:12px">No milestones yet — the chronicle is unwritten.</div>';
   const stat=(k,v)=>`<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  // I2: a second bookend at SCORING_YEAR_2 so the post-2000 game gets its own ceremony instead of
-  // coasting on the 1990 one — framed around the "deep-space dimensions" the first ceremony predates
-  // (worlds reached, crises survived, whether the fusion-precursor capstone has flown).
-  const heading = mode==='retire' ? 'The Chronicle closes' : mode==='era3' ? 'The interplanetary age — '+SCORING_YEAR_3 : mode==='era2' ? 'A new age dawns — '+SCORING_YEAR_2 : (mode==='era' ? 'An era closes — '+SCORING_YEAR : 'Venture Chronicle');
-  const sub = mode==='retire' ? 'You step down. This is what the history books will say.' :
-              mode==='era3' ? 'The gap between the second measure and this one has been the quiet decades — this is where the interplanetary program either takes shape or stalls. History has taken its third measure.' :
-              mode==='era2' ? 'A century and a half of spaceflight — the deep frontier now within reach. The program may continue; history has taken its second measure.' :
-              mode==='era' ? 'Half a century of spaceflight, scored. The program may continue — history has simply taken its first measure.' :
-              esc(state.company)+' — the story so far.';
-  showModal(`<div>
-    <h2 style="margin-bottom:2px">${heading}</h2>
-    <p class="muted" style="font-size:12px;margin:0 0 10px">${sub}</p>
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
+  return `<div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
       <div style="font-size:44px;font-family:var(--mono);font-weight:700;color:${gradeCol};line-height:1">${L.grade}</div>
       <div class="metrics" style="flex:1">
         ${stat('Firsts', L.firsts)}${stat('Worlds reached', L.worlds)}${stat('Scooped', L.scooped)}
@@ -210,17 +197,27 @@ function showChronicle(mode,preservePage){ // mode: 'view' | 'era' (1990) | 'era
     </div>
     <div style="max-height:240px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:10px">${rows}</div>
     ${chronicleAnnalsHTML()}
-    ${chronicleTrendsHTML()}
-    ${mode==='view'?`<div class="cc-panel-h" style="margin:0 0 4px">📰 The Orbital Wire</div>
-    <div style="max-height:160px;overflow:auto;border-bottom:1px solid var(--line);padding:2px 0 6px;margin-bottom:10px">${frontPagesHTML()}</div>`:''}
+    ${chronicleTrendsHTML()}`;
+}
+/* The bookend ceremonies and retirement. The everyday record is the Company History page. */
+function showChronicle(mode){ // mode: 'era' (1990) | 'era2' (2100) | 'era3' (2060) | 'retire'
+  // I2: a second bookend at SCORING_YEAR_2 so the post-2000 game gets its own ceremony instead of
+  // coasting on the 1990 one — framed around the "deep-space dimensions" the first ceremony predates
+  // (worlds reached, crises survived, whether the fusion-precursor capstone has flown).
+  const heading = mode==='retire' ? 'The Chronicle closes' : mode==='era3' ? 'The interplanetary age — '+SCORING_YEAR_3 : mode==='era2' ? 'A new age dawns — '+SCORING_YEAR_2 : 'An era closes — '+SCORING_YEAR;
+  const sub = mode==='retire' ? 'You step down. This is what the history books will say.' :
+              mode==='era3' ? 'The gap between the second measure and this one has been the quiet decades — this is where the interplanetary program either takes shape or stalls. History has taken its third measure.' :
+              mode==='era2' ? 'A century and a half of spaceflight — the deep frontier now within reach. The program may continue; history has taken its second measure.' :
+              'Half a century of spaceflight, scored. The program may continue — history has simply taken its first measure.';
+  showModal(`<div>
+    <h2 style="margin-bottom:2px">${heading}</h2>
+    <p class="muted" style="font-size:12px;margin:0 0 10px">${sub}</p>
+    ${chronicleRecordHTML()}
     ${mode==='retire'
       ? `<button class="btn launch" style="width:100%" onclick="hideModal();newGame();render()">Found a new venture ▸</button>
          <button class="btn ghost" style="width:100%;margin-top:6px" onclick="hideModal()">…not yet — back to work</button>`
-      : (mode==='era'||mode==='era2'||mode==='era3')
-      ? `<button class="btn launch" style="width:100%" onclick="hideModal()">The program continues ▸</button>
-         <button class="btn ghost" style="width:100%;margin-top:6px" onclick="showChronicle('retire')">Retire with this legacy</button>`
-      : `<button class="btn" style="width:100%" onclick="hideModal()">Close</button>
-         <button class="btn ghost" style="width:100%;margin-top:6px" onclick="showChronicle('retire')">Retire — end the campaign here</button>`}
+      : `<button class="btn launch" style="width:100%" onclick="hideModal()">The program continues ▸</button>
+         <button class="btn ghost" style="width:100%;margin-top:6px" onclick="showChronicle('retire')">Retire with this legacy</button>`}
   </div>`, true);
 }
 function checkScoringDate(){
@@ -263,7 +260,7 @@ function outlinerItems(){
   buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', o.monthsLeft*DAYS_PER_MONTH, ()=>setTab('production')); });
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
-  (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>{ try{ showPersonnelModal(); }catch(e){} }); } });
+  (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>setTab('personnel')); } });
   // material dip — the one live decision left in the collapsed market; surfaced at the top (eta 0)
   MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
   // #19 slice C: an unstaffed critical department is a standing reliability risk — surface it in the flow
@@ -273,7 +270,7 @@ function outlinerItems(){
   // labelled and uncoloured, until deptStaffingRelPenalty() actually bites.
   { const under=understaffedForAlerts(), quiet=staffingWarningQuiet();
     if(under.length) push('👥', (under.length===1 ? (departmentDef(under[0].id)||{}).name+' dept unstaffed'
-      : `${under.length} departments unstaffed (${under.map(g=>(departmentDef(g.id)||{}).name).join(', ')})`), quiet?Infinity:0, ()=>{ try{ showPersonnelModal(); }catch(e){} }, quiet?'var(--dim)':'var(--bad)');
+      : `${under.length} departments unstaffed (${under.map(g=>(departmentDef(g.id)||{}).name).join(', ')})`), quiet?Infinity:0, ()=>setTab('personnel'), quiet?'var(--dim)':'var(--bad)');
     if(under.length&&quiet) items[items.length-1].etaText='no effect yet'; } // Infinity: not a timed event, so "next event" no longer stops 1 day in
   // station... (module builds advance time inline; nothing queued) — skip
   // mandate deadline
@@ -329,7 +326,7 @@ function outlinerItems(){
     if(best && best.eta<=48) push('🏁', best.r.name+': '+best.f.name, best.eta*DAYS_PER_MONTH, ()=>setTab('command'), best.eta<=12?'var(--warn)':'var(--dim)'); }
   // treasury runway when short
   const rw=runwayMonths();
-  if(rw<24) push('⚠', 'Treasury runway', rw*DAYS_PER_MONTH, ()=>showFinancesModal(), rw<=8?'var(--bad)':'var(--warn)'), items[items.length-1].forecast=true;
+  if(rw<24) push('⚠', 'Treasury runway', rw*DAYS_PER_MONTH, ()=>setTab('finance'), rw<=8?'var(--bad)':'var(--warn)'), items[items.length-1].forecast=true;
   items.sort((a,b)=>a.etaDays-b.etaDays);
   return items;
 }
@@ -361,28 +358,6 @@ function needsYouItems(){
 // row expandable in-place (multiple can be open; it stays one scannable surface). Reads the normalized
 // assetRegistryGroups() collector from sim.js; this function is layout only.
 let _registryOpen={}; // id -> bool, which rows are expanded (persists across re-renders while modal is open)
-// #53: Public Support was a single unexplained number. This surfaces the ledger addSupport()
-// now keeps -- what's moved it recently, grouped by reason -- as a click-through modal, the
-// same showModal pattern the rest of the UI already uses for detail views.
-function showSupportBreakdown(){
-  const rows=supportLedgerBreakdown(), mood=publicMood(), log=supportLedgerList();
-  const rowsHTML=rows.length ? rows.map(r=>{
-    const sign=r.total>0?'+':''; const color=r.total>0?'var(--ok)':(r.total<0?'var(--bad)':'var(--muted)');
-    return `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line-soft)">
-      <span>${esc(r.label)}${r.count>1?` <span class="dim" style="font-size:11px">×${r.count}</span>`:''}</span>
-      <span style="color:${color};font-variant-numeric:tabular-nums">${sign}${r.total.toFixed(1)}</span>
-    </div>`;
-  }).join('') : `<div class="dim" style="font-size:13px;padding:8px 0">No recorded drivers yet — support has been steady since the campaign began.</div>`;
-  const netRecent=round2(rows.reduce((s,r)=>s+r.total,0));
-  const span=log.length ? `since ${dayToDate(log[0].abs)}` : '';
-  showModal(`<h2>Public Support — ${Math.round(publicSupport())}% · ${esc(mood.label)}</h2>
-    <div class="dim" style="font-size:12px;margin-bottom:10px">Last ${log.length} recorded change${log.length===1?'':'s'}${span?' '+esc(span):''} — grouped by cause, most significant first.</div>
-    ${rowsHTML}
-    ${rows.length?`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0 0;margin-top:4px;border-top:1px solid var(--line);font-weight:600">
-      <span>Net over this window</span><span style="color:${netRecent>=0?'var(--ok)':'var(--bad)'}">${netRecent>=0?'+':''}${netRecent.toFixed(1)}</span>
-    </div>`:''}
-    <div class="dim" style="font-size:11px;margin-top:10px">Only the most recent ${SUPPORT_LEDGER_CAP} changes are kept — this is a recent-drivers view, not a full history.</div>`);
-}
 function toggleRegistryRow(id){ _registryOpen[id]=!_registryOpen[id]; renderFleetRegistryBody(); }
 
 function fleetRegistryBodyHTML(){
@@ -848,7 +823,7 @@ function renderSceneRndMapStation(){
   if(state.tab==='base')renderBase(); // E1.8
 }
 function renderModalRegion(){
-  if(activeModal) activeModal(); // slice 6: keep an open deep-view modal (Programs/Rivals/Personnel) in sync with state
+  if(activeModal) activeModal(); // slice 6: keep an open deep-view modal (Rivals/Doctrine) in sync with state
 }
 function renderTopbarLayout(){
   updateTimeArrows(); // keep the header time-arrow auto-run highlight in sync after a re-render
@@ -949,7 +924,7 @@ function commandSummary(){
   const era=currentEra();
   const recurring=liveRecurringEconomy();
   const eOpex=empireOpex(); // CE4(a): empire carrying cost
-  const overhead=Math.max(0, diff().overhead+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
+  const overhead=Math.max(0, diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
   const govFunding=govMonthlyFunding(); // #8: political funding from public support
   const income=recurring.revenue;
   const payroll=monthlyPayroll();
@@ -1193,7 +1168,7 @@ function postFlightPlan(d){
     const path=net>0?`Current income adds ${fM(net)}/mo.`:
       state.campaignRules?.ironman?'Reduce costs before capital runs out.':
       'Review expenses. If capital goes negative, Standard reorganization can fund a recovery flight.';
-    return plan('funds','Review finances',gap+' '+path,'showFinancesModal()');
+    return plan('funds','Review finances',gap+' '+path,"setTab('finance')");
   }
   if(d.success) return null;
   const odds=`Current attempt ${fM(need)} · ${Math.round(q.successProbability*100)}% estimated success.`;
@@ -1538,7 +1513,7 @@ function financesBreakdown(){
   ].filter(x=>x.amount>0.001);
   const divisionCost=expandedDivisionOpex(), otherEmpireCost=round2(Math.max(0,empireOpex()-divisionCost));
   const expenseItems=[
-    {label:'Base overhead', amount:diff().overhead},
+    {label:'Base overhead', amount:round2(diff().overhead*eraCostMult())}, /* the same era cost growth liveRecurringEconomy() charges */
     {label:'Market/event surcharge', amount:Math.max(0,econOverheadAdd())},
     {label:'Production upkeep', amount:productionUpkeep()},
     {label:'Other empire operating cost', amount:otherEmpireCost},
@@ -1588,41 +1563,6 @@ function financeProjections(){
   const sc=state.specialContract;
   if(sc) upcoming.push(`+${fM(sc.bonus)} special contract if flown within ${fmtTimeLeft(sc.deadlineAbs-absMonth())}`);
   return {net, horizon, upcoming};
-}
-function showFinancesModal(){
-  const b=financesBreakdown();
-  const row=(x)=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span class="dim">${x.label}</span><span style="color:var(--ok)">+${fM(x.amount)}</span></div>`;
-  const erow=(x)=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span class="dim">${x.label}</span><span style="color:var(--bad)">−${fM(x.amount)}</span></div>`;
-  const revHTML=b.revenueItems.length?b.revenueItems.map(row).join(''):'<div class="dim" style="font-size:12px">No standing income yet.</div>';
-  const expHTML=b.expenseItems.length?b.expenseItems.map(erow).join(''):'<div class="dim" style="font-size:12px">No standing expenses.</div>';
-  const events=recentCashEvents(12);
-  const evHTML=events.length?events.map(e=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0">
-      <span class="dim" style="flex:0 0 auto">${e.when}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.msg}">${e.msg}</span>
-      <span style="flex:0 0 auto;color:${e.amount>=0?'var(--ok)':'var(--bad)'}">${e.amount>=0?'+':'−'}${fM(Math.abs(e.amount))}</span>
-    </div>`).join('') : '<div class="dim" style="font-size:12px">No recent transactions logged.</div>';
-  const hist=state.metricHist||defaultMetricHist();
-  const netChart=netFlowBarsSVG(hist.net||[], {label:'monthly net, last '+METRIC_HISTORY_LEN+' months'});
-  const proj=financeProjections();
-  const horizonHTML=proj.horizon.map(h=>`<div class="metric"><div class="k">${h.label}</div><div class="v" style="color:${h.amount!=null?(h.amount>=0?'var(--ok)':'var(--bad)'):'var(--warn)'}">${h.amount!=null?fM(h.amount):h.text}</div></div>`).join('');
-  const upcomingHTML=proj.upcoming.length?proj.upcoming.map(u=>`<div class="dim" style="font-size:12px;padding:2px 0">• ${u}</div>`).join('') : '<div class="dim" style="font-size:12px">Nothing specific on the horizon — just the recurring flow above.</div>';
-  showModal(`<h2 style="margin-bottom:2px">💰 Finances</h2>
-    <p class="muted" style="font-size:12px;margin:0 0 10px">${esc(state.company)} — current standing, recent activity, and where the treasury is headed.</p>
-    <div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:12px">
-      <div style="flex:1;min-width:220px"><div class="cc-panel-h" style="margin:0 0 4px">Revenue — ${fM(b.revenue)}/mo</div>${revHTML}</div>
-      <div style="flex:1;min-width:220px"><div class="cc-panel-h" style="margin:0 0 4px">Expenses — ${fM(b.expenses)}/mo</div>${expHTML}</div>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:12px">
-      <b>Net</b><b style="font-size:16px;color:${b.net>=0?'var(--ok)':'var(--bad)'}">${b.net>=0?'+':''}${fM(b.net)}/mo</b>
-    </div>
-    ${typeof operatingSupportPanelHTML==='function'?operatingSupportPanelHTML():''}
-    <div class="cc-panel-h" style="margin:0 0 4px">Recent transactions</div>
-    <div style="max-height:150px;overflow:auto;margin-bottom:12px">${evHTML}</div>
-    <div class="cc-panel-h" style="margin:0 0 4px">Past — monthly net, last ${METRIC_HISTORY_LEN} months</div>
-    <div style="margin-bottom:12px">${netChart}</div>
-    <div class="cc-panel-h" style="margin:0 0 4px">Future — projection</div>
-    <div class="metrics" style="margin-bottom:6px">${horizonHTML}</div>
-    ${upcomingHTML}
-    <button class="btn" style="width:100%;margin-top:12px" onclick="hideModal()">Close</button>`, true);
 }
 // era band + claimed-first markers for the bottom timeline
 function ccTimeline(){
@@ -1733,9 +1673,9 @@ function siteBuildings(){
      status:`Foundry L${prodLevel('foundry')} · Pads L${prodLevel('pads')} (${launchPadCap()}/mo${curMonthPadUsed()>0?`, ${padSlotsLeft()} free`:''}${damagedPadCount()>0?`, ⚠${damagedPadCount()} repairing`:''})`, planned:false},
     {key:'rnd', icon:'⚗', name:'R&D Lab', tab:'rnd',
      status: ar?`${(RESEARCH.find(r=>r.id===ar.id)||{}).name||ar.id} · ${fmtTimeLeft(ar.monthsLeft)}`:'idle', planned:false},
-    {key:'personnel', icon:'👥', name:'Personnel', tab:'personnel', act:"showPersonnelModal()",
+    {key:'personnel', icon:'👥', name:'Personnel', tab:'personnel', act:"setTab('personnel')",
      status: (state.staff||[]).length?`${state.staff.length} hired · ${fM(monthlyPayroll())}/mo`:'unstaffed', planned:false},
-    {key:'infra', icon:'▣', name:'Orbital Ops', tab:'infra', act:"showInfrastructureModal()",
+    {key:'infra', icon:'▣', name:'Orbital Ops', tab:'infra', act:"setTab('sites')",
      status: builtFac?`${builtFac} facilit${builtFac===1?'y':'ies'} · +${fM(totalFacilityIncome())}/mo`:'no facilities', planned:false},
     {key:'map', icon:'🪐', name:'Solar System', tab:'map', status:'plan & track missions', planned:false},
     {key:'rivals', icon:'◆', name:'Rivals', tab:'rivals', act:"showRivalsModal()", status:`threat: ${threatTxt}`, planned:false},
@@ -5634,7 +5574,7 @@ function renderCCStrip(){
   if(result){ el.innerHTML=`<div class="cc-result">${result}</div>${ccSummaryDeckHTML()}`; return; }
   el.innerHTML=`
     <section class="cc-deck-card dombar-economy">
-      <div class="cc-deck-head"><div class="cc-panel-h">Venture overview</div><button class="btn ghost cc-deck-link" onclick="showFinancesModal()">Finances &rarr;</button></div>
+      <div class="cc-deck-head"><div class="cc-panel-h">Venture overview</div><button class="btn ghost cc-deck-link" onclick="setTab('finance')">Finances &rarr;</button></div>
       <div class="cc-deck-metrics">
         ${ccDeckMetric('Capital',fM(s.capital),state.money<1.5?'var(--bad)':'var(--ink)')}
         ${ccDeckMetric('Net',`${s.net>=0?'+':''}${fM(s.net)}/mo`,netCol)}
@@ -5643,7 +5583,7 @@ function renderCCStrip(){
       </div>
     </section>
     <section class="cc-deck-card dombar-exploration">
-      <div class="cc-deck-head"><div class="cc-panel-h">Programs</div><button class="btn ghost cc-deck-link" onclick="showProgramsModal()">Programs &rarr;</button></div>
+      <div class="cc-deck-head"><div class="cc-panel-h">Programs</div><button class="btn ghost cc-deck-link" onclick="openPrograms()">Programs &rarr;</button></div>
       <div class="cc-deck-title">${esc(amb.name)}</div>
       <div class="cc-deck-progress"><span style="width:${prog.pct}%;background:var(--ignite)"></span></div>
       <div class="cc-deck-sub">${prog.done}/${prog.total} ambition milestones &middot; ${prog.pct}% complete</div>
@@ -5676,7 +5616,7 @@ function ccSummaryDeckHTML(){
     : `<div class="cc-deck-sub">No missions en route.</div>`;
   return `
     <section class="cc-deck-card dombar-exploration">
-      <div class="cc-deck-head"><div class="cc-panel-h">Next milestone</div><button class="btn ghost cc-deck-link" onclick="showProgramsModal()">Objectives &rarr;</button></div>
+      <div class="cc-deck-head"><div class="cc-panel-h">Next milestone</div><button class="btn ghost cc-deck-link" onclick="openPrograms()">Objectives &rarr;</button></div>
       <div class="cc-deck-title">${esc(adv.goal||amb.name)}</div>
       <div class="cc-deck-sub">${esc(adv.program||amb.name)}</div>
       <div class="cc-deck-progress"><span style="width:${prog.pct}%;background:var(--ignite)"></span></div>
@@ -5746,7 +5686,7 @@ function railObjectivesHTML(){
       <div style="display:flex;justify-content:space-between;font-size:12px"><span class="dim">ambition ${prog.done}/${prog.total}</span><span class="num">${prog.pct}%</span></div>
       ${objHTML}
       <div style="display:flex;gap:6px;margin-top:10px">
-        <button class="btn ghost" style="flex:1;font-size:12px" onclick="showProgramsModal()">Programs →</button>
+        <button class="btn ghost" style="flex:1;font-size:12px" onclick="openPrograms()">Programs →</button>
       </div>`;
 }
 // Left rail keeps only the Basic-only focal "what to do next"; the advisor / flight plan / objectives
@@ -5768,7 +5708,7 @@ let railOpen=null;
 const RAIL_ACC=[
   {key:'mission',    label:'Mission Control',    btn:'raccMission', body:'raccMissionBody', html:railMissionHTML,    nav:()=>setTab('command')},
   {key:'flight',     label:'Design Bench',       btn:'raccFlight',  body:'raccFlightBody',  html:railFlightPlanHTML, nav:()=>setTab('bench')},
-  {key:'objectives', label:'Programs',           btn:'raccObj',     body:'raccObjBody',     html:railObjectivesHTML, nav:()=>showProgramsModal()},
+  {key:'objectives', label:'Programs',           btn:'raccObj',     body:'raccObjBody',     html:railObjectivesHTML, nav:()=>openPrograms()},
   {key:'contracts',  label:'Contracts',          btn:'raccContracts', body:'raccContractsBody', html:railContractsHTML, nav:()=>setTab('commercial')},
 ];
 let railClickTimer=null;
@@ -5936,7 +5876,7 @@ function renderCCRight(){
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div class="cc-panel-h" style="margin:0">Rivals</div>
         <span style="display:flex;gap:5px">
-        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="showChronicle('view')" title="Your century, scored — the timeline of firsts and your legacy grade">📖 Chronicle</button>
+        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="openHistoryRecord()" title="Your century, scored — the timeline of firsts and your legacy grade">📖 Chronicle</button>
         <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="showRivalsModal()">Deep view →</button></span>
       </div>
       ${rivalMini}
@@ -5945,7 +5885,7 @@ function renderCCRight(){
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div class="cc-panel-h" style="margin:0">This month</div>
-        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="showFinancesModal()" title="Detailed current/past/future cash flow">💰 Finances</button>
+        <button class="btn ghost" style="font-size:11px;padding:3px 8px" onclick="setTab('finance')" title="Detailed current/past/future cash flow">💰 Finances</button>
       </div>
       <div class="row-item"><span class="dim">Flights</span><span class="num">${o.flights}</span></div>
       <div class="row-item"><span class="dim">Revenue</span><span class="num" style="color:var(--ok)">+${fM(o.revenue)}</span></div>
@@ -6434,29 +6374,9 @@ function renderWindowPlanner(){
   const card=$('windowCard');
   if(!m.window){ card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
-  const wins=windowsFor(m.id), now=absDay();
-  const cw=state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow:null;
-  const rows=wins.map((w,i)=>{
-    const daysAway=w.abs-now;
-    const passed=daysAway<0;
-    const qLabel = w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average');
-    const qColor = w.quality>1.08?'var(--ok)':(w.quality<0.95?'var(--warn)':'var(--muted)');
-    const isCommitted=cw && cw.abs===w.abs;
-    let btn;
-    if(passed) btn=`<button class="btn" disabled>Closed</button>`;
-    else if(isCommitted) btn=`<button class="btn" style="border-color:var(--ignite);color:var(--ignite)" onclick="cancelWindow()">Committed — cancel</button>`;
-    else if(cw) btn=`<button class="btn" disabled>—</button>`;
-    else btn=`<button class="btn" onclick="commitWindow('${m.id}',${i})">Commit</button>`;
-    return `<div class="item" style="${passed?'opacity:.45':''}">
-      <div class="body">
-        <div class="title">${dayToDate(w.abs)} <span class="pill" style="color:${qColor};border-color:#3a3a3a">${qLabel} geometry</span></div>
-        <div class="sub">${daysAway>=0?fmtTimeLeft(daysAway/DAYS_PER_MONTH)+' away':'window has closed'} · payout ×${w.quality.toFixed(2)}</div>
-      </div>
-      ${btn}</div>`;
-  }).join('');
   card.innerHTML=`<h2>Launch Window Planner — Earth/Mars synodic cycle</h2>
     <div class="sub" style="margin-bottom:8px">Transfer windows open roughly every 26 months. Commit to one, then build and test before it closes — being late means waiting for the next.</div>
-    ${rows}`;
+    ${windowRowsHTML(m)}`;
 }
 
 // #3: vehicle families — persistent named lineages and their accumulated heritage
@@ -10369,7 +10289,7 @@ function renderPersonnel(){
   const monthlySalary=state.staff.reduce((a,s)=>{const p=personById(s.id);return a+(p?p.salary:0);},0);
 
   let html=`<div class="card dombar-crew" style="margin-bottom:10px">
-    <h2>${domDot('crew')}Personnel <span class="pill">${hired.length} on staff</span></h2>
+    <h3>${hired.length} on staff</h3>
     <p class="muted" style="font-size:12px;margin:-4px 0 8px">Engineers boost reliability and R&D speed. Assign an astronaut to crewed missions for reliability and payout bonuses. Morale scales all bonuses and determines attrition.</p>
     <div class="metrics adv-only">
       <div class="metric"><div class="k">Monthly payroll</div><div class="v">${fM(monthlySalary)}</div></div>
@@ -10385,6 +10305,7 @@ function renderPersonnel(){
   if(gaps.length){
     const rows=gaps.map(g=>{
       const def=departmentDef(g.id);
+      if(g.kind==='understaffed'&&staffingWarningQuiet()) return `<div class="muted" style="font-size:12px">○ <b>${def.icon} ${def.name}</b> has no one yet. That costs no reliability in this era.</div>`;
       return g.kind==='understaffed'
         ? `<div style="color:var(--bad);font-size:12px">⚠ <b>${def.icon} ${def.name}</b> is unstaffed — a core department with no engineers${deptStaffingRelPenalty()>0?` (flights capped at ${Math.round(teamRelCeiling()*100)}% reliability while any core department is empty)`:''}. Hire below.</div>`
         : `<div style="color:var(--warn);font-size:12px">○ <b>${def.icon} ${def.name}</b> has no lead — promote one to steer it.</div>`;
@@ -10468,19 +10389,10 @@ function renderPersonnel(){
     </div>`;
   }
 
-  const fallen=memorialRoll();
-  if(fallen.length){
-    html+=`<div class="card" style="margin-top:12px;background:var(--panel2);border-color:#5a2f2f">
-      <h2 style="margin-bottom:2px">🕊 Memorial Wall</h2>
-      <p class="muted" style="font-size:12px;margin:-2px 0 8px">Every astronaut lost flying for this venture.</p>
-      ${fallen.map(f=>`<div style="padding:6px 0;border-top:1px solid var(--line)">
-        <div style="font-size:13px;color:var(--ink)"><b>${esc(f.name)}</b> <span class="dim">— ${f.when}</span></div>
-        <div class="dim" style="font-size:12px">${esc(f.mission)}${f.story?`: ${esc(f.story)}`:''}</div>
-      </div>`).join('')}
-    </div>`;
-  }
+  const fallen=memorialRoll().length;
+  if(fallen) html+=`<div class="card" style="margin-top:12px">🕊 ${fallen} remembered on the Memorial Wall. <button class="btn ghost" type="button" onclick="openHistoryRecord()">Company History →</button></div>`;
 
-  box.innerHTML=html;
+  setHTML(box,html);
 }
 
 // M4b: Rivals tab — each rival's profile plus their "firsts" timeline,
@@ -12257,6 +12169,7 @@ function outpostSwitcherHTML(currentId){
   const built=Object.keys(state.facilities||{}).map(id=>facilityById(id)).filter(d=>d&&facilityBuilt(d.id));
   const btn=(on,label,act,title)=>`<button class="btn ${on?'launch':'ghost'} outpost-pick" style="font-size:12px;padding:5px 9px;${on?'background:var(--panel2);border-color:var(--ignite);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ignite);font-weight:600':''}" onclick="${act}"${title?` title="${esc(title)}"`:''}>${label}</button>`;
   const rows=built.map(d=>btn(d.id===currentId, `${d.icon} ${esc(d.name)}`, `goOutpost('${d.id}')`, d.body==='earth'?'Orbital station':'Surface base'));
+  if(isOutpostTab(state.tab)) rows.unshift(btn(false,'← All sites',"setTab('sites')",'Supply, founding and the propellant market'));
   const hasOrbital=built.some(d=>d.body==='earth'), hasSurface=built.some(d=>d.body!=='earth');
   if(!hasOrbital) rows.push(btn(state.tab==='station'&&!currentId, '▣ Plan a station', "setTab('station')", 'Draw an orbital station blueprint — dreaming is free'));
   if(!hasSurface) rows.push(btn(state.tab==='base'&&!currentId, '⛰ Plan a base', "setTab('base')", 'Draw a Moon or Mars base blueprint — dreaming is free'));
@@ -13177,7 +13090,7 @@ function bodyCardHTML(){
     ${missionsBlock}
     ${b.id==='earth'?trackingPanelHTML():''}`;
 }
-function renderBodyCard(){ const el=$('bodyCard'); if(el) el.innerHTML=bodyCardHTML(); }
+function renderBodyCard(){ setHTML($('mapPlanCard'),mapPlanHTML()); const el=$('bodyCard'); if(el) el.innerHTML=bodyCardHTML(); }
 // #89 slice 2: the tracking-station build panel — lives in Earth's body card (Map tab). This is the
 // one in-game surface that lets a player build a station, so flipping TRACKING_NETWORK_LIVE on and
 // shipping this panel are the same slice: before this exists there's no way to satisfy the gate.
@@ -13392,6 +13305,7 @@ function renderInfrastructure(){
           <div class="dim" style="font-size:12px">at ${bodyName} · since ${fs.since||'—'}</div>
         </div>
         <div class="sub" style="margin:2px 0 8px">${def.blurb}</div>
+        ${mothballHTML(def)}
         <div style="margin:6px 0 8px">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span class="dim">Resupply</span><span style="color:${supCol}">${supLabel}</span></div>
           <div style="height:6px;border-radius:3px;background:var(--panel);overflow:hidden"><div style="height:100%;width:${Math.round(supFrac*100)}%;background:${supCol}"></div></div>
@@ -13404,6 +13318,7 @@ function renderInfrastructure(){
           <div class="metric"><div class="k">Home-field bonus</div><div class="v">−${Math.round(bonus.buildDiscount*100)}% build · +${(bonus.relBump*100).toFixed(1)}% rel</div></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn" style="flex:1" onclick="goOutpost('${def.id}')">Modules and crew</button>
           <button class="btn" style="flex:1" onclick="${orbitalVisit?`flyStationVisit('${def.id}','resupply',false)`:`resupplyFacility('${def.id}')`}" ${rsReady?'':'disabled'}>${orbitalVisit&&pendingStationVisit(def.id,'resupply')?'📦 Resupply visit planned':(resupplyInTransit(def.id)?'📦 Resupply en route':(facilitySupply(def.id)>=FAC_SUPPLY_MONTHS?'Fully provisioned':`${orbitalVisit?'Fly resupply':'Resupply'} · ${fM(rsC)}`))}</button>
           <button class="btn" style="flex:1" onclick="expandFacility('${def.id}')" ${canEx?'':'disabled'}>Expand → ${fs.modules+1} · ${fM(ec)} · ${em} mo</button>
         </div>
@@ -13424,7 +13339,9 @@ function renderInfrastructure(){
       <button class="btn launch" onclick="foundFacility('${def.id}')" ${chk.ok?'':'disabled'}>${chk.ok?`Establish ${def.name} · ${fM(facilityFoundCost(def.id))}`:chk.why}</button>
       ${(reqDone&&!chk.ok&&state.money<facilityFoundCost(def.id))?affordWidgetHTML(facilityFoundCost(def.id)):''}
     </div>`;
-  }).join('');
+  });
+  /* built first, then what could be founded; the rest folds away */
+  const siteStage=FACILITY_DEFS.map(d=>facilityBuilt(d.id)?0:!d.reqMission||state.completed[d.reqMission]?1:2), later=cards.filter((c,i)=>siteStage[i]===2);
   const fp=state.fuelPrice;
   const trend = fp>state.fuelPrevPrice+0.001?'<span style="color:var(--bad)">▲</span>':(fp<state.fuelPrevPrice-0.001?'<span style="color:var(--ok)">▼</span>':'<span class="dim">—</span>');
   const buyer=state.fuelBuyer;
@@ -13447,16 +13364,15 @@ function renderInfrastructure(){
         </div>
        </div>`
     : '';
-  $('infraCard').innerHTML=`<h2>Infrastructure — what you build stays</h2>
-    <p class="muted" style="font-size:12px;margin:-4px 0 10px">Found a station or base once you've proven the capability, then invest to grow it. Facilities persist and produce every month for the rest of the game — passive income, propellant to the depot, prestige — and give a home-field advantage to missions at that body. A landing is a moment; a base is a legacy.</p>
-    ${built.length?`<div class="metrics adv-only" style="margin-bottom:12px">
+  setHTML($('infraCard'),`${built.length?`<div class="metrics adv-only" style="margin-bottom:12px">
       <div class="metric"><div class="k">Facilities</div><div class="v">${built.length}</div></div>
       <div class="metric"><div class="k">Total income</div><div class="v" style="color:var(--ok)">+${fM(totalIncome)}/mo</div></div>
       <div class="metric"><div class="k">Propellant output</div><div class="v">+${totalFuel.toFixed(1)} t/mo</div></div>
       <div class="metric"><div class="k">Science output</div><div class="v" style="color:var(--readout)">+${totalSci.toFixed(1)} ⚛/mo · ${Math.round(state.science||0)} banked</div></div>
     </div>`:''}
-    ${cards}
-    ${depotCard}`;
+    ${cards.filter((c,i)=>siteStage[i]<2).join('')}
+    ${depotCard}
+    ${later.length?`<details class="att-more" data-fold="later-sites"><summary>${later.length} more site${later.length===1?'':'s'} need${later.length===1?'s':''} a mission first</summary>${later.join('')}</details>`:''}`);
 }
 function renderNextObjective(){
   const el=$('nextObjStatus'); if(!el) return;
@@ -13478,12 +13394,12 @@ function renderPrograms(){
       <div class="dim" style="font-size:12px;margin-top:6px">Capstone: ${cap?cap.name:a.capstone}${state.completed[a.capstone]?' · <span style="color:var(--ok)">achieved</span>':''}</div>
     </div>`;
   }).join('');
-  $('ambitionCard').innerHTML=`<h2>Ambition — your company's long game</h2>
+  setHTML($('ambitionCard'),`<h2>Ambition — your company's long game</h2>
     <p class="muted" style="font-size:12px;margin:-4px 0 10px">A personal goal to chase across the decades. Every contract is a step toward it. Change it anytime — there is always a further horizon.</p>
     <div class="mission-tag">Progress toward “${amb.name}”</div>
     <div class="bar" style="margin:6px 0 4px"><div class="fill" style="width:${prog.pct}%;background:${prog.capstoneDone?'var(--ok)':'var(--ignite)'}"></div></div>
     <div class="dim" style="font-size:12px;margin-bottom:12px">${prog.done}/${prog.total} milestones flown · ${prog.pct}%${prog.capstoneDone?' · <span style="color:var(--ok)">ambition fulfilled</span>':''}</div>
-    <div class="diffgrid" style="grid-template-columns:1fr 1fr">${ambChips}</div>`;
+    <div class="diffgrid" style="grid-template-columns:1fr 1fr">${ambChips}</div>`);
   // ---- program ladder ----
   const nx=nextObjective();
   const rows=PROGRAMS.map(p=>{
@@ -13515,9 +13431,9 @@ function renderPrograms(){
       <div class="legs">${objs}</div>
     </div>`;
   }).join('');
-  $('programsCard').innerHTML=`<h2>Programs — campaigns, not one-off contracts</h2>
+  setHTML($('programsCard'),`<h2>Programs — campaigns, not one-off contracts</h2>
     <p class="muted" style="font-size:12px;margin:-4px 0 12px">Each program groups missions into a goal with a completion bonus. Fly them in any order you can unlock; finishing a program pays out, points you at the next, and can open the next era early — the world moves when someone proves the way.</p>
-    ${rows}`;
+    ${rows}`);
 }
 
 function renderSpecialBanner(){
@@ -14083,6 +13999,7 @@ function renderTechAction(){
     <span style="flex:1;min-width:8px"></span>${btn}</div>${nextRow}`;
 }
 function renderRnd(){
+  setHTML($('researchLead'),researchLeadHTML());
   renderTechTree();
   renderTechFilters();
   renderTechAction();

@@ -267,7 +267,6 @@ document.addEventListener('keydown',function(e){
     return;
   }
   // Enter also minimizes the Production drill (the boot-time top layer) — but never while typing in a field.
-  if(e.key==='Enter' && _prodModalOpen && modalOpen() && !typing && !e.repeat && !isNativeInteractive(e)){ hideModal(); e.preventDefault(); return; }
   // E0.4 Slice B: while a modal is open, Tab/Shift+Tab cycle focus WITHIN it (even from a focused field)
   // instead of escaping to background page controls. Runs before the "return on modalOpen" guard below.
   if(e.key==='Tab' && modalOpen()){ trapModalTab(e); return; }

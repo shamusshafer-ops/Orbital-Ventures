@@ -53,7 +53,7 @@ function shortDate(days){ const p=dayToDate(absDay()+Math.ceil(days)).split(' ')
 function cashLowHTML(f){
   const bad=f.low.cash<0, flat=f.low.day===0&&!f.low.label;
   const text=bad?`Cash runs out about ${shortDate(f.broke===null?f.low.day:f.broke)}`:flat?`Cash stays above ${fM(f.low.cash)} for a year`:`Lowest cash in the next year: ${fM(f.low.cash)}, ${f.low.day?shortDate(f.low.day):'now'}${f.low.label?`, after ${f.low.label}`:''}`;
-  return `<button type="button" class="cash-low${bad?' bad':''}" onclick="showFinancesModal()" title="At today's running costs, flying every rocket already ordered. No flight payment is counted, because it depends on success.">${esc(text)}</button>`;
+  return `<button type="button" class="cash-low${bad?' bad':''}" onclick="setTab('finance')" title="At today's running costs, flying every rocket already ordered. No flight payment is counted, because it depends on success.">${esc(text)}</button>`;
 }
 /* One year: the cash line with a tick for each dated item. The list below it says the same in words. */
 function timelineHTML(f,dated){

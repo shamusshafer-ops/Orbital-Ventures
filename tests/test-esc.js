@@ -62,10 +62,9 @@ check('renderLivery: livery name escaped', livHtml.includes('&quot;&gt;&lt;svg o
 
 // ---------- 7. Company name (save.js showModal-based Finances view) ----------
 state.company='<script>window.__pwnCo=1</script>"Rocket & Co\'';
-showFinancesModal();
-const finHtml=htmlOf('modalBody');
-check('showFinancesModal: no raw <script> from company name', !finHtml.includes('<script>window.__pwnCo'));
-check('showFinancesModal: company name escaped', finHtml.includes('&lt;script&gt;window.__pwnCo=1&lt;/script&gt;'));
+const finHtml=financePageHTML();
+check('Finance page: no raw <script> from company name', !finHtml.includes('<script>window.__pwnCo'));
+check('Finance page: company name escaped', finHtml.includes('&lt;script&gt;window.__pwnCo=1&lt;/script&gt;'));
 
 // ---------- 8. Vehicle family names (render.js renderVehicleFamilies — active + list + parent-pill) ----------
 state.vehicles=[

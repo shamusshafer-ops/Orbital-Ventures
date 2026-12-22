@@ -82,7 +82,7 @@ animEnabled=false; // suppress the modal pop so this exercises the flag/log side
 // ---------- showChronicle renders distinct content per mode, and the new mode is wired end to end ----------
 {
   newGame('engineer');
-  for(const mode of ['view','era','era2','era3','retire']){
+  for(const mode of ['era','era2','era3','retire']){
     showChronicle(mode);
   }
   check('showChronicle accepts every mode without throwing', true); // the loop above would have thrown otherwise
@@ -96,13 +96,9 @@ animEnabled=false; // suppress the modal pop so this exercises the flag/log side
 
 // ---------- the continue/retire button branch includes era3 ----------
 {
-  // Source-level check: the mode-gated button branch must list era3 alongside era/era2, since that
-  // branch is what decides "continues + retire" vs "close" — a missed mode here silently degrades
-  // era3's modal to the plain 'view' footer instead of the ceremony footer.
-  const fs=require('fs'), path=require('path');
-  const repo=fs.existsSync(path.join(__dirname,'..','src','render.js')) ? path.join(__dirname,'..') : process.cwd();
-  const src=fs.readFileSync(path.join(repo,'src','render.js'),'utf8');
-  check('the continue/retire button branch includes era3', /mode==='era'\|\|mode==='era2'\|\|mode==='era3'/.test(src));
+  // OV-C2.6: the everyday record is a page now, so every bookend ends in the ceremony footer.
+  for(const mode of ['era','era2','era3']){ showChronicle(mode); check(`${mode} offers to continue`, /program continues/.test(htmlOf('modalBody'))); }
+  showChronicle('retire'); check('retiring offers a new venture instead', /Found a new venture/.test(htmlOf('modalBody')) && !/program continues/.test(htmlOf('modalBody')));
 }
 
 // ---------- SAVE_VERSION was bumped for the new field ----------
