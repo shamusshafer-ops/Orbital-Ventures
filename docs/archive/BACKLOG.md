@@ -1,3 +1,5 @@
+> **Retired December 22, 2026.** Kept for reference. The only work list is [ROADMAP.md](../../ROADMAP.md); see [where items went](README.md).
+
 # Orbital Ventures — Feature Backlog (from EVALUATION-2026-07.md)
 
 Full, unprioritized-by-omission list of all 105 feature ideas from the 2026-07-10

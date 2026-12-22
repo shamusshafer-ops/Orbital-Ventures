@@ -8673,3 +8673,11 @@ knobs, reliability/base summary lines, a second build line behind long builds, m
 `test-failure-learning` updated for the intended changes. Full sweep 196/197 + 1 intentional skip. Matrix: non-floor
 bankruptcies 18/21 → 8/21, flights at the reliability cap 81–94% → 26–53%, opening out-of-loans 7/30 → 4/30.
 
+### 2026-12-22 — One roadmap (Claude)
+
+At the owner's request, `ROADMAP.md` became the only work list: 30 open steps in order, one line per finished step,
+parked ideas and the decision log. The previous `ROADMAP.md`, `docs/company-redesign/ROADMAP.md`, `BACKLOG.md`,
+`THE-LIST-TO-DO.md`, `MIGRATION.md` and four handoffs moved to `docs/archive/`, whose README records where each open
+item went (merged, parked or closed) and why. Full evidence for OV-C1.1 to OV-C3.2 is in
+`docs/archive/COMPANY-REDESIGN-ROADMAP-through-C3.2.md`. Open labels were checked against the source; several "not
+started" items were already built and several ticked ones were not. Documentation only; no game or test changes.

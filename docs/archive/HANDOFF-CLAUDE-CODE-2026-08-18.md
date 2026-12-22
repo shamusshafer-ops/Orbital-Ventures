@@ -1,3 +1,5 @@
+> **Retired December 22, 2026.** Kept for reference. The only work list is [ROADMAP.md](../../ROADMAP.md); see [where items went](README.md).
+
 # Claude Code handoff — 2026-08-18 checkpoint
 
 *Supersedes `docs/HANDOFF-CLAUDE-CODE-2026-08-12.md` for current state, but that file's Calendar

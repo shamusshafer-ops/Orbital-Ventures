@@ -2,9 +2,9 @@
 
 **Game design document · December 19, 2026 · Revision 1**
 
-[Seven-phase implementation roadmap](ROADMAP.md) · [Implementation baseline](../../src) · [Existing simulation specification](../../orbital-ventures-systems-spec.md)
+[Seven-phase implementation roadmap](../../ROADMAP.md) · [Implementation baseline](../../src) · [Existing simulation specification](../../orbital-ventures-systems-spec.md)
 
-This is the design for a new, independent redesign effort. The companion roadmap owns its work list and progress. Earlier roadmaps remain historical and technical references. This document describes intended play. Proposed mechanics, screen names and tuning targets do not imply those changes have shipped.
+This is the design for a new, independent redesign effort. The [project roadmap](../../ROADMAP.md) owns the work list and progress. Earlier roadmaps are in [docs/archive](../archive/README.md). This document describes intended play. Proposed mechanics, screen names and tuning targets do not imply those changes have shipped.
 
 ## 1. The company I want to build
 
@@ -274,4 +274,4 @@ A career retrospective should answer which family paid for expansion, which loss
 | Eras, programs, ambitions, annual goals and chronicle | Calibrate pace and build the career record | 5, 6, 7 |
 | Routes, windows, tracking, docking, assembly, depots, stations, bases and local production | Show mission consequences and operating costs before further expansion | 7 |
 
-Retire redundant presentations only after their actions and history have a reachable replacement. Defer new planets, blanket research expansion, mandatory station tiers, a replacement engine and commercial launch work. A future idea enters this effort through a concrete owner problem and a measurable outcome in the [roadmap](ROADMAP.md).
+Retire redundant presentations only after their actions and history have a reachable replacement. Defer new planets, blanket research expansion, mandatory station tiers, a replacement engine and commercial launch work. A future idea enters this effort through a concrete owner problem and a measurable outcome in the [roadmap](../../ROADMAP.md).

@@ -2,7 +2,11 @@
 
 ⚠️ **Read the STATUS block below first.** It is rewritten in full each session — not appended to.
 Everything from `## History (pure append below)` onward is the permanent archive: never edit or
-reorder existing entries there, only add new ones at the end, same as `ROADMAP.md`.
+reorder existing entries there, only add new ones at the end, same as `ROADMAP-HISTORY.md`.
+
+**What to do next: [`ROADMAP.md`](ROADMAP.md), first unchecked item. It is the only work list** (since 2026-12-22).
+The old roadmaps, `BACKLOG.md`, `THE-LIST-TO-DO.md` and the handoffs are retired in `docs/archive/`; mentions of
+them below are history. RULE: never start a second work list; new ideas go under "Parked ideas" in `ROADMAP.md`.
 
 ---
 
@@ -134,21 +138,13 @@ perpetual (Gate 3 tests rely on that). Bot: `BOT_TEST/RELCUT/SHOCK=Y:f/SCIENCE/B
 > When you start a task, replace this line with: `<task> — <Claude|Codex> — started <date>`.
 > When done, clear it back to "(none claimed right now)" and add your entry to the history below.
 
-**Codex checkpoint — 2026-09-07:** Read
-[the Codex pass-on](docs/HANDOFF-CODEX-2026-09-07.md) for the current review,
-implementation status, and prioritized engineering/realism/gameplay recommendations.
-It records mass fix `1634a3f` on `codex/mission-mass-accounting` (draft PR #2,
-not merged at this checkpoint), with 168 passing headless suites and one intentional
-skip. That measured baseline supersedes the older suite counts above for this
-branch. Browser validation and the proposed follow-on features remain open.
-
 **Human-blocked — needs a real browser, no agent can close these:**
 - `BENCH_V2` flipped to `true` 2026-11-14 at the owner's request (part bench now visible on the
   Design Bench). Since E3.7 (2026-11-14) it drives the FLOWN rocket: part edits write
   `state.stages`/`state.boosters` (`benchCommit`), slider/family/blueprint edits regenerate the graph
   (`benchBuild` signature sync), payload comes from the mission, and aero drag is real flight physics
   (`aeroLossFrac`, applied in `computeVehicle` + `simulateMission`'s launch leg, never in
-  `stackPerformance`). Human playtest checklist in ROADMAP.md (Tier 2 A1) still unrun.
+  `stackPerformance`). Human playtest still unrun: ROADMAP.md OV-R3.
 - Gate 6 browser items: re-capture `docs/ui-baseline/` (every existing file is smaller than its
   filename claims — `command-1920x1080.png` is actually 1003×1072, so no before/after comparison
   against them is valid); confirm F8. The palettes are now LIVE (2026-11-14 layout/theme pass: Mission Dark,
@@ -254,23 +250,12 @@ review exists for it. A Gate 7 is referenced in `GATE-1-CONTRACTS.md` but never 
   purpose" from scratch (cost real time twice this week: the post-failure hold screen, the 0.1×
   default speed).
 - Claim a task in the STATUS block above before starting it; clear the claim when you push.
-- `ROADMAP-HISTORY.md` and the History section below stay pure-append, always: completed session
-  writeups go at the end of `ROADMAP-HISTORY.md`, never into `ROADMAP.md`. `ROADMAP.md` is now the
-  forward-looking file (workflow, milestone status, open threads, scoped/`Planned` blocks) and may
-  be edited in place — tick status, close out a scoped block, add new planned work. Read it first
-  at session start; open `ROADMAP-HISTORY.md` only when you need detail on a specific past slice.
-  This STATUS block is the one full-overwrite exception — rewrite it each session; never touch
-  anything past the divider.
-- **Keep `ROADMAP.md` lean; archive on a recurring basis, not once.** The 2026-07-28 split created
-  `ROADMAP-HISTORY.md`, but `ROADMAP.md` grew straight back to 210KB within two weeks and was
-  archived again on 2026-08-12 (2579 → 1861 lines, 210KB → 146KB). Every session pays that cost up
-  front, since this file is read at session start. When a scoped block has no open `[ ]` items left,
-  move it to `ROADMAP-HISTORY.md` rather than leaving it in place. Two rules learned from the
-  2026-08-12 pass: (1) verify completion against the *codebase*, not a section's own header — several
-  blocks titled "not built" were in fact shipped, and one (E3) reads as complete but must stay
-  because `BENCH_V2` is still flagged OFF pending a browser playtest; (2) before moving anything,
-  grep the retained text for `see § <section>` pointers into it and rewrite them to name
-  `ROADMAP-HISTORY.md`, or the move leaves dangling references.
+- `ROADMAP-HISTORY.md` and the History section below stay pure-append, always. This STATUS block is the
+  one full-overwrite exception: rewrite it each session; never touch anything past the divider.
+- **Keep `ROADMAP.md` short and in order.** It holds open steps, one line per finished step, parked ideas
+  and the decision log. When a step is done, put the write-up at the end of `ROADMAP-HISTORY.md` and leave
+  one ticked line with the commit. It grew to 210KB twice when write-ups stayed in it. Verify completion
+  against the codebase, not a heading or a tick, and check for links into anything you move.
 - The Git Data API push itself is a conflict guard: pushing against a stale base SHA fails outright
   rather than silently overwriting the other agent's work. If a push fails, re-pull, don't force.
 - **SAVE COMPATIBILITY IS NOT REQUIRED (owner directive, 2026-07-28).** This is a single-player game

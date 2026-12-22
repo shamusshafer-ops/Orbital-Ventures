@@ -14,7 +14,7 @@ Found and run a space launch company from the Pioneer era (1940s) through specul
 - **M3b-i** — Mars Flyby/Orbit, launch window planner (Earth–Mars synodic cycle), Solar System map with clickable Δv profiles per body and zoom.
 - **M3b-ii** — Refueling depots (Tanker Run + LEO depot top-off) and Lunar/Mars ISRU — breaks the rocket equation's compounding for the first time.
 
-See `ROADMAP.md` for full milestone detail, open scoping notes, and candidate next steps.
+See `ROADMAP.md` for what is next, in order. It is the only work list.
 Completed session-by-session history lives in `ROADMAP-HISTORY.md`.
 
 ## Design philosophy
@@ -25,9 +25,10 @@ Completed session-by-session history lives in `ROADMAP-HISTORY.md`.
 
 ## Docs
 
-- [Codex pass-on](docs/HANDOFF-CODEX-2026-09-07.md) — review recommendations, mass-fix status, validation limits, and suggested next slices.
-- `ROADMAP.md` — milestone status, workflow, open threads, and what's next.
+- [`ROADMAP.md`](ROADMAP.md) — the only work list: every remaining step in order, plus parked ideas.
 - `ROADMAP-HISTORY.md` — append-only log of completed session work (split out of `ROADMAP.md`, 2026-07-28).
+- [`docs/company-redesign/README.md`](docs/company-redesign/README.md) — current game design document.
+- [`docs/archive/`](docs/archive/README.md) — retired roadmaps, backlog and handoffs, and where their open items went.
 - `orbital-ventures-design.md` — original full design document (tech tree, economy, personnel, Solar System map).
 - `orbital-ventures-systems-spec.md` — deep dive on the rocket-equation vehicle design and ECLSS systems.
 

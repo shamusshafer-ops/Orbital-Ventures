@@ -1,3 +1,5 @@
+> **Retired December 22, 2026.** Kept for reference. The only work list is [ROADMAP.md](../../ROADMAP.md); see [where items went](README.md).
+
 # Codex pass-on — engineering, realism, and gameplay recommendations
 
 ## Current checkpoint
@@ -34,7 +36,7 @@ covered launch-mass agreement across assembly, depot, and power choices.
 Build parity, generated-script syntax, quarantine, and diff checks passed.
 Corrected hardware mass can reduce the margins of previously marginal designs.
 
-See [MISSION-MASS-ACCOUNTING.md](MISSION-MASS-ACCOUNTING.md) for the exact model.
+See [MISSION-MASS-ACCOUNTING.md](../MISSION-MASS-ACCOUNTING.md) for the exact model.
 Existing profiles still use an explicitly labeled coast-timing approximation;
 the change does not solve transfer trajectories or replace ISRU with inventory.
 

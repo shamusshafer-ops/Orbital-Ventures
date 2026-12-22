@@ -1,3 +1,5 @@
+> **Retired December 22, 2026.** Kept for reference. The only work list is [ROADMAP.md](../../ROADMAP.md); see [where items went](README.md).
+
 # MIGRATION.md — 3D Viewport + Deeper Orbital Mechanics
 
 **Status:** Scoping / not started. Renderer path and orbital-mechanics depth RESOLVED

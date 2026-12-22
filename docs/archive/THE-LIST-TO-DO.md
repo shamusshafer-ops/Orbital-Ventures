@@ -1,3 +1,5 @@
+> **Retired December 22, 2026.** Kept for reference. The only work list is [ROADMAP.md](../../ROADMAP.md); see [where items went](README.md).
+
 # The LIST TO DO
 
 ## Remaining Roadmap Scope
