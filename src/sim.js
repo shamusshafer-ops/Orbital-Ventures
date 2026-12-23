@@ -1245,12 +1245,12 @@ function resumeCampaignNotice(){
 }
 function annualReviewTick(){
   if(state.over||state.year<=1942) return;
-  const prev=state.review, graded=[];
+  const prev=state.review, graded=[], away=!!prev&&administrationDuring(prev.year); /* OV-C3.5: no charge for a year spent partly in administration */
   if(prev&&prev.chosen){
     for(const o of prev.chosen){ const met=objectiveMet(o,prev.snap);
       if(met){ state.money=round2(state.money+(o.reward.money||0)); bookCash(o.reward.money||0,'bonus','Annual objective met'); state.rep+=(o.reward.rep||0); if(o.reward.support) addSupport(o.reward.support,'reviewObjective'); }
-      else addSupport(-REVIEW_MISS_SUPPORT,'reviewObjectiveMissed');
-      graded.push(Object.assign({},o,{met, progress:objectiveProgress(o,prev.snap)})); }
+      else if(!away) addSupport(-REVIEW_MISS_SUPPORT,'reviewObjectiveMissed');
+      graded.push(Object.assign({},o,!met&&away?{away}:null,{met, progress:objectiveProgress(o,prev.snap)})); }
   }
   const last=prev&&prev.snap||null, now=reviewSnapshot();
   state.review={year:state.year, snap:now, last, graded, offered:reviewOffers(last), chosen:null, pending:true};
@@ -1275,7 +1275,7 @@ function showAnnualReview(){
   _reviewPick=_reviewPick.filter(id=>rv.offered.some(o=>o.id===id));
   const s=rv.snap, l=rv.last, d=(k)=>l?s[k]-l[k]:null, sign=v=>v==null?'—':(v>=0?'+':'')+v;
   const stat=(k,v)=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  const graded=(rv.graded||[]).map(g=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${g.met?'<b style="color:var(--ok)">✓</b>':'<b style="color:var(--bad)">✕</b>'} ${esc(objectiveLabel(g))} <span class="dim">(${Math.min(g.progress.have,g.progress.need)}/${g.progress.need})</span></span><span class="dim">${g.met?`+${fM(g.reward.money)}${g.reward.rep?` · +${g.reward.rep} rep`:''}${g.reward.support?` · +${g.reward.support} support`:''}`:`−${REVIEW_MISS_SUPPORT} support`}</span></div>`).join('');
+  const graded=(rv.graded||[]).map(g=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${g.met?'<b style="color:var(--ok)">✓</b>':'<b style="color:var(--bad)">✕</b>'} ${esc(objectiveLabel(g))} <span class="dim">(${Math.min(g.progress.have,g.progress.need)}/${g.progress.need})</span></span><span class="dim">${g.met?`+${fM(g.reward.money)}${g.reward.rep?` · +${g.reward.rep} rep`:''}${g.reward.support?` · +${g.reward.support} support`:''}`:g.away?'not counted: company was closed':`−${REVIEW_MISS_SUPPORT} support`}</span></div>`).join('');
   const rivals=RIVALS.map(r=>{ const all=Object.keys(state.rivalFired||{}).filter(k=>k.indexOf(r.id+'|')===0).length; const p=rivalProjectedYear(r);
     return `<div class="row" style="justify-content:space-between;font-size:12px;padding:2px 0"><span>${r.flag} ${esc(r.name)} · ${all} firsts</span><span class="dim">${p?`next: ${esc(p.goal.name)} ~${p.year}`:'no goals left'}</span></div>`; }).join('');
   const offers=rv.offered.map(o=>{ const on=_reviewPick.includes(o.id);
@@ -1339,6 +1339,7 @@ function mandateScheduleMultiplier(md,month){
   return 1+SCHEDULE_PRESSURE_MAX*(1-clampA((md.deadlineAbs-month)/lead,0,1));
 }
 function fulfillMandateIfMatch(missionId){
+  if(sponsoredLaunchTransaction()) return; /* the sponsor's flight, not ours: our own promise still stands */
   const md=state.mandate; if(!md || !md.accepted || md.missionId!==missionId) return;
   if(absMonth()<=md.deadlineAbs){
     const scheduleMult=mandateScheduleMultiplier(md,absMonth());
@@ -1588,6 +1589,7 @@ function tickSpecialContract(){
 }
 const SPECIAL_BONUS_REP=2;
 function fulfillSpecialIfMatch(missionId){
+  if(sponsoredLaunchTransaction()) return;
   const sc=state.specialContract; if(!sc || sc.missionId!==missionId) return;
   if(absMonth()<=sc.deadlineAbs){
     state.money+=sc.bonus; bookCash(sc.bonus,'bonus',sc.title); addSupport(3,'scoopBonus'); state.rep+=SPECIAL_BONUS_REP;
@@ -10239,7 +10241,7 @@ function showModal(html,view,locked){
   modalEl.classList.remove('hidden');
   if(!wasOpen){ mb.classList.add('modal-entering'); mb.addEventListener('animationend',()=>mb.classList.remove('modal-entering'),{once:true}); }
   try{ if(!mb.getAttribute('tabindex')) mb.setAttribute('tabindex','-1'); }catch(e){}
-  if(!wasOpen){ try{ const f=modalFocusableElements(mb); if(f.length){ f[0].focus(); } else { mb.focus(); } }catch(e){} }
+  if(!wasOpen){ try{ const f=modalFocusableElements(mb); if(f.length){ f[0].focus({preventScroll:true}); } else { mb.focus({preventScroll:true}); } mb.scrollTop=0; modalEl.scrollTop=0; }catch(e){} } /* a long dialog opens at its heading, not at its first button */
 } // view=true → wide, left-aligned, scrollable deep-view layout
 function hideModal(){
   // A flight call is released by its resolver. Escape cannot orphan it.

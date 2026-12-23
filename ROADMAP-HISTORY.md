@@ -8789,3 +8789,27 @@ station, to 1953, seeds 2, 3 and 5: identical to the build before. Nothing new i
 
 **Not covered.** The comparison takes one choice at a time and prices the bench rocket. Jobs that need a transfer window are not offered as the job to measure against. An extra bay is
 described but not given a money value.
+
+### 2026-12-22 — OV-C3.5: recovery with live obligations (Claude)
+
+Each path was played out with a customer delivery, a mandate, a special contract and job offers all open.
+
+**Found and fixed.**
+- *A second penalty for one closure.* A reorganization takes about 13 months. Every promise kept its old date, so the first month back charged a missed delivery (−2 reputation and the
+  renewal fee at risk), a failed mandate (−10 support) and a lost special contract. Dates now move by exactly the months away.
+- *No way back.* A recovered company has $0 and the cheapest rocket needs $0.44M. With its bridge loans used it could only go insolvent again. A successful return now offers one restart loan.
+- *Bankrupt over a rounding error.* Operating support paid in millionths, so some companies at $0 ended the first day $0.0000005M short and were closed. Support now lasts its 90 days.
+- *Loans that could not help.* A $3M loan against a $10M deficit took the reputation and left the company insolvent the next day.
+- *The sponsor's flight used up our promise.* A mandate or special contract for First Flight was cleared by the sponsored flight, unpaid.
+- *Wrong dates.* Support showed an expiry decades out, the cash forecast ignored support, and Up Next dated mandates up to a month early.
+
+**Now explained.** Before choosing: what each loan leaves, how long it lasts, what survives a reorganization, what does not wait and when work resumes. After: what is owed, with new dates.
+
+**Already right, now tested.** Late work is paid and risks the renewal but is not also counted as missed. A lost rocket leaves the delivery owed. Declining costs nothing.
+
+**The Gate 3 re-audit.** The roadmap said it never ran. `docs/evidence/GATE-3-EVIDENCE.md` records that it ran on 2026-08-09 and its findings were fixed. This pass covers what was added since.
+
+**Evidence.** `test-recovery.js`, 47 checks; twelve planted errors all caught. Reloading before or after settlement moves dates and money once. Nothing new needs a save change: the two
+markers sit in the reorganization's existing receipts, so `SAVE_VERSION` stays 84. A save already past its closure keeps the dates it has.
+
+**Not covered.** The autoplay bot does not use reorganization, so how often the restart loan leads to a lasting recovery is unmeasured; that belongs to OV-C5.2.

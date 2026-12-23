@@ -276,7 +276,7 @@ function outlinerItems(){
   // station... (module builds advance time inline; nothing queued) — skip
   // mandate deadline
   const md=state.mandate;
-  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, (md.deadlineAbs-nowM)*DAYS_PER_MONTH, ()=>setTab('commercial'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
+  if(md&&md.accepted) push('📜', 'Mandate: '+md.name, lastDayOfMonthAbs(md.deadlineAbs)-absDay(), ()=>setTab('commercial'), (md.deadlineAbs-nowM)<=6?'var(--warn)':null);
   else if(md&&!md.accepted) push('📜', 'Mandate offer: '+md.name, 0, ()=>{ showMandateModal(); }, 'var(--ignite)');
   // special contract (feature 4)
   const sc=state.specialContract;
@@ -342,6 +342,7 @@ function outlinerEtaText(d){
 function needsYouItems(){
   const out=[], add=(icon,label,go,color,key)=>out.push({icon,label,go,color,key});
   try{
+    { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
     for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${h.hullId} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); }
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);

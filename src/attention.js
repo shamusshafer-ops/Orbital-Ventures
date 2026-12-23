@@ -42,12 +42,13 @@ function cashForecast(extra){ /* `extra`: what-if steps {day, amount, rate, labe
   for(const b of flightBillsDue()){ const o=orders.find(x=>x.id===b.id); at(o?o.monthsLeft*DAYS_PER_MONTH:0,-b.bill,0,`flying ${b.name}`); }
   for(const c of (state.passiveContracts||[])) if(!c.service&&c.income>0&&Number.isFinite(c.monthsLeft)) at(c.monthsLeft*DAYS_PER_MONTH,0,-c.income/DAYS_PER_MONTH,'contract income ending');
   { const debt=debtView(); if(debt&&debt.months) at(debt.balance/debt.service*DAYS_PER_MONTH,0,debt.service/DAYS_PER_MONTH,'the last loan repayment'); }
+  { const help=operatingSupportView(); if(help&&perDay<0){ const rate=Math.min(help.monthlyCap/DAYS_PER_MONTH,-perDay); at(0,0,rate,''); at(Math.min(help.daysLeft,help.remaining/rate),0,-rate,'operating support ending'); } }
   for(const s of extra||[]) at(s.day,s.amount,s.rate,s.label);
   steps.sort((a,b)=>a.day-b.day);
   let cash=state.money, rate=perDay, day=0, low={cash,day:0,label:''}, broke=null; const points=[{day:0,cash}];
-  const to=d=>{ const next=cash+rate*(d-day); if(broke===null&&next<0) broke=cash<0?day:Math.ceil(day+cash/-rate); cash=next; day=d; };
+  const to=d=>{ const next=cash+rate*(d-day); if(broke===null&&next<-1e-6) broke=cash<0?day:Math.ceil(day+cash/-rate); cash=next; day=d; };
   const mark=label=>{ points.push({day,cash}); if(cash<low.cash-0.005) low={cash,day,label}; };
-  for(const s of steps){ to(s.day); mark(''); cash+=s.amount; rate+=s.rate; if(broke===null&&cash<0) broke=day; mark(s.label); }
+  for(const s of steps){ to(s.day); mark(''); cash+=s.amount; rate+=s.rate; if(broke===null&&cash<-1e-6) broke=day; mark(s.label); }
   to(CASH_HORIZON_DAYS); mark('');
   return {points, low:{cash:round2(low.cash),day:low.day,label:low.label}, broke, net:round2(perDay*DAYS_PER_MONTH)};
 }

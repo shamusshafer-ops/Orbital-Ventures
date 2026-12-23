@@ -167,6 +167,22 @@ This suspension is a simulation abstraction of creditor/sponsor protection and
 custodial operation. It does not claim that inhabited facilities were literally
 abandoned or that real staff could be furloughed without consequence.
 
+### Amendment, OV-C3.5 (2026-12-22): obligations wait
+
+The suspension freezes the rules that miss a promise but not the calendar, so every promise used to fall due together in the first ordinary
+month: a second, unannounced charge for one closure. When a cycle closes, by success or non-success, `resumeObligations()` moves these dates by
+the number of month ticks skipped: job and service offers, a rival's bid on an offer, the customer's delivery record, the mandate, the special
+contract, station crew rotation and resupply contracts, and a crisis with its funding. It runs once per cycle (`receipts.resumed`). While a cycle
+is open the dates are untouched, so a deferred flight that arrives is still judged against its original date. Flight arrivals, rivals and
+transfer windows never move. The sponsored flight cannot fulfil, or use up, the company's own mandate or special contract. Annual objectives
+missed in a year partly spent in administration cost no support.
+
+**Restart loan.** Capital still reopens at `$0`, and no cash is awarded. That left a company with no bridge loans unable to order any rocket, so
+the continuity guarantee did not hold. Each successful return to flight now offers one loan on the ordinary bridge terms, for 90 days
+(`receipts.restartLoan`). It is ordinary debt, does not count as a bridge loan and has no reputation cost, because the reorganization charged it.
+
+**Bridge loans** are not sold when all those remaining could not clear the deficit. If one is not enough but two are, the choice reopens at once.
+
 ### Deferred-flight ownership
 
 A foreground transaction must settle before entry, but the campaign may contain

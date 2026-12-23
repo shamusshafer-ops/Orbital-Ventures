@@ -135,6 +135,10 @@ formula for a rival date. RULE: a "what if" goes through `whatIf({field:newConta
 RULE: `raceEntry(m).at` is set only when every step has a date and today's cash pays for it; `soonest` is only a lower bound. `rivalCatchUp()` is the date jump caused by
 finishing an era-opening Program. Research speed lives in `researchRate(node)`, a new hire in `newHireRecord(id)`. Suite: `test-expansion.js` carries each forecast out.
 
+**Recovery (2026-12-22, OV-C3.5, `src/recovery.js`):** administration pauses the rules but not the calendar. RULE: anything new with an absolute due date that the player owes must be
+added to `resumeObligations()`, or it falls due the moment a closure ends. RULE: capital reopens at `$0`; the restart loan is debt, never a grant. `cashForecast()` counts operating
+support until it ends. Contract: the OV-C3.5 amendment in `docs/GATE-3-CONTRACTS.md`. Suite: `test-recovery.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

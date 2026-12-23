@@ -93,8 +93,10 @@ function applyOperatingSupportDay(){
   const eligibleBurn=reorganizationAccrual(realizedMonthlyBurn/DAYS_PER_MONTH);
   const dailyCap=reorganizationAccrual(support.monthlyCap/DAYS_PER_MONTH);
   const paid=reorganizationAccrual(Math.min(dailyCap,eligibleBurn,support.remaining));
+  /* The cap is kept in whole cents and receipts in millionths. A gap smaller than that is rounding, and must not bankrupt a company at $0. */
+  const exact=realizedMonthlyBurn/DAYS_PER_MONTH, cash=Math.abs(exact-paid)<0.0002?exact:paid;
   if(paid>0){
-    state.money+=paid; bookFlow(paid,'relief'); support.remaining=reorganizationAccrual(support.remaining-paid); support.paid=reorganizationAccrual(support.paid+paid);
+    state.money+=cash; if(Math.abs(state.money)<1e-9) state.money=0; bookFlow(cash,'relief'); support.remaining=reorganizationAccrual(support.remaining-paid); support.paid=reorganizationAccrual(support.paid+paid);
   }
   support.monthsLeft=Math.max(0,REORGANIZATION_RULES.exitSupportMonths-Math.floor(elapsed/DAYS_PER_MONTH));
   support.receipts=support.receipts||{};
@@ -465,6 +467,7 @@ function settleSponsoredAttempt(tx,outcome){
     r.receipts.settlement.capturedRevenue=round2(state.money-capitalBefore); state.money=round2(capitalBefore); bookCash(-r.receipts.settlement.capturedRevenue,'finance','Assigned to the restructuring estate');
     r.receipts.settlement.capitalAtSettlement=state.money;
   }
+  resumeObligations(r); /* OV-C3.5: whatever was owed waits out the closure */
   const insolvency=state.insolvency;
   state.lastReorganization=makeReorganizationRecord(r); state.reorganization=null;
   if(success){
@@ -496,7 +499,7 @@ function operatingSupportPanelHTML(){
       <div class="metric"><div class="k">Recurring-cost cap</div><div class="v">${fM(v.monthlyCap)}/mo</div></div>
       <div class="metric"><div class="k">Expires</div><div class="v">${v.daysLeft} days</div></div>
     </div>
-    <p class="muted" style="font-size:11px;margin:0">This is not spendable Capital. Each day it offsets eligible recurring operating burn up to the frozen cap. Purchases never qualify; unused authority expires ${dateOfAbs(v.endAbs)}.</p>
+    <p class="muted" style="font-size:11px;margin:0">This is not spendable Capital. Each day it offsets eligible recurring operating burn up to the frozen cap. Purchases never qualify; unused authority expires ${dayToDate(v.endAbs)}.</p>
   </div>`;
 }
 function closeReorganizationResult(){
@@ -514,7 +517,7 @@ function showReorganizationSuccessModal(pendingCelebration){
       <div class="metric"><div class="k">Article</div><div class="v">${esc(last.mission.hullId)}</div></div>
       <div class="metric"><div class="k">Escrow spent</div><div class="v">${fM(last.escrow.spent)}</div></div>
       <div class="metric"><div class="k">Unused authority closed</div><div class="v">${fM(last.escrow.returned)}</div></div>
-    </div>${operatingSupportPanelHTML()}
+    </div>${resumedHTML(last)}${operatingSupportPanelHTML()}${restartLoanHTML('showReorganizationSuccessModal(_reorganizationResultFollowup)')}
     <button class="btn launch" style="width:100%" onclick="closeReorganizationResult()">Resume ordinary operations</button>`,true,true);
   return true;
 }
@@ -527,6 +530,7 @@ function chooseBridgeLoan(insolvencyId,requestId){
   }
   const ins=state.insolvency;
   if(!ins||ins.id!==String(insolvencyId||'')||ins.status!=='open'||(state.bailouts||0)>=2) return false;
+  if(!bridgeLoanView().enough){ announceAction('The loans you have left cannot clear this deficit.'); return false; }
   const terms=bailoutTerms(), fingerprint=requestIntentFingerprint('bridge-loan',{insolvencyId:ins.id,uses:state.bailouts||0,terms});
   const replay=inspectRequestReceipt(requestId,'bridge-loan',fingerprint); if(!replay.ok) return false;
   if(replay.replay) return true;
@@ -534,7 +538,7 @@ function chooseBridgeLoan(insolvencyId,requestId){
   state.loanInterest=round2(loanInterest()+terms.interest); state.loanBalance=round2((state.loanBalance||0)+terms.amount*LOAN_REPAY_MULT); state.over=false; /* P1: amortizing, not perpetual */
   recordRequestReceipt(requestId,'bridge-loan',fingerprint,ins.id,null,ins.id); archiveResolvedInsolvency(ins,'loan');
   log('note',`Emergency bridge loan: +${fM(terms.amount)}, −${terms.repCost} rep, +${fM(terms.interest)}/mo debt service until ${fM(terms.amount*LOAN_REPAY_MULT)} is repaid (~${Math.round(LOAN_REPAY_MULT/BAILOUT_INTEREST)} months). (${2-state.bailouts} remaining)`);
-  checkpointReorganizationSave(); _reorganizationModalLocked=false; hideModal(); render(); return true;
+  checkpointReorganizationSave(); _reorganizationModalLocked=false; hideModal(); if(state.money<0) evaluateTerminalAfterTransaction(); else render(); return true;
 }
 
 function confirmReorganization(insolvencyId){
@@ -550,6 +554,7 @@ function confirmReorganization(insolvencyId){
       <div class="metric"><div class="k">Legacy score</div><div class="v">−${penalties.legacyLoss}</div></div>
     </div>
     <p class="muted" style="font-size:12px">${debt.renegotiatedNow?`Creditors reduce bridge-loan service once, from ${fM(debt.interestBefore)}/mo to ${fM(debt.interestAfter)}/mo.`:'The one-time creditor workout has already been used; existing loan service remains.'} Rivals continue while ordinary operations are suspended.</p>
+    ${administrationTermsHTML()}
     <p class="muted" style="font-size:12px">The sponsor funds one new uncrewed A-4 First Flight article through restricted escrow. Deferred missions keep their dates and physical outcomes; any cash they settle during administration belongs to the restructuring estate, not player Capital.</p>
     <p class="muted" style="font-size:12px"><b>Failure is costly:</b> any resolved non-success closes this cycle. Continuing then requires a fresh reorganization, another 360-day stand-down, and another full set of penalties.</p>
     <button class="btn launch" style="width:100%" onclick="acceptReorganization('${ins.id}','reorg:${ins.id}')">Accept these terms</button>
@@ -558,9 +563,8 @@ function confirmReorganization(insolvencyId){
 }
 
 function reorganizationOfferHTML(ins){
-  const rules=state.campaignRules||makeCampaignRules({ironman:false}), usesLeft=2-(state.bailouts||0), terms=bailoutTerms();
-  const loan=usesLeft>0?`<button class="btn" onclick="chooseBridgeLoan('${ins.id}','loan:${ins.id}:${state.bailouts||0}')">Emergency bridge loan (+${fM(terms.amount)}, −${terms.repCost} rep, +${fM(terms.interest)}/mo for ~${Math.round(LOAN_REPAY_MULT/BAILOUT_INTEREST)} months)</button>`
-    :'<div class="dim" style="font-size:12px;margin-top:6px">No further bridge loans are available.</div>';
+  const rules=state.campaignRules||makeCampaignRules({ironman:false}), usesLeft=2-(state.bailouts||0);
+  const loan=bridgeLoanHTML(ins);
   const penalties=calculateReorganizationPenaltyTerms(state.rep,Math.max(0,round2(-finiteRecordNumber(state.money))),(state.reorganizationSeq||0)+1), debt=calculateReorganizationDebtTerms(loanInterest(),!!state.debtRenegotiated);
   const failed=state.lastReorganization&&state.lastReorganization.phase==='failed'?state.lastReorganization:null;
   const reorg=rules.ironman
@@ -598,7 +602,7 @@ function resumeReorganizationUI(){
   if(r.phase==='standdown'){
     const total=REORGANIZATION_RULES.standdownDays, elapsed=Math.max(0,Math.min(total,absDay()-r.acceptedAbs)), remaining=Math.max(0,r.standdownEndsAbs-absDay());
     const pct=total>0?Math.round(elapsed/total*100):0;
-    body=`<h2>Program under administration</h2><p class="muted">Ordinary research, production, staffing, facilities, contracts, purchases, and time controls are suspended. Rivals continue. Deferred arrivals keep their dates and may temporarily take Mission Control.</p>${reorganizationStatusHTML(r)}
+    body=`<h2>Program under administration</h2><p class="muted">Ordinary research, production, staffing, facilities, contracts, purchases, and time controls are suspended. Rivals continue. Deferred arrivals keep their dates and may temporarily take Mission Control.</p>${reorganizationStatusHTML(r)}${owedList().length?`<p class="muted" style="font-size:12px">On hold until you return: ${owedList().map(x=>x[0]).join(', ')}. Their dates will move by the months you are away.</p>`:''}
       <p><b>Protective stand-down:</b> day ${elapsed} of ${total} · ${remaining} remaining.</p>
       <div class="dim" style="font-size:12px;margin:-4px 0 8px">Rival movement applied: ${r.rivalMonthsApplied||0} of ${REORGANIZATION_RULES.rivalMonths} months. The estate carries all costs while the clock runs.</div>
       <button class="btn launch" style="width:100%" onclick="advanceReorganization('standdown:${r.id}')">Advance the administrative clock (${pct}%)</button>`;

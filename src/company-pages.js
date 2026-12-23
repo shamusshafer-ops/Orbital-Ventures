@@ -72,7 +72,7 @@ function financePageHTML(){
   return `${pageHeadHTML('Finance',`${state.company}: what you have, what is promised, and where it goes.`,'--dom-economy')}
     ${financeLeadHTML(p,f)}
     <div class="card"><div class="metrics fin-metrics">${metric('Cash',fM(p.cash))}${metric('Promised to flights',fM(p.committed))}${metric('Available',fM(p.available),p.available<0?'--bad':'')}${metric('Net each month',signedM(b.net),b.net>=0?'--ok':'--bad')}${metric('Lowest in a year',fM(f.low.cash),f.low.cash<0?'--bad':'','At today’s running costs, flying every ordered rocket and counting no flight payment.')}</div></div>
-    ${operatingSupportPanelHTML()}
+    ${operatingSupportPanelHTML()}${restartLoanHTML()}
     ${capitalHTML()}
     <div class="fin-grid">
       <div class="card"><h3>Each month</h3>${b.revenueItems.map(x=>financeRowHTML(x,1)).join('')||'<p class="muted">No standing income yet.</p>'}${b.expenseItems.map(x=>financeRowHTML(x,-1)).join('')}
