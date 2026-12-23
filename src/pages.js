@@ -69,9 +69,9 @@ function productionPageHTML(){ return `${productionNowHTML()}${buildQueuePanelHT
 const OPS_HULLS_MAX=4;
 function opsHullHTML(rec){
   const view=readyHullActionView(rec);
-  if(!view) return `<div class="card page-lead"><b>${esc(rec.name)} · ${esc(rec.hullId)}</b><p class="muted">Its contract has been flown or has lapsed. Scrap it in Production.</p></div>`;
+  if(!view) return `<div class="card page-lead"><b>${esc(rec.name)} · ${esc(rocketName(rec.hullId))}</b><p class="muted">Its contract has been flown or has lapsed. Scrap it in Production.</p></div>`;
   const body=withOrderSpec(rec,()=>{ const g=launchGoNoGo(view); return goNoGoHTML(g,missionNetHTML(view.mission,view.vehicle,view.simulation,g.economics),`goNoGo-${rec.hullId}`); });
-  return `<article class="card page-lead" data-hull="${esc(rec.hullId)}"><b>${esc(view.mission.name)} · ${esc(rec.hullId)}</b>
+  return `<article class="card page-lead" data-hull="${esc(rec.hullId)}"><b>${esc(view.mission.name)} · ${esc(rocketName(rec.hullId))}</b>
     ${body}
     <div class="page-actions"><button class="btn launch" type="button" onclick="launchFromHangar('${rec.id}','${rec.hullId}','${view.action.id}')" ${actionButtonAttrs(view.action)}>${view.check.ok?view.label:'Cannot fly yet'}</button>
     <button class="btn ghost" type="button" onclick="hangarToBench('${rec.id}')">Inspect in Engineering</button></div></article>`;
@@ -83,7 +83,7 @@ function operationsPageHTML(){
   const live=flights.length?`<div class="card"><h3>Under way</h3>${flights.map((it,i)=>`<button type="button" class="cc-deck-row" onclick="ccMissionDeckGo(${i})"><span aria-hidden="true">${it.icon}</span><span class="cc-deck-label">${esc(it.label)}</span><span class="num">${esc(outlinerEtaText(it.etaDays))}</span></button>`).join('')}</div>`:'';
   return `${pageHeadHTML('Operations','Decide whether to fly, and follow everything that already has.','--dom-exploration')}${ready}${live}
     <div class="card"><h3>Launch calls</h3><p class="muted">Who answers weather and in-flight calls. In-flight anomalies always come to you.</p>${launchPolicyChipsHTML()}</div>
-    <div class="card"><h3>Fleet and assets</h3>${fleetDeployButtonsHTML()}<div id="opsRegistryBody">${fleetRegistryBodyHTML()}</div></div>`;
+    <div class="card"><h3>Fleet and assets</h3><p class="muted">What is active now. ${pageLink('Every rocket and flight so far','openFleet()')}</p>${fleetDeployButtonsHTML()}<div id="opsRegistryBody">${fleetRegistryBodyHTML()}</div></div>`;
 }
 function renderDepartmentPages(){
   if(state.tab==='commercial'){ setHTML($('commercialJobs'),commercialJobsHTML()); renderMissions(); renderContractsSubtabs(); }

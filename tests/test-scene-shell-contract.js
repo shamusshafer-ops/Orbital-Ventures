@@ -12,7 +12,7 @@ newGame('engineer');
 const expected={
   bench:'workspace', station:'assembly', base:'assembly', map:'immersive', command:'immersive', rnd:'workspace',
   commercial:'page', production:'page', operations:'page',
-  finance:'page', personnel:'page', sites:'page', history:'page', rivals:'page', doctrine:'page',
+  finance:'page', personnel:'page', sites:'page', history:'page', rivals:'page', doctrine:'page', fleet:'page',
 };
 check('the primary scenes are registered', SCENE_TABS.length===Object.keys(expected).length && Object.keys(expected).every(id=>SCENE_TABS.includes(id)));
 check('Base Bench is a real scene', isSceneTab('base')===true && sceneDef('base').viewId==='baseView');

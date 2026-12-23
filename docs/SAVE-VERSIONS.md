@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v85 — The fleet registry (OV-C4.1)
+
+Adds `state.flightLog`: one record per flight, `{id, hull, fam, rev, missionId, name, up, down, kind, sub, event, odds, crew, lead, policy, test,
+rehearsed, bill, tests, inquiry, paid, sponsored}`, opened at liftoff and closed once at settlement (`kind` is null until then). A family gains
+`revisions:[{n, born, config}]` and `cancelled` (money lost on orders cancelled mid-build). A hull gains `builds:[{day, order, cost, rev, mission,
+flight}]`, and `config` when it belongs to no family. An investigation gains `flight`. Older saves load; what they lack is shown as not recorded.
+
 ## v84 — More customers with a record (OV-C3.3)
 
 Adds `state.siteClients`: archetype kind → `{since, done, failed, paid, last:[{id, d, kind, hull, paid}]}` for station and base customers,

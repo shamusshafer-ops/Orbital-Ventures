@@ -514,7 +514,7 @@ function showReorganizationSuccessModal(pendingCelebration){
   showModal(`<h2 style="color:var(--ok)">Return to flight confirmed</h2>
     <p>The sponsored First Flight settled as <b>${esc(outcome)}</b>. Program administration has ended and ordinary operations are available again.</p>
     <div class="metrics" style="margin:10px 0">
-      <div class="metric"><div class="k">Article</div><div class="v">${esc(last.mission.hullId)}</div></div>
+      <div class="metric"><div class="k">Article</div><div class="v">${esc(rocketName(last.mission.hullId))}</div></div>
       <div class="metric"><div class="k">Escrow spent</div><div class="v">${fM(last.escrow.spent)}</div></div>
       <div class="metric"><div class="k">Unused authority closed</div><div class="v">${fM(last.escrow.returned)}</div></div>
     </div>${resumedHTML(last)}${operatingSupportPanelHTML()}${restartLoanHTML('showReorganizationSuccessModal(_reorganizationResultFollowup)')}
@@ -614,7 +614,7 @@ function resumeReorganizationUI(){
       <p class="muted" style="font-size:11px">Authorization covers the displayed article, flight/test operations, operating carry, and bounded weather recycling. It never enters Capital.</p><button class="btn launch" style="width:100%" onclick="commitSponsoredBuild('${r.id}','sponsor-build:${r.id}')">Authorize this A-4 article</button>`;
   }
   else if(r.phase==='building') body=`<h2>Sponsored article in production</h2>${reorganizationStatusHTML(r)}<p class="muted">Order ${esc(r.mission.orderId||'—')} is the only production progressing under administration.</p><button class="btn launch" style="width:100%" onclick="commitSponsoredBuild('${r.id}','sponsor-build:${r.id}')">Continue to rollout</button>`;
-  else if(r.phase==='ready') body=`<h2>Return-to-flight article ready</h2>${reorganizationStatusHTML(r)}<p class="muted">Mission: First Flight · order ${esc(r.mission.orderId)} · hull ${esc(r.mission.hullId)}. This is a normal probabilistic flight; success is not guaranteed.</p><button class="btn launch" style="width:100%" onclick="launchSponsoredHull('${r.id}','${r.mission.orderId}','${r.mission.hullId}','sponsor-launch:${r.id}:${r.mission.hullId}')">Fly sponsor-directed First Flight</button>`;
+  else if(r.phase==='ready') body=`<h2>Return-to-flight article ready</h2>${reorganizationStatusHTML(r)}<p class="muted">Mission: First Flight · order ${esc(r.mission.orderId)} · rocket ${esc(rocketName(r.mission.hullId))}. This is a normal probabilistic flight; success is not guaranteed.</p><button class="btn launch" style="width:100%" onclick="launchSponsoredHull('${r.id}','${r.mission.orderId}','${r.mission.hullId}','sponsor-launch:${r.id}:${r.mission.hullId}')">Fly sponsor-directed First Flight</button>`;
   else body=`<h2>Program under administration</h2>${reorganizationStatusHTML(r)}<p class="muted">Mission Control is restoring the sponsored flight.</p>`;
   showModal(body,true,true); return true;
 }

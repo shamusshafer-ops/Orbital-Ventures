@@ -139,6 +139,11 @@ finishing an era-opening Program. Research speed lives in `researchRate(node)`, 
 added to `resumeObligations()`, or it falls due the moment a closure ends. RULE: capital reopens at `$0`; the restart loan is debt, never a grant. `cashForecast()` counts operating
 support until it ends. Contract: the OV-C3.5 amendment in `docs/GATE-3-CONTRACTS.md`. Suite: `test-recovery.js`.
 
+**Fleet registry (2026-12-23, OV-C4.1, `src/fleet.js`, SAVE_VERSION 85):** the Fleet page (scene `fleet`, under Engineering) links drawing, product (family), revision, order, rocket (hull)
+and flight. RULE: a flight is written to `state.flightLog` by `recordLiftoff` and closed once by `recordLanding`; every way a hull is built calls `recordBuild`. RULE: hardware becomes a revision only
+when it is built (`takeRevision`), and revision 1 never moves. RULE: a rocket is shown by `rocketName(id)`, never by its id. RULE: price a later job with `dearerAfter()` when an earlier
+one finishes a Program: a new era raises hardware prices. Suites: `test-fleet-page.js`, `test-phase3-exit.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

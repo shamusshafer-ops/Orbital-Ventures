@@ -9,7 +9,7 @@ function nextAction(){
   const rec=coachNextAction();
   if(rec.kind!=='launch'||!rec.missionId) return rec;
   const m=missionById(rec.missionId), hull=hangarFor(m)[0], order=ordersInLine().find(o=>o.missionId===rec.missionId);
-  if(hull) return {kind:'fly', title:`Decide whether to fly ${m.name}`, detail:`${esc(hull.hullId)} is finished. Operations shows the odds, the bill and what you keep.`, action:`goToHull('${hull.hullId}')`, missionId:m.id};
+  if(hull) return {kind:'fly', title:`Decide whether to fly ${m.name}`, detail:`${esc(rocketName(hull.hullId))} is finished. Operations shows the odds, the bill and what you keep.`, action:`goToHull('${hull.hullId}')`, missionId:m.id};
   if(order) return {kind:'rollout', title:'Advance to rollout', detail:orderWaiting(order)?`${esc(m.name)} is waiting for a bay.`:`${esc(m.name)} should be ready about ${rolloutDate(order)}. Running costs continue while you wait.`, action:`advanceToRollout('${m.id}')`, missionId:m.id};
   return Object.assign({},rec,{title:`Prepare ${m.name}`, detail:`${rec.detail} Check the rocket, the cost and the odds in Engineering.`});
 }

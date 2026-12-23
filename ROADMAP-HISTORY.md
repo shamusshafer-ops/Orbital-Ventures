@@ -8813,3 +8813,42 @@ Each path was played out with a customer delivery, a mandate, a special contract
 markers sit in the reorganization's existing receipts, so `SAVE_VERSION` stays 84. A save already past its closure keeps the dates it has.
 
 **Not covered.** The autoplay bot does not use reorganization, so how often the restart loan leads to a lasting recovery is unmeasured; that belongs to OV-C5.2.
+
+### 2026-12-23 — Phase 3 exit check (Claude)
+
+`test-phase3-exit.js` plays one constrained save two ways: one bay, cash for one rocket, a weather delivery due in 100 days and a rival about 95 days from the first satellite.
+
+| After 200 days | Delivery first | First satellite first |
+|---|---|---|
+| Delivery | 22 Jun 1955, on time | 22 Aug 1955, late |
+| Renewal fee | safe | at risk |
+| First satellite | second, 60% of the pay | first |
+| Cash | $25.28M | $30.36M |
+
+The $5.08M between them is $7.56M of pay, less $3.14M for a dearer second rocket, plus small changes in grants and running costs. Nothing is left unexplained, and the dates match the
+forecast. Reloading before or after settlement pays once.
+
+**Both are worth choosing.** With no rival near, delivery first ends richer and keeps the renewal. With a rival near, the race wins. On a contract's last delivery it is close: the race earns
+$5.35M and lowers the next contract by $4.68M.
+
+**Found and fixed.** Finishing a Program that opens an era raises rocket prices ($7.0M to $10.2M here). The job comparison and Work or growth priced the later job at the old cost. Both now say
+what it will cost and why. Prices themselves have not changed.
+
+### 2026-12-23 — OV-C4.1: the fleet registry (Claude)
+
+**The Fleet page**, under Engineering. It lists every product with its status, rockets in service, record, experience, latest cost and what flying it has earned. Opening one shows its money,
+flights, revisions, rockets and orders. Opening a rocket shows where it is, its hardware as built, what was paid and its life. Each flight keeps the odds given at launch, tests, launch policy, crew,
+bill, result and pay. Drawings are listed apart and never change a rocket. Operations, the bench, Up Next and payments in Finance lead here.
+
+**Money.** Pay from flights, less rockets and launches. Tests, investigations and scrapped rockets are shown separately, so the page can say whether a product has earned them back. Rockets not
+flown yet are stock, not a loss.
+
+**Revisions.** Exact hardware becomes a revision when it is first built. Paint is not a revision. Retiring keeps everything, and a retired product can be brought back with its record.
+
+**Found and fixed.** A recovered one-off rocket could be "refitted" as a completely different vehicle and keep its serial. It is now reused only as itself. Screens called a rocket `hull_7` in one place and
+`OVH-0007` in another; the serial is now the one name.
+
+**Evidence.** `test-fleet-page.js`, 52 checks; ten planted errors all caught. Earnings agree with the ledger entry by entry. Bot seeds 2, 3 and 5, lean station and hiring, to 1957: output identical to the build
+before. The save grows by about 0.8 KB a flight. Pages checked in headless Chrome at 1366 and 1920 px with no script errors.
+
+**Not covered.** Flights from before this version are counted but not listed. A static fire on the bench is not tied to a product. Comparing two revisions is OV-C4.2.

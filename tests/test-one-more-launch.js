@@ -21,7 +21,7 @@ check('SAVE_VERSION bumped for the debrief', SAVE_VERSION>=75);
 state.activeMission='first_flight';
 queueBuild(true,'rh'); { let g=0; while(!hangarList().length&&g++<600) advanceDays(1); }
 { const html=benchHTML(), h=hangarList()[0];
-  check('with a hull waiting, the primary button flies that exact hull', html.indexOf(`launchFromHangar('${h.id}','${h.hullId}'`)>=0 && html.indexOf(`Fly ${h.hullId}`)>=0);
+  check('with a hull waiting, the primary button flies that exact hull', html.indexOf(`launchFromHangar('${h.id}','${h.hullId}'`)>=0 && html.indexOf(`Fly ${rocketName(h.hullId)}`)>=0);
   check('…and another build is still offered, secondary', /Or commit another build/.test(html));
   _devForceOutcome='success'; launchFromHangar(h.id,h.hullId,'rh-fly'); }
 

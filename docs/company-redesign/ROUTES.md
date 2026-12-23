@@ -42,6 +42,7 @@ Rivals and Doctrine have no department in the design. They live here: Rivals und
 | `history` | New in OV-C2.6: the record, memorial, Wire, retirement; Programs and ambition on a second tab | — | first flight | Company History |
 | `rivals` | New in OV-C3.4: races for a first, rival forecasts, dossiers, counter-offers | — | — | Commercial |
 | `doctrine` | New in OV-C3.4: company doctrine and what each does to the job in hand | — | — | Headquarters |
+| `fleet` | New in OV-C4.1: products with their revisions, rockets, flights and earnings; drawings; retired types. Also opened from Operations, the bench and payments in Finance | — | — | Engineering |
 
 The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
 
@@ -72,7 +73,9 @@ These are places to work, not interruptions. In the new shell they become depart
 |---|---|---|
 | `openContractsPopout` | Contracts in a large overlay | Commercial |
 | `showTeamPicker` | Flight director and console seats for one mission | Operations, linked from Personnel |
-| `showFleetRegistry` | Flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3; the OV-C4.1 registry later |
+| `showFleetRegistry` | What is active now: flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3. Records are on the Fleet page |
+| `openFleet` | One product, rocket or the whole Fleet page | Engineering |
+| `openDrawing` | A saved design, on the bench | Engineering |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showFlightsModal` | Missions in flight, recall | Operations |

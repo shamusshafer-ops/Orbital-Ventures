@@ -36,10 +36,11 @@ function openLedgerRef(kind,ref){
   if(hull&&hull.hullId) return goToHull(hull.hullId);
   if(ref&&buildQueueList().some(o=>o.id===ref)) return setTab('production');
   if(ref&&facilityById(ref)) return goOutpost(ref);
+  { const built=ref&&(hullById(ref)||hullList().find(h=>(h.builds||[]).some(b=>b.order===ref))); if(built) return openFleet('rocket',built.id); }
   const to=(CASH_KINDS[kind]||[])[2]; if(to==='support') return openPublicSupport(); if(to) setTab(to);
 }
 function ledgerEntryHTML(e){
-  const to=(CASH_KINDS[e.k]||CASH_KINDS.other)[2]||e.ref, hull=/^ord|^sp\d/.test(e.ref||'')?'':e.ref&&hullById(e.ref)?` · ${esc(e.ref)}`:'', inside=`<span class="dim">${dayToDate(e.d)}</span><span title="${esc(e.t)}">${esc((CASH_KINDS[e.k]||CASH_KINDS.other)[1])}: ${esc(e.t)}${hull}${to?' →':''}</span><b style="color:var(${cashColor(e.a)})">${signedM(e.a)}</b><span class="fin-bal" title="Cash after this">${fM(e.bal)}</span>`;
+  const to=(CASH_KINDS[e.k]||CASH_KINDS.other)[2]||e.ref, hull=/^ord|^sp\d/.test(e.ref||'')?'':e.ref&&hullById(e.ref)?` · ${esc(rocketName(e.ref))}`:'', inside=`<span class="dim">${dayToDate(e.d)}</span><span title="${esc(e.t)}">${esc((CASH_KINDS[e.k]||CASH_KINDS.other)[1])}: ${esc(e.t)}${hull}${to?' →':''}</span><b style="color:var(${cashColor(e.a)})">${signedM(e.a)}</b><span class="fin-bal" title="Cash after this">${fM(e.bal)}</span>`;
   return to?`<button type="button" class="fin-row fin-event" onclick="openLedgerRef('${e.k}','${esc(e.ref||'')}')" title="Open where this comes from">${inside}</button>`:`<div class="fin-row fin-event">${inside}</div>`;
 }
 function monthName(rec){ return rec.to?`${dateOfAbs(rec.m)} to ${dateOfAbs(rec.to)}`:dateOfAbs(rec.m); }
@@ -56,7 +57,7 @@ function varianceHTML(){
 }
 function contingentHTML(){
   const list=contingentReceipts(); if(!list.length) return '';
-  return `<div class="card"><h3>If work succeeds</h3><p class="muted">Not counted in any figure above.</p>${list.map(x=>`<div class="fin-row"><span>${esc(x.label)}${x.hullId?` · ${esc(x.hullId)}`:''}${x.odds?` <span class="dim">${Math.round(x.odds*100)}% odds</span>`:''}</span><b>+${fM(x.amount)}</b></div>`).join('')}</div>`;
+  return `<div class="card"><h3>If work succeeds</h3><p class="muted">Not counted in any figure above.</p>${list.map(x=>`<div class="fin-row"><span>${esc(x.label)}${x.hullId?` · ${esc(rocketName(x.hullId))}`:''}${x.odds?` <span class="dim">${Math.round(x.odds*100)}% odds</span>`:''}</span><b>+${fM(x.amount)}</b></div>`).join('')}</div>`;
 }
 function commitmentsHTML(){
   const signed=contractedIncome(), debt=debtView();
@@ -193,5 +194,6 @@ function renderCompanyPages(){
   else if(t==='sites'){ setHTML($('sitesPage'),pageHeadHTML('Infrastructure','Stations, bases and fuel depots. What you build keeps working, and keeps costing.','--dom-exploration')+sitesLeadHTML()+outpostSwitcherHTML(null)); renderInfrastructure(); }
   else if(t==='rivals'){ setHTML($('rivalsPage'),rivalsPageHTML()); renderRivals(); }
   else if(t==='doctrine') setHTML($('doctrinePage'),doctrinePageHTML());
+  else if(t==='fleet') setHTML($('fleetPage'),fleetPageHTML());
   else if(t==='history'){ setHTML($('historyPage'),historyPageHTML()); const on=historyTab==='programs', el=$('historyPrograms'); if(el) el.classList.toggle('hidden',!on); if(on) renderPrograms(); }
 }

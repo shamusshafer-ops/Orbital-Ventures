@@ -1279,6 +1279,14 @@
   .restart-loan p{margin:6px 0 10px;font-size:13px}
   .link-btn{border:0;background:none;padding:0;color:var(--readout);font:inherit;text-decoration:underline;cursor:pointer}
   .link-btn:hover{color:var(--ignite)}
+  .fleet-back{margin:0 0 10px}
+  .fleet-table .link-btn{text-align:left;font-weight:600}
+  .fleet-flight{border-top:1px solid var(--line);padding:7px 0;font-size:13px}
+  .fleet-flight summary{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+  .fleet-flight summary::before{content:'▸';color:var(--muted)}
+  .fleet-flight[open] summary::before{content:'▾'}
+  .fleet-flight summary>span:first-child{flex:0 0 92px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .fleet-flight summary>b{flex:1;font-weight:600;overflow-wrap:anywhere}
   .race-card h4{margin:12px 0 4px;font-size:13px}
   .race-card .job-facts dt{flex:0 0 auto}
   .doctrine-list{list-style:none;padding:0;margin:4px 0 8px;font-size:13px;line-height:1.5}
@@ -1583,6 +1591,8 @@
   <!-- OV-C3.4 -->
   <div id="rivalsView" class="hidden dept-page"><div id="rivalsPage"></div><div id="rivalsCard"></div></div>
   <div id="doctrineView" class="hidden dept-page"><div id="doctrinePage"></div></div>
+  <!-- OV-C4.1 -->
+  <div id="fleetView" class="hidden dept-page"><div id="fleetPage"></div></div>
   <div id="historyView" class="hidden dept-page"><div id="historyPage"></div><div id="historyPrograms" class="hidden"><div class="card" id="ambitionCard"></div><div class="card" id="programsCard"></div></div></div>
 
   <!-- Station and Base share a configuration-driven assembly shell. Their SVG renderers and

@@ -94,7 +94,7 @@ function comparePushedBack(a,others){ return others.filter(p=>p.fits&&!compareHu
 /* --- words --- */
 function compareHurtText(p,s){ return s.status==='gone'?(p.m.window&&s.at===null?'finds no window':p.m.service?'is missed before you can order it':'is gone before you can order it'):p.m.service?`arrives ${s.late} day${s.late===1?'':'s'} late`:`misses its bonus by ${s.late} day${s.late===1?'':'s'}`; }
 function compareRocketText(p){
-  if(p.hull) return [`${esc(p.hull.hullId)} is finished and waiting`,'--ok'];
+  if(p.hull) return [`${esc(rocketName(p.hull.hullId))} is finished and waiting`,'--ok'];
   if(p.order) return [orderWaiting(p.order)?'On order, waiting for a bay':`Being built, ready about ${dayToDate(bayTimeline().ready[p.order.id])}`,'--ok'];
   if(!p.fits) return ['Your bench rocket can’t do it, and a bigger tank alone won’t fix it','--warn'];
   const no=p.j.ok?'':` Not yet: ${esc(p.j.why)}`;

@@ -76,7 +76,7 @@ function createFreshState(difficulty){
     recentBuilds:[], // #7 slice 5: rolling ring buffer {at,units} of the last CADENCE_WINDOW months of builds
     recentLosses:[], // Option C: rolling {at,severity} of the last INVESTOR_CONF_WINDOW months of vehicle losses
     materials:defaultMaterialsState(), // #7 slice 6: per-commodity spot price + optional fixed-price contract
-    buildQueue:[], hangar:[], hulls:[], hullSeq:0, orderSeq:0,
+    buildQueue:[], hangar:[], hulls:[], hullSeq:0, orderSeq:0, flightLog:[], // OV-C4.1: flightLog is one record per flight (src/fleet.js)
     launchTxn:null, launchTxnSeq:0, requestReceipts:{}, // Gate 2: one foreground launch owner plus durable mutation receipts
     campaignRules:makeCampaignRules({ironman:false}), // Gate 3: immutable-at-creation rules; current campaigns are Standard
     debtRenegotiated:false, legacyPenalty:0, // one campaign-wide debt workout; explicit cumulative legacy cost
@@ -3359,6 +3359,7 @@ function hangarList(){ return Array.isArray(state.hangar)?state.hangar:(state.ha
    records identity without changing the existing recovery/refurbishment economics. */
 function hullList(){ return Array.isArray(state.hulls)?state.hulls:(state.hulls=[]); }
 function hullById(id){ return id?hullList().find(h=>h&&h.id===id):null; }
+function rocketName(id){ const h=hullById(id); return h?h.serial:String(id||''); } /* OV-C4.1: the serial is the one name a player sees; ids stay in the code */
 function hullSerial(n){ return 'OVH-'+String(n).padStart(4,'0'); }
 function stableRecordJson(value){
   if(value===null||typeof value!=='object') return JSON.stringify(value);
@@ -3650,11 +3651,11 @@ function makeHull(spec,source,m=curMission()){
   addHullEvent(h,source||'rollout'); hullList().push(h); return h;
 }
 function assignHullToHangar(rec){
-  const m=missionWithArch(rec.missionId), fam=familyForSpec(rec.spec,m), familyId=fam?fam.id:null;
-  let h=(rec.spec&&rec.spec.recovery)?hullList().find(x=>x&&x.status==='recovered'&&x.familyId===familyId):null;
+  const m=missionWithArch(rec.missionId), fam=familyForSpec(rec.spec,m);
+  let h=(rec.spec&&rec.spec.recovery)?hullList().find(x=>x&&x.status==='recovered'&&hullTakes(x,fam,hardwareConfig(rec.spec,m))):null;
   if(h){ h.status='hangar'; addHullEvent(h,'refurbished',rec.missionId); }
   else h=makeHull(rec.spec,'rollout',m);
-  rec.hullId=h.id; return h;
+  rec.hullId=h.id; recordBuild(h,rec.spec,m,rec.id,state.reorganization&&state.reorganization.mission&&state.reorganization.mission.orderId===rec.id?0:rec.cost); return h;
 }
 function markHullPreparing(id){ const h=hullById(id); if(h&&h.status==='hangar') h.status='preparing'; return h; }
 function markHullLaunched(id,missionId,transactionId){ const h=hullById(id); if(h&&h.status!=='in-flight'){ h.status='in-flight'; h.flights=(h.flights||0)+1; h.reuseCount=Math.max(0,h.flights-1); addHullEvent(h,'launched',missionId,transactionId); } return h; }
@@ -3779,7 +3780,7 @@ function readyHullActionView(rec){
   return withOrderSpec(rec,()=>{
     const m=curMission(), v=computeVehicle(), sim=m&&m.profile?simulateMission(m):null;
     const check=canLaunch(v,m,sim,true,rec.spec&&rec.spec.docking), quote=check.quote||launchCommitmentQuote(m,v,sim,true);
-    const label=`Fly ${rec.hullId} — ${fM(quote.flightBurn)} flight + ${fM(quote.launchCarry)} reserve`;
+    const label=`Fly ${rocketName(rec.hullId)} — ${fM(quote.flightBurn)} flight + ${fM(quote.launchCarry)} reserve`;
     const action=makeActionDescriptor({id:`fly:${rec.id}:${rec.hullId}`,label,role:'primary',enabled:check.ok,disabledReason:check.ok?'':check.why,subjectType:'hull',subjectId:rec.hullId,quote});
     // Project while the ordered design and its family are loaded, before restoring the draft.
     const economics=missionNetEconomics(m,v,sim,quote,rec.cost);
@@ -3938,7 +3939,7 @@ function cancelOrder(id){
   const q=buildQueueList(); const i=q.findIndex(o=>o.id===id); if(i<0) return;
   const o=q[i];
   if(!o.started){ state.money+=o.cost; bookCash(o.cost,'build',`${o.name} cancelled, refund`,o.id); log('note',`Manufacturing — cancelled ${o.name}; ${fM(o.cost)} refunded (build not yet started).`); }
-  else { log('note',`Manufacturing — scrapped ${o.name} mid-build; the committed ${fM(o.cost)} is lost.`); }
+  else { recordCancelled(o); log('note',`Manufacturing — scrapped ${o.name} mid-build; the committed ${fM(o.cost)} is lost.`); }
   q.splice(i,1); render();
 }
 function scrapHangar(id){
@@ -3946,7 +3947,7 @@ function scrapHangar(id){
   const h=hangarList(); const i=h.findIndex(x=>x.id===id); if(i<0) return;
   const rec=h[i], hull=hullById(rec.hullId);
   if(hull){ hull.status='scrapped'; addHullEvent(hull,'scrapped',rec.missionId); }
-  log('note',`Manufacturing — scrapped ${rec.name} from the hangar${rec.hullId?` (hull ${rec.hullId})`:''}.`);
+  log('note',`Manufacturing — scrapped ${rec.name} from the hangar${rec.hullId?` (${rocketName(rec.hullId)})`:''}.`);
   h.splice(i,1); render();
 }
 function hangarToBench(id){
@@ -3981,7 +3982,7 @@ function launchFromHangar(id,exactHullId,requestId){
   markHullPreparing(h.hullId);
   begun.txn.applied.ownership=true;
   begun.txn.nextAction='continue-preparation';
-  announceAction(`${h.name}, hull ${h.hullId}, transferred from Hangar to launch preparation.`);
+  announceAction(`${h.name}, ${rocketName(h.hullId)}, transferred from Hangar to launch preparation.`);
   render(); // ownership changes immediately; a later decision overlay must never leave a stale Fly control behind it
   checkpointLaunchSave();
   launch(true, h.hullId, requestId, chk.quote);
@@ -4048,7 +4049,7 @@ function benchQueueHTML(m){
   let html='';
   if(ready.length){
     const rec=ready[0], view=readyHullActionView(rec), q=view.quote, chk=view.check, action=view.action;
-    html+=`<div class="flag ok" style="margin-top:6px">✓ ${ready.length} ${m.name} vehicle${ready.length>1?'s':''} built &amp; waiting — <button class="btn launch" style="padding:2px 8px;font-size:12px" onclick="launchFromHangar('${rec.id}','${rec.hullId}','${action.id}')" ${actionButtonAttrs(action)}>Fly from hangar · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</button> <span class="dim">exact hull ${esc(rec.hullId)}</span>${chk.ok?'':`<div class="flag warn" style="margin-top:4px">${esc(chk.why)}</div>`}</div>`;
+    html+=`<div class="flag ok" style="margin-top:6px">✓ ${ready.length} ${m.name} vehicle${ready.length>1?'s':''} built &amp; waiting — <button class="btn launch" style="padding:2px 8px;font-size:12px" onclick="launchFromHangar('${rec.id}','${rec.hullId}','${action.id}')" ${actionButtonAttrs(action)}>Fly from hangar · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</button> <span class="dim">${esc(rocketName(rec.hullId))}</span>${chk.ok?'':`<div class="flag warn" style="margin-top:4px">${esc(chk.why)}</div>`}</div>`;
   }
   const buildLabel=`Queue ${m.name} build — ${fM(v.buildCost)} now`;
   const buildAction=makeActionDescriptor({id:`queue:${m.id}:${(state.orderSeq||0)+1}`,label:buildLabel,role:'secondary',enabled:cq.ok,disabledReason:cq.ok?'':cq.why,subjectType:'mission',subjectId:m.id,quote:launchCommitmentQuote(m,v,sim,false)});
@@ -4099,11 +4100,11 @@ function buildQueuePanelHTML(){
   }).join('') : `<div class="dim" style="font-size:12px;padding:6px 0">No builds in progress. Queue a vehicle from the Design Bench to build it ahead of launch.</div>`;
   const hangarRows = hangar.length ? hangar.map(h=>{ const view=readyHullActionView(h);
     if(!view) return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #2a2a2a">
-      <div><b>${esc(h.name)}</b> <span class="dim" style="font-size:12px">· hull ${esc(h.hullId)}</span><div class="flag warn" style="margin-top:3px">Its contract has been flown or has lapsed — nothing to launch it on. Scrap it to clear the hangar.</div></div>
+      <div><b>${esc(h.name)}</b> <span class="dim" style="font-size:12px">· ${esc(rocketName(h.hullId))}</span><div class="flag warn" style="margin-top:3px">Its contract has been flown or has lapsed — nothing to launch it on. Scrap it to clear the hangar.</div></div>
       <div style="display:flex;gap:4px"><button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="scrapHangar('${h.id}')">Scrap</button></div></div>`;
     const q=view.quote, a=view.action;
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #2a2a2a">
-      <div><b>${h.name}</b> <span class="dim" style="font-size:12px">· ${h.missionName} · hull ${esc(h.hullId)} · ${fM(q.flightBurn)} flight + ${fM(q.launchCarry)} reserve</span>${view.check.ok?'':`<div class="flag warn" style="margin-top:3px">${esc(view.check.why)}</div>`}</div>
+      <div><b>${h.name}</b> <span class="dim" style="font-size:12px">· ${h.missionName} · ${esc(rocketName(h.hullId))} · ${fM(q.flightBurn)} flight + ${fM(q.launchCarry)} reserve</span>${view.check.ok?'':`<div class="flag warn" style="margin-top:3px">${esc(view.check.why)}</div>`}</div>
       <div style="display:flex;gap:4px"><button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="hangarToBench('${h.id}')">Bench</button>
       <button class="btn launch" style="padding:2px 8px;font-size:12px" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly</button>
       <button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="scrapHangar('${h.id}')">Scrap</button></div>
@@ -7738,7 +7739,7 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
   // Window-bound launches still use the immediate build path (they cannot enter the generic
   // queue without losing their committed date), so create their physical article here rather
   // than leaving them as the one class of launch with no serial identity.
-  if(!prebuilt && !hullId){ const builtHull=makeHull((tx&&tx.spec)||queueSpecSnapshot(m),'rollout',m); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
+  if(!prebuilt && !hullId){ const builtHull=makeHull((tx&&tx.spec)||queueSpecSnapshot(m),'rollout',m); recordBuild(builtHull,(tx&&tx.spec)||queueSpecSnapshot(m),m,null,quote.buildCost); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
   // #20 slice 1: launch-day weather go/no-go — the vehicle is built and rolled out
   const wx=tx.draws.weather&&tx.draws.weather.id?plainRecord(tx.draws.weather):rollWeather(m);
   tx.draws.weather=plainRecord(wx);
@@ -7901,7 +7902,8 @@ function assetRegistryGroups(){
   if(activeHulls.length) groups.push({key:'hulls',label:'Launch vehicles',icon:'🚀',items:activeHulls.sort((a,b)=>(b.builtAbs||0)-(a.builtAbs||0)).map(h=>({
     id:h.id,icon:'🚀',name:h.serial+(h.familyName?' · '+h.familyName:''),
     status:h.status==='hangar'?'ready in hangar':h.status==='preparing'?'assigned to launch preparation':h.status==='recovered'?`recovered · ${h.flights||0} flight${(h.flights||0)===1?'':'s'}`:h.status==='docked'?'docked at station':'in flight',
-    detail:{'Serial':h.serial,'Family':h.familyName||'untracked','Status':h.status,'Flights':String(h.flights||0),'Reuse count':String(h.reuseCount||0),'Recovery hardware':h.recoveryFitted?'fitted':'none'}
+    detail:{'Serial':h.serial,'Family':h.familyName||'untracked','Status':h.status,'Flights':String(h.flights||0),'Reuse count':String(h.reuseCount||0),'Recovery hardware':h.recoveryFitted?'fitted':'none'},
+    action:{label:'Open its record',fn:`openFleet('rocket','${h.id}')`}
   }))});
 
   // --- In flight: crewed/uncrewed missions ---
@@ -8109,6 +8111,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
              depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,
              transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
              crewId:crewed?state.assignedAstronaut:null, ab:crewed?astroBonus():{rel:0,payoutMult:1}}; // 1.2b/S1: snapshot crew + bonus at launch; store famId (not the object) so a mid-cruise save round-trips cleanly
+  recordLiftoff(m,tx,hullId,ctx);
   (state.flownArchs=state.flownArchs||{})[designArchKey(hardwareConfig(state,m))]=true; // after ctx froze its maiden status
   if(tx){
     tx.outcome=plainRecord(outcome); tx.draws.outcome=plainRecord(outcome); tx.context=mergedLaunchTransactionContext(tx,ctx);
@@ -8495,7 +8498,7 @@ function finalizeLaunch(ctx, ops){
   // investigation costs separate from the cash ledger.
   const postedCost=tx?.quote?.buildCost+tx?.quote?.flightBurn;
   recordFlightLedger(flightRevenue, Number.isFinite(postedCost)?postedCost:flightExpense);
-  clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue);
+  clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue); recordLanding(ctx,m,outcome,tx,settledDay,flightRevenue,ops);
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
   state.testLevel=0; // campaign applies to one flight
@@ -8612,6 +8615,7 @@ const SCENE_DEFS = Object.freeze({
   history: Object.freeze({ id:'history', label:'Company History', icon:'▤', layout:'page', viewId:'historyView', navId:'tabHistory', badgeId:'badgeHistory', railId:'outlinerCard', dockOrder:13 }), /* OV-C2.6 */
   rivals: Object.freeze({ id:'rivals', label:'Rivals', icon:'◆', navAlias:'commercial', layout:'page', viewId:'rivalsView', navId:'tabRivals', badgeId:'badgeRivals', railId:'outlinerCard', dockOrder:14 }), /* OV-C3.4 */
   doctrine: Object.freeze({ id:'doctrine', label:'Doctrine', icon:'⚑', navAlias:'command', layout:'page', viewId:'doctrineView', navId:'tabDoctrine', badgeId:'badgeDoctrine', railId:'outlinerCard', dockOrder:15 }), /* OV-C3.4 */
+  fleet: Object.freeze({ id:'fleet', label:'Fleet', icon:'▤', navAlias:'bench', layout:'page', viewId:'fleetView', navId:'tabFleet', badgeId:'badgeFleet', railId:'outlinerCard', dockOrder:16 }), /* OV-C4.1 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
@@ -8805,7 +8809,7 @@ function openInvestigation(ctx,outcome){
   const known=state.flawBelief[sub]===1; /* already confirmed by an inspection */
   state.flawBelief[sub]=known?1:est;
   state.invSeq=(state.invSeq||0)+1;
-  const inv={id:'inv'+state.invSeq, missionId:ctx.m.id, mName:ctx.m.name, sub, abs:absDay(), kind:outcome.kind,
+  const inv={id:'inv'+state.invSeq, missionId:ctx.m.id, mName:ctx.m.name, sub, abs:absDay(), kind:outcome.kind, flight:ctx.transactionId||null,
     basis:round2(Math.max(0.5,ctx.flightExpense||0)), est:known?1:est, finding:known?'flaw':null, status:'open', program:null, closedWhy:null};
   state.investigations.push(inv);
   if(state.investigations.length>INV_KEEP) state.investigations=state.investigations.slice(-INV_KEEP);
@@ -8834,7 +8838,7 @@ function startInvestigationProgram(id,kind){
   if(!guardOrdinaryAction('Failure investigation')) return false;
   const inv=investigationById(id), q=inv&&investigationActions(inv).find(x=>x.kind===kind);
   if(!q||state.money<q.cost) return false;
-  state.money=round2(state.money-q.cost); bookCash(-q.cost,'tests',`Investigation: ${inv.mName}`);
+  state.money=round2(state.money-q.cost); bookCash(-q.cost,'tests',`Investigation: ${inv.mName}`); recordInquiry(inv,q.cost);
   inv.program={kind, cost:q.cost, startAbs:absDay(), doneAbs:absDay()+Math.round(q.months*DAYS_PER_MONTH)};
   log('note',`${q.icon} ${q.label} — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName}): ${fM(q.cost)}, results ${dayToDate(inv.program.doneAbs)}.`);
   render(); return true;
@@ -10166,7 +10170,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

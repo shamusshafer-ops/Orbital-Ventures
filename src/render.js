@@ -343,7 +343,7 @@ function needsYouItems(){
   const out=[], add=(icon,label,go,color,key)=>out.push({icon,label,go,color,key});
   try{
     { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
-    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${h.hullId} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); }
+    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); }
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
@@ -5530,9 +5530,9 @@ function renderCCLegacyStrip(){
      clampA(Math.round(100*(o.monthsTotal-o.monthsLeft)/Math.max(1,o.monthsTotal)),0,100), 'var(--dom-engineering)')).join('');
   const hangar=hangarList();
   const hangarRows=hangar.map(h=>{ const view=readyHullActionView(h);
-    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(h.hullId)} · contract closed — scrap it in Production</div>`;
+    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(rocketName(h.hullId))} · contract closed — scrap it in Production</div>`;
     const q=view.quote, a=view.action;
-    return `<div class="cc-strip-prow"><span class="cc-strip-pname">✓ <b>${h.name}</b> · ${esc(h.hullId)} · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</span><button class="btn launch" style="padding:1px 8px;font-size:12px;margin-left:auto" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly ▸</button></div>`; }).join('');
+    return `<div class="cc-strip-prow"><span class="cc-strip-pname">✓ <b>${h.name}</b> · ${esc(rocketName(h.hullId))} · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</span><button class="btn launch" style="padding:1px 8px;font-size:12px;margin-left:auto" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly ▸</button></div>`; }).join('');
   const buildEmpty=(!orders.length&&!hangar.length)?`<div class="cc-strip-prow dim">🏗 Nothing building — commit a launch from the Bench.</div>`:'';
   el.innerHTML=`
     <div class="cc-strip-id">
@@ -6397,7 +6397,7 @@ function plannerSteps(){
   steps.push({key:'reliability',n:5,title:'Review reliability',done:relOk,detail:`${Math.round(relNow*100)}% reliability vs ${(relTarget*100)|0}% recommended${relOk?'':' — consider a test campaign or QA'}`,tab:'bench',actLabel:'Tune'});
   // launch — gated by the same canLaunch the bench uses
   const actionView=readyView||launchCommitmentActionView(m,v,sim), chk=actionView.check;
-  steps.push({key:'launch',n:6,title:readyView?'Fly exact hangar hull':'Integrate & launch',done:chk.ok,ready:chk.ok,detail:chk.ok?(readyView?`${ready.hullId} is ready — ${fM(actionView.quote.flightBurn)} flight + ${fM(actionView.quote.launchCarry)} reserve.`:'All systems go — commit the displayed build and flight stages.'):chk.why,launch:true,actionView});
+  steps.push({key:'launch',n:6,title:readyView?'Fly exact hangar hull':'Integrate & launch',done:chk.ok,ready:chk.ok,detail:chk.ok?(readyView?`${rocketName(ready.hullId)} is ready — ${fM(actionView.quote.flightBurn)} flight + ${fM(actionView.quote.launchCarry)} reserve.`:'All systems go — commit the displayed build and flight stages.'):chk.why,launch:true,actionView});
   return steps;
 }
 function plannerStepClick(s){ return s.focus==='mission'?'plannerChoose()':(s.tab?tabIntent(s.tab):''); } // slice 6: crew step → personnel modal via tabIntent
@@ -6494,6 +6494,7 @@ function renderVehicleFamilies(){
         <div class="metric"><div class="k">Build discount</div><div class="v" style="color:var(--${fits?'ok':'dim'})">−${buildCut}%</div></div>
       </div>
       ${familyFitHTML(active,fit)}
+      <div style="margin-top:8px;font-size:12px">${pageLink('Its rockets, flights and earnings',`openFleet('product','${active.id}')`)}</div>
       ${fits?`<div class="dim" style="font-size:12px;margin-top:8px">${exp>=FAM_EXP_CAP?'Heritage maxed — a fully proven airframe.':`Heritage builds with every success (${exp}/${FAM_EXP_CAP}). Losing it would sting.`}</div>`:''}
     </div>`;
   }else{
@@ -7914,7 +7915,7 @@ function renderBenchLaunch(){
   const sizePlan=!chk.ok&&!readyView&&AUTOSIZE_BLOCK_RE.test(chk.why||'')?autoSizePlan(m):null;
   const primaryHTML=readyView
     ? `<button class="launch" style="width:100%" onclick="launchFromHangar('${readyRec.id}','${readyRec.hullId}','${readyView.action.id}')" ${actionButtonAttrs(readyView.action)}>${readyView.check.ok?readyView.label:'Hull grounded'}</button>
-       <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(readyRec.hullId)} is built and waiting in the hangar</div>
+       <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(rocketName(readyRec.hullId))} is built and waiting in the hangar</div>
        ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
     : `<button class="launch" ${sizePlan?'data-waiting ':''}style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
@@ -12123,7 +12124,7 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
     const summary=stationVisitBerthSummary(def.id), crewPending=pendingStationVisit(def.id,'crew_rotation'), supplyPending=pendingStationVisit(def.id,'resupply');
     const crewCheck=canFlyStationVisit(def.id,'crew_rotation'), supplyCheck=canFlyStationVisit(def.id,'resupply');
     const pendingRow=(label,mission)=>mission?`<div class="flag warn" style="margin:4px 0">${label}: ${esc(mission.name)} · berth ${esc(mission.stationVisit.berthId.split(':').pop())} reserved <button class="btn ghost" style="font-size:10px;margin-left:5px" onclick="cancelStationVisitMission('${mission.id}')">Cancel</button></div>`:'';
-    const visitors=ops.dockedVisitors.map(v=>`<div class="flag ok" style="margin:4px 0">● ${esc(v.actor.label)} remains at ${esc(v.berthId.split(':').pop())} · hull ${esc(v.hullId||'untracked')} <button class="btn ghost" style="font-size:10px;margin-left:5px" onclick="releaseStationVisitorToOrbit('${def.id}','${v.operationId}')">Release to orbit</button></div>`).join('');
+    const visitors=ops.dockedVisitors.map(v=>`<div class="flag ok" style="margin:4px 0">● ${esc(v.actor.label)} remains at ${esc(v.berthId.split(':').pop())} · ${esc(rocketName(v.hullId)||'untracked')} <button class="btn ghost" style="font-size:10px;margin-left:5px" onclick="releaseStationVisitorToOrbit('${def.id}','${v.operationId}')">Release to orbit</button></div>`).join('');
     return `<div style="margin-top:10px"><div class="mission-tag">Visiting berths — ${summary.open} open / ${summary.total}</div>
       <div class="dim" style="font-size:12px;margin-top:4px">Temporary capsule and pod visits do not consume the station's ${facilityPortCap(fs,def)} permanent module ports. Each Docking Node adds two visiting berths.</div>
       ${pendingRow('Crew rotation',crewPending)}${pendingRow('Resupply',supplyPending)}${visitors}

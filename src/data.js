@@ -43,7 +43,7 @@ const LAUNCH_TRANSACTION_PHASES=Object.freeze(['preparing','decision','liftoff',
 const LAUNCH_SOURCES=Object.freeze(['hangar','window','arrival','recall']);
 function plainRecord(value){ return value==null?value:JSON.parse(JSON.stringify(value)); }
 function finiteRecordNumber(value,fallback){ const n=Number(value); return Number.isFinite(n)?n:(fallback==null?0:fallback); }
-function makeFamilyRecord(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),name:String(x.name||''),born:String(x.born||''),parentId:x.parentId||null,inherited:finiteRecordNumber(x.inherited),flights:finiteRecordNumber(x.flights),successes:finiteRecordNumber(x.successes),losses:finiteRecordNumber(x.losses),reflights:finiteRecordNumber(x.reflights),spec:plainRecord(x.spec||{}),config:plainRecord(x.config||null)}; }
+function makeFamilyRecord(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),name:String(x.name||''),born:String(x.born||''),parentId:x.parentId||null,inherited:finiteRecordNumber(x.inherited),flights:finiteRecordNumber(x.flights),successes:finiteRecordNumber(x.successes),losses:finiteRecordNumber(x.losses),reflights:finiteRecordNumber(x.reflights),cancelled:finiteRecordNumber(x.cancelled),spec:plainRecord(x.spec||{}),config:plainRecord(x.config||null),revisions:plainRecord(x.revisions||null)}; }
 const ORDER_KINDS=Object.freeze(['vehicle','station-module']);
 // #119: `kind` discriminates a normal vehicle build from a station-module build sharing the same
 // assembly bays. It DEFAULTS to 'vehicle', so every pre-#119 record, every existing caller and
@@ -51,7 +51,7 @@ const ORDER_KINDS=Object.freeze(['vehicle','station-module']);
 // null on a vehicle order and are only read on the 'station-module' path.
 function makeOrderRecord(x){ x=x||{}; const started=!!x.started; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),kind:ORDER_KINDS.includes(x.kind)?x.kind:'vehicle',familyId:x.familyId||null,hullId:x.hullId||null,missionId:String(x.missionId||''),missionName:String(x.missionName||''),name:String(x.name||''),spec:plainRecord(x.spec||{}),units:finiteRecordNumber(x.units),monthsTotal:finiteRecordNumber(x.monthsTotal),monthsLeft:finiteRecordNumber(x.monthsLeft),cost:finiteRecordNumber(x.cost),status:ORDER_STATUSES.includes(x.status)?x.status:(started?'building':'queued'),started,committed:!!x.committed,standing:!!x.standing,requestId:x.requestId||null,facilityId:x.facilityId==null?null:String(x.facilityId),moduleId:x.moduleId==null?null:String(x.moduleId),builtAbs:x.builtAbs==null?null:finiteRecordNumber(x.builtAbs)}; }
 function makeHullHistoryEvent(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,abs:finiteRecordNumber(x.abs),outcome:String(x.outcome||''),missionId:x.missionId||null,transactionId:x.transactionId||null}; }
-function makeHullRecord(x){ x=x||{}; const history=Array.isArray(x.history)?x.history:[]; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),serial:String(x.serial||''),familyId:x.familyId||null,familyName:String(x.familyName||'Untracked vehicle'),builtAbs:finiteRecordNumber(x.builtAbs),status:HULL_STATUSES.includes(x.status)?x.status:'hangar',flights:finiteRecordNumber(x.flights),reuseCount:finiteRecordNumber(x.reuseCount),recoveryFitted:!!x.recoveryFitted,history:history.map(makeHullHistoryEvent)}; }
+function makeHullRecord(x){ x=x||{}; const history=Array.isArray(x.history)?x.history:[]; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),serial:String(x.serial||''),familyId:x.familyId||null,familyName:String(x.familyName||'Untracked vehicle'),builtAbs:finiteRecordNumber(x.builtAbs),status:HULL_STATUSES.includes(x.status)?x.status:'hangar',flights:finiteRecordNumber(x.flights),reuseCount:finiteRecordNumber(x.reuseCount),recoveryFitted:!!x.recoveryFitted,config:plainRecord(x.config||null),builds:plainRecord(Array.isArray(x.builds)?x.builds:[]),history:history.map(makeHullHistoryEvent)}; }
 function makeCampaignAnnal(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,when:String(x.when||''),y:finiteRecordNumber(x.y),kind:String(x.kind||'other'),msg:String(x.msg||'')}; }
 // Gate 2 foreground transaction. Only JSON-safe snapshots and stable ids live
 // here; callbacks, DOM nodes, animation frames, and authored mission objects are
@@ -2323,7 +2323,7 @@ function saveAsFamily(){
   const fam=makeFamilyRecord({ id:'veh_'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),
     name:nextFamilyName(), born:dateStr(), parentId:parent?parent.id:null,
     inherited:inheritedExperience(parent,fit),
-    flights:0, successes:0, losses:0, spec:benchSpecSnapshot(), config });
+    flights:0, successes:0, losses:0, spec:benchSpecSnapshot(), config, revisions:[{n:1,born:absDay(),config}] });
   vehicleFamilies().push(fam);
   state.activeVehicle=fam.id;
   log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage from the ${fit.core})`:''}. Heritage will build as it flies.`);

@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=84; // v84: station and base customer records (state.siteClients). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=85; // v85: the fleet registry (state.flightLog, family revisions, what each hull cost). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
