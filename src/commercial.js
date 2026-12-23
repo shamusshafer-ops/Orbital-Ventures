@@ -81,6 +81,12 @@ function compareState(p,when){
   if(p.bonus){ r.bonusBy=lastDayOfMonthAbs(p.bonus.deadlineAbs); r.bonus=r.at<=r.bonusBy; if(!r.bonus) r.status='late'; r.late=Math.max(r.late,r.at-r.bonusBy); }
   return r;
 }
+/* Finishing a Program can open an era, and with it dearer hardware. What `o` then costs, if it is ordered after `m` has flown. */
+function dearerAfter(m,o){
+  if(m.proc||state.completed[m.id]||o.held||!o.fits) return null; const done={completed:Object.assign({},state.completed,{[m.id]:true})}, era=whatIf(done,eraCostMult); if(era<=eraCostMult()+1e-9) return null;
+  const then=whatIf(done,()=>comparePlan(o.m)); return then&&then.fits?{was:round2(o.buy+o.bill),cost:round2(then.buy+then.bill),program:whatIf(done,frontierProgram),era:whatIf(done,currentEra)}:null;
+}
+function dearerText(d,name){ return `Finishing the ${esc(d.program.name)} opens the ${esc(d.era.name)} era: ${name} then costs ${fM(d.cost)} to build and fly, not ${fM(d.was)}.`; }
 const compareHurt=s=>s.status==='late'||s.status==='gone';
 /* What flying `a` first does to every other promise you could otherwise have kept. */
 function comparePushedBack(a,others){ return others.filter(p=>p.fits&&!compareHurt(compareRun(p).first)).map(p=>({p,s:compareRun(a,p).second})).filter(x=>compareHurt(x.s)); }
@@ -125,6 +131,7 @@ function compareHTML(){
   const bonusMet=p=>!!(p.bonus&&alone[P.indexOf(p)].bonus), pay=p=>round2(p.j.payout+(bonusMet(p)?p.bonus.bonus:0)), margin=p=>round2(p.j.contribution+pay(p)-p.j.payout);
   const effect=(p,i)=>{ const s=i?ba.second:ab.second, o=P[1-i], lines=[];
     if(both) lines.push(compareHurt(s)&&!compareHurt(alone[1-i])?`<span style="color:var(--bad)">${esc(compareName(o.m))} ${compareHurtText(o,s)}</span>`:`${esc(compareName(o.m))} arrives about ${s.at===null||s.status==='gone'?'—':dayToDate(s.at)}`);
+    const dear=both&&!(i?ba:ab).together&&s.status!=='gone'?dearerAfter(p.m,o):null; if(dear) lines.push(`<span style="color:var(--warn)">${dearerText(dear,esc(compareName(o.m)))}</span>`);
     if(p.fits) comparePushedBack(p,others).forEach(x=>lines.push(`<span style="color:var(--bad)">${esc(compareName(x.p.m))} ${compareHurtText(x.p,x.s)}</span>`));
     return lines.length?lines.join('<br>'):['—','--muted']; };
   return `${pageHeadHTML('Compare two jobs','Same bays, same cash. Each uses the rocket already built for it, or the one on your bench. Looking costs nothing.','--dom-economy')}

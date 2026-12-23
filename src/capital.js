@@ -59,9 +59,9 @@ function capitalOptions(job){
 
   const races=racesFor().filter(x=>!x.lost&&x.known&&x.m.id!==m.id), x=races.find(y=>y.m.id===_capPick.race)||races[0];
   if(x){ const e=raceEntry(x.m), pay=racePay(e), them=esc(x.r.name), pick=opts('race',races.map(y=>[y.m.id,`${esc(y.m.name)}, ${esc(y.r.name)}`]),x.m.id);
-    if(e.at!==null&&!e.chain.length){ const ab=compareRun(e.p,base), cost=e.p.buy;
+    if(e.at!==null&&!e.chain.length){ const ab=compareRun(e.p,base), cost=e.p.buy, dear=ab.together?null:dearerAfter(x.m,base);
       put({id:'race',name:'Go for a first',pick,now:cost,at:compareHurt(ab.second)&&ab.second.status==='gone'?null:ab.second.at,why:ab.second.status==='gone'?'The job is gone before you can order it.':'',steps:e.p.hull||e.p.order?[]:[{day:0,amount:-cost,rate:0,label:`ordering ${x.m.name}`},{day:e.at-e.p.away-now,amount:-e.p.bill,rate:0,label:`flying ${x.m.name}`}],
-        gets:`Fly it before the job. Arrives about ${dayToDate(e.at)}; ${them} about ${monthText(x.day)}. ${Math.round(e.p.j.odds*100)}% chance. Pays ${fM(pay.first)} first, ${fM(pay.second)} second.`,go:"setTab('rivals')",goText:'Open Rivals'}); }
+        gets:`Fly it before the job. Arrives about ${dayToDate(e.at)}; ${them} about ${monthText(x.day)}. ${Math.round(e.p.j.odds*100)}% chance. Pays ${fM(pay.first)} first, ${fM(pay.second)} second.${dear?` ${dearerText(dear,esc(compareName(m)))}`:''}`,go:"setTab('rivals')",goText:'Open Rivals'}); }
     else { const first=e.chain.find(c=>researchNodeState(c)==='available'), ok=first&&sciGateMet(first)&&!state.activeResearch, cost=ok?rdCostOf(first):0, can=state.money+1e-6>=cost+base.buy;
       put({id:'race',name:'Go for a first',pick,now:cost,at:can?run.at:null,why:can?'':'You can’t pay for this and the job.',steps:cost?[{day:0,amount:-cost,rate:0,label:`researching ${first.name}`}]:[],
         gets:`${cost?`The first step is ${first.name}. `:''}${raceVerdict(x,e)[0]} ${e.soonest!==null&&!e.undated?`Not before ${monthText(e.soonest)}; ${them} about ${monthText(x.day)}. `:''}It pays ${fM(pay.first)} first, ${fM(pay.second)} second.`,go:"setTab('rivals')",goText:'Open Rivals'}); } }
