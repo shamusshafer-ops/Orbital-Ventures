@@ -11,13 +11,13 @@
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
-| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | 1 step |
+| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Exit check |
 | 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
 | 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next to build: OV-C3.5.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: the Phase 3 exit check, then OV-C4.1.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -49,8 +49,7 @@
 - [x] **OV-C3.2 · First persistent customer** — `391ffaa`
 - [x] **OV-C3.3 · Commercial comparison** — `2801254`
 - [x] **OV-C3.4 · Work or growth, races, Rivals and Doctrine pages** — `5bcb000`
-- [ ] **OV-C3.5 · Exercise recovery.** Test late work, loss, debt, declining a contract, insolvency and reorganization with live obligations. Explain what survives, what is suspended and when operations resume. Avoid an invisible second penalty for the same event.
-  - *Also covers:* The Gate 3 reorganization re-audit that never ran.
+- [x] **OV-C3.5 · Recovery with live obligations** — `9726151`
 
 **Exit check.** From the same constrained save, choose the service job in one run and the development slot in another. Compare delivery timing, renewal, treasury and rival position. Trace every difference to a decision or documented event. Reload before and after settlement to verify a single payment and customer update. Both strategies must have a credible use case.
 
