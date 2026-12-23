@@ -148,6 +148,10 @@ one finishes a Program: a new era raises hardware prices. Suites: `test-fleet-pa
 quote, as if registered; `designEvidence` lists what is still unproven. RULE: engines and advanced parts belong to the company, flight experience to the family. RULE: registering claims earlier one-off flights of
 the same hardware, losses included (`adoptOneOffs`), never a rocket that is waiting or flying. RULE: the new-design premium needs an earlier design (`maidenEligible`). Suite: `test-revisions.js`.
 
+**Testing (2026-12-23, OV-C4.3, `src/testing.js`, SAVE_VERSION 86):** the Testing page (scene `testing`, under Engineering) lists every way to raise the odds of one flight. `testChoices(subject)` changes one thing with
+`whatIf` and reads `shownOdds`, so each figure is after every cap. RULE: a new test, or research that raises odds, must show there; `oddsLimits()` names the cap in the way. RULE: interruptions (anomalies, rehearsal) are never mixed
+with reliability. RULE: a stand fix belongs to `state.staticFixEng` and is spent at liftoff by the next launch that carries it (`staticFixFor`). Suite: `test-testing-page.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

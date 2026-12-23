@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -6634,7 +6634,9 @@ function powerViable(m){
     return {ok:false, why:`Solar Arrays can't power the spacecraft this far from the Sun (~${Math.round(destSolarFlux(m)*100)}% sunlight at ${bn}). Fit RTGs or a Fission Reactor.`}; }
   return {ok:true};
 }
-function effectiveReliability(m,v,sim,crewed,dockingCapability){
+/* OV-C4.3: the fix belongs to the engine that was tested, and is spent by the next launch that carries it, whatever happens to it. */
+function staticFixFor(m){ const b=state.staticFixBonus||0; return b&&(!state.staticFixEng||vehicleEngineIds(m).includes(state.staticFixEng))?b:0; }
+function effectiveReliability(m,v,sim,crewed,dockingCapability,noTeamLimit){
   let rel=v.reliability;
   if(sim) rel=Math.max(0.30, rel*Math.pow(0.985, sim.inSpaceLegs));
   rel*=radRelPenalty(m,crewed); // radiation degrades reliability on long deep missions (bought down by shielding)
@@ -6643,14 +6645,14 @@ function effectiveReliability(m,v,sim,crewed,dockingCapability){
   rel=Math.min(0.995, rel + facilityBonus((m&&m.body)||missionBody(m&&m.id)).relBump); // M17: home-field operational bonus
   rel=Math.min(0.995, rel + familyRelBonus(activeFamily(m))); // #3: reliability heritage of a proven lineage
   rel=Math.min(0.995, rel + synergyRelBonus()); // P8: cross-track research synergies (0 unless both/all requires are researched)
-  if(state.staticFixBonus) rel=Math.min(0.995, rel + state.staticFixBonus); // Phase 2: fault found & fixed on the test stand
+  { const fix=staticFixFor(m); if(fix) rel=Math.min(0.995, rel + fix); } // Phase 2: fault found & fixed on the test stand
   if(recoveryRefly(m)) rel=Math.max(diff().relFloor, rel - refurbRelPenalty()); // #7 slice 4: refurbishment wear — each refly chips a little reliability (bounded; mitigated by retiring the airframe)
   const dockingRel=dockingReliabilityAdjustment(m,dockingCapability);
   rel*=dockingRel.factor; // D1: the established orbital-assembly penalty now comes from exact reserved operations
   if(dockingRel.additive) rel=clampA(rel+dockingRel.additive,0.1,0.995); // EOR's established −2% is owned by the docking phase
   if(m && m._arch && m._arch.relMod && m._arch.id!=='eor') rel=clampA(rel + m._arch.relMod, 0.1, 0.995); // other M12 architecture modifiers remain unchanged
   { const hr=subsysHazardRatio(m,v,sim,crewed,dockingCapability); if(hr!==1) rel=Math.pow(rel,hr); } /* Phase 2: subsystem hazard (flaw / redesign / test credit) */
-  rel=Math.min(rel, teamRelCeiling()); /* spine step 8: an unstaffed engineering team caps what any flight can achieve */
+  if(!noTeamLimit) rel=Math.min(rel, teamRelCeiling()); /* spine step 8: an unstaffed engineering team caps what any flight can achieve */
   return rel;
 }
 // does this mission actually reach orbital velocity (or fly a deep-space profile)? Suborbital/ballistic
@@ -8101,6 +8103,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   // M16: subsystem-based reliability — which subsystem (if any) fails decides the story
   const team=freezeFlightTeam(m,tx); _flightTeamLive=team; /* Phase 5 */
   const outcome=tx&&tx.outcome?plainRecord(tx.outcome):resolveFlight(m,v,sim,crewed,weatherPenalty,docking); // outcome locks at launch-time tech and frozen docking fitment
+  if(staticFixFor(m)){ state.staticFixBonus=0; state.staticFixEng=null; }
   consumeSubsysTestCredits(m,v,sim,crewed); /* Phase 2: an integrated-test credit is spent by each real flight that flies its subsystem */
   // Time Granularity slice 4: the flight now occupies its REAL calendar duration — the cruise/ops days.
   // Early/suborbital missions are days:0 (early game provably unchanged); deep missions become major
@@ -8294,7 +8297,6 @@ function finalizeLaunch(ctx, ops){
     if(m.profile) state.deepFlights=(state.deepFlights||0)+1; // I3: solar-storm crisis's own trigger counter
     creditPartHeritage(tx&&tx.spec||null);
     creditEngineHeritage(tx&&tx.spec||null,m); // the exact launched engines earn heritage, even if the Bench changes during a deferred cruise
-    state.staticFixBonus=0;  // the static-fire fix flies once
 
     // M14: missions yield science — more for novel, deep, or first-time flights
     let sciGain=Math.max(1, Math.round(((routine||m.proc)?0.3:1)*((m.rep||5)*0.12 + (m.profile?5:1))*sciYieldMult()*doctrineMult('sci'))); // #6b: Science track multiplies mission science yield; CE3(a) Science doctrine boosts it — E1.3: procedural contracts are perpetual filler, not a first, so they get the routine-tier rate too
@@ -8616,6 +8618,7 @@ const SCENE_DEFS = Object.freeze({
   rivals: Object.freeze({ id:'rivals', label:'Rivals', icon:'◆', navAlias:'commercial', layout:'page', viewId:'rivalsView', navId:'tabRivals', badgeId:'badgeRivals', railId:'outlinerCard', dockOrder:14 }), /* OV-C3.4 */
   doctrine: Object.freeze({ id:'doctrine', label:'Doctrine', icon:'⚑', navAlias:'command', layout:'page', viewId:'doctrineView', navId:'tabDoctrine', badgeId:'badgeDoctrine', railId:'outlinerCard', dockOrder:15 }), /* OV-C3.4 */
   fleet: Object.freeze({ id:'fleet', label:'Fleet', icon:'▤', navAlias:'bench', layout:'page', viewId:'fleetView', navId:'tabFleet', badgeId:'badgeFleet', railId:'outlinerCard', dockOrder:16 }), /* OV-C4.1 */
+  testing: Object.freeze({ id:'testing', label:'Testing', icon:'🧪', navAlias:'bench', layout:'page', viewId:'testingView', navId:'tabTesting', badgeId:'badgeTesting', railId:'outlinerCard', dockOrder:17 }), /* OV-C4.3 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both
@@ -8816,6 +8819,7 @@ function openInvestigation(ctx,outcome){
   log('bad',`Investigation opened — ${ctx.m.name}: ${(SUBSYS_LABEL[sub]||sub).toLowerCase()}. ${known?'A known design flaw struck again.':`Design flaw or one-off? Estimate ${Math.round(est*100)}% flaw.`}`);
   return inv;
 }
+function invTestFlights(){ return state.research.autonomous_test_program?INV_TEST_FLIGHTS_AUTO:INV_TEST_FLIGHTS; }
 function investigationById(id){ return (state.investigations||[]).find(x=>x.id===id)||null; }
 function invProgramQuote(inv,kind){
   const p=INV_PROGRAMS[kind]; if(!inv||!p) return null;
@@ -8858,7 +8862,7 @@ function completeInvestigationProgram(inv){
     else { delete state.flawBelief[sub]; inv.status='closed'; inv.closedWhy='oneoff'; log('ok',`🔍 Inspection result — ${inv.mName}: the ${name} failure was a one-off. Nothing to fix; fly with confidence.`); }
     inv.program=null; /* the investigation stays open on a flaw: redesign, test, or accept */
   } else if(kind==='test'){
-    const nFl=state.research.autonomous_test_program?INV_TEST_FLIGHTS_AUTO:INV_TEST_FLIGHTS;
+    const nFl=invTestFlights();
     state.subsysTest=state.subsysTest||{}; state.subsysTest[sub]={mult:INV_TEST_MULT, flights:nFl};
     inv.status='closed'; inv.closedWhy='tested';
     log('ok',`🧪 Integrated testing done — ${name} failures halved on the next ${nFl} flights that fly it.${inv.finding==='flaw'?' The flaw itself is still there.':''}`);
@@ -10170,7 +10174,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

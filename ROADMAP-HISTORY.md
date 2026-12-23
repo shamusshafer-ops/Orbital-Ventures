@@ -8877,3 +8877,26 @@ with its second. Payments for First Flight and Sounding Rocket are now the same 
 are identical, because the bot never registers a family. Checked in headless Chrome at 1366 and 1920 px. Nothing new is saved, so `SAVE_VERSION` stays 85.
 
 **Not covered.** Figures are for the job on the bench only. The slider bench decision waits for the owner's playtest and moved to OV-R3.
+
+### 2026-12-23 — OV-C4.3: testing and evidence in one view (Claude)
+
+**The Testing page**, under Engineering and linked from the bench. For the bench rocket, or any rocket finished or on order, it lists every test by scope: the engine stand, tests before this launch, work after a
+failure, and company research. Each row shows what it applies to, cost with running costs, time and the chance of success before and after. The figure is after every limit, so a test that would do nothing says so before you
+pay. The first line names the best value, or what holds the odds down: engineering teams, or the company's own methods reaching their limit.
+
+**Interruptions are separate.** An in-flight anomaly can happen to a perfect rocket. Its chance, and what a rehearsal does to it, has its own card. Rehearsing never changes the rocket's odds.
+
+**What is proven** lists each engine and advanced part with flights, stand firings and research credit counted apart, plus fixes, suspected flaws and test results in force, and past investigations linked to their rocket.
+
+**Found and fixed.**
+- *A stand fix never ran out until a flight succeeded.* It is described as lasting one launch, but a lost rocket kept it, so one $0.35M firing could help several launches. Liftoff now spends it.
+- *It helped any rocket.* A fault fixed in one engine raised the odds of rockets that did not use that engine. It now stays with its engine.
+- *After Autonomous Life-Cycle Testing*, the investigation buttons still promised 3 flights of protection. They gave 5, and now say so.
+
+**Found, not fixed (OV-C4.4).** Bench-tested engines and parts in the yard raise the odds of every rocket that could use them, but ordinary orders never take them from the yard. Two tested engines gave +3 points before and after a
+flight, and the rocket was charged in full. The page counts them as they work today.
+
+**Evidence.** `test-testing-page.js`, 58 checks: every kind of test is forecast, carried out, and compared with the odds that follow; interruptions are counted over 4,000 draws. Eleven planted errors all caught. Bot seeds 2, 3 and 5 to
+1957 are identical, but the bot never fires an engine on the stand. Checked in headless Chrome at 1366 and 1920 px.
+
+**Not covered.** Each figure is one test on its own; the page does not work out combinations.

@@ -43,6 +43,7 @@ Rivals and Doctrine have no department in the design. They live here: Rivals und
 | `rivals` | New in OV-C3.4: races for a first, rival forecasts, dossiers, counter-offers | — | — | Commercial |
 | `doctrine` | New in OV-C3.4: company doctrine and what each does to the job in hand | — | — | Headquarters |
 | `fleet` | New in OV-C4.1: products with their revisions, rockets, flights and earnings; drawings; retired types. Also opened from Operations, the bench and payments in Finance | — | — | Engineering |
+| `testing` | New in OV-C4.3: engine stand, tests before launch, investigations and research for one flight, with rehearsal apart; what is proven | — | — | Engineering |
 
 The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
 

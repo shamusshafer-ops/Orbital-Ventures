@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v86 — A stand fix belongs to its engine (OV-C4.3)
+
+Adds `state.staticFixEng`: the engine whose fault was fixed on the stand, or null. `staticFixBonus` now helps only a launch that carries it, and is spent at
+liftoff instead of on the next success. A fix from an older save has no engine and helps the next launch, as before.
+
 ## v85 — The fleet registry (OV-C4.1)
 
 Adds `state.flightLog`: one record per flight, `{id, hull, fam, rev, missionId, name, up, down, kind, sub, event, odds, crew, lead, policy, test,

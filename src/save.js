@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=85; // v85: the fleet registry (state.flightLog, family revisions, what each hull cost). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=86; // v86: the engine a stand fix belongs to (state.staticFixEng). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //

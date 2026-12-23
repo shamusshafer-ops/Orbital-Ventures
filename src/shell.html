@@ -1268,7 +1268,7 @@
   .cmp-pick select{display:block;width:100%;margin-top:4px;min-height:34px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px}
   .cmp-note{margin:10px 0 0;font-size:12px}
   .dept-page .cap-table th:first-child{width:27%;color:var(--ink)}
-  .cap-table .cap-note td{border-top:0;padding-top:0;color:var(--muted);font-size:12px}
+  .cap-table .cap-note td,.test-table .cap-note td{border-top:0;padding-top:0;color:var(--muted);font-size:12px}
   .cap-card>.cmp-pick{display:block;max-width:420px;margin-bottom:12px}
   .cap-resize{margin:-6px 0 12px;font-size:12px}
   .recovery-list{text-align:left;margin:12px 0}
@@ -1281,6 +1281,12 @@
   .link-btn:hover{color:var(--ignite)}
   .rev-card select{width:100%;min-height:34px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px}
   .rev-card h4{margin:14px 0 4px;font-size:13px}
+  .test-card .metrics{margin-bottom:12px}
+  .test-table td::first-letter{text-transform:uppercase}
+  .fin-grid .fleet-table th:first-child{width:42%}
+  .test-card h3{margin:18px 0 2px}
+  .test-card h3+p{margin:0 0 6px}
+  .test-table .btn{min-height:32px;padding:4px 9px;font-size:12px}
   .fleet-back{margin:0 0 10px}
   .fleet-table .link-btn{text-align:left;font-weight:600}
   .fleet-flight{border-top:1px solid var(--line);padding:7px 0;font-size:13px}
@@ -1595,6 +1601,7 @@
   <div id="doctrineView" class="hidden dept-page"><div id="doctrinePage"></div></div>
   <!-- OV-C4.1 -->
   <div id="fleetView" class="hidden dept-page"><div id="fleetPage"></div></div>
+  <div id="testingView" class="hidden dept-page"><div id="testingPage"></div></div>
   <div id="historyView" class="hidden dept-page"><div id="historyPage"></div><div id="historyPrograms" class="hidden"><div class="card" id="ambitionCard"></div><div class="card" id="programsCard"></div></div></div>
 
   <!-- Station and Base share a configuration-driven assembly shell. Their SVG renderers and

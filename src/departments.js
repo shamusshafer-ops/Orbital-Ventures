@@ -7,7 +7,7 @@ const NAV_DEPTS=Object.freeze([
   {id:'commercial', label:'Commercial',      icon:'✍', key:'2', scene:'commercial', open:()=>setTab('commercial'), blurb:'Flight contracts, standing services and the competition.',
     also:[['Contracts, large view','openContractsPopout()'],['Rivals',"setTab('rivals')"]]},
   {id:'engineering',label:'Engineering',     icon:'✎', key:'3', scene:'bench', open:()=>setTab('bench'), blurb:'The Design Bench: rockets, tests, families and failure investigations.',
-    also:[['Fleet: products, rockets and flights',"openFleet()"],['Vehicle editor, large view','openVehPopout()']]},
+    also:[['Testing: what each test would do',"setTab('testing')"],['Fleet: products, rockets and flights',"openFleet()"],['Vehicle editor, large view','openVehPopout()']]},
   {id:'production', label:'Production',      icon:'⚙', key:'4', scene:'production', open:()=>setTab('production'), blurb:'Build orders, assembly bays, engines, parts and materials.',
     pinned:()=>productionStarted(), none:()=>productionStarted()?'':'Nothing ordered yet. Commit a build in Engineering first.'},
   {id:'operations', label:'Operations',      icon:'🚀', key:'5', scene:'operations', open:()=>setTab('operations'), blurb:'Finished rockets, flights under way and craft in orbit.',

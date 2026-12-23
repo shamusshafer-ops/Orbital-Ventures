@@ -6589,12 +6589,14 @@ function canStaticFire(){
   const eng=state.stages[0]&&state.stages[0].eng; if(!eng) return {ok:false, why:'No first stage'};
   return {ok:true, eng};
 }
+function staticFireCleanChance(eng){ return 0.62+0.3*engineHeritageFrac(eng); }
+function staticFireRoom(eng){ return engineHeritageFlights(eng)>=ENG_HERITAGE_MAX_FLIGHTS?0:Math.max(0,STATIC_HERITAGE_CAP-((state._staticFires||{})[eng]||0)); } /* clean burns that still teach this engine something */
 function staticFire(){
   if(!guardOrdinaryAction('A separate Bench static fire')) return false;
   const chk=canStaticFire(); if(!chk.ok) return;
   state.money-=STATIC_FIRE_COST; bookCash(-STATIC_FIRE_COST,'tests','Static fire on the bench');
   const eng=chk.eng, def=ENGINES[eng]||{};
-  const clean=campaignRandom() < (0.62 + 0.3*engineHeritageFrac(eng)); // greener engines find more faults — as they should
+  const clean=campaignRandom() < staticFireCleanChance(eng); // greener engines find more faults — as they should
   state._staticFires=(state._staticFires||{}); state._staticFires[eng]=(state._staticFires[eng]||0);
   let verdict;
   if(clean){
@@ -6608,9 +6610,9 @@ function staticFire(){
     }
     log('ok',`🔥 Static fire: ${def.name||eng} — clean burn.`);
   } else {
-    state.staticFixBonus=STATIC_FIX_BONUS; // consumed by the next launch
-    verdict={good:false, title:'ANOMALY FOUND', body:`Combustion instability traced to a fuel-rich startup transient — exactly the kind of fault that ends missions. Fixed on the stand: the next launch flies with +${Math.round(STATIC_FIX_BONUS*100)}% reliability.`};
-    log('note',`🔥 Static fire: ${def.name||eng} — anomaly found and FIXED on the ground. Next launch +${Math.round(STATIC_FIX_BONUS*100)}% reliability.`);
+    state.staticFixBonus=STATIC_FIX_BONUS; state.staticFixEng=eng; // consumed by the next launch that carries this engine
+    verdict={good:false, title:'ANOMALY FOUND', body:`Combustion instability traced to a fuel-rich startup transient — exactly the kind of fault that ends missions. Fixed on the stand: the next launch that uses this engine flies with +${Math.round(STATIC_FIX_BONUS*100)}% reliability.`};
+    log('note',`🔥 Static fire: ${def.name||eng} — anomaly found and FIXED on the ground. Next launch that uses it +${Math.round(STATIC_FIX_BONUS*100)}% reliability.`);
   }
   if(!animEnabled){ render(); return verdict; }
   showStaticFireModal(def, verdict);
@@ -7711,11 +7713,11 @@ function investigationHTML(inv, extra){
   if(!running){ const r=investigationRiskOdds(inv);
     if(r&&r.present&&r.clean-r.now>=0.005) risk=` · flying as is ${pct(r.now)} vs ${pct(r.clean)} cleared`; }
   const acts=investigationActions(inv);
-  const tip=k=>k==='inspect'?'Find out whether it is a design flaw or a one-off.':k==='test'?`Halves ${subL} failures on the next ${INV_TEST_FLIGHTS} flights that fly it. A flaw stays.`
+  const tip=k=>k==='inspect'?'Find out whether it is a design flaw or a one-off.':k==='test'?`Halves ${subL} failures on the next ${invTestFlights()} flights that fly it. A flaw stays.`
     :`${inv.finding==='flaw'?'Removes the flaw':'Removes a flaw if there is one'}; ${subL} failures ×${INV_TRIM} for good.`;
   const chips=acts.map(q=>{ const afford=state.money>=q.cost;
     return `<button class="btn inv-act" style="flex:1;padding:3px 4px;font-size:11px;line-height:1.25" onclick="startInvestigationProgram('${inv.id}','${q.kind}')" ${afford?'':'disabled'} title="${esc(tip(q.kind)+(q.note?' ('+q.note+')':'')+(afford?'':' Not enough cash.'))}">${q.icon} ${INV_SHORT[q.kind]}<br><span class="dim" style="font-size:10px">${fM(q.cost)} · ${q.months<1?Math.round(q.months*30)+' d':q.months+' mo'}</span></button>`; }).join('');
-  const legend=acts.length?`<div class="dim" style="font-size:10px;margin-top:3px">${acts.map(q=>q.kind==='inspect'?'inspect: flaw or one-off?':q.kind==='test'?`test: ½ failures × ${INV_TEST_FLIGHTS} flights`:`redesign: fixes it${q.note?', +1 mo w/o specialist':''}`).join(' · ')} · <a href="#" class="inv-accept" onclick="acceptInvestigationRisk('${inv.id}');return false" style="color:var(--dim)">accept the risk</a></div>`:'';
+  const legend=acts.length?`<div class="dim" style="font-size:10px;margin-top:3px">${acts.map(q=>q.kind==='inspect'?'inspect: flaw or one-off?':q.kind==='test'?`test: ½ failures × ${invTestFlights()} flights`:`redesign: fixes it${q.note?', +1 mo w/o specialist':''}`).join(' · ')} · <a href="#" class="inv-accept" onclick="acceptInvestigationRisk('${inv.id}');return false" style="color:var(--dim)">accept the risk</a></div>`:'';
   const also=(extra||[]).length?`<div style="font-size:11px;margin-top:4px">Also: ${extra.map(x=>`<a href="#" onclick="${esc(x.action)};return false" title="${esc(x.detail)}" style="color:var(--readout)">${esc(x.label)}</a>`).join(' · ')}</div>`:'';
   return `<div class="investigation" data-inv="${inv.id}" style="border:1px solid var(--warn);border-radius:4px;padding:5px 8px;margin-bottom:8px;text-align:left;font-size:12px">
     <div style="font:11px var(--mono);letter-spacing:.06em;color:var(--warn)">INVESTIGATION · ${esc(sub.toUpperCase())}</div>
@@ -7876,7 +7878,8 @@ function renderBenchLaunch(){
       <button class="btn" style="flex:1;font-size:12px" onclick="staticFire()" ${sf.ok?'':'disabled'} title="One-off Bench action: bolt the first stage to the stand and light it. Separate from Static Fire Test Program research. Clean burn = heritage credit (${fired}/${STATIC_HERITAGE_CAP} ground). Anomaly = fixed, next launch +${Math.round(STATIC_FIX_BONUS*100)}% rel.">🔥 Bench static fire ${sf.ok?fM(STATIC_FIRE_COST):('· '+sf.why)}</button>
       <button class="btn ghost" style="font-size:12px;padding:6px 9px" onclick="toggleSfx()" title="${state.sfxMute?'Unmute':'Mute'} workshop sounds">${state.sfxMute?'🔇':'🔊'}</button>
     </div>
-    ${state.staticFixBonus?`<div class="flag ok" style="margin-top:5px">🔧 Test-stand fix armed: next launch +${Math.round(state.staticFixBonus*100)}% reliability.</div>`:''}
+    <div style="margin-top:5px;font-size:12px">${pageLink('Compare every test for this flight',"setTab('testing')")}</div>
+    ${state.staticFixBonus?`<div class="flag ok" style="margin-top:5px">🔧 Test-stand fix waiting${state.staticFixEng&&ENGINES[state.staticFixEng]?` for ${ENGINES[state.staticFixEng].name}`:''}: next launch that uses it +${Math.round(state.staticFixBonus*100)}% reliability.</div>`:''}
     ${padBar}
     <div class="dim" style="margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font:11px/1.45 var(--mono)">FLIGHT PLAN · ${report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg'} payload · ${report.liftoff.toFixed(1)} t liftoff · Δv ${Math.round(report.totalDv).toLocaleString()} m/s · TWR ${report.twr.toFixed(2)} · ${report.stages} stage${report.stages===1?'':'s'}${report.days?' · '+report.days+' d mission':''}</div>`);
 }
