@@ -2293,7 +2293,8 @@ function activeFamily(m){ return state.activeVehicle?familyForSpec(state,m||curM
 function inheritedExperience(parent,fit){ return parent&&fit&&fit.relation!=='unrelated'?Math.floor(FAM_INHERIT*familyExperience(parent)):0; }
 // Awarded once per architecture. Any earlier flight of it, tracked or not, uses up the novelty.
 function maidenEligible(m,fam=activeFamily(m)){
-  return !!fam&&!fam.flights&&!(state.flownArchs||{})[designArchKey(hardwareConfig(state,m))];
+  const flown=state.flownArchs||{}; /* OV-C4.2: a company's very first rocket is not a new design, because there is no old one */
+  return !!fam&&!fam.flights&&Object.keys(flown).length>0&&!flown[designArchKey(hardwareConfig(state,m))];
 }
 function familyExperience(fam){ return fam?Math.min(FAM_EXP_CAP,(fam.successes||0)+(fam.inherited||0)):0; }
 function familyRelBonus(fam){ return Math.min(FAM_REL_CAP, FAM_REL_PER*familyExperience(fam)); }
@@ -2314,7 +2315,7 @@ function saveAsFamily(){
   if(existing){
     const reopened=retiredFamilies().includes(existing);
     if(reopened){ state.retiredVehicles=retiredFamilies().filter(f=>f!==existing); vehicleFamilies().push(existing); }
-    state.activeVehicle=existing.id;
+    state.activeVehicle=existing.id; adoptOneOffs(existing);
     log('info',`This is already ${existing.name}${reopened?', now back in service':''}. Its record of ${existing.flights||0} flight${existing.flights===1?'':'s'} and ${existing.losses||0} loss${existing.losses===1?'':'es'} stands.`);
     render(); return existing;
   }
@@ -2324,9 +2325,9 @@ function saveAsFamily(){
     name:nextFamilyName(), born:dateStr(), parentId:parent?parent.id:null,
     inherited:inheritedExperience(parent,fit),
     flights:0, successes:0, losses:0, spec:benchSpecSnapshot(), config, revisions:[{n:1,born:absDay(),config}] });
-  vehicleFamilies().push(fam);
+  vehicleFamilies().push(fam); const adopted=adoptOneOffs(fam);
   state.activeVehicle=fam.id;
-  log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage from the ${fit.core})`:''}. Heritage will build as it flies.`);
+  log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage from the ${fit.core})`:''}.${adopted?` The ${adopted===1?'flight':`${adopted} flights`} this rocket has already made count${adopted===1?'s':''} toward its record.`:''} Heritage will build as it flies.`);
   render(); return fam;
 }
 function loadFamily(fid){

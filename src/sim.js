@@ -8725,7 +8725,7 @@ function moveStage(from,to){
   collapsedStages={};
   render();
 }
-// #27: transient drag/collapse UI (not persisted, like mapExpanded/cmpA)
+// #27: transient drag/collapse UI (not persisted, like mapExpanded)
 let stageDrag=null, collapsedStages={};
 function stageDragStart(e,i){ stageDrag=i; if(e&&e.dataTransfer){ e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',String(i)); }catch(_){} } }
 function stageDragOver(e){ if(e){ e.preventDefault(); if(e.dataTransfer) e.dataTransfer.dropEffect='move'; const t=e.currentTarget; if(t&&t.classList) t.classList.add('drag-over'); } }
@@ -10170,7 +10170,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

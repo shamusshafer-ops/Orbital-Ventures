@@ -8852,3 +8852,28 @@ flown yet are stock, not a loss.
 before. The save grows by about 0.8 KB a flight. Pages checked in headless Chrome at 1366 and 1920 px with no script errors.
 
 **Not covered.** Flights from before this version are counted but not listed. A static fire on the bench is not tied to a product. Comparing two revisions is OV-C4.2.
+
+### 2026-12-23 — OV-C4.2: comparing revisions (Claude)
+
+**Compare designs**, on each product's Fleet page and in the bench's Families tab. Any two of: a family's revisions, the bench, a saved drawing, a retired type. It says in one line what the design is to
+the family, lists what changed, and shows what carries over and what still has to be proven. Below that, for the job on the bench: spare speed, chance now and once proven, price, build time and margin.
+It replaces the old six-row comparison, which could only compare the bench with a family as first registered.
+
+| Change to a rocket with 5 successful flights | What it is | Experience kept |
+|---|---|---|
+| New paint | the same rocket | 5 |
+| Second-stage tank 8% larger | the same family, a new revision | 5 |
+| Different second-stage engine | a new family built on it | 2 |
+| Different first stage | unrelated | 0 |
+
+**On the bench**, one line appears when it matters: the design has left its family, a known type is set to fly as a one-off, or nothing is registered yet. The first flight is left alone.
+
+**Startup revenue: it was inflated.** Registering before First Flight paid 10% more ($1.76M, not $1.60M) and 2 reputation. A company's first rocket is no longer a "new design"; the premium starts
+with its second. Payments for First Flight and Sounding Rocket are now the same whether you register early, late or never.
+
+**Registering late lost the record.** Flights made before registering were left behind, and so were losses. They now join the family. This makes a later start equal to an early one; it does not beat it.
+
+**Evidence.** `test-revisions.js`, 75 checks: all four cases are forecast, then registered, built and flown, and match on odds, price, pay and build time. Ten planted errors all caught. Bot seeds 2, 3 and 5 to 1957
+are identical, because the bot never registers a family. Checked in headless Chrome at 1366 and 1920 px. Nothing new is saved, so `SAVE_VERSION` stays 85.
+
+**Not covered.** Figures are for the job on the bench only. The slider bench decision waits for the owner's playtest and moved to OV-R3.

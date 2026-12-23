@@ -76,6 +76,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showFleetRegistry` | What is active now: flights, hulls, facilities, crew, satellites | Also on the Operations page since OV-C2.3. Records are on the Fleet page |
 | `openFleet` | One product, rocket or the whole Fleet page | Engineering |
 | `openDrawing` | A saved design, on the bench | Engineering |
+| `openRevisionCompare` | One product's page, at its design comparison | Engineering |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showFlightsModal` | Missions in flight, recall | Operations |

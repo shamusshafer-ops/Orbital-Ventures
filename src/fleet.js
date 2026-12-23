@@ -112,8 +112,8 @@ function fleetFlightsHTML(log,early,shown){
 }
 function fleetRevisionsHTML(v){
   const revs=familyRevisions(v.fam), first=revs[0].config, bench=familyFit(v.fam,state,curMission()), now=familyFitOk(bench)?findRevision(v.fam,hardwareConfig(state,curMission())):null;
-  return `<div class="card"><h3>Revisions</h3><p class="muted">Each is one exact set of hardware, recorded when it is first built. Small changes keep the experience. Larger ones need a new family.</p>${fleetTable(['Revision','Changed from the first','Built','Record'],revs.slice().reverse().map(r=>{ const f=v.log.filter(x=>x.rev===r.n&&x.kind), made=v.hulls.reduce((n,h)=>n+(h.builds||[]).filter(b=>b.rev===r.n).length,0), fit=compareHardware(first,r.config);
-    return [`${r.n}${now&&now.n===r.n?' <span class="pill active">on your bench</span>':''}`,r.n===1?'<span class="dim">As registered</span>':fit.minor.concat(fit.major).map(esc).join('<br>'),String(made),f.length?`${f.filter(x=>x.kind==='success').length} of ${f.length} worked`:'No flights']; }))}
+  return `<div class="card"><h3>Revisions</h3><p class="muted">Each is one exact set of hardware, recorded when it is first built. Small changes keep the experience. Larger ones need a new family.</p>${fleetTable(['Revision','Changed from the first','Built','Record',''],revs.slice().reverse().map(r=>{ const f=v.log.filter(x=>x.rev===r.n&&x.kind), made=v.hulls.reduce((n,h)=>n+(h.builds||[]).filter(b=>b.rev===r.n).length,0), fit=compareHardware(first,r.config);
+    return [`${r.n}${now&&now.n===r.n?' <span class="pill active">on your bench</span>':''}`,r.n===1?'<span class="dim">As registered</span>':fit.minor.concat(fit.major).map(esc).join('<br>'),String(made),f.length?`${f.filter(x=>x.kind==='success').length} of ${f.length} worked`:'No flights',now&&now.n===r.n?'':pageLink('Put on the bench',`benchDesign('${revKey(v.fam,r.n)}')`)]; }))}
     <details class="att-more" data-fold="hardware"><summary>Hardware as registered</summary>${fleetFactsHTML(configText(first))}</details></div>`;
 }
 function fleetHullsHTML(v){
@@ -135,7 +135,7 @@ function fleetProductHTML(fam){
     <div class="card page-lead">${fleetFactsHTML([['Now',s,c],['In service',plural(v.usable.length,'rocket')+(v.orders.length?`, ${v.orders.length} on order`:'')],['Record',fleetRecordText(v)],['Experience',fleetExperience(fam)],fam?['Which gives',`+${(familyRelBonus(fam)*100).toFixed(0)} points of reliability, ${Math.round((1-familyBuildMult(fam))*100)}% off each rocket`]:null,parent?['Developed from',fleetLink('product',parent.id,parent.name)]:null,kids.length?['Led to',kids.map(k=>fleetLink('product',k.id,k.name)).join(', ')]:null])}
       ${v.inquiries.length?`<p class="muted">An investigation is open: ${v.inquiries.map(i=>esc((SUBSYS_LABEL[i.sub]||i.sub).toLowerCase())).join(', ')}. ${pageLink('See it in Engineering',"setTab('bench')")}</p>`:''}
       ${act?`<div class="page-actions">${act}</div>`:''}${fam&&!v.retired?`<p class="muted cmp-note">Retiring keeps every record.${waiting?` The ${plural(waiting,'rocket')} built or on order can still fly.`:''}</p>`:''}</div>
-    <div class="fin-grid">${fleetMoneyHTML(v)}<div class="card"><h3>Flights</h3>${fleetFlightsHTML(v.log,v.early,'product')}</div></div>${fam?fleetRevisionsHTML(v):''}${fleetHullsHTML(v)}`;
+    <div class="fin-grid">${fleetMoneyHTML(v)}<div class="card"><h3>Flights</h3>${fleetFlightsHTML(v.log,v.early,'product')}</div></div>${fam?fleetRevisionsHTML(v)+revisionCompareHTML(fam):''}${fleetHullsHTML(v)}`;
 }
 const pageLink=(label,act)=>`<button class="link-btn" type="button" onclick="${act}">${esc(label)}</button>`;
 function fleetRocketHTML(h){

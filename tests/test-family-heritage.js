@@ -103,12 +103,13 @@ function fly(kind){ if(!queueBuild(true,'fam-'+kind)) return null; const rec=rol
   const deep=MISSIONS.find(m=>m.profile&&!m.crew&&m.modules.includes('transfer'));
   check('an in-space stage needs qualification',familyFit(f,state,deep).major.includes('Transfer stage added'));
   state.stages[0].prop=8; const bench=JSON.stringify(queueSpecSnapshot());
-  compareMetrics(f.id); check('comparing designs leaves the bench alone',JSON.stringify(queueSpecSnapshot())===bench);
+  revisionCompareHTML(); revisionCompareHTML(f); check('comparing designs leaves the bench alone',JSON.stringify(queueSpecSnapshot())===bench);
 }
 
 // ---------- commitment freezes the hardware; the premium is paid once ----------
 {
-  setup(); const f=saveAsFamily(), m=curMission(), quoted=missionNetEconomics(m);
+  setup(); check('a company’s very first rocket earns no new-design premium',(saveAsFamily(),!missionNetEconomics(curMission()).maiden));
+  setup(); state.flownArchs={earlier:true}; const f=saveAsFamily(), m=curMission(), quoted=missionNetEconomics(m);
   check('first flight of a new design is quoted with the premium',quoted.maiden);
   const order=queueBuild(true,'freeze');
   check('the order is recorded as the family',order.familyId===f.id);

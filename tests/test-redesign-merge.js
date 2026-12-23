@@ -37,7 +37,7 @@ newGame('engineer'); hideModal(); animEnabled=false; state.money=500; state.acti
   check('…and so does the job card', near(jobView(m).odds,alli,1e-9));
   renderReadout(); check('…and the bench readout', plain($('readoutCard').innerHTML).includes('Reliability '+pct));
   check('…and the flight plan', plannerSteps().find(s=>s.key==='reliability').detail.startsWith(pct));
-  check('…and the design comparison', near(compareMetrics('__bench__').odds,alli,1e-9)&&vehicleFamilies().every(f=>near(compareMetrics(f.id).odds,std,1e-9)||f.flights>0)&&state.parts.tank==='alli');
+  check('…and the design comparison', (()=>{ const m=curMission(), o=k=>{ const d=designByKey(k); return designFigures(d,m,designStanding(vehicleFamilies()[0],d,m)).odds; }; return near(o('bench'),alli,1e-9)&&vehicleFamilies().every(f=>near(o(f.id+':1'),std,1e-9)||f.flights>0); })()&&state.parts.tank==='alli');
   { state.stages[0].prop=0.6; const p=autoSizePlan(m); state.stages[0].prop=9; check('…and the resize preview', p.ok&&p.relBefore<computeVehicle().reliability-1e-4&&p.rel<computeVehicle().reliability-1e-4); } }
 
 // ---------- a flight credits the part once, and a reload keeps it ----------

@@ -144,6 +144,10 @@ and flight. RULE: a flight is written to `state.flightLog` by `recordLiftoff` an
 when it is built (`takeRevision`), and revision 1 never moves. RULE: a rocket is shown by `rocketName(id)`, never by its id. RULE: price a later job with `dearerAfter()` when an earlier
 one finishes a Program: a new era raises hardware prices. Suites: `test-fleet-page.js`, `test-phase3-exit.js`.
 
+**Comparing revisions (2026-12-23, OV-C4.2, `src/revisions.js`):** `designStanding(fam,design,mission)` says what a design is to a family and what experience it keeps; `designFigures` prices it from the real
+quote, as if registered; `designEvidence` lists what is still unproven. RULE: engines and advanced parts belong to the company, flight experience to the family. RULE: registering claims earlier one-off flights of
+the same hardware, losses included (`adoptOneOffs`), never a rocket that is waiting or flying. RULE: the new-design premium needs an earlier design (`maidenEligible`). Suite: `test-revisions.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

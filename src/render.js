@@ -6403,63 +6403,9 @@ function plannerSteps(){
 function plannerStepClick(s){ return s.focus==='mission'?'plannerChoose()':(s.tab?tabIntent(s.tab):''); } // slice 6: crew step → personnel modal via tabIntent
 // renderPlanner() retired in slice 4 — the Planner tab folded into the left-rail advisor's
 // "Flight plan" block (renderCCLeft), which reuses these same plannerSteps()/planner* helpers.
-// #25: side-by-side vehicle comparison. Selection is transient UI state (like
-// mapExpanded) — not persisted, so no SAVE_VERSION bump. '__bench__' compares the
-// live bench config; any other id is a saved family.
-let cmpA=null, cmpB=null;
 /* OV-R1: the chance of success every readout shows, from the same calculation as the go/no-go block. v.reliability is only the
    company-process part: it leaves out part choices, crew, family record, known flaws and the team ceiling. */
 function shownOdds(m,v,sim){ return effectiveReliability(m,v,sim===undefined?(m&&m.profile?simulateMission(m):null):sim,!!(m&&m.crew>0)); }
-function setCompare(side,id){ if(side==='A') cmpA=id; else cmpB=id; render(); }
-// Compute a comparison row's metrics by temporarily applying the design's spec to the
-// live state, running the existing computeVehicle/buildMonths, then restoring. The
-// active mission (curMission) is the shared yardstick both designs are measured against.
-function compareMetrics(id){
-  const m=curMission();
-  if(id==='__bench__'){ const v=computeVehicle(); return {label:'Current bench', v, odds:shownOdds(m,v), months:buildMonths(m)}; }
-  const fam=familyById(id); if(!fam) return null;
-  const save={}; for(const k of ['stages','boosters','transfer','descent','ascent','eclss','powerSource','recovery','engineOut','parts','activeVehicle']) save[k]=state[k];
-  try{
-    applyFullSnapshot(fam.spec);
-    state.activeVehicle=fam.id;
-    const v=computeVehicle(); const months=buildMonths(curMission());
-    return {label:fam.name, v, odds:shownOdds(curMission(),v), months, fam};
-  } finally { Object.assign(state, save); }
-}
-// the comparison grid HTML — two selectable designs, six metrics, better value in green
-function vehicleCompareHTML(){
-  const fams=vehicleFamilies();
-  const opts=[{id:'__bench__',name:'Current bench'}, ...fams.map(f=>({id:f.id,name:f.name}))];
-  if(opts.length<2) return ''; // need at least the bench + one family
-  const ids=opts.map(o=>o.id);
-  let a=ids.includes(cmpA)?cmpA:opts[0].id;
-  let b=ids.includes(cmpB)?cmpB:(opts.find(o=>o.id!==a)||opts[0]).id;
-  const sel=(side,cur)=>`<select onchange="setCompare('${side}',this.value)" style="width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-size:12px">${opts.map(o=>`<option value="${o.id}" ${o.id===cur?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`;
-  const A=compareMetrics(a), B=compareMetrics(b);
-  if(!A||!B) return '';
-  const row=(label,av,bv,fmt,better)=>{
-    const eq=Math.abs(av-bv)<1e-9;
-    const aWin=!eq&&(better==='high'?av>bv:av<bv), bWin=!eq&&(better==='high'?bv>av:bv<av);
-    const cell=(val,win)=>`<span style="font-family:var(--mono);font-size:12px;${win?'color:var(--ok);font-weight:600':''}">${fmt(val)}${win?' ▸':''}</span>`;
-    return `<span class="dim" style="font-size:12px">${label}</span>${cell(av,aWin)}${cell(bv,bWin)}`;
-  };
-  const rows=[
-    row('Payload', A.v.payload, B.v.payload, t=>t.toFixed(1)+' t','high'),
-    row('Δv', A.v.totalDv, B.v.totalDv, t=>fI(t)+' m/s','high'),
-    row('TWR', A.v.twr, B.v.twr, t=>t.toFixed(2),'high'),
-    row('Reliability', A.odds, B.odds, t=>Math.round(t*100)+'%','high'),
-    row('Build cost', A.v.buildCost, B.v.buildCost, t=>fM(t),'low'),
-    row('Build time', A.months, B.months, t=>t+' mo','low'),
-  ].join('');
-  return `<div class="card adv-only" style="background:var(--panel2);margin-top:10px">
-    <div class="mission-tag">⚖ Compare designs</div>
-    <div class="dim" style="font-size:12px;margin:2px 0 8px">Measured against <b>${curMission()?curMission().name:'the current mission'}</b> — green ▸ marks the better value (higher payload/Δv/TWR/reliability, lower cost/time).</div>
-    <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:7px 10px;align-items:center">
-      <span></span>${sel('A',a)}${sel('B',b)}
-      ${rows}
-    </div>
-  </div>`;
-}
 /* OV-C1.4: why the selected family's benefits do or do not apply to the design on the bench */
 function familyFitHTML(fam,fit){
   if(!fit||fit.relation==='same') return '';
@@ -6519,7 +6465,7 @@ function renderVehicleFamilies(){
     ${fit&&fit.relation==='same'?'':`<button class="btn" style="width:100%" onclick="saveAsFamily()">+ Register current design${fit&&fit.relation!=='unrelated'?` as a new family (derives from ${esc(active.name)})`:' as a new family'}</button>`}
     ${list}
     ${retiredFamilies().length?`<div class="dim" style="font-size:12px;margin-top:8px">Retired: ${retiredFamilies().map(f=>`${esc(f.name)} (${f.flights||0} flights, ${f.losses||0} lost)`).join(' · ')}. Registering the same hardware again puts its record back in service.</div>`:''}
-    ${vehicleCompareHTML()}`;
+    ${revisionCompareHTML()}`;
 }
 // #6: strategic routes to a deep-space destination — makes the branch choice explicit
 function renderRoutes(){
