@@ -12,12 +12,12 @@
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
-| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 3 steps |
+| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 2 steps |
 | 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C4.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C4.4.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -61,9 +61,9 @@
 
 - [x] **OV-C4.1 · Fleet registry** — `58c15de`
 - [x] **OV-C4.2 · Revision comparison** — `7b6228f`
-- [ ] **OV-C4.3 · Unify testing and evidence.** Group engine stand work, per-build qualification, mission rehearsal, company research and investigations. Show scope, eligible hardware, cost, time and net effect after caps. Separate operational anomalies from hardware reliability.
+- [x] **OV-C4.3 · Testing and evidence** — `387f184`
 - [ ] **OV-C4.4 · Plan production runs.** Compare new build, stock, refurbishment and eligible purchase. Queue a batch of identified hulls. Explain line conflicts and material use. Support pause, resequence and cancellation with explicit financial consequences.
-  - *Also covers:* Buying materials on a price dip (`buyMaterialDip`) and engine or part stock: make them matter to a production run, or buy automatically.
+  - *Also covers:* Buying materials on a price dip (`buyMaterialDip`) and engine or part stock: make them matter to a production run, or buy automatically. Today an ordinary order never uses yard stock, yet bench-tested stock raises every flight's odds for good (found in OV-C4.3).
 - [ ] **OV-C4.5 · Delegate a proven service.** Start with one recurring uncrewed customer and one revision. Require explicit limits on spending, reserves, odds, dates and policy. Stop before an unauthorized decision. Surface a changed fault or conflicting pad booking. Reuse the manual transaction path.
 
 **Exit check.** Run three deliveries manually and under a matching standing order using controlled draws. Compare dates, expense, hull histories and payments. Introduce a fault and a schedule conflict. Delegation must stop in time for a decision. Retire the family and confirm old records remain legible.
