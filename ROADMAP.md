@@ -12,12 +12,12 @@
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
-| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 4 steps |
+| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 3 steps |
 | 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C4.2.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C4.3.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -37,6 +37,7 @@
 - [ ] **OV-R2 · Owner: Phase 1 exit check.** On the shipped HTML, complete a success and recover from a loss. Save and reload at a pending decision. Confirm that animation on or off gives the same result, and that the Standard recovery route works once loans run out.
 - [ ] **OV-R3 · Owner: Phase 2 exit check.** At 1366×768 and 1920×1080, play the opening using only visible controls. Check keyboard focus, zoom, contrast, compact and expert views, reduced motion and the view without 3D. Note the minutes taken and the first hesitation.
   - *Also covers:* the part bench playtest, never done (drag and snap, delete, symmetry, undo, blueprint view, per-stage figures); docking and satellite visuals; the four color themes.
+  - *Then decide:* does the slider bench stay beside the part bench? (from OV-C4.2)
 - [ ] **OV-R4 · Owner: keep or drop the Blender bench parts.** They are on `blender-rocket-parts` (`ae79618`). Do not merge without the owner's word. Either way, carry over two fixes: the bench draws a V-2 engine and a Castor booster on every design, and blueprint view is dark red.
 - [x] **OV-R5 · Tools repaired, dead code removed** — `6946e10`
 
@@ -59,8 +60,7 @@
 **Player outcome.** I can build a launch vehicle into a dependable business, replace it deliberately and trust delegated work.
 
 - [x] **OV-C4.1 · Fleet registry** — `58c15de`
-- [ ] **OV-C4.2 · Add the revision comparison.** Build on C1.4. Explain what changed, what evidence transfers and what must be qualified. Compare cosmetic changes, a modest stretch, an upper-stage replacement and an unrelated design. Confirm the first suggested family does not accidentally inflate startup revenue.
-  - *Also covers:* Decide whether the slider bench stays beside the part bench, using what the owner found in OV-R3.
+- [x] **OV-C4.2 · Revision comparison** — `7b6228f`
 - [ ] **OV-C4.3 · Unify testing and evidence.** Group engine stand work, per-build qualification, mission rehearsal, company research and investigations. Show scope, eligible hardware, cost, time and net effect after caps. Separate operational anomalies from hardware reliability.
 - [ ] **OV-C4.4 · Plan production runs.** Compare new build, stock, refurbishment and eligible purchase. Queue a batch of identified hulls. Explain line conflicts and material use. Support pause, resequence and cancellation with explicit financial consequences.
   - *Also covers:* Buying materials on a price dip (`buyMaterialDip`) and engine or part stock: make them matter to a production run, or buy automatically.
