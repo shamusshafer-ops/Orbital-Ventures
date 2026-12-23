@@ -1,6 +1,6 @@
 # Orbital Ventures · Roadmap
 
-**The only work list for this project.** Start at the first unchecked item and work down. Updated December 22, 2026.
+**The only work list for this project.** Start at the first unchecked item and work down. Updated December 23, 2026.
 
 [Design document](docs/company-redesign/README.md) (what the game should be) · [Route inventory](docs/company-redesign/ROUTES.md) · [Finished work](ROADMAP-HISTORY.md) · [Retired plans](docs/archive/README.md)
 
@@ -11,13 +11,13 @@
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
-| 2 | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Exit check |
-| 3 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 5 steps |
-| 4 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
-| 5 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
-| 6 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
+| — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
+| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 4 steps |
+| 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
+| 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
+| 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: the Phase 3 exit check, then OV-C4.1.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C4.2.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -51,14 +51,14 @@
 - [x] **OV-C3.4 · Work or growth, races, Rivals and Doctrine pages** — `5bcb000`
 - [x] **OV-C3.5 · Recovery with live obligations** — `9726151`
 
-**Exit check.** From the same constrained save, choose the service job in one run and the development slot in another. Compare delivery timing, renewal, treasury and rival position. Trace every difference to a decision or documented event. Reload before and after settlement to verify a single payment and customer update. Both strategies must have a credible use case.
+**Exit check, passed** (`9d660d7`, `tests/test-phase3-exit.js`). From the same constrained save, choose the service job in one run and the development slot in another. Compare delivery timing, renewal, treasury and rival position. Trace every difference to a decision or documented event. Reload before and after settlement to verify a single payment and customer update. Both strategies must have a credible use case.
 
 <a id="phase-4"></a>
 ## Phase 4 — Engineering and production
 
 **Player outcome.** I can build a launch vehicle into a dependable business, replace it deliberately and trust delegated work.
 
-- [ ] **OV-C4.1 · Build the fleet registry.** Present draft, family, revision, order, hull and flight as linked records. Include flight history, cost, contribution, qualification, condition, location and retirement. Preserve serials and the distinction between blueprints and actual hardware.
+- [x] **OV-C4.1 · Fleet registry** — `58c15de`
 - [ ] **OV-C4.2 · Add the revision comparison.** Build on C1.4. Explain what changed, what evidence transfers and what must be qualified. Compare cosmetic changes, a modest stretch, an upper-stage replacement and an unrelated design. Confirm the first suggested family does not accidentally inflate startup revenue.
   - *Also covers:* Decide whether the slider bench stays beside the part bench, using what the owner found in OV-R3.
 - [ ] **OV-C4.3 · Unify testing and evidence.** Group engine stand work, per-build qualification, mission rehearsal, company research and investigations. Show scope, eligible hardware, cost, time and net effect after caps. Separate operational anomalies from hardware reliability.
