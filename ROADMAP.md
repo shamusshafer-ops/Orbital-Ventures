@@ -13,11 +13,11 @@
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
 | — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
-| 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 4 steps |
-| 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
+| 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 1 step |
+| 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C6.2.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C6.3.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -88,7 +88,7 @@
 
 - [x] **OV-C6.1 · One linked, searchable company record** — `9cc8240`
   - *Also covers:* Text search over the company record. The archive exists; only category filters do today.
-- [ ] **OV-C6.2 · Let the Cape grow.** Tie visible facility changes to actual construction and operation. Frame the same recognizable rocket on the bench and pad. Keep fallback views and routine-flight shortcuts.
+- [x] **OV-C6.2 · The Cape grows with the company** — `4640afa`
 - [ ] **OV-C6.3 · Make a failure and comeback memorable.** Revisit the affected stage, show the investigation and reveal what changed on the next attempt. Respect uncertain evidence and the actual outcome. Preserve safety decisions in every playback mode.
 - [ ] **OV-C6.4 · Personalize milestones and review.** Promote the newspaper, compare promises with delivery and highlight the people who mattered. Summarize quiet years compactly while preserving objective selection. Let the owner trace a headline back to evidence.
   - *Also covers:* Career records and statistics in the review.
