@@ -158,6 +158,11 @@ the rocket); `refitCandidate` needs a real recovered rocket, one per order. RULE
 `orderWorking`/`orderPaused`/`ordersWaiting` and `orderReadyDay`, not `o.started` or `monthsLeft`. `canAssign`/`assignRocket` move a rocket, finished or on order, to a job its exact hardware can fly; a rocket
 with no `missionId` is a spare. There is no material stockpile: an order keeps the price of its day. Suite: `test-production-runs.js`.
 
+**Standing orders (2026-12-24, OV-C4.5, `src/delegation.js`, SAVE_VERSION 88):** `state.delegation` is one standing order: one customer, one proven revision, five limits. `delegationNext(o)` only reads and says the
+next step (`order`, `assign`, `launch`, `wait`, `stop`, `end`); `delegationDay()` carries it out from `advanceDays` with `queueBuild`, `assignRocket` and `launchFromHangar`. RULE: never give it its own way to order, pay or fly.
+RULE: anything new that can change its answer from one day to the next goes in `delegSeen()`, or it is noticed up to a week late. RULE: it borrows the bench; `render()` draws nothing while it does, and
+`delegationSettled()` gives the bench back. A delegated flight uses the policy in the order (`delegationPolicy`), and weather that would break a limit goes to the player (`delegationWeather`). Suite: `test-standing-order.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

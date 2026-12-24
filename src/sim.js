@@ -42,6 +42,7 @@ function createFreshState(difficulty){
     engineStockTested:{}, // #7 slice 3: bench-tested subset of engineStock (engId -> count)
     partStock:{}, // #7 sub-assemblies slice 2: pre-built tank sets / crew modules ("kind:sub" -> count)
     partStockTested:{}, // #7 slice 3: bench-tested subset of partStock ("kind:sub" -> count)
+    delegation:null, // OV-C4.5: the standing order, or null (src/delegation.js)
     clients:{}, // OV-C3.2: lasting customer records by contract id (src/clients.js)
     ledger:null, // OV-C3.1: dated entries, monthly books and the forecast each month opened with (src/ledger.js)
     lastMonth:{revenue:0,expenses:0,net:0,flights:0}, // #18: rolling ops-summary ledger
@@ -922,6 +923,7 @@ function advanceDays(days){
     if(monthEnd){ state.day=0; state.month++; if(state.month>11){state.month=0;state.year++;} } // a month completed
     tickContinuousDay();              // per-day money flows (overhead, payroll, royalty)
     if(monthEnd) tickMonthlyBoundary(); // discrete monthly subsystems — same order as the old tick
+    if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
     if(state.money<0&&!state.over&&_launchMutationDepth===0&&!_flightResolving&&!activeLaunchTransaction()){
@@ -3921,7 +3923,7 @@ function tickBuildQueue(){
       assignHullToHangar(ready); hangarList().push(ready);
       log('ok',`Manufacturing — ${o.name} rolled out, ready to fly.`);
     }
-    if(done.length) timeInterrupt(`Rolled out: ${done.map(o=>o.name).join(', ')}`); // smart time: a finished vehicle is a decision point
+    const told=done.filter(o=>!delegationOwns(o)); if(told.length) timeInterrupt(`Rolled out: ${told.map(o=>o.name).join(', ')}`); // smart time: a finished vehicle is a decision point
     state.buildQueue=q.filter(o=>o.monthsLeft>0);
   }
 }
@@ -6907,7 +6909,7 @@ const LAUNCH_POLICIES={
   bold:    {label:'Bold',     tip:'Launch through weather, press on through amber flags, bank reserves, raise the orbit when margin allows.'},
 };
 const POLICY_WEATHER_SCRUB_AT=0.06;
-function launchPolicy(){ return LAUNCH_POLICIES[state&&state.launchPolicy]?state.launchPolicy:'nominal'; }
+function launchPolicy(){ const agreed=delegationPolicy(); if(agreed) return agreed; return LAUNCH_POLICIES[state&&state.launchPolicy]?state.launchPolicy:'nominal'; }
 function setLaunchPolicy(id){ if(!LAUNCH_POLICIES[id]) return; state.launchPolicy=id; render(); if(typeof activeModal==='function'&&$('modal')&&!$('modal').classList.contains('hidden')) activeModal(); }
 // The option id the standing policy picks for this call, or null when the player should be asked.
 function policyChoice(kind, info){
@@ -6962,7 +6964,7 @@ function showWeatherModal(m,wx){
   const btb=directorTraitKey(m)==='bythebook'; /* Phase 5: a By-the-Book director can run a short procedural recycle */
   const decision=ensureLaunchTransactionDecision('weather',p,{weather:wx},btb?['scrub','launch','recycle']:['scrub','launch']);
   const args=launchDecisionArgs(decision);
-  const auto=policyChoice('weather',{penalty:wx.penalty});
+  const auto=delegationWeather(m,wx,policyChoice('weather',{penalty:wx.penalty}));
   if(auto){ policyNote(m, auto==='scrub'?`stood down for ${wx.label.toLowerCase()}`:`flew through ${wx.label.toLowerCase()}`); return auto==='scrub'?scrubLaunch(args.txnId,args.revision):launchAnyway(args.txnId,args.revision); }
   openFlightForDecision({m, crewed:(m.crew||0)>0}, { holdAt:'pad-start', buildPanel:()=>{
     const pen=Math.round(wx.penalty*100);
@@ -8106,6 +8108,7 @@ function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
     const receipt=requestReceipt(tx.requestId);
     if(receipt){ receipt.status='resolved'; receipt.outcome=outcome&&outcome.kind||null; receipt.resolvedAbs=absDay(); }
     if(state.launchTxn&&state.launchTxn.id===tx.id) state.launchTxn=null;
+    delegationSettled(); /* OV-C4.5: the player's own bench comes back */
   }
   _flightResolving=false;
   checkpointLaunchSave(); // save the released owner before a bankruptcy modal latches state.over
@@ -10063,7 +10066,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage(); resetDelegation();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

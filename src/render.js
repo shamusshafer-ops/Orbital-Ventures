@@ -344,6 +344,7 @@ function needsYouItems(){
   try{
     { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
     for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); else if(!m) add('🚀',`${rocketName(h.hullId)} has no job`,()=>setTab('production'),'var(--warn)','spare|'+h.hullId); }
+    if(delegationNeedsYou()){ const o=delegation(); add('✍',`Standing order ${o.status}: ${o.stop?o.stop.why:clientName(o.contract)}`,()=>setTab('commercial'),'var(--warn)','standing-order'); }
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
@@ -860,7 +861,7 @@ function renderAll(){
 function invalidate(...names){
   for(const r of RENDER_REGIONS){ if(names.indexOf(r.name)!==-1) r.fn(); }
 }
-function render(){ renderAll(); }
+function render(){ if(delegationRenderHeld()) return; renderAll(); } /* a standing order borrows the bench for a moment; never draw it */
 /* ---------- #18: Agency Command Center (home screen + ground site map) ----------
    The new default landing screen: an at-a-glance dashboard plus a drill-down "site
    map" of the ground facilities that routes into the existing tabs. The data layer

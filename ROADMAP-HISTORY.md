@@ -8923,3 +8923,23 @@ site gave a discount, the difference is paid.
 the bot never orders runs, stocks parts or buys materials. Checked in headless Firefox at 1366 and 1920 px. `SAVE_VERSION` is 87.
 
 **Not covered.** The effect of dearer reuse on a long campaign has not been measured. Jobs made for one target or cargo (tankers, station modules, station visits, docking) can't be ordered as a run or change rockets.
+
+### 2026-12-24 — OV-C4.5: a standing order for a proven service (Claude)
+
+**On Commercial**, beside a customer you already deliver to. Once a registered rocket has made one delivery for weather, communications or imaging, that revision can order and fly the rest. You agree five limits: the most to
+spend on one delivery, the cash to keep, the lowest chance of success, who answers launch calls, and the last arrival date. The suggested figures come from today's quote. The card always shows the next step before it happens.
+
+**It does what you would do by hand.** It orders when a delivery is posted, uses a spare of the same revision first, and flies when the rocket is finished. Routine rollouts no longer stop the clock. Your bench is left as it was.
+
+**It stops, with the clock, and says why:** a limit would be broken; the delivery would be late; a new fault, or a known one confirmed as a flaw, is in a part this rocket has; a delivery failed; the family is retired or a
+different rocket is on the job; its rocket was paused, cancelled or scrapped; or the launch would get in the way of a transfer window, another customer's delivery or a special contract. A clash is found while the rocket is
+still being built. It never borrows. In-flight anomalies still come to you, and so does weather whose answer would break a limit.
+
+**Phase 4 exit check.** Three deliveries by hand and three delegated, from one save with the same draws: dates, prices, payments, rocket histories, cash, reputation and random numbers are identical. So are month steps, reloads every
+few days, and playback on. A fault and a schedule conflict each stop it before launch. After the family is retired, its rockets and flights still read in full.
+
+**Found while testing.** A dialog opening on the day a delivery was posted (the annual review, every January) held the order back until the end of the step. Orders now go ahead; a launch ends the step and waits.
+
+**Evidence.** `test-standing-order.js`, 84 checks. All 26 planted errors caught. Bot seeds 2, 3 and 5 to 1957 are identical, but the bot never uses a standing order. Checked in headless Edge at 1366 and 1920 px. `SAVE_VERSION` is 88.
+
+**Not covered.** One standing order at a time. Crewed services, station and base customers can't be delegated. The cash forecast does not include deliveries that have not been posted.

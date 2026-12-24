@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v88 — OV-C4.5 the standing order
+
+Adds `state.delegation`, one standing order or null: `{contract, term, fam, rev, spec, subs, limits:{spend, reserve, odds, policy, until}, status, agreed, known, jobs, stop, seen, flying, bench}`.
+`spec` is the frozen rocket and `subs` the subsystems it carries. `status` is `on`, `paused`, `stopped` or `ended`. `known` lists the open faults the player has accepted. `jobs` has one
+`{offer, seq, order, hull, closed}` per delivery. `seen` is what the last full check saw, so a reload checks on the same days. `flying` and `bench` hold the rocket and the player's own bench while a
+delegated launch is open.
+
 ## v87 — OV-C4.4 production runs
 
 An order gains `serial` (reserved when placed, so cancelled ones leave gaps), `config` (its hardware), `refit` (the recovered rocket promised to it), `stock` (yard parts it took:

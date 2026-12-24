@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=87; // v87: orders carry a serial, hardware, refit, yard parts and run; the material stockpile is gone. See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=88; // v88: the standing order (state.delegation). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
