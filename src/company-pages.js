@@ -124,7 +124,7 @@ function memorialHTML(){
 function historyPageHTML(){
   const tab=(k,label)=>`<button class="bench-tab${historyTab===k?' active':''}" type="button" aria-pressed="${historyTab===k}" onclick="setHistoryTab('${k}')">${label}</button>`;
   return `${pageHeadHTML('Company History',`${state.company}: what happened, who did it, and what comes next.`,'--dom-exploration')}
-    <div class="bench-tabs">${tab('record','The record')}${tab('programs','Programs and ambition')}</div>
+    <div class="bench-tabs">${tab('record','The record')}${tab('programs','Programs and ambition')}${tab('career','Career timeline')}</div>${historyTab==='career'?careerPageHTML():''}
     ${historyTab==='record'?`<div class="card history-record">${chronicleRecordHTML()}</div>${memorialHTML()}
       <div class="card"><h3>📰 The Orbital Wire</h3>${frontPagesHTML()}</div>
       <div class="card"><h3>Step down</h3><p class="muted">See your final record and end the campaign. You are asked again before anything closes.</p>${pageButton('Retire…',"showChronicle('retire')")}</div>`:''}`;

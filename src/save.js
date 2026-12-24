@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=88; // v88: the standing order (state.delegation). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=89; // v89: career checkpoints (state.career). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -17,7 +17,7 @@ const SAVE_VERSION=88; // v88: the standing order (state.delegation). See docs/S
 // convention throughout is lazy defaults — new fields are read through `||`/falsy guards so a pre-bump
 // save loads unchanged and needs no migrate function. Write an explicit migrate*() only when a value must
 // be TRANSFORMED rather than defaulted (see migrateWindowsToDays / migrateEraSeen / migrateEphemerisWindows).
-function writeSave(){ localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_VERSION, ts:Date.now(), state})); } // state is JSON-safe by design (stores ids, not object refs); the outer stringify snapshots the whole graph, so no inner clone is needed
+function writeSave(){ countPlay(Date.now()); keepCareer(); localStorage.setItem(SAVE_KEY, JSON.stringify({v:SAVE_VERSION, ts:Date.now(), state})); } // state is JSON-safe by design (stores ids, not object refs); the outer stringify snapshots the whole graph, so no inner clone is needed
 // S1: silent throttled autosave so "Continue last game" always resumes the most recent session.
 // Skips a transient mid-flight-resolution snapshot; forced on page close.
 let _lastAutosaveT=0, _gameStarted=false; const AUTOSAVE_MIN_MS=4000;
@@ -294,6 +294,7 @@ function applyLoadedSave(payload){
   const reorganizationErrors=auditReorganizationState(state);
   if(reorganizationErrors.length) throw new Error(`Save reorganization state is inconsistent: ${reorganizationErrors.slice(0,3).join('; ')}`);
   adoptClients();
+  careerLoaded();
   if(!state.ledger) startLedger(); // a save from before v81 starts its books today
   for(const d of MATERIAL_DEFS){ const s=(state.materials||{})[d.key]; if(!s) continue; const back=round2((s.stock||0)*(s.avgCost||0)); delete s.stock; delete s.avgCost; /* v87: the stockpile is gone, refunded at what it cost */
     if(back>0){ state.money+=back; bookCash(back,'stock',`${d.name} stockpile sold back at cost`); log('note',`Supply: the ${d.name.toLowerCase()} stockpile was sold back for ${fM(back)}, what it cost.`); } }

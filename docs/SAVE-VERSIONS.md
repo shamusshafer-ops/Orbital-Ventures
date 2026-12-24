@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v89 — OV-C5.1 career checkpoints
+
+Adds `state.career`: `{id, since, joined, start, money, changes, ms, redone, note, marsSince, marks}`. `ms` is active play on this line of saves; `redone` is play undone by loading an older save. `start` is
+`{difficulty, custom, ironman}` and `changes` lists later settings with their day and time. `marks[id]` has `day`, `ms`, `redone`, `note`, `settings` and the company's figures; a point reached before v89 is
+`{untimed:true, day}`. The browser also keeps the last 12 careers in `localStorage.ov_careers`.
+
 ## v88 — OV-C4.5 the standing order
 
 Adds `state.delegation`, one standing order or null: `{contract, term, fam, rev, spec, subs, limits:{spend, reserve, odds, policy, until}, status, agreed, known, jobs, stop, seen, flying, bench}`.

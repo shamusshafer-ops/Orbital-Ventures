@@ -86,7 +86,7 @@ function createFreshState(difficulty){
     operatingSupport:null, // bounded 90-day post-success recurring-operations support; never ordinary cash
     padMonthAbs:-1, padMonthUsed:0, // CE2(b): launch-cadence — pad slots used in the current calendar month
     standingProd:null, juggernautReached:false, // CE2(c): juggernaut capstone — standing production line + milestone flag
-    doctrine:null, // CE3(a): company doctrine (strategic identity) — null = undeclared/neutral
+    career:null, doctrine:null, // CE3(a): company doctrine (strategic identity) — null = undeclared/neutral
     lunarArch:null, // CE3(c): committed lunar architecture (LOR/Direct/EOR) — null = uncommitted
     uiLayer:'advanced', // #23: progressive UI complexity (basic/advanced/expert), independent of difficulty — newGame() starts Basic (#4)
     onboarding:{seen:{}, tabHidden:{}, newTabs:{}}, // #4: First Flight checklist — only what campaign state can't express
@@ -95,6 +95,7 @@ function createFreshState(difficulty){
   };
 }
 function resetSessionTransients(){
+  try{ countPlay(Date.now()); keepCareer(); resetPlayClock(); }catch(e){} // OV-C5.1: close the career being left
   resetSimTransients();
   try{ if(typeof resetSaveTransients==='function') resetSaveTransients(); }catch(e){}
   try{ if(typeof resetShellTransients==='function') resetShellTransients(); }catch(e){}
@@ -110,6 +111,7 @@ function newGame(difficulty){
   log('info','Public-private venture founded in the alternate 1942 timeline. The pad is yours — go make some noise.');
   reconcileEngineMods(); // reset engine stats to base for a fresh company
   startLedger(); // OV-C3.1
+  startCareer(); // OV-C5.1
 }
 
 /* ---------- helpers ---------- */
@@ -924,6 +926,7 @@ function advanceDays(days){
     tickContinuousDay();              // per-day money flows (overhead, payroll, royalty)
     if(monthEnd) tickMonthlyBoundary(); // discrete monthly subsystems — same order as the old tick
     if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
+    checkCareer(); /* OV-C5.1 */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
     if(state.money<0&&!state.over&&_launchMutationDepth===0&&!_flightResolving&&!activeLaunchTransaction()){
@@ -8109,6 +8112,7 @@ function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
     if(receipt){ receipt.status='resolved'; receipt.outcome=outcome&&outcome.kind||null; receipt.resolvedAbs=absDay(); }
     if(state.launchTxn&&state.launchTxn.id===tx.id) state.launchTxn=null;
     delegationSettled(); /* OV-C4.5: the player's own bench comes back */
+    checkCareer();
   }
   _flightResolving=false;
   checkpointLaunchSave(); // save the released owner before a bankruptcy modal latches state.over

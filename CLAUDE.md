@@ -163,6 +163,9 @@ next step (`order`, `assign`, `launch`, `wait`, `stop`, `end`); `delegationDay()
 RULE: anything new that can change its answer from one day to the next goes in `delegSeen()`, or it is noticed up to a week late. RULE: it borrows the bench; `render()` draws nothing while it does, and
 `delegationSettled()` gives the bench back. A delegated flight uses the policy in the order (`delegationPolicy`), and weather that would break a limit goes to the player (`delegationWeather`). Suite: `test-standing-order.js`.
 
+**Career checkpoints (2026-12-24, OV-C5.1, `src/career.js`, SAVE_VERSION 89):** `state.career` holds active play time, starting settings, a strategy note and the nine points of design §8 (`CAREER_POINTS`). RULE: nothing in the simulation may
+read `state.career`; wall-clock time must never reach an outcome. RULE: only input events call `playInput()`; ticks, auto-run and saves must not. `checkCareer()` runs daily and after each settled flight. Suite: `test-career-checkpoints.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

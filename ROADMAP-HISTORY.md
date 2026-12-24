@@ -8943,3 +8943,18 @@ few days, and playback on. A fault and a schedule conflict each stop it before l
 **Evidence.** `test-standing-order.js`, 84 checks. All 26 planted errors caught. Bot seeds 2, 3 and 5 to 1957 are identical, but the bot never uses a standing order. Checked in headless Edge at 1366 and 1920 px. `SAVE_VERSION` is 88.
 
 **Not covered.** One standing order at a time. Crewed services, station and base customers can't be delegated. The cash forecast does not include deliveries that have not been posted.
+
+### 2026-12-24 — OV-C5.1: career checkpoints are recorded (Claude)
+
+**Company History has a third tab, Career timeline.** It shows how long you have really played, the settings you started from and any later change, and the nine points of design §8 with your time, the aim, the date and the
+company's figures at that moment. You can write down your strategy; it is saved with each point. The last 12 careers stay in the browser after a new game, and all of them copy out as text.
+
+**Active time** runs from one input to the next. A pause counts for five minutes at most, a hidden tab not at all, and the calendar running alone is not play. Hours undone by loading an older save are shown separately.
+
+**What counts where the design was open.** Sustained service: three deliveries to one customer. Scaled operations: two of reuse, a site customer served, depot fuel, a second build line. Sustained Mars work: a Mars Base supplied for a
+year. Outer system: Jupiter or beyond, so the Belt does not count. Retrospective: the latest time you opened your final record. These are one list in `CAREER_POINTS`.
+
+**Evidence.** `test-career-checkpoints.js`, 68 checks; all 24 planted errors caught. A played and an idle campaign on one seed are identical, and bot seeds 2 and 3 to 1957 are unchanged. Checked in headless Edge at 1366 and 1920 px,
+including the clock running on browser input events. `SAVE_VERSION` is 89.
+
+**Still open.** The times themselves: they need the owner to play. Campaigns from before v89 show earlier points as not timed. Two branches of one campaign share an id, so playing them in turn adds to the undone hours.

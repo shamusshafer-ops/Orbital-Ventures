@@ -201,7 +201,7 @@ function chronicleRecordHTML(){
     ${chronicleTrendsHTML()}`;
 }
 /* The bookend ceremonies and retirement. The everyday record is the Company History page. */
-function showChronicle(mode){ // mode: 'era' (1990) | 'era2' (2100) | 'era3' (2060) | 'retire'
+function showChronicle(mode){ if(mode==='retire') careerReviewed(); // mode: 'era' (1990) | 'era2' (2100) | 'era3' (2060) | 'retire'
   // I2: a second bookend at SCORING_YEAR_2 so the post-2000 game gets its own ceremony instead of
   // coasting on the 1990 one — framed around the "deep-space dimensions" the first ceremony predates
   // (worlds reached, crises survived, whether the fusion-precursor capstone has flown).
