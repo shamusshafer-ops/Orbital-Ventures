@@ -257,6 +257,7 @@ function outlinerItems(){
   const ar=state.activeResearch;
   if(ar){ const r=RESEARCH.find(x=>x.id===ar.id);
     push('⚗', (r?r.name:ar.id), ar.monthsLeft*DAYS_PER_MONTH, ()=>setTab('rnd'), 'var(--readout)'); }
+  if(rescueService()&&rescueService().work&&!rescueService().work.held) push('🛟',`Rescue Service: ${RESCUE_STAGES[rescueService().work.stage].name.toLowerCase()} ready`,rescueWorkEnd(rescueService().work)-nowD,()=>setTab('sites'),'var(--readout)');
   // production queue
   buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', orderDaysLeft(o), ()=>setTab('production')); });
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
@@ -345,6 +346,7 @@ function needsYouItems(){
     { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
     for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); else if(!m) add('🚀',`${rocketName(h.hullId)} has no job`,()=>setTab('production'),'var(--warn)','spare|'+h.hullId); }
     if(delegationNeedsYou()){ const o=delegation(); add('✍',`Standing order ${o.status}: ${o.stop?o.stop.why:clientName(o.contract)}`,()=>setTab('commercial'),'var(--warn)','standing-order'); }
+    if(rescueService()&&rescueService().work&&rescueService().work.held) add('🛟','Rescue Service work is on hold',()=>setTab('sites'),'var(--warn)','rescue-held');
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
@@ -926,7 +928,7 @@ function commandSummary(){
   const era=currentEra();
   const recurring=liveRecurringEconomy();
   const eOpex=empireOpex(); // CE4(a): empire carrying cost
-  const overhead=Math.max(0, diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
+  const overhead=Math.max(0, diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
   const govFunding=govMonthlyFunding(); // #8: political funding from public support
   const income=recurring.revenue;
   const payroll=monthlyPayroll();
@@ -1522,6 +1524,8 @@ function financesBreakdown(){
     {label:`Expanded research divisions · ${capitalizedDivisionCount()} × ${fM(EMPIRE_DIV_OPEX)}`, amount:divisionCost},
     {label:'Loan repayments', amount:loanInterest()},
     {label:'Research partnerships', amount:partnershipUpkeep()},
+    {label:'Rescue Service', amount:rescueUpkeepNow()},
+    {label:'Rescue Service work', amount:rescueWorkNow()},
     {label:'Tracking stations', amount:trackingUpkeep()},
     {label:'Payroll', amount:monthlyPayroll()},
   ].filter(x=>x.amount>0.001);
@@ -13230,14 +13234,14 @@ function renderPrograms(){
       <div class="tag">${sel?'your ambition':'set as ambition'}</div>
       <h3>${a.name}</h3>
       <p>${a.blurb}</p>
-      <div class="dim" style="font-size:12px;margin-top:6px">Capstone: ${cap?cap.name:a.capstone}${state.completed[a.capstone]?' · <span style="color:var(--ok)">achieved</span>':''}</div>
+      <div class="dim" style="font-size:12px;margin-top:6px">${a.goal?`Goal: ${a.goal}`:`Capstone: ${cap?cap.name:a.capstone}`}${ambitionDone(a)?' · <span style="color:var(--ok)">achieved</span>':''}</div>
     </div>`;
   }).join('');
   setHTML($('ambitionCard'),`<h2>Ambition — your company's long game</h2>
     <p class="muted" style="font-size:12px;margin:-4px 0 10px">A personal goal to chase across the decades. Every contract is a step toward it. Change it anytime — there is always a further horizon.</p>
     <div class="mission-tag">Progress toward “${amb.name}”</div>
     <div class="bar" style="margin:6px 0 4px"><div class="fill" style="width:${prog.pct}%;background:${prog.capstoneDone?'var(--ok)':'var(--ignite)'}"></div></div>
-    <div class="dim" style="font-size:12px;margin-bottom:12px">${prog.done}/${prog.total} milestones flown · ${prog.pct}%${prog.capstoneDone?' · <span style="color:var(--ok)">ambition fulfilled</span>':''}</div>
+    <div class="dim" style="font-size:12px;margin-bottom:12px">${prog.done}/${prog.total} ${prog.unit||'milestones flown'} · ${prog.pct}%${prog.capstoneDone?' · <span style="color:var(--ok)">ambition fulfilled</span>':''}</div>
     <div class="diffgrid" style="grid-template-columns:1fr 1fr">${ambChips}</div>`);
   // ---- program ladder ----
   const nx=nextObjective();
@@ -13320,7 +13324,7 @@ function renderPassiveContracts(targetId){
   const totMo=passiveMonthlyIncome();
   const activeN=passiveActiveCount(), capN=passiveMaxActive();
   let html=`<h2>Passive Income${totMo>0?` <span class="pill ok">+${fM(totMo)}/mo</span>`:''}</h2>
-    <p class="muted" style="font-size:12px;margin:-4px 0 10px">Service contracts pay per delivery: each posts a service flight every few months — fly it before the next is due or it pays nothing. Licensing and doctrine retainers pay monthly. Terms expire onto a cooldown; each renewal pays a little less. Portfolio: ${activeN}/${capN} active.</p>`;
+    <p class="muted" style="font-size:12px;margin:-4px 0 10px">Service contracts pay per delivery: each posts a service flight every few months — fly it before the next is due, or it pays nothing and they bill you its fee. Licensing and doctrine retainers pay monthly. Terms expire onto a cooldown; each renewal pays a little less. Portfolio: ${activeN}/${capN} active.</p>`;
   let any=false;
   for(const cat in PASSIVE_CATS){
     const rows=PASSIVE_CONTRACT_DEFS.filter(d=>d.cat===cat).map(d=>{

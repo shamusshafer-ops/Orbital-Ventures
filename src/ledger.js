@@ -8,20 +8,20 @@ const LEDGER_MONTHS=24, LEDGER_ENTRIES=600;
 const CASH_KINDS=Object.freeze({
   sites:['running','Facility income','sites'], contract:['running','Signed contracts','commercial'], grant:['running','Government funding','support'], royalty:['running','Belt royalty',''],
   overhead:['running','Base overhead',''], payroll:['running','Payroll','personnel'], lines:['running','Production upkeep','production'], siteops:['running','Sites, depot and stored rockets','sites'],
-  debt:['running','Loan repayments',''], partner:['running','Research partnerships','rnd'], tracking:['running','Tracking stations','map'], relief:['running','Operating support',''],
+  debt:['running','Loan repayments',''], partner:['running','Research partnerships','rnd'], tracking:['running','Tracking stations','map'], rescue:['running','Rescue Service','sites'], relief:['running','Operating support',''],
   payout:['receipts','Flight payments','operations'], bonus:['receipts','Bonuses',''], sale:['receipts','Sales','sites'],
   build:['flights','Rocket builds','production'], flight:['flights','Flying','operations'], tests:['flights','Tests and investigations','bench'],
   research:['growth','Research','rnd'], sitebuild:['growth','Building sites','sites'], factory:['growth','Factory expansion','production'], stock:['growth','Stock and materials','production'],
-  people:['growth','Training and raises','personnel'], deal:['growth','Contract setup','commercial'], plan:['growth','Changes of direction',''],
-  supply:['upkeep','Supply and repairs','sites'], rival:['upkeep','Rivals','commercial'], event:['events','Events',''], finance:['finance','Loans and restructuring',''], round:['other','Rounding',''], other:['other','Not itemized',''],
+  people:['growth','Training and raises','personnel'], deal:['growth','Contract setup','commercial'], plan:['growth','Changes of direction',''], program:['growth','Rescue Service work','sites'],
+  supply:['upkeep','Supply and repairs','sites'], rival:['upkeep','Rivals','commercial'], broken:['upkeep','Missed deliveries','commercial'], event:['events','Events',''], finance:['finance','Loans and restructuring',''], round:['other','Rounding',''], other:['other','Not itemized',''],
 });
 const CASH_GROUPS=Object.freeze({running:'Running income and costs',receipts:'Received for work done',flights:'Building and flying',growth:'Investment',upkeep:'Supply and other spending',events:'Events',finance:'Loans and restructuring',other:'Not itemized'});
 const cash4=n=>Math.round(n*1e4)/1e4;
 
 function fixedMonthlyCosts(){
-  const lines=productionUpkeep(), siteops=empireOpex(), debt=loanInterest(), partner=partnershipUpkeep(), tracking=trackingUpkeep();
-  const total=Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+lines+siteops+debt+partner+tracking);
-  return {total,parts:{lines,siteops,debt,partner,tracking,overhead:total-lines-siteops-debt-partner-tracking}};
+  const lines=productionUpkeep(), siteops=empireOpex(), debt=loanInterest(), partner=partnershipUpkeep(), tracking=trackingUpkeep(), rescue=rescueUpkeepNow(), program=rescueWorkNow();
+  const total=Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+lines+siteops+debt+partner+tracking+rescue+program);
+  return {total,parts:{lines,siteops,debt,partner,tracking,rescue,program,overhead:total-lines-siteops-debt-partner-tracking-rescue-program}};
 }
 /* What a month brings if nothing changes. The clock charges by the day, so a 31-day month costs more than February. */
 function recurringForecast(days){
@@ -74,7 +74,7 @@ function varianceReason(kind,rec){
   if(kind==='siteops') return [moved('stored','stored rocket','stored rockets'),moved('sites','active site','active sites'),moved('divisions','division','divisions')].filter(Boolean).join(', ')||'Rockets were stored for part of the month, or modules or depot stock changed.';
   if(kind==='grant') return b.support!==a.support?`Public support ${a.support}% → ${b.support}%.`:'Public support moved.';
   if(kind==='contract') return moved('contracts','contract','contracts')||'A contract was signed or ended.';
-  return {overhead:'Market conditions or the era changed.',lines:'Factory capacity changed.',debt:'A loan was taken or paid down.',partner:'A partnership started.',tracking:'A station was added.',relief:'Support is paid by the day.'}[kind]||'';
+  return {overhead:'Market conditions or the era changed.',lines:'Factory capacity changed.',debt:'A loan was taken or paid down.',partner:'A partnership started.',tracking:'A station was added.',rescue:'A stage was finished, or the service was stood down or brought back.',program:'Work started, stopped, finished or was put on hold.',relief:'Support is paid by the day.'}[kind]||'';
 }
 /* What was paid or received that month, by date. */
 function paymentReason(kind,rec){

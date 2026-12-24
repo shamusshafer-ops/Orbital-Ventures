@@ -169,6 +169,15 @@ read `state.career`; wall-clock time must never reach an outcome. RULE: only inp
 **Opening measurements (2026-12-24, OV-C5.2):** `node tools/opening-report.js` plays the opening as nine kinds of player and reports dates, losses, waits, retries and prices. RULE: before changing opening difficulty, run it before and after with at least
 90 seeds for the case you change; 30 seeds could not tell 5 stuck companies from 10. Offering the bridge loan before cash runs out was tried and rejected: it left more companies stuck.
 
+**Broken promises (2026-12-24, OV-C5.3, SAVE_VERSION 90):** a missed service delivery bills its fee (`serviceMissCharge`, at most `SERVICE_MISS_CASH` of cash, ledger kind `broken`), and a customer who cancels stays away twice as long each time
+(`serviceAwayMonths`). RULE: any screen that says what skipping a delivery costs must read `serviceMissCharge`. Suite: `test-promise-cost.js`.
+
+**Rescue Service (2026-12-24, OV-C5.3 A, `src/rescue.js`):** the first Grand Program. Three stages paid by the day through `fixedMonthlyCosts()` (ledger kinds `program` and `rescue`), then a monthly cost while on call. `rescueWrongOrbit` runs once at the
+top of `finalizeLaunch`; crews go through `rescueChance`/`rescueCost`; sites through `rescueSite`. RULE: a new running cost goes in both `fixedMonthlyCosts()` and `liveRecurringEconomy()`. Suite: `test-rescue-service.js`.
+
+**Network agreements (2026-12-24, OV-C5.3 C):** `net_*` contract defs with `frameOf`: the same customer, five years, every four months, offered only after six deliveries on time and a contract kept (`networkEarned`). Ambition `carrier` uses `met`/`count`
+instead of a capstone mission; ask `ambitionDone(a)`, never `state.completed[a.capstone]`. Suite: `test-network-agreement.js`.
+
 **Strategy measurements (2026-12-24, OV-C5.3):** `node tools/strategy-report.js` compares a service company, an exploration program and an infrastructure operator over a career, by decade and by kind of job. Run it before and after any change to
 payouts, running costs or late-game spending.
 

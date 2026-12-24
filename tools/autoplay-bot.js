@@ -60,6 +60,9 @@ if(process.env.BOT_POLICY){ try{ state.launchPolicy=process.env.BOT_POLICY; }cat
    BOT_SHOCK=Y:f   multiply cash by f the first turn of year Y — the player entering the midgame broke
    BOT_SCIENCE=1   research science/deep-space nodes first — the science-focused player
    BOT_PARTS=t[:a]  fit tank t and avionics a (e.g. alli:digital) whenever unlocked — the part trade-off player (eval #5)
+   BOT_KEEP=1      customer deliveries come before the next first, and no contract is signed after a miss until one is delivered (OV-C5.3)
+   BOT_PROGRAM=1   pays for the Rescue Service: starts a stage with three quarters of its price and a year of running losses in hand, holds the work below a year of it (OV-C5.3)
+   BOT_CAREER=1    a service career: takes on every delivery contract it can, from the national customers, orders a rocket for each delivery owed and looks twice a month (OV-C5.3)
    BOT_BASE=1      found and grow the lunar base once the landing is flown — the infrastructure player */
 if(process.env.BOT_RELCUT){ const x=+process.env.BOT_RELCUT; try{ const d=diff(); d.relCap=Math.max(.5,d.relCap-x); d.relFloor=Math.max(.2,d.relFloor-x); }catch(e){} }
 const SHOCK=(process.env.BOT_SHOCK||'').split(':').map(Number); let shockDone=false;
@@ -318,7 +321,8 @@ while(state.year<YEAR_END && stats.turns<4000){
     if(r&&state.money>=rdCostOf(r)){ try{ buyResearch(r.id); if(state.activeResearch){ acts.push('research '+r.id); stats.research++; } }catch(e){} }
   }
   // fly what's in the hangar
-  for(const h of hangarList().slice()){
+  const dueOf=h=>{ const x=missionById(h.missionId); return x&&x.service?promiseDueDay(x):1e9; };
+  for(const h of process.env.BOT_CAREER==='1'?hangarList().slice().sort((a,b)=>dueOf(a)-dueOf(b)):hangarList().slice()){
     const m=missionById(h.missionId); if(!m) continue;
     state.activeMission=m.id;
     const before=state.flights||0, wins=Object.keys(state.completed||{}).length;
@@ -360,7 +364,7 @@ while(state.year<YEAR_END && stats.turns<4000){
     }
     if(m&&needsTrackingNetwork(m)&&trackingStationCount()<1){ const st=TRACKING_STATIONS.find(x=>canBuildStation(x.id).ok); if(st){ buildTrackingStation(st.id); acts.push('build tracking '+st.id); } }
     { const sv=(state.contractOffers||[]).filter(o=>(o.service||(o.customer&&(!o.reqResearch||state.research[o.reqResearch])))&&!contractOfferReferenced(o.id)).map(o=>[o,netValue(o)]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])[0];
-      if(sv&&(!m||state.completed[m.id]||buildQueueList().length)) { m=sv[0]; stats.serviceFlown=(stats.serviceFlown||0)+1; } }
+      if(sv&&(process.env.BOT_KEEP==='1'||!m||state.completed[m.id]||buildQueueList().length)) { m=sv[0]; stats.serviceFlown=(stats.serviceFlown||0)+1; } else if(process.env.BOT_CAREER==='1'&&(state.contractOffers||[]).some(o=>o.service)) m=null; } // a carrier does not fly side jobs while a delivery is owed
     if(stationVisitPick){ const dv=design(stationVisitPick); if(dv){ m=stationVisitPick; stats.station.visitsBuilt++; } else bump(stats.stuck,'no-design:station-visit'); }
     let d=m?design(m):null;
     if(m&&!d){ bump(stats.stuck,'no-design:'+m.id);
@@ -376,8 +380,17 @@ while(state.year<YEAR_END && stats.turns<4000){
       } else bump(stats.stuck, d?'cant-afford:'+m.id:'no-design:'+m.id);
     }
   }
+  if(process.env.BOT_CAREER==='1'&&buildQueueList().length>=3&&prodLevel('bays')<3&&state.money>prodUpgradeCost('bays')*3&&upgradeProduction('bays')) acts.push('expand bays');
+  if(process.env.BOT_CAREER==='1') for(const o of (state.contractOffers||[]).filter(o=>o.service&&!contractOfferReferenced(o.id)).sort((a,b)=>a.expiresAbs-b.expiresAbs)){ // a rocket for every delivery owed
+    const d=design(o); if(!d||state.money<d.v.buildCost+d.v.launchCost+0.15) continue;
+    state.stages=d.stages; state.transfer=d.transfer; state.descent=d.descent; state.ascent=d.ascent; state.activeMission=o.id; if(queueBuild(true,R())) acts.push('build '+o.id); }
+  if(process.env.BOT_PROGRAM==='1'&&typeof startRescueStage==='function'){ const r=rescueService(), w=r&&r.work, lose=Math.max(0,-liveRecurringEconomy().net)*12; // a year of running losses stays in hand
+    if(w){ const year=Math.max(rescueWorkRate(w)*12,lose); if(w.held&&state.money>year*1.5) holdRescueStage(false); else if(!w.held&&state.money<year) holdRescueStage(true); }
+    else if(r&&r.done&&r.ready===null){ if(state.money>rescueRecallCost()*5+lose) recallRescue(); }
+    else if(r&&r.done&&state.money<lose*0.5&&state.money<60) standDownRescue();
+    else if((r?r.done:0)<RESCUE_STAGES.length&&state.money>rescueStagePrice(r?r.done:0)*0.75+lose&&startRescueStage()) acts.push('rescue stage '+(rescueService().work.stage+1)); }
   // contracts
-  try{ for(const d of PASSIVE_CONTRACT_DEFS){ const svcLoad=(state.passiveContracts||[]).filter(c=>c.service).reduce((a,c)=>a+1/(passiveDef(c.id).service.every),0); if(isServiceContract(d)&&svcLoad+1/d.service.every>0.45) continue; if(passiveStatus(d.id)==='available'&&state.money>passiveSetupCost(d)*2.5){ if(signPassiveContract(d.id)){ stats.contractsSigned++; acts.push('sign '+d.id); } } } }catch(e){}
+  try{ for(const d of PASSIVE_CONTRACT_DEFS){ const svcLoad=(state.passiveContracts||[]).filter(c=>c.service).reduce((a,c)=>a+1/(passiveDef(c.id).service.every),0); if(isServiceContract(d)&&(process.env.BOT_CAREER==='1'&&!d.client||svcLoad+1/d.service.every>(process.env.BOT_CAREER==='1'?1.05:0.45)||process.env.BOT_KEEP==='1'&&(state.passiveContracts||[]).some(c=>c.missed))) continue; if(passiveStatus(d.id)==='available'&&state.money>passiveSetupCost(d)*2.5){ if(signPassiveContract(d.id)){ stats.contractsSigned++; acts.push('sign '+d.id); } } } }catch(e){}
   // a committed window that has passed: drop it so the next turn recommits to a later one
   if(state.committedWindow&&absDay()+20>state.committedWindow.abs){ const cw=state.committedWindow, h=hangarList().find(x=>x.missionId===cw.missionId);
     let ok=false; if(h){ try{ const m=missionById(cw.missionId); state.activeMission=m.id; ok=hullCanLaunch(h,m).ok; }catch(e){} }
@@ -392,7 +405,7 @@ while(state.year<YEAR_END && stats.turns<4000){
   // advance one "turn" exactly as the button does
   if(!stats.firstInsolvency && (state.insolvency||loans>0||state.over)) stats.firstInsolvency=state.year+(state.month/12);
   const d0=absDay(), y0=state.year, logBefore=(state.log||[]).length;
-  try{ runToNextEvent(); }catch(e){ bump(stats.stuck,'run-throw:'+String(e).slice(0,60)); advance(1); }
+  try{ if(process.env.BOT_CAREER==='1') advanceDays(15); else runToNextEvent(); }catch(e){ bump(stats.stuck,'run-throw:'+String(e).slice(0,60)); advance(1); }
   const dd=absDay()-d0; stats.turns++; stats.daysPerTurn.push(dd); stats.actionsPerTurn.push(acts.length);
   if(!acts.length) stats.idleTurns++;
   const mt=modalTitle(); let why=mt?'modal: '+mt:'';

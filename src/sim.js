@@ -35,7 +35,7 @@ function createFreshState(difficulty){
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
     econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
-    passiveContracts:[], contractCooldown:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
+    passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
     engineStock:{}, // #7 sub-assemblies: pre-built engines in the yard (engId -> count)
@@ -86,7 +86,7 @@ function createFreshState(difficulty){
     operatingSupport:null, // bounded 90-day post-success recurring-operations support; never ordinary cash
     padMonthAbs:-1, padMonthUsed:0, // CE2(b): launch-cadence — pad slots used in the current calendar month
     standingProd:null, juggernautReached:false, // CE2(c): juggernaut capstone — standing production line + milestone flag
-    career:null, doctrine:null, // CE3(a): company doctrine (strategic identity) — null = undeclared/neutral
+    career:null, rescue:null, doctrine:null, // CE3(a): company doctrine (strategic identity) — null = undeclared/neutral
     lunarArch:null, // CE3(c): committed lunar architecture (LOR/Direct/EOR) — null = uncommitted
     uiLayer:'advanced', // #23: progressive UI complexity (basic/advanced/expert), independent of difficulty — newGame() starts Basic (#4)
     onboarding:{seen:{}, tabHidden:{}, newTabs:{}}, // #4: First Flight checklist — only what campaign state can't express
@@ -945,6 +945,7 @@ function tickContinuousDay(){
   { const rate=publicSupport()>SUPPORT_BASE ? SUPPORT_REVERT_DAY*0.5 : SUPPORT_REVERT_DAY; // earned goodwill fades half as fast as bad blood heals
     state.publicSupport=clampA(publicSupport()+(SUPPORT_BASE-publicSupport())*rate, SUPPORT_MIN, SUPPORT_MAX); } // #8: mood reverts toward neutral
   { const grant=perDay(govMonthlyFunding()); state.money+=grant; bookFlow(grant,'grant'); } // #8: public support buys government funding (slice 3a: accrues daily)
+  rescueDay(); /* OV-C5.3 */
   tickInvestigations(); /* Phase 2: investigation programs finish on their day */
   restStaff(); /* Phase 5: fatigue recovers with rest */
   if(state.activeResearch && !_pendingSetback){ // #26: R&D progresses daily; a pending setback freezes it
@@ -983,6 +984,7 @@ function tickMonthlyBoundary(){
         log('note',`${fdef.icon} ${fdef.name}: auto-resupply triggered — supply at ${facilitySupplyMonths(fid)} mo of provisions.`);
         resupplyFacility(fid); // instant (LEO/Moon) tops fst.supply back to full before the starvation check below; Mars launches a shipment and keeps draining
       }
+      if(fst.supply<=0) rescueSite(fid); /* OV-C5.3 */
       if(fst.supply<=0){ // CE4(b): an unsupplied crewed outpost decays — rep/politics bleed, then crew evacuate a module
         fst.starvedMonths=(fst.starvedMonths||0)+1;
         state.rep=Math.max(0, state.rep-FAC_STARVE_REP);
@@ -1415,7 +1417,7 @@ function govMonthlyFunding(){
 // state.lastMonth remains the historical completed-month ledger.
 function liveRecurringEconomy(){
   const revenue=round2(totalFacilityIncome()+(state.pgmRoyalty||0)+govMonthlyFunding()+passiveMonthlyIncome());
-  const expenses=round2(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep())+monthlyPayroll());
+  const expenses=round2(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow())+monthlyPayroll());
   return {revenue,expenses,net:round2(revenue-expenses)};
 }
 // Months of cash left at the live recurring monthly burn (Infinity when cash-positive).
@@ -1441,6 +1443,7 @@ function passiveReqMet(d){
   if(d.reqSynergy && !synergyUnlocked(d.reqSynergy)) return false; // P8: cross-track synergy unlock
   if(d.reqDoctrine && state.doctrine!==d.reqDoctrine) return false; // P9: doctrine-exclusive contract
   if(d.minRep && state.rep<d.minRep) return false;
+  if(d.frameOf ? !networkEarned(d.frameOf) : networkRunning(d.id)) return false; // OV-C5.3: one contract per customer at a time
   return true;
 }
 function passiveActiveCount(){ return (state.passiveContracts||[]).length; }
@@ -1493,8 +1496,8 @@ function postServiceFlight(c,d){
   c.seq=(c.seq||0)+1; state.procSeq=(state.procSeq||0)+1;
   const disp=passiveContractDisplay(d), every=d.service.every;
   const offer=Object.assign({id:'pc_'+state.procSeq, proc:true, service:{contractId:c.id, seq:c.seq},
-    name:`${disp.name} — ${d.service.label}`, minRep:0, payout:serviceFee(c,d), rep:2, expiresAbs:absMonth()+every,
-    blurb:`Service flight ${c.seq} under the ${disp.name} contract. Fly it before the next one is due (${every} months) or it pays nothing.`}, serviceMission(c,d));
+    name:`${disp.name} — ${d.service.label}`, minRep:0, payout:serviceFee(c,d), rep:d.service.rep||2, expiresAbs:absMonth()+every,
+    blurb:`Service flight ${c.seq} under the ${disp.name} contract. Fly it before the next one is due (${every} months), or it pays nothing and they bill you its fee.`}, serviceMission(c,d));
   (state.contractOffers=state.contractOffers||[]).push(offer);
   c.dueIn=every; clientPromised(offer);
   log('note',`${disp.name}: service flight ${c.seq} is on the board — ${fM(offer.payout)} on delivery, due within ${every} months.`);
@@ -1505,16 +1508,21 @@ function serviceFlightDelivered(m){
   if(!m||!m.service) return; const c=(state.passiveContracts||[]).find(x=>x.id===m.service.contractId&&x.service); if(!c) return;
   c.flown=(c.flown||0)+1; c.missed=0; state.serviceDelivered=(state.serviceDelivered||0)+1;
 }
+function serviceMissCharge(fee){ return round2(Math.min(Math.max(0,fee||0),Math.max(0,state.money)*SERVICE_MISS_CASH)); }
+/* months a customer stays away after cancelling, given the times they have cancelled since a contract last ran its term */
+function serviceAwayMonths(id,times){ const d=passiveDef(id); return Math.min(SERVICE_AWAY_MAX,((d&&d.cooldown)||PASSIVE_COOLDOWN)*Math.pow(2,times)); }
+function serviceCancels(id){ return (state.contractCancels||{})[id]||0; }
 function serviceFlightMissed(o){
+  const bill=serviceMissCharge(o.payout); if(bill>0){ state.money=round2(state.money-bill); bookCash(-bill,'broken',`${o.name}, not delivered`); const f=clientPromise(o.id); if(f) f.p.billed=bill; }
   const c=(state.passiveContracts||[]).find(x=>x.id===o.service.contractId&&x.service); const d=c&&passiveDef(c.id);
   state.rep=Math.max(0,state.rep-SERVICE_MISS_REP); { const live=(state.passiveContracts||[]).find(x=>x.id===o.service.contractId&&x.service); clientMissed(o,!!live&&(live.missed||0)+1>=SERVICE_MISS_LIMIT); }
-  if(!c||!d){ log('bad',`${o.name}: the service flight went unflown.`); return; }
+  if(!c||!d){ log('bad',`${o.name}: the service flight went unflown. They billed you ${fM(bill)}.`); return; }
   c.missed=(c.missed||0)+1;
   if(c.missed>=SERVICE_MISS_LIMIT){
     state.passiveContracts=(state.passiveContracts||[]).filter(x=>x!==c);
-    state.contractCooldown=state.contractCooldown||{}; state.contractCooldown[c.id]=(d.cooldown||PASSIVE_COOLDOWN); clientTermEnded(c.id,'cancelled');
-    log('bad',`${passiveContractDisplay(d).name}: ${SERVICE_MISS_LIMIT} service flights missed in a row — the client has cancelled the contract (−${SERVICE_MISS_REP} rep).`);
-  } else log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — no payment, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`);
+    state.contractCooldown=state.contractCooldown||{}; const times=serviceCancels(c.id)+1, away=serviceAwayMonths(c.id,times); (state.contractCancels=state.contractCancels||{})[c.id]=times; state.contractCooldown[c.id]=away; clientTermEnded(c.id,'cancelled');
+    log('bad',`${passiveContractDisplay(d).name}: ${SERVICE_MISS_LIMIT} service flights missed in a row — they billed you ${fM(bill)} and cancelled the contract (−${SERVICE_MISS_REP} rep). They will not talk to you for ${away} months.`);
+  } else log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — they bought it elsewhere and billed you ${fM(bill)}, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`);
 }
 // monthly tick: pay each active contract, expire it onto cooldown, count cooldowns down
 function tickPassiveContracts(){
@@ -1529,10 +1537,11 @@ function tickPassiveContracts(){
       const d=passiveDef(c.id);
       state.contractCooldown=state.contractCooldown||{};
       const cd=(d&&d.cooldown)||PASSIVE_COOLDOWN;
-      state.contractCooldown[c.id]=cd; clientTermEnded(c.id,'completed');
+      state.contractCooldown[c.id]=cd; clientTermEnded(c.id,'completed'); if(state.contractCancels) delete state.contractCancels[c.id];
       if(d) log('note',`${passiveContractDisplay(d).name} contract has run its term — renewable in ${cd} months.`);
     } else still.push(c);
   });
+  if(currentAmbition().met) checkAmbition(); /* flown ambitions are checked as their flight settles */
   state.passiveContracts=still;
   const cool=state.contractCooldown||{};
   for(const k in cool){ if(cool[k]>0){ cool[k]--; if(!cool[k]&&clientRecord(k)) log('note',`${clientName(k)} is ready to talk about a new contract. See Commercial.`); } }
@@ -1775,7 +1784,8 @@ function rivalsAtBody(bodyId){
 }
 /* ---------- programs & ambition ---------- */
 function programComplete(p){ return p.missions.every(mid=>state.completed[mid]); }
-function currentAmbition(){ return AMBITIONS.find(a=>a.id===state.ambition) || AMBITIONS[0]; }
+function currentAmbition(){ return AMBITIONS.find(a=>a.id===state.ambition) || AMBITIONS.find(a=>a.id==='flag'); }
+function ambitionDone(a){ return a.met?a.met():!!state.completed[a.capstone]; }
 function setAmbition(id){ if(!guardOrdinaryAction('Changing program ambition')) return false; if(!AMBITIONS.find(a=>a.id===id)) return; state.ambition=id; log('info',`Long-term ambition set: ${AMBITIONS.find(a=>a.id===id).name}.`); render(); }
 // the next unfinished objective across the program ladder (drives the one-more-turn nudge)
 function nextObjective(){
@@ -1789,7 +1799,7 @@ function nextObjective(){
 // progress toward the chosen ambition: completed objective-missions up to and
 // including the program that holds the capstone, as a fraction.
 function ambitionProgress(){
-  const amb=currentAmbition();
+  const amb=currentAmbition(); if(amb.count){ const [done,total]=amb.count(); return {done,total,pct:Math.round(100*done/total),capstoneDone:ambitionDone(amb),unit:'agreements kept'}; }
   const path=[]; let found=false;
   for(const p of PROGRAMS){ for(const mid of p.missions){ path.push(mid); } if(p.missions.includes(amb.capstone)){ found=true; break; } }
   if(!found){ path.length=0; for(const p of PROGRAMS) for(const mid of p.missions) path.push(mid); }
@@ -1807,14 +1817,18 @@ function checkPrograms(){
       log('ok',`★ ${p.name} complete — all objectives flown. Program bonus: +${fM(p.reward.money)}, +${p.reward.rep} rep.`);
     }
   }
-  const amb=currentAmbition();
-  if(state.completed[amb.capstone] && !state.ambitionFulfilled){
+  celebrate=checkAmbition();
+  const nx=nextObjective();
+  if(nx) log('note',`Next objective: ${nx.mission.name} — ${nx.program.name}.`);
+  return celebrate;
+}
+function checkAmbition(){
+  let celebrate=null; const amb=currentAmbition();
+  if(ambitionDone(amb) && !state.ambitionFulfilled){
     state.ambitionFulfilled=true;
     log('ok',`✦ AMBITION FULFILLED — “${amb.name}.” The dream you set out to chase is real.`);
     celebrate=()=>showModal(`<h2>✦ ${amb.name}</h2><p class="muted">${amb.blurb}</p><p>Your founding ambition is fulfilled. Set a new horizon from the Objectives panel's <b>Programs →</b> — there is always a further frontier.</p><button class="btn" onclick="hideModal()" style="margin-top:10px">Onward</button>`);
   }
-  const nx=nextObjective();
-  if(nx) log('note',`Next objective: ${nx.mission.name} — ${nx.program.name}.`);
   return celebrate;
 }
 /* ---------- persistent infrastructure ---------- */
@@ -4623,8 +4637,9 @@ function rivalHasCrewedFirst(r, rs){
 }
 // Synthetic rescue cost/chance — mirror the #20 rescueCost/rescueChance formula SHAPE with a fixed
 // rival-strand difficulty (no mission object to key off), reusing the same real levers.
-function rivalRescueCost(){ return Math.max(3, Math.round(RIVAL_STRAND_PAYOUT*0.6)); }
+function rivalRescueCost(){ return rescueCan(2)?0:Math.max(3, Math.round(RIVAL_STRAND_PAYOUT*0.6)); }
 function rivalRescueChance(){
+  if(rescueCan(2)) return RESCUE_CREW_CHANCE;
   let c=0.55 - RIVAL_STRAND_DIFFICULTY;                        // mirror rescueChance's 0.55 base, minus the fixed synthetic strand difficulty
   c += Math.min(0.15, (state.rep||0)/600);                     // a well-funded agency mounts a better effort
   if(state.research&&state.research.auto_rendezvous) c+=0.10;  // rapid automated rendezvous
@@ -4657,7 +4672,7 @@ function showRivalDisasterModal(){
   const r=RIVALS.find(x=>x.id===s.rivalId); if(!r){ _pendingRivalDisaster=null; return; }
   const cost=rivalRescueCost(), chance=Math.round(rivalRescueChance()*100), afford=state.money>=cost;
   const mountBtn=afford
-    ? `<button class="btn" onclick="mountRivalRescue()">Mount a rescue (${fM(cost)}, ${chance}% chance)</button>`
+    ? `<button class="btn" onclick="mountRivalRescue()">Mount a rescue (${cost?fM(cost):'standby ship'}, ${chance}% chance)</button>`
     : `<div class="dim" style="font-size:12px;margin:8px 0">A rescue would cost ${fM(cost)} — you can't afford one.</div>`;
   showModal(`<h2 style="color:var(--bad)">${r.flag} ${r.name} crew stranded</h2>
     <p><b>${r.name}</b> has lost a crewed vehicle in deep space — their astronauts are stranded but alive. The world is watching to see if anyone will help.</p>
@@ -4672,9 +4687,9 @@ function mountRivalRescue(){
   if(state.money<cost) return;                     // guarded; the button is hidden when unaffordable
   _pendingRivalDisaster=null; hideModal();
   state.money-=cost; bookCash(-cost,'rival','Rescue for a rival crew');                               // cost is committed whether or not the rescue succeeds
-  log('note', `Rescue launched toward ${r?r.name:'the stranded crew'} — ${fM(cost)} committed; your contingency teams scramble.`);
+  log('note', `Rescue launched toward ${r?r.name:'the stranded crew'} — ${cost?fM(cost)+' committed':'the standby ship is on its way'}; your contingency teams scramble.`);
   if(campaignRandom()<chance){
-    state.rep+=RIVAL_RESCUE_REP; addSupport(RIVAL_RESCUE_SUPPORT,'rivalRescue');
+    state.rep+=RIVAL_RESCUE_REP; addSupport(RIVAL_RESCUE_SUPPORT,'rivalRescue'); if(rescueCan(2)) rescueSaved(`a standby ship brought ${r?r.name+'’s':'a rival'} crew home.`);
     log('ok', `Your crews reached ${r?r.name+"'s":'the stranded'} astronauts and brought them home alive — a global goodwill coup (+${RIVAL_RESCUE_REP} rep).`);
     const humbled=r&&rivalVoiceLine(r,'humbled'); if(humbled) log('rival', `${r.flag} ${r.name}: “${humbled}”`);
   } else {
@@ -7407,6 +7422,7 @@ function resolveReserveCall(spend,txnId,revision){
 // A successful rescue is the new `rescued` outcome (crew home, vehicle/mission lost).
 let _pendingRescue=null; // a strand paused at the rescue decision
 function rescueChance(m){
+  if(rescueCan(2)) return RESCUE_CREW_CHANCE;
   let c=0.55;
   c -= Math.min(0.35, (m.days||0)/2000*0.35);                  // farther / longer → harder to reach in time
   c += Math.min(0.15, (state.rep||0)/600);                     // a well-funded agency mounts a better effort
@@ -7416,7 +7432,7 @@ function rescueChance(m){
   c += ctrlRescueScore()*CTRL_RESCUE_BONUS_MAX;                // mission controllers run a tighter rescue (0 when unstaffed)
   return Math.max(0.10, Math.min(0.90, c));
 }
-function rescueCost(m){ return Math.max(3, Math.round((m.payout||10)*0.6)); }
+function rescueCost(m){ return rescueCan(2)?0:Math.max(3, Math.round((m.payout||10)*0.6)); }
 function rescueMonths(m){ return m.profile?6:3; }
 // E1.2 slice C: holds at cislunar-start — same "far from home" moment as the reserve call.
 function showRescueModal(ctx, outcome){
@@ -7430,7 +7446,7 @@ function showRescueModal(ctx, outcome){
     const m=ctx.m, chancePct=Math.round(chance*100);
     const sub=outcome.subsystem?(SUBSYS_LABEL[outcome.subsystem]||'systems').toLowerCase():'systems';
     const buttons=[];
-    if(afford) buttons.push({label:`Mount a rescue (${fM(cost)}, ~${months} mo, ${chancePct}%)`, action:()=>mountRescue(args.txnId,args.revision)});
+    if(afford) buttons.push({label:`Mount a rescue (${cost?fM(cost):'standby ship'}, ~${months} mo, ${chancePct}%)`, action:()=>mountRescue(args.txnId,args.revision)});
     if(impro) buttons.push({label:`${directorName(m)} (Improviser): jury-rig a return — free, ~${IMPROVISE_MONTHS} mo, ${Math.round(chance*IMPROVISE_CHANCE_MULT*100)}%`, action:()=>improviseRescue(args.txnId,args.revision)});
     buttons.push({label:'Abandon the mission (crew lost)', ghost:true, action:()=>abandonRescue(args.txnId,args.revision)});
     return { title:'CREW STRANDED IN DEEP SPACE', color:themeColor('bad'),
@@ -7451,9 +7467,9 @@ function mountRescue(txnId,revision){
     : {rescueResolved:true,outcomeOverride:'strand',story:`a rescue launched but couldn't reach the crew in time — they were lost ${months} months into the ordeal.`};
   return runLaunchMutationGroup(()=>{
     if(state.launchTxn){ const selected=selectLaunchDecision('rescue','mount',txnId,revision,result); if(!selected.ok||selected.replay) return false; }
-    _pendingRescue=null; hideModal();
+    _pendingRescue=null; hideModal(); if(roll<chance&&rescueCan(2)) rescueSaved(`a standby ship brought the ${m.name} crew home.`);
     state.money-=cost; bookCash(-cost,'event',`${m.name} crew rescue`);
-    log('note',`${m.name}: emergency rescue launched — ${fM(cost)} committed; crews work around the clock.`);
+    log('note',`${m.name}: emergency rescue launched — ${cost?fM(cost)+' committed':'the standby ship is on its way'}; crews work around the clock.`);
     advance(months);
     finalizeLaunch(ctx, result);
     return true;
@@ -8155,6 +8171,7 @@ function finalizeLaunch(ctx, ops){
   if(outcome.kind==='strand' && crewed && ctx.crewId && !ops.rescueResolved){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
+  outcome=rescueWrongOrbit(m,outcome,ops); /* OV-C5.3: a company tug may put a wrong orbit right */
   _launchMutationDepth++;
   const _debriefBefore=debriefSnapshot(); /* one-more-launch debrief: what this flight changed */
   if(tx){

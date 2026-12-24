@@ -9020,3 +9020,71 @@ outpost-lease draft from November 19 aims at this, but it was not found on this 
 
 **Limits.** The bot never expands the factory or declares a doctrine, holds two build lines and never founds a Mars, Callisto or Titan base, so a person could spend more than it does. Its missed deliveries partly reflect how it plans. Four seeds
 show large differences, not small ones.
+
+### 2026-12-24 — OV-C5.3, part D: broken promises cost money (Claude)
+
+**A missed delivery is billed.** The customer buys that launch elsewhere and charges you its fee, at most a quarter of your cash. The 2 reputation stays. **A customer who cancels stays away longer:** 24 months the first time, then 48, then 60. A
+contract that runs its full term clears the record. The customer card, the job comparison and the log give the price before and after; Finance lists it as Missed deliveries.
+
+**Measured** on the same four seeds to 1980. "Keeps promises" (`--keep`) puts deliveries before the next first and signs nothing new after a miss.
+
+| Average cash in the 1960s, in years of all spending | Before | Now | Now, keeps promises |
+|---|---|---|---|
+| Service | 23 | 19 | 20 |
+| Exploration | 9.2 | 1.7 | 8.6 |
+| Infrastructure | 2.3 | 0.3 | 4.0 |
+| Exploration reaches the Moon (median) | 1956 | 1956 | 1968 |
+| Insolvent for good by 1980 | 0 of 12 | 1 of 12 | 0 of 12 |
+
+It makes a real choice: race for firsts and pay for the promises you drop, or keep them and arrive later with money. The company that failed (1963) had paid $231M for missed deliveries in the 1950s. Infrastructure no longer wins on every count.
+
+**Still open.** A careful company still piles up cash, most of all a pure service company. That is what Grand Programs and the service career are for.
+
+**Evidence.** `test-promise-cost.js`, 35 checks; ten planted errors caught. `SAVE_VERSION` is 90.
+
+### 2026-12-24 — OV-C5.3, part A: the Rescue Service, a first Grand Program (Claude)
+
+**What it is.** Years of steady spending that earn no money and save what used to be lost. Infrastructure shows it after First Satellite. Prices grow with the era.
+
+| Stage | Price before era | Time | Cost to keep | What it does |
+|---|---|---|---|---|
+| Orbital tugs | $40M | 30 months | $0.20M a month | A payload in the wrong Earth orbit is moved, and the flight counts. Ready again after 60 days |
+| Standby rescue ships | $100M | 48 months | $0.35M | A stranded crew, yours or a rival's, has a 95% chance and no extra bill |
+| Outpost relief | $220M | 72 months | $0.55M | A site out of provisions gets six months of them, once a year each |
+
+Work can be held (a fifth of the cost), cancelled (the money is gone) or, once finished, stood down and brought back. It holds itself when less than a month's payment is left. Each save adds 5 reputation. The order follows what goes wrong: bot careers
+to 1975 had about 10 to 25 wrong orbits each and at most two stranded crews.
+
+**Measured.** Average cash in the 1960s, in years of all spending, four seeds. The program runs stop at 1970.
+
+| | Before part A | With the program |
+|---|---|---|
+| Service, keeps promises | 20 | 4.0 |
+| Exploration, keeps promises | 8.6 | 1.8 |
+| Infrastructure, keeps promises | 4.0 | 0.4 |
+
+The first prices (60, 160, 360) left service at 1.2 years for few saves, so they were cut by about a third.
+
+**The risk.** An infrastructure company that races for firsts, pays for dropped promises and funds this as well can go under: 3 of 6 by 1968, against 1 of 6 without it. The card shows the new running total and how long cash lasts without flights.
+
+**Evidence.** `test-rescue-service.js`, 57 checks; sixteen planted errors caught.
+
+### 2026-12-24 — OV-C5.3, part C: a career for a service company (Claude)
+
+**Network agreements.** After six deliveries on time and a contract finished with its promises kept, a national customer offers five years at one heavier delivery every four months. Each is worth 6 reputation instead of 2. The monthly margin is the ordinary
+one. Break it and it has to be earned again. **New ambition, The Dependable Carrier:** finish one for all three customers with every promise kept.
+
+**Measured** with a bot that signs only these customers, orders a rocket for each delivery and expands its bays. Both sides fund the Rescue Service.
+
+| | Ordinary service (4 seeds) | Service career (8 seeds) |
+|---|---|---|
+| Reputation (median) | 759 in 1972 | 1,161 in 1970 |
+| Average cash in the 1960s, in years of all spending | 3.6 | 4.1 |
+| Build lines at the end | 2 | 4 |
+| Agreements kept for the ambition by 1970 | none | 2 of 3 in four careers, 1 in two |
+
+A first version every three months was too tight: a rocket takes about 30 days to build and 40 to 60 to fly, one after another. A version with half as much margin again left 5.6 years of cash. One of the eight failed in 1944, before any contract.
+
+**Limits.** These are bots, four to eight seeds each. No person has played any of the three parts. The bot never finished the ambition by 1970 or 1972, so whether it is reachable in a normal campaign is unproven.
+
+**Evidence.** `test-network-agreement.js`, 39 checks; ten planted errors caught.

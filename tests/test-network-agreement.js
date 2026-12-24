@@ -1,0 +1,30 @@
+// OV-C5.3 C: a customer whose promises were kept offers a network agreement, and three of them kept are an ambition.
+let pass=0, fail=0; function check(n,ok,why){ if(ok) pass++; else { fail++; console.log('FAIL:',n,why===undefined?'':JSON.stringify(why)); } }
+const B='sat_weather', N='net_weather', D=passiveDef(N), text=h=>String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+function fresh(){ newGame('engineer'); _gameStarted=true; hideModal(); state.completed.first_sat=true; state.rep=500; state.money=2000; startLedger(); }
+function deliver(id,late){ const f=(state.contractOffers||[]).find(o=>o.service&&o.service.contractId===id); clientFlightSettled(f,'success',promiseDueDay(f)+(late?5:0),'',f.payout); serviceFlightDelivered(f); state.contractOffers=state.contractOffers.filter(o=>o!==f); }
+/* a whole contract: n deliveries, the ones in `late` late, then the term ends */
+function term(id,n,late=[]){ state.contractCooldown={}; if(!signPassiveContract(id)) return false; const rec=passiveActive(id), d=passiveDef(id); for(let i=0;i<n;i++){ if(i) postServiceFlight(rec,d); deliver(id,late.includes(i)); } rec.monthsLeft=1; rec.dueIn=99; tickPassiveContracts(); state.year++; return !passiveActive(id); }
+fresh(); for(const d of carrierNeeds()){ const b=passiveDef(d.frameOf); check(`${d.id}: same customer, longer, more often, heavier, more reputation`, d.client===b.client&&d.term>b.term&&d.service.every<b.service.every&&d.service.payload>b.service.payload&&d.service.rep>2); check(`${d.id}: the monthly margin is the ordinary one`, d.income===b.income); }
+check('three customers', carrierNeeds().length===3); check('nothing is offered to a stranger', passiveStatus(N)==='locked'&&!clientsHTML().includes(D.name));
+/* earning it */
+state.contractCooldown={}; signPassiveContract(B); check('the ordinary card says how to earn it', text(clientsHTML()).includes(`0 of ${NETWORK_ON_TIME} on time`),text(clientsHTML()).slice(0,900)); fresh();
+check('five on time', term(B,5)); check('is one too few', networkOnTime(B)===5&&passiveStatus(N)==='locked'); check('a second contract kept', term(B,3)); check('earns the offer, even while the ordinary contract rests', passiveCooldownLeft(B)>0&&passiveStatus(N)==='available',passiveStatus(N)); check('and its card shows', text(clientsHTML()).includes(D.name)&&/Reputation 6 for each delivery/.test(text(clientsHTML())));
+{ const h=clientsHTML(), i=h.indexOf(D.name); check('beside that customer, before the next one', i>h.indexOf('National Weather Service')&&i<h.indexOf('National Telecom Authority')); }
+{ const b=JSON.stringify(state); clientsHTML(); networkEarned(B); check('looking changes nothing', JSON.stringify(state)===b); }
+fresh(); term(B,8,[7]); check('a contract that ended late does not earn it', networkOnTime(B)===7&&passiveStatus(N)==='locked'); term(B,3); check('the next one kept does', passiveStatus(N)==='available');
+/* running */
+state.contractCooldown={}; check('it is signed', signPassiveContract(N)); { const o=state.contractOffers.find(x=>x.service&&x.service.contractId===N); check('a delivery is worth its reputation', o.rep===6&&o.payload===D.service.payload); check('and is due in four months', o.expiresAbs===absMonth()+4); }
+check('the ordinary contract is closed meanwhile', passiveStatus(B)==='locked'&&!signPassiveContract(B)); check('one card for the customer', (clientsHTML().match(/<h3>National Weather Service <span/g)||[]).length===1);
+state.passiveContracts=[]; fresh(); term(B,8); state.contractCooldown={}; signPassiveContract(B); check('nor is the bigger one open while the ordinary one runs', passiveStatus(N)==='locked');
+/* renewing and losing it */
+fresh(); term(B,8); term(N,4); state.contractCooldown={}; check('kept, it is offered again', passiveStatus(N)==='available'); term(N,4,[3]); state.contractCooldown={}; check('broken, it has to be earned again', passiveStatus(N)==='locked'); check('and the card says how', /ordinary contract with its promises kept/.test(text(clientsHTML()))); term(B,3); state.contractCooldown={}; check('by an ordinary contract kept', passiveStatus(N)==='available');
+/* the ambition */
+fresh(); check('the default ambition is what it was', (()=>{ const a=state.ambition; state.ambition='gone'; const id=currentAmbition().id; state.ambition=a; return id==='flag'; })()); setAmbition('carrier'); check('it can be chosen', currentAmbition().id==='carrier'&&ambitionProgress().total===3&&ambitionProgress().done===0);
+term(B,8); term(N,4); check('one of three', ambitionProgress().done===1&&!state.ambitionFulfilled); term('sat_comms',8); term('net_comms',4,[3]); check('a broken one does not count', ambitionProgress().done===1); term('sat_comms',3); term('net_comms',4); check('done again and kept, it does', ambitionProgress().done===2);
+term('sat_imaging',8); state.contractCooldown={}; signPassiveContract('net_imaging'); deliver('net_imaging'); check('an agreement still running does not count', ambitionProgress().done===2); { const r=passiveActive('net_imaging'); r.monthsLeft=1; r.dueIn=99; tickPassiveContracts(); } check('the third fulfils it at the end of the month', state.ambitionFulfilled===true&&ambitionProgress().capstoneDone&&(state.log||[]).some(l=>/AMBITION FULFILLED/.test(l.msg||''))); renderPrograms(); check('the ambition page draws', /3\/3 agreements kept/.test($('ambitionCard').innerHTML)&&/Dependable Carrier/.test($('ambitionCard').innerHTML));
+newGame('engineer'); _gameStarted=true; state.completed.luna_landing=true; checkPrograms(); check('flown ambitions still work', state.ambitionFulfilled===true);
+/* a standing order may take it */
+fresh(); term(B,8); state.contractCooldown={}; signPassiveContract(N); check('it can be delegated, and its dates are four months apart', delegContracts().some(c=>c.id===N)&&(()=>{ const x=delegDueDays(N); return x.length>10&&x[2]-x[1]>110&&x[2]-x[1]<130; })());
+{ const t=JSON.stringify({v:SAVE_VERSION,state}); applyLoadedSave(JSON.parse(t)); check('it survives a reload', !!passiveActive(N)&&networkRunning(B)); }
+console.log(`${pass}/${pass+fail} network-agreement checks passed`); if(fail) process.exitCode=1;

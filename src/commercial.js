@@ -107,7 +107,7 @@ function compareCustomerText(p,s){
   const d=passiveDef(m.service.contractId), t=d&&d.client?clientTerm(d.id):null, c=passiveActive(m.service.contractId), last=c&&(c.missed||0)+1>=SERVICE_MISS_LIMIT;
   const st=t&&clientStanding(t), back=st&&st.risk&&!st.overdue.length?CLIENT_WIN_BACK-st.streak:0;
   const done=s.status==='late'?(t?'Paid, but late puts their renewal fee at risk.':'Late, but still paid in full.'):back===1?'On time wins their renewal fee back.':back>1?`On time, with ${back-1} more to win their renewal fee back.`:'Keeps your promise.';
-  return `${s.status==='gone'?'':done+' '}Skipping it costs ${SERVICE_MISS_REP} reputation${last?' and they end the contract':''}.`;
+  return `${s.status==='gone'?'':done+' '}Skipping it costs ${fM(serviceMissCharge(m.payout))} and ${SERVICE_MISS_REP} reputation${last?' and they end the contract':''}.`;
 }
 function compareVerdict(a,b,ab,ba){
   const A=`<b>${esc(compareName(a.m))}</b>`, B=`<b>${esc(compareName(b.m))}</b>`, unfit=[[a,A],[b,B]].filter(([p])=>!p.fits).map(([,n])=>n);

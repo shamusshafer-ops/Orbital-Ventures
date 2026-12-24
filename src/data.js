@@ -1323,6 +1323,9 @@ const PASSIVE_MAX_ACTIVE_BASE=3, PASSIVE_MAX_ACTIVE_PER_ERA=1;
 // (first measured run without it: weather-satellite flights paid $5.4M against ~$5-7M rockets). Licensing and
 // doctrine retainers have no `service` and stay passive (royalties, not launches).
 const SERVICE_SETUP_MULT=0.5, SERVICE_MISS_REP=2, SERVICE_MISS_LIMIT=2;
+// OV-C5.3: a broken promise has a price. The customer buys that launch elsewhere and bills you its fee, but never more than this
+// share of your cash, so a young company is hurt and not killed. A customer who cancels stays away twice as long each time.
+const SERVICE_MISS_CASH=0.25, SERVICE_AWAY_MAX=60;
 // Spine step 5b: costs grow with the era. Hardware, launches, prebuilt stock, fixed overhead and the service
 // launch allowance scale by ERA_COST_GROWTH per era index (x1.0 Pioneer .. x2.4 Speculative). Research is
 // already priced by tier and salaries belong to step 8, so neither scales here. Because the era follows the
@@ -1345,6 +1348,13 @@ const PASSIVE_CONTRACT_DEFS=[
   {id:'sat_imaging', cat:'sat', client:'National Mapping Office', service:{every:6, payload:1.0, allow:6, label:'imaging satellite'},  name:'Earth-Imaging Constellation', income:2.4, term:36, setup:24.0,
     reqMission:'first_sat', minRep:140, blurb:'Sell multispectral imagery to agriculture, insurance and mapping clients.',
     eraVariants:[{maxEra:3, name:'Cartographic Survey Satellite', blurb:'Return survey imagery to the national mapping and resource-survey office.'}]}, // P6 6.3: state cartographic survey (eras 0-3) → commercial imaging constellation (era 4+)
+  /* OV-C5.3 C: network agreements. The same customer (`frameOf`), once you have kept your promises: five years, every four months, heavier, and `rep` for each delivery. The margin per month is the ordinary contract's: the reward is standing, not cash. */
+  {id:'net_weather', cat:'sat', client:'National Weather Service', frameOf:'sat_weather', cooldown:6, service:{every:4, payload:0.6, allow:6, rep:6, label:'weather satellite'}, name:'Weather Network Agreement', income:0.9, term:60, setup:9.0,
+    reqMission:'first_sat', blurb:'Keep a whole network of weather satellites working. They depend on every delivery.'},
+  {id:'net_comms', cat:'sat', client:'National Telecom Authority', frameOf:'sat_comms', cooldown:6, service:{every:4, payload:1.2, allow:7, rep:6, label:'relay satellite'}, name:'Relay Network Agreement', income:1.6, term:60, setup:16.0,
+    reqMission:'first_sat', blurb:'Carry a national relay network, one heavier satellite every four months.'},
+  {id:'net_imaging', cat:'sat', client:'National Mapping Office', frameOf:'sat_imaging', cooldown:6, service:{every:4, payload:2.0, allow:7.5, rep:6, label:'imaging satellite'}, name:'Mapping Network Agreement', income:2.4, term:60, setup:24.0,
+    reqMission:'first_sat', blurb:'Keep a full set of survey satellites over the whole country.'},
   // human spaceflight / tourism
   {id:'tour_suborbit', cat:'tour', service:{every:4, reqDv:2900, payload:0, crew:1, days:0.2, allow:1.5, label:'suborbital tourist flight'},  name:'Suborbital Tourism', income:0.7, term:30, setup:6.0,
     reqMission:'first_astro', minRep:70, blurb:'Fly paying passengers on suborbital arcs to the edge of space.'},
@@ -1786,6 +1796,7 @@ const PROGRAMS = [
   {id:'daedalus', name:'Daedalus Program',    blurb:'Demonstrate conceptual fusion propulsion with a probe that crosses the heliopause into interstellar space.', missions:['oort_precursor'],                                  reward:{money:250, rep:450}}, // I1: the last program on the list — the interstellar-precursor capstone
 ];
 const AMBITIONS = [
+  {id:'carrier',    name:'The Dependable Carrier', blurb:'Become the company everyone relies on. Finish a network agreement for all three national customers with every promise kept.', goal:'A network agreement kept for all three customers', met:()=>carrierKept().length>=carrierNeeds().length, count:()=>[carrierKept().length,carrierNeeds().length]},
   {id:'flag',       name:'Plant the Flag',     blurb:'Put boots on another world. The Moon is the prize — and the proof your company can do the impossible.', capstone:'luna_landing'},
   {id:'red_planet', name:'The Red Planet',     blurb:'Land a crew on Mars and bring them home. The hardest thing anyone has ever attempted.',                capstone:'mars_landing'}, // I1: capstone raised from mars_orbit — a landing, not just an orbit, is the actual hardest-thing-attempted
   {id:'belt_baron', name:'Baron of the Belt',  blurb:'Build a mining fortune in the Asteroid Belt — turn platinum-group metals into a launch empire.',       capstone:'belt_mining'},

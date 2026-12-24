@@ -191,7 +191,7 @@ function renderCompanyPages(){
   const t=state.tab;
   if(t==='finance') setHTML($('financePage'),financePageHTML());
   else if(t==='personnel'){ setHTML($('personnelPage'),pageHeadHTML('Personnel','Who works here, what they are ready for, and who you could hire.','--dom-crew')+personnelLeadHTML()); renderPersonnel(); }
-  else if(t==='sites'){ setHTML($('sitesPage'),pageHeadHTML('Infrastructure','Stations, bases and fuel depots. What you build keeps working, and keeps costing.','--dom-exploration')+sitesLeadHTML()+outpostSwitcherHTML(null)); renderInfrastructure(); }
+  else if(t==='sites'){ setHTML($('sitesPage'),pageHeadHTML('Infrastructure','Stations, bases and fuel depots. What you build keeps working, and keeps costing.','--dom-exploration')+sitesLeadHTML()+rescueCardHTML()+outpostSwitcherHTML(null)); renderInfrastructure(); }
   else if(t==='rivals'){ setHTML($('rivalsPage'),rivalsPageHTML()); renderRivals(); }
   else if(t==='doctrine') setHTML($('doctrinePage'),doctrinePageHTML());
   else if(t==='fleet') setHTML($('fleetPage'),fleetPageHTML());

@@ -49,6 +49,18 @@ function clientRenewal(id){
   const t=clientTerm(id); if(!t) return {kept:false,waiting:false}; const s=clientStanding(t), waiting=!!t.outcome&&t.outcome!=='cancelled'&&s.n.open>0;
   return {kept:t.outcome==='completed'&&!s.n.open&&!s.risk&&s.n['on-time']>0,waiting};
 }
+/* OV-C5.3 C: a customer offers a network agreement after NETWORK_ON_TIME deliveries on time, if the last contract with them, of
+   either kind, ran its term with its promises kept. */
+const NETWORK_ON_TIME=6;
+function networkDef(base){ return PASSIVE_CONTRACT_DEFS.find(d=>d.frameOf===base)||null; }
+function networkRunning(base){ const d=networkDef(base); return !!d&&!!passiveActive(d.id); }
+function networkOnTime(base){ const d=networkDef(base); return [base,d&&d.id].reduce((a,id)=>{ const c=clientRecord(id); return a+(c?c.terms.reduce((n,t)=>n+t.promises.filter(p=>p.status==='on-time').length,0):0); },0); }
+function networkEarned(base){
+  const d=networkDef(base), a=clientTerm(base), b=d&&clientTerm(d.id), last=!b||(a&&a.signed>=b.signed)?base:d.id;
+  return !!d&&networkOnTime(base)>=NETWORK_ON_TIME&&clientRenewal(last).kept;
+}
+function carrierNeeds(){ return PASSIVE_CONTRACT_DEFS.filter(d=>d.frameOf); }
+function carrierKept(){ return carrierNeeds().filter(d=>{ const c=clientRecord(d.id); return !!c&&c.terms.some(t=>{ if(t.outcome!=='completed') return false; const s=clientStanding(t); return !s.n.open&&!s.risk&&s.n['on-time']>0; }); }); }
 function clientWaived(id){ const c=clientRecord(id); return c?c.waived+(clientRenewal(id).kept?1:0):0; }
 /* OV-C3.3: station and base customers buy one flight at a time. They sign nothing, so nothing is promised, missed or
    renewed: the record only says what you flew for them. Their offers keep their own rules in sim.js. */
@@ -71,7 +83,7 @@ function adoptClients(){
 const PROMISE_WORDS={open:'owed','on-time':'on time',late:'late',missed:'missed',released:'called off'};
 function clientBenchView(d){
   const rec={id:d.id,income:passiveIncomeNow(d.id)}, list=state.contractOffers;
-  const o=Object.assign({id:'pc_preview',proc:true,name:d.name,minRep:0,payout:serviceFee(rec,d),rep:2,expiresAbs:absMonth()+d.service.every,blurb:''},serviceMission(rec,d));
+  const o=Object.assign({id:'pc_preview',proc:true,name:d.name,minRep:0,payout:serviceFee(rec,d),rep:d.service.rep||2,expiresAbs:absMonth()+d.service.every,blurb:''},serviceMission(rec,d));
   try{ state.contractOffers=[...(list||[]),o]; return jobView(o); }finally{ state.contractOffers=list; }
 }
 function clientFacts(rows){ return `<dl class="job-facts">${rows.filter(Boolean).map(([k,v,c])=>`<div><dt>${k}</dt><dd${c?` style="color:var(${c})"`:''}>${v}</dd></div>`).join('')}</dl>`; }
@@ -87,7 +99,7 @@ function promiseHTML(p){
   else if(m&&spareFor(m)){ const r=spareFor(m), ready=(r.hullId?absDay():orderReadyDay(r)); warn=late||ready+fly>p.due; text=`No rocket is ordered, but ${esc(orderSerial(r))} has no job and can fly this.${r.hullId?'':` It is ready about ${dayToDate(ready)}.`}`; act=pageButton(`Give ${orderSerial(r)} this job`,`assignRocket('${r.id}','${m.id}')`,true); }
   else if(m){ const by=p.due-fly-Math.ceil(buildMonths(m)*DAYS_PER_MONTH); warn=late||by<absDay(); text=late?'No rocket is ordered.':by<absDay()?'No rocket is ordered, and the one on your bench could not be built and flown in time.':`No rocket is ordered. With the one on your bench, order by about ${dayToDate(by)}.`; act=pageButton(m.id===state.activeMission?'Continue in Engineering':'Take it to Engineering',`selectMission('${p.id}')`,true); }
   return `<div class="client-promise"${warn?' style="border-color:var(--warn)"':''}><b>Delivery ${p.seq}: ${Math.round(p.payload*1000).toLocaleString()} kg to orbit, ${late?`${absDay()-p.due} days overdue`:`due ${dayToDate(p.due)}`}</b>
-    <p class="muted">${last?`The last try did not deliver it (${dayToDate(last.d)}). `:''}${text} It pays about ${fM(j&&j.payout||p.fee)}.</p>${act?`<div class="page-actions">${act}</div>`:''}</div>`;
+    <p class="muted">${last?`The last try did not deliver it (${dayToDate(last.d)}). `:''}${text} It pays about ${fM(j&&j.payout||p.fee)}. ${late?'':`Missing it costs ${fM(serviceMissCharge(p.fee))}.`}</p>${act?`<div class="page-actions">${act}</div>`:''}</div>`;
 }
 function clientRenewalText(id){
   const t=clientTerm(id), s=clientStanding(t), r=clientRenewal(id), lower=Math.round((1-PASSIVE_DIMINISH)*100);
@@ -102,8 +114,12 @@ function clientHistoryHTML(c){
   const rows=[]; for(const t of c.terms.slice().reverse()){
     rows.push(`<div class="fin-row fin-sub"><span>Contract ${t.n}, signed ${dayToDate(t.signed)}${t.outcome?`, ${t.outcome==='completed'?'completed':'ended by the customer'} ${dayToDate(t.ended)}`:''}</span><b>${t.setup?`−${fM(t.setup)} setup`:''}</b></div>`);
     for(const p of t.promises.slice().reverse()){ const col=p.status==='on-time'?'--ok':p.status==='open'||p.status==='released'?'--muted':'--bad';
-      rows.push(`<div class="fin-row"><span>Delivery ${p.seq}, due ${dayToDate(p.due)}: <span style="color:var(${col})">${PROMISE_WORDS[p.status]}</span>${p.status==='on-time'||p.status==='late'?` ${dayToDate(p.settled)}${p.hull?` · ${esc(rocketName(p.hull))}`:''}`:''}${p.tries.filter(x=>x.kind!=='success').map(x=>`<br><span class="dim">${dayToDate(x.d)}${x.hull?` · ${esc(rocketName(x.hull))}`:''} ${x.kind==='partial'?'reached space but missed the orbit':'did not deliver'}</span>`).join('')}</span><b>${p.paid?`+${fM(p.paid)}`:'—'}</b></div>`); } }
+      rows.push(`<div class="fin-row"><span>Delivery ${p.seq}, due ${dayToDate(p.due)}: <span style="color:var(${col})">${PROMISE_WORDS[p.status]}</span>${p.status==='on-time'||p.status==='late'?` ${dayToDate(p.settled)}${p.hull?` · ${esc(rocketName(p.hull))}`:''}`:''}${p.tries.filter(x=>x.kind!=='success').map(x=>`<br><span class="dim">${dayToDate(x.d)}${x.hull?` · ${esc(rocketName(x.hull))}`:''} ${x.kind==='partial'?'reached space but missed the orbit':'did not deliver'}</span>`).join('')}</span><b>${p.paid?`+${fM(p.paid)}`:p.billed?`−${fM(p.billed)}`:'—'}</b></div>`); } }
   return `<details class="client-history"><summary>Everything promised and delivered</summary>${rows.join('')}</details>`;
+}
+function networkHint(d){
+  if(d.frameOf||!networkDef(d.id)) return null; const n=networkOnTime(d.id), risk=clientStanding(clientTerm(d.id)).risk;
+  return ['Network agreement',n<NETWORK_ON_TIME?`${n} of ${NETWORK_ON_TIME} on time. After that, a contract finished with its promises kept earns a bigger one.`:risk?'At risk. Win back their trust before this contract ends.':'They will offer one if this contract ends with its promises kept.',n>=NETWORK_ON_TIME?risk?'--warn':'--ok':''];
 }
 function clientCardHTML(d){
   const c=clientRecord(d.id), t=clientTerm(d.id), running=passiveActive(d.id), status=passiveStatus(d.id), disp=passiveContractDisplay(d), setup=passiveSetupCost(d);
@@ -112,18 +128,19 @@ function clientCardHTML(d){
   if(running&&t){ const [text,col]=clientRenewalText(d.id);
     return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill ok">customer</span></h3><p class="muted">${esc(disp.name)}. One delivery every ${d.service.every} months until ${dateOfAbs(absMonth()+Math.max(0,Math.ceil(running.monthsLeft)))}.</p>
       ${open.map(promiseHTML).join('')||`<div class="client-promise"><b>Nothing is owed right now</b><p class="muted">The next delivery is posted in ${Math.max(0,running.dueIn||0)} month${running.dueIn===1?'':'s'}.</p></div>`}
-      ${clientFacts([...record,['Renewal',text,col],running.missed?['Misses in a row',`${running.missed}. At ${SERVICE_MISS_LIMIT} they end the contract.`,'--bad']:null])}${clientHistoryHTML(c)}</article>`; }
+      ${clientFacts([...record,['Renewal',text,col],networkHint(d),running.missed?['Misses in a row',`${running.missed}. At ${SERVICE_MISS_LIMIT} they end the contract and stay away for ${serviceAwayMonths(d.id,serviceCancels(d.id)+1)} months.`,'--bad']:null])}${clientHistoryHTML(c)}</article>`; }
   if(running) return '';
+  if(d.frameOf?!c&&status==='locked':networkRunning(d.id)) return ''; /* one card per customer while an agreement runs */
   const offer=status!=='cooldown'&&status!=='locked';
   if(!offer&&!c) return '';
   const past=c?`${open.map(promiseHTML).join('')}${clientFacts([...record,['Renewal',...clientRenewalText(d.id)]])}${clientHistoryHTML(c)}`:'';
-  if(!offer) return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill lock">${status==='cooldown'?`back in ${passiveCooldownLeft(d.id)} mo`:'not open'}</span></h3><p class="muted">${esc(disp.name)}. ${status==='cooldown'?`They will talk about a new contract in ${passiveCooldownLeft(d.id)} months.`:'They will not talk about a new contract until you meet their requirements again.'}</p>${past}</article>`;
+  if(!offer) return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill lock">${status==='cooldown'?`back in ${passiveCooldownLeft(d.id)} mo`:'not open'}</span></h3><p class="muted">${esc(disp.name)}. ${status==='cooldown'?`They will talk about a new contract in ${passiveCooldownLeft(d.id)} months.`:d.frameOf?`They offer it again after ${NETWORK_ON_TIME} deliveries on time and an ordinary contract with its promises kept.`:'They will not talk about a new contract until you meet their requirements again.'}</p>${past}</article>`;
   const fee=serviceFee({income:passiveIncomeNow(d.id)},d), n=Math.floor(d.term/d.service.every), j=clientBenchView(d), busy=buildQueueList().length;
   return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill active">${c?'renewal':'offer'}</span></h3><p class="muted">${esc(disp.name)}. ${esc(disp.blurb)}</p>
-    ${clientFacts([['They need',`${Math.round((d.service.payload||0)*1000).toLocaleString()} kg to orbit every ${d.service.every} months, ${n} times`],['First one due',dayToDate(promiseDueDay({expiresAbs:absMonth()+d.service.every}))],['Each delivery pays',`about ${fM(j&&j.payout||fee)}`],['You pay to sign',fM(setup),state.money<setup?'--bad':''],
+    ${clientFacts([['They need',`${Math.round((d.service.payload||0)*1000).toLocaleString()} kg to orbit every ${d.service.every} months, ${n} times`],['First one due',dayToDate(promiseDueDay({expiresAbs:absMonth()+d.service.every}))],['Each delivery pays',`about ${fM(j&&j.payout||fee)}`],d.service.rep?['Reputation',`${d.service.rep} for each delivery`]:null,['You pay to sign',fM(setup),state.money<setup?'--bad':''],
       j&&j.fits?['Your bench rocket',`${Math.round(j.odds*100)}% odds · ${fM(j.spend)} a flight with running costs`]:['Your bench rocket','Can’t carry it. Cost and odds are unknown until one can.','--warn'],
       ['It will take',`One rocket in every ${d.service.every} months. ${busy?`${busy} on order now, ${buildSlots()} bay${buildSlots()===1?'':'s'}`:`Your ${buildSlots()===1?'bay is':`${buildSlots()} bays are`} free now`}`],
-      ['If one is missed',`No payment and −${SERVICE_MISS_REP} reputation. ${SERVICE_MISS_LIMIT} in a row end the contract.`],c?null:['Renewal',`Same fee if every promise is kept, otherwise ${Math.round((1-PASSIVE_DIMINISH)*100)}% lower`]])}
+      ['If one is missed',`You pay them its fee, ${fM(serviceMissCharge(fee))} today, and lose ${SERVICE_MISS_REP} reputation. ${SERVICE_MISS_LIMIT} in a row end the contract, and they stay away for ${serviceAwayMonths(d.id,serviceCancels(d.id)+1)} months.`],c?null:['Renewal',`Same fee if every promise is kept, otherwise ${Math.round((1-PASSIVE_DIMINISH)*100)}% lower`]])}
     <div class="page-actions"><button class="btn" type="button" onclick="signPassiveContract('${d.id}')" ${status==='available'?'':'disabled'}>${c?'Renew':'Sign'} for ${fM(setup)}</button>${status==='capped'?'<span class="muted">You already run as many contracts as you can.</span>':status==='unaffordable'?`<span class="muted">You are ${fM(setup-state.money)} short.</span>`:''}</div>${past}</article>`;
 }
 function siteClientsHTML(){
@@ -132,4 +149,4 @@ function siteClientsHTML(){
     return `<div class="fin-row"><span><b>${esc(a.client)}</b><br><span class="dim">${past}.${open}</span></span>${o&&missionFlyable(o)&&!flightUnderWay(o.id)?`<button class="btn" type="button" onclick="selectMission('${o.id}')">Take it to Engineering</button>`:''}</div>`; }).filter(Boolean);
   return rows.length?`<article class="card client-card"><h3>Stations and bases</h3><p class="muted">They buy one flight at a time, with no contract. Declining costs nothing.</p>${rows.join('')}</article>`:'';
 }
-function clientsHTML(){ const cards=[...PASSIVE_CONTRACT_DEFS.filter(d=>d.client).map(d=>clientCardHTML(d)+delegationSlotHTML(d.id)),siteClientsHTML()].filter(Boolean); return cards.length?`${pageHeadHTML('Customers','What you have promised, and how you have done.','--dom-economy')}<div class="client-grid">${cards.join('')}</div>`:''; }
+function clientsHTML(){ const cards=[...PASSIVE_CONTRACT_DEFS.filter(d=>d.client&&!d.frameOf).flatMap(d=>[d,networkDef(d.id)]).filter(Boolean).map(d=>clientCardHTML(d)+delegationSlotHTML(d.id)),siteClientsHTML()].filter(Boolean); return cards.length?`${pageHeadHTML('Customers','What you have promised, and how you have done.','--dom-economy')}<div class="client-grid">${cards.join('')}</div>`:''; }

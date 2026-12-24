@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v90 — OV-C5.3 broken promises
+
+Adds `state.contractCancels`: for each service contract, how many times its customer has cancelled since a contract last ran its full term. A missed promise in `state.clients` also keeps `billed`, what the customer charged for it.
+
+Adds `state.rescue` (null until the first stage starts): stages done, the work under way, whether the service is on call and since when, when the tugs are ready again, the last saves and the total spent. A site relieved by it keeps `reliefAt`. Network agreements use the existing contract records under their own ids.
+
 ## v89 — OV-C5.1 career checkpoints
 
 Adds `state.career`: `{id, since, joined, start, money, changes, ms, redone, note, marsSince, marks}`. `ms` is active play on this line of saves; `redone` is play undone by loading an older save. `start` is

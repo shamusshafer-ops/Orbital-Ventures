@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=89; // v89: career checkpoints (state.career). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=90; // v90: cancelled contracts (state.contractCancels) and the Rescue Service (state.rescue). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //

@@ -19,7 +19,7 @@ fresh();
 { const before=JSON.stringify([state.contractOffers,state.passiveContracts,state.clients,state.activeMission,state.money,state.windows]), rng=state.randomState, p=page();
   check('the offer names the customer, need, deadline, fee, setup and terms', [/National Weather Service/,/300 kg to orbit every 6 months, 6 times/,/First one due/,/Each delivery pays/,/You pay to sign/,/If one is missed/,/Same fee if every promise is kept/].every(r=>r.test(p)));
   check('reading an offer changes nothing', JSON.stringify([state.contractOffers,state.passiveContracts,state.clients,state.activeMission,state.money,state.windows])===before&&state.randomState===rng); }
-check('weather, communications and imaging are customers', PASSIVE_CONTRACT_DEFS.filter(d=>d.client).map(d=>d.id).join()==='sat_weather,sat_comms,sat_imaging');
+check('weather, communications and imaging are customers', PASSIVE_CONTRACT_DEFS.filter(d=>d.client&&!d.frameOf).map(d=>d.id).join()==='sat_weather,sat_comms,sat_imaging');
 
 // signing, and a delivery on time
 signPassiveContract(ID);
