@@ -1,6 +1,6 @@
 # Orbital Ventures · Roadmap
 
-**The only work list for this project.** Start at the first unchecked item and work down. Updated December 23, 2026.
+**The only work list for this project.** Start at the first unchecked item and work down. Updated December 24, 2026.
 
 [Design document](docs/company-redesign/README.md) (what the game should be) · [Route inventory](docs/company-redesign/ROUTES.md) · [Finished work](ROADMAP-HISTORY.md) · [Retired plans](docs/archive/README.md)
 
@@ -12,12 +12,12 @@
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
-| 2 | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | 1 step |
+| — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
 | 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C4.5.** OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C5.1.** OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -63,9 +63,9 @@
 - [x] **OV-C4.2 · Revision comparison** — `7b6228f`
 - [x] **OV-C4.3 · Testing and evidence** — `387f184`
 - [x] **OV-C4.4 · Production runs** — `124da80`
-- [ ] **OV-C4.5 · Delegate a proven service.** Start with one recurring uncrewed customer and one revision. Require explicit limits on spending, reserves, odds, dates and policy. Stop before an unauthorized decision. Surface a changed fault or conflicting pad booking. Reuse the manual transaction path.
+- [x] **OV-C4.5 · Standing order for a proven service** — `0062f8a`
 
-**Exit check.** Run three deliveries manually and under a matching standing order using controlled draws. Compare dates, expense, hull histories and payments. Introduce a fault and a schedule conflict. Delegation must stop in time for a decision. Retire the family and confirm old records remain legible.
+**Exit check, passed** (`0062f8a`, `tests/test-standing-order.js`). Run three deliveries manually and under a matching standing order using controlled draws. Compare dates, expense, hull histories and payments. Introduce a fault and a schedule conflict. Delegation must stop in time for a decision. Retire the family and confirm old records remain legible.
 
 <a id="phase-5"></a>
 ## Phase 5 — Campaign progression
