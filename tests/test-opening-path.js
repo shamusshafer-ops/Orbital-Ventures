@@ -16,7 +16,7 @@ function press(re,what){
   const code=b.match(/onclick="([^"]*)"/)[1].replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&');
   eval(code); return true;
 }
-const campaign=()=>{ const s=JSON.parse(JSON.stringify(state)); delete s.tab; delete s.onboarding; delete s.crisisArchive; delete s.build; /* the bench draws its part graph on first view */ return JSON.stringify(s); };
+const campaign=()=>{ const s=JSON.parse(JSON.stringify(state)); delete s.tab; delete s.onboarding; delete s.crisisArchive; delete s.career; delete s.build; /* the career record counts pages opened; the bench draws its part graph on first view */ return JSON.stringify(s); };
 function settle(){
   for(let i=0;i<12&&state.launchTxn;i++){ const tx=state.launchTxn, d=tx.decision;
     if(d&&d.selected==null&&d.kind==='weather') launchAnyway(tx.id,d.revision);

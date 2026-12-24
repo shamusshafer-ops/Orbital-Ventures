@@ -9139,3 +9139,36 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Limits.** No person has played it. Six careers a side is too few to compare years closely. Other planets still use the old fixed burns.
 
 **Evidence.** `test-trips.js`, 40 checks. Of 24 planted errors 23 are caught, two of them only after a check was added or corrected. The last moves Earth by 0.36 degrees, about nine hours, which is no more than the model's own drift.
+
+## OV-C5.5 · Interruptions and downtime (24 December 2026, SAVE_VERSION 93)
+
+`tools/interruption-report.js` plays careers with the "next event" button and records every stop: why, how far it ran, whether anything new was waiting, and whether the player then did something.
+
+**Found, before any change (15 careers to 1960)**
+- The clock stops about 12.6 times a game year, and 3% of stops have nothing to do. That is not too much.
+- While a long flight is away the clock stops 10 to 16 times a year, about as often as at other times. The business does keep the player busy.
+- **Deadlines stopped the clock on their last day**, 316 times, when no rocket could be built any more.
+- **A bug.** After a research setback, "next event" stopped with no dialog and no reason, and pressing it again moved nothing. The other time buttons did open the dialog.
+
+**Changed**
+- **A last call instead of a deadline.** The clock stops a week before the last day a job can still be ordered, or flown when its rocket is ready. It calls once each, and not while a rocket for that job is being built. The timeline still shows the due date. In the test an order placed on the last call is delivered on time.
+- **Every way of moving the clock opens what is waiting** (`settleClock`), and the stop gives the reason.
+- **One missed delivery is in the log; losing the customer stops the clock.**
+- **Real play is counted.** Company History shows how often you moved the clock straight on with nothing done, and how often you opened a page that had not changed. Bots cannot show either.
+
+| 15 careers each | Before | After |
+|---|---|---|
+| Stops a game year | 12.6 | 12.4 |
+| Within 3 days of the last | 17% | 12% |
+| On a deadline day | 316 | 0 |
+| Last calls | none | 199 |
+| Without a reason | 46 | 1, a company closing |
+| Nothing to do | 3% | 5% |
+
+**Decided, no change**
+- Special offers stop the clock and often need nothing yet, but come only about five times in 18 years.
+- Finished rockets and research are most stops, and nearly all are acted on.
+
+**Limits.** The bot does not know what a last call means, so it ignores about a quarter of them. That is the rise from 3% to 5%, and it is why deliveries did not improve. Closures were 1 of 15 before and 2 of 15 after, which is chance. How much of a person's time goes to waiting still needs the owner's play.
+
+**Evidence.** `test-interruptions.js`, 33 checks; 16 planted errors, all caught after three checks were added.

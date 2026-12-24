@@ -27,6 +27,18 @@ function inboxItems(){
 }
 /* The treasury runway is a forecast, not an event: the cash line shows it, and "next event" must never run to insolvency. */
 function datedItems(){ return outlinerItems().filter(it=>!it.forecast&&it.etaDays>0&&Number.isFinite(it.etaDays)); }
+/* OV-C5.5: where "next event" stops. A deadline is no use as a stop on its last day: by then nothing can be built. A job with a deadline
+   stops the clock a week before the last day it can still be ordered, or flown if its rocket is ready, and not at all while a rocket for it is being built. */
+const LAST_CALL_DAYS=7;
+let _called=new Set(), _calledFor=null; /* each job calls once to be ordered and once to be flown, even if its date moves later. Not saved. */
+function calledJobs(){ if(_calledFor!==state){ _calledFor=state; _called=new Set(); } return _called; }
+function lastCall(it){
+  const m=missionById(it.job), p=m&&comparePlan(m); if(!p||p.order) return null; const due=absDay()+it.etaDays;
+  const ready=p.hull?0:Math.max(0,bayTimeline().take(absDay(),p.buildDays)-absDay()), left=Math.floor(due-absDay()-ready-p.prep-LAST_CALL_DAYS);
+  const key=`last-call|${it.job}|${p.hull?1:0}`;
+  return left>0&&!calledJobs().has(key)?Object.assign({},it,{etaDays:left,label:`${p.hull?'Time to fly':'Time to order a rocket for'} ${m.name}`,key}):null;
+}
+function stopItems(){ return datedItems().map(it=>it.job?lastCall(it):it).filter(Boolean).sort((x,y)=>x.etaDays-y.etaDays); }
 function routineItems(){ return outlinerItems().filter(isRoutineItem); }
 /* A link is resolved against the campaign as it is now, so a settled item never opens the wrong record. */
 function followAttention(token){
@@ -71,16 +83,17 @@ function timelineHTML(f,dated){
 /* --- Why the clock stopped, and what the next step runs to --- */
 let _timeNote='', _timeNoteDay=0, _timeRunning=false, _timeWhy='';
 function setTimeNote(text){ _timeNote=String(text||''); _timeNoteDay=absDay(); if(_timeNote) announceAction(_timeNote); }
-function beginTimeRun(){ _timeRunning=true; _timeWhy=''; _timeNote=''; }
+function beginTimeRun(){ noteTimePress(); _timeRunning=true; _timeWhy=''; _timeNote=''; }
 function noteTimeStop(why){ if(_timeRunning&&why&&!_timeWhy) _timeWhy=String(why); }
 function dialogTitle(){ if(!modalOpen()) return ''; const b=$('modalBody'), h=b&&b.querySelector&&b.querySelector('h2'); return (h&&h.textContent||'').trim()||'a decision needs you'; }
 function endTimeRun(reached){
-  _timeRunning=false;
-  const why=_timeWhy||(state.over?'The company has closed':dialogTitle())||(reached?`Reached: ${reached}`:'');
+  _timeRunning=false; _pressSeen=campaignLook();
+  const waiting=_pendingSetback?'Research has hit a setback':_pendingLogiMishap?'A supply flight has run into trouble':_pendingRivalDisaster?'A rival has had an accident':'';
+  const why=_timeWhy||(state.over?'The company has closed':dialogTitle())||waiting||(reached?`Reached: ${reached}`:'');
   if(why) setTimeNote(`Stopped ${dayToDate(absDay())}. ${why}`);
 }
 function nextEventPreview(){
-  const e=nextDatedEvent(), days=e?Math.max(1,Math.ceil(e.etaDays)):30, cost=round2(liveRecurringEconomy().net*days/DAYS_PER_MONTH);
+  const e=stopItems()[0], days=e?Math.max(1,Math.ceil(e.etaDays)):30, cost=round2(liveRecurringEconomy().net*days/DAYS_PER_MONTH);
   return {label:e?e.label:'', days, text:`${e?`Runs to ${e.label}, ${shortDate(days)}`:'Nothing has a date yet. Runs 30 days'}. ${cost<0?`Running costs ${fM(-cost)}`:`Income ${fM(cost)}`} on the way. Stops sooner if something needs you.`};
 }
 

@@ -1521,6 +1521,7 @@ function serviceFlightMissed(o){
   if(c.missed>=SERVICE_MISS_LIMIT){
     state.passiveContracts=(state.passiveContracts||[]).filter(x=>x!==c);
     state.contractCooldown=state.contractCooldown||{}; const times=serviceCancels(c.id)+1, away=serviceAwayMonths(c.id,times); (state.contractCancels=state.contractCancels||{})[c.id]=times; state.contractCooldown[c.id]=away; clientTermEnded(c.id,'cancelled');
+    timeInterrupt(`${passiveContractDisplay(d).name}: the customer cancelled`);
     log('bad',`${passiveContractDisplay(d).name}: ${SERVICE_MISS_LIMIT} service flights missed in a row — they billed you ${fM(bill)} and cancelled the contract (−${SERVICE_MISS_REP} rep). They will not talk to you for ${away} months.`);
   } else log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — they bought it elsewhere and billed you ${fM(bill)}, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`);
 }
@@ -4936,7 +4937,9 @@ function showResearchNoticeModal(ids){
 // Time Granularity slice 2: the player's time control. Advance N days, then render + surface any
 // pending R&D setback (the one decision the monthly tick can raise). Overhead accrues per day, so
 // short steps cost proportionally — there is no free time.
-function stepTime(days){ beginTimeRun(); try{ advanceDays(days); }finally{ endTimeRun(''); } if(!state.over){ render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowResearchNotice(); maybeShowDiscovery(); } }
+function stepTime(days){ beginTimeRun(); try{ advanceDays(days); }finally{ endTimeRun(''); } settleClock(); }
+/* OV-C5.5: every way of moving the clock ends here. "Next event" used to skip it, so a setback stopped the clock with no dialog and held it there. */
+function settleClock(){ if(state.over) return; render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowResearchNotice(); maybeShowDiscovery(); }
 function advanceMonth(){ stepTime(DAYS_PER_MONTH); } // #26: one-month step (used by the advisor nudge)
 // Header time arrows: ▸ day / ▸▸ week / ▸▸▸ month. First click on an arrow steps once; a second
 // click on the same arrow starts auto-advancing that unit at 1 step/sec; a third click (or clicking
@@ -4956,16 +4959,17 @@ function runToNextEvent(){
   stopTimeAuto(); _timeInterrupted=false; beginTimeRun();
   /* OV-C2.4: only dated items, one day per step. This used to count days but advance months, so a deadline with
      nothing before it could be passed by a year, and any standing "now" item turned the button into a month step. */
-  const next=datedItems()[0], key=next&&attentionKey(next), target=next?Math.max(1,Math.ceil(next.etaDays)):30, cap=Math.min(target,365*3);
-  const landed=()=>{ const it=outlinerItems().find(x=>attentionKey(x)===key); return !it||!(it.etaDays>0); };
+  const next=stopItems()[0], key=next&&attentionKey(next), target=next?Math.max(1,Math.ceil(next.etaDays)):30, cap=Math.min(target,365*3);
+  const landed=()=>{ const it=stopItems().find(x=>attentionKey(x)===key); return !it||!(it.etaDays>0); };
   let d=0, reached=false;
   while(!_timeInterrupted && !state.over && !_pendingSetback && !_pendingLogiMishap && !_pendingRivalDisaster){
-    if(d>=cap){ reached=!next||landed(); if(reached||d>=cap+NEXT_EVENT_GRACE_DAYS) break; } /* month-end work can land a few days after its estimate */
+    if(d>=cap){ reached=!next||!!next.job||landed(); /* a last call is kept on the day shown, even if the date has since moved */ if(reached||d>=cap+NEXT_EVENT_GRACE_DAYS) break; } /* month-end work can land a few days after its estimate */
     advanceDays(1); d++;
     if(modalOpen()) break; // a decision opened
   }
+  if(reached&&next&&next.job) calledJobs().add(key);
   endTimeRun(next?(reached?next.label:''):'30 days'); _timeInterrupted=false;
-  render();
+  if(state.over) render(); else settleClock();
 }
 
 let timeAuto={unit:null,timer:null};
@@ -8645,6 +8649,7 @@ function setTab(t){
   if(typeof onboardingMark==='function'){ if(t==='bench') onboardingMark('bench'); if(t==='commercial') onboardingMark('job'); } // #4 checklist step 1
   if(isOutpostTab(t)) state.outpostTab=t; /* Phase 4c: remember the board for the Outposts button */
   if(state.tab===t){render();return;}
+  notePage(state.tab,t); /* OV-C5.5 */
   const vp=document.querySelector('.viewport');
   if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; }
   if(vp){ const owner=state, generation=_campaignGeneration; vp.style.transition=''; vp.style.opacity='0'; _tabTransitionTimer=setTimeout(()=>{

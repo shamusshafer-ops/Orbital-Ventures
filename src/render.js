@@ -281,7 +281,7 @@ function outlinerItems(){
   else if(md&&!md.accepted) push('📜', 'Mandate offer: '+md.name, 0, ()=>{ showMandateModal(); }, 'var(--ignite)');
   // special contract (feature 4)
   const sc=state.specialContract;
-  if(sc) push('★', sc.title+' ('+fM(sc.bonus)+')', Math.max(0,promiseDueDay({expiresAbs:sc.deadlineAbs})-nowD), ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)');
+  if(sc){ push('★', sc.title+' ('+fM(sc.bonus)+')', Math.max(0,promiseDueDay({expiresAbs:sc.deadlineAbs})-nowD), ()=>setTab('commercial'), (sc.deadlineAbs-nowM)<=4?'var(--warn)':'var(--ignite)'); items[items.length-1].job=sc.missionId; }
   // P11/I3: whichever crisis is active, always at the top (eta 0) — a standing decision, not a countdown
   if(state.crisis){ const cd=activeCrisisDef(); if(cd) push(cd.icon, `${cd.name} — ${Math.round(state.crisis.severity*100)}% severity`, 0, ()=>showCrisisModal(), 'var(--bad)'); }
   // step 7: this year's objectives — a goal within twelve turns, with progress
@@ -291,7 +291,7 @@ function outlinerItems(){
       push(met?'✓':'🎯', `${objectiveLabel(o)} (${Math.min(p.have,p.need)}/${p.need})`, met?Infinity:daysLeft, ()=>{ if(o.missionId) selectMission(o.missionId); }, met?'var(--ok)':(daysLeft<=60?'var(--warn)':'var(--ignite)')); }); }
   // step 5a: open service flights — a deadline you can act on, and a stop point for "next event"
   (state.contractOffers||[]).forEach(o=>{ if(!o.service) return; const left=promiseDueDay(o)-nowD;
-    push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); });
+    push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); items[items.length-1].job=o.id; });
   // committed launch window
   if(state.committedWindow){ const m=missionById(state.committedWindow.missionId);
     push('☄', 'Window: '+(m?m.name:'mission'), state.committedWindow.abs-nowD, ()=>setTab('map'), 'var(--readout)'); }

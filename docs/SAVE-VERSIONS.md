@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v93 — OV-C5.5 how the clock and pages are used
+
+Adds `state.career.use`: `{runs, straight, pages, same}`: times the clock was moved, times straight on with nothing done, pages opened, and pages that looked as they had last time. Missing in older saves until the clock next moves. Nothing in the simulation reads it.
+
 ## v92 — OV-C5.6 the trip to Mars
 
 Adds `trip` to `state.committedWindow` and to each Mars flight in `state.activeFlights`: `{abs, out, wait, back, days, leave, stop, home, need}`, days and m/s. Stored windows in `state.windows` for Mars jobs also carry `trip` and `terms`, what they were worked out for.

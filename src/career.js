@@ -65,6 +65,14 @@ try{
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ playHidden(); keepCareer(); autosave(true); } else playInput(); });
 }catch(e){}
 
+/* --- OV-C5.5: how the time goes, which only a person's play can show. Counts only: how often the clock was moved, how often straight on with
+   nothing done since it last stopped, how many pages were opened, and how many looked just as they had last time. --- */
+let _pressSeen='', _pageSeen={}, _lookOwner=null;
+function campaignLook(){ return JSON.stringify([buildQueueList().map(o=>[o.id,o.status,o.missionId]),hangarList().map(h=>h.id),state.activeResearch&&state.activeResearch.id,Object.keys(state.research).length,state.activeMission,(state.staff||[]).length,(state.passiveContracts||[]).length,state.flights,state.testLevel,state.committedWindow&&state.committedWindow.abs]); }
+function careerUse(){ if(_lookOwner!==state){ _lookOwner=state; _pressSeen=''; _pageSeen={}; } const c=state.career; return c&&_gameStarted?c.use=c.use||{runs:0,straight:0,pages:0,same:0}:null; }
+function noteTimePress(){ if(timeAuto.unit) return; const u=careerUse(); if(!u) return; u.runs++; if(_pressSeen&&_pressSeen===campaignLook()) u.straight++; }
+function notePage(from,to){ const u=careerUse(); if(!u) return; const look=JSON.stringify([absDay(),round2(state.money),(state.contractOffers||[]).length])+campaignLook(); _pageSeen[from]=look; u.pages++; if(_pageSeen[to]===look) u.same++; }
+
 /* --- Careers kept in this browser --- */
 function keptCareers(){ try{ const a=JSON.parse(localStorage.getItem(CAREER_KEY)||'[]'); return Array.isArray(a)?a.filter(c=>c&&c.id&&c.marks&&c.start&&Array.isArray(c.changes)):[]; }catch(e){ return []; } }
 function keepCareer(){
@@ -88,7 +96,7 @@ function careerMarkText(m){
   return [`${m.won} of ${m.flights} flights worked`,`${fM(m.money)} in cash`,`${m.rep} reputation`,`${m.research} research`,m.contracts?`${m.contracts} contract${m.contracts===1?'':'s'}`:'',m.sites.length?`${m.sites.length} site${m.sites.length===1?'':'s'}`:'',m.loans?`${m.loans} rescue loan${m.loans===1?'':'s'}`:'',m.reorganized?`reorganized ${m.reorganized}×`:'',m.doctrine&&DOCTRINES[m.doctrine]?`${DOCTRINES[m.doctrine].name} doctrine`:'',inc.length?`income in the last year: ${inc.join(', ')}`:''].filter(Boolean).join(' · ');
 }
 function careerText(c,company){
-  const L=[`${company} · started ${dayToDate(c.since)}${c.joined?' (already under way when timing began)':''}`,`Settings: ${settingsText(c.start)}, ${fM(c.money)}`,...c.changes.map(x=>`Changed ${dayToDate(x.day)} at ${playTime(x.ms)}: ${settingsText(x.to)}`),`Strategy: ${c.note||'not written down'}`,`Active play: ${playTime(c.ms)}${c.redone>=60000?`, and ${playTime(c.redone)} undone by loading an older save`:''}`,''];
+  const L=[`${company} · started ${dayToDate(c.since)}${c.joined?' (already under way when timing began)':''}`,`Settings: ${settingsText(c.start)}, ${fM(c.money)}`,...c.changes.map(x=>`Changed ${dayToDate(x.day)} at ${playTime(x.ms)}: ${settingsText(x.to)}`),`Strategy: ${c.note||'not written down'}`,`Active play: ${playTime(c.ms)}${c.redone>=60000?`, and ${playTime(c.redone)} undone by loading an older save`:''}`,...(c.use?[`Clock moved ${c.use.runs} times, ${c.use.straight} straight on. Pages opened ${c.use.pages}, ${c.use.same} unchanged.`]:[]),''];
   for(const p of CAREER_POINTS){ const m=c.marks[p.id]; L.push(`${p.name} (aim ${careerHours(p.hours)}): ${!m?'not reached':`${m.untimed?'no time':playTime(m.ms)+(m.redone>=60000?` + ${playTime(m.redone)} undone`:'')}${m.day===null?'':`, ${dayToDate(m.day)}`}. ${careerMarkText(m)}${m.note&&m.note!==c.note?` Strategy then: ${m.note}`:''}`}`); }
   return L.join('\n');
 }
@@ -104,7 +112,8 @@ function careerTableHTML(c){
 function careerPageHTML(){
   const c=state.career; if(!c) return ''; const others=keptCareers().filter(x=>x.id!==c.id);
   return `<div class="card"><h3>Career timeline</h3><p class="muted">Time you spent playing, not time the game was open. Pauses over ${CAREER_IDLE_MS/60000} minutes and hidden tabs are left out. The aim is a full exploration career of about twenty hours.</p>
-    ${clientFacts([['Active play',playTime(c.ms)],c.redone>=60000?['Undone by loading an older save',playTime(c.redone)]:null,['Started',`${dayToDate(c.since)}${c.joined?', already under way':''}`],['Settings',`${esc(settingsText(c.start))}, ${fM(c.money)}`],...c.changes.map(x=>[`Changed ${dayToDate(x.day)}`,esc(settingsText(x.to))])])}
+    ${clientFacts([['Active play',playTime(c.ms)],c.redone>=60000?['Undone by loading an older save',playTime(c.redone)]:null,c.use&&c.use.runs?['Clock moved',`${fI(c.use.runs)} times, ${fI(c.use.straight)} of them straight on with nothing done`]:null,c.use&&c.use.pages?['Pages opened',`${fI(c.use.pages)}, ${fI(c.use.same)} of them unchanged since last time`]:null,
+      ['Started',`${dayToDate(c.since)}${c.joined?', already under way':''}`],['Settings',`${esc(settingsText(c.start))}, ${fM(c.money)}`],...c.changes.map(x=>[`Changed ${dayToDate(x.day)}`,esc(settingsText(x.to))])])}
     <label class="cmp-pick career-note">Your strategy, in a few words<textarea id="careerNote" rows="2" maxlength="${CAREER_NOTE_MAX}" oninput="setCareerNote(this.value)">${esc(c.note)}</textarea><span class="muted">Saved with each checkpoint, so you can compare careers later.</span></label>
     ${careerTableHTML(c)}<div class="page-actions">${pageButton('Copy as text','copyCareer()')}</div></div>
     ${others.length?`<div class="card"><h3>Earlier careers in this browser</h3>${others.map(x=>`<details class="att-more" data-fold="career-${esc(x.id)}"><summary>${esc(x.company)}, ${esc(diffLabel(x.start.difficulty))}, ${playTime(x.ms)}, ${Object.keys(x.marks).length} of ${CAREER_POINTS.length} checkpoints</summary>${x.note?`<p>${esc(x.note)}</p>`:''}${careerTableHTML(x)}</details>`).join('')}</div>`:''}`;
