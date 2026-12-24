@@ -17,7 +17,7 @@
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C5.6.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C5.5.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -76,7 +76,7 @@
 - [x] **OV-C5.2 · The opening and First Satellite, measured** — `c06018f`
 - [x] **OV-C5.3 · Economic alternatives, measured and fixed** — `56cddf9`
 - [x] **OV-C5.4 · Progression and rival pressure, measured and fixed** — `e10838e`
-- [ ] **OV-C5.6 · Plan the trip to Mars.** Choose the launch day, the wait at Mars and the way home on a view of the solar system with the planets where they really were. The chosen trip sets the burns, the days away and the supplies, and is the trip that flies. *Owner's request, 24 December 2026; done before OV-C5.5.*
+- [x] **OV-C5.6 · Plan the trip to Mars** — `8e20552`. Choose the launch day, the wait at Mars and the way home on a view of the solar system with the planets where they really were. The chosen trip sets the burns, the days away and the supplies, and is the trip that flies. *Owner's request, 24 December 2026; done before OV-C5.5.*
 - [ ] **OV-C5.5 · Tune interruptions and downtime.** Measure time spent solving problems versus advancing to known events, reopening unchanged panels and answering routine notices. Preserve room to run a business while distant missions travel. Repeat the same scenarios after each tuning change.
 
 **Exit check.** Complete an owner-timed career or a continuous sequence of its saved sessions. Compare actual active hours with the targets and explain deviations worth keeping. Identify the recurring decision in each band. Demonstrate at least two viable strategies with different costs and advantages. An automated calendar alone cannot close this phase.
