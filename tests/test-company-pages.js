@@ -74,8 +74,8 @@ fresh();
 // Solar System
 check('a job near Earth has no route', /no route to plan/.test(mapPlanHTML()));
 { const m=MISSIONS.find(x=>x.window&&x.profile); state.activeMission=m.id; const h=mapPlanHTML();
-  check('a windowed job shows its windows and what is missing', /commitWindow\(/.test(h)&&/Not chosen/.test(h)&&/Needs one station/.test(h));
-  commitWindow(m.id, windowsFor(m.id).findIndex(w=>w.abs>absDay())); check('committing shows the date', mapPlanHTML().includes(dayToDate(state.committedWindow.abs))&&/cancelWindow/.test(mapPlanHTML()));
+  check('a Mars job points to the trip planner and says what is missing', /planner on this page/.test(h)&&/Not chosen/.test(h)&&/Needs one station/.test(h));
+  commitWindow(m.id, windowsFor(m.id).findIndex(w=>w.abs>absDay())); check('committing shows the date', mapPlanHTML().includes(dayToDate(state.committedWindow.abs))&&/trip you chose/.test(mapPlanHTML()));
   renderWindowPlanner(); check('the bench shows the same windows', html('windowCard').includes(windowRowsHTML(m))); }
 { const fs=require('fs'), path=require('path'), dir=path.join(process.cwd(),'src'), names=fs.readdirSync(dir).filter(f=>f.endsWith('.js')).flatMap(f=>[...fs.readFileSync(path.join(dir,f),'utf8').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]));
   const twice=[...new Set(names.filter((n,i)=>names.indexOf(n)!==i))]; check(`no function is defined twice in the shared scope ${twice.join()}`, twice.length===0); }

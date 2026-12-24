@@ -61,7 +61,7 @@ function bayTimeline(){
 function compareWindow(m,from){
   const cw=state.committedWindow; if(cw&&cw.missionId===m.id&&cw.abs>=from) return cw.abs;
   const kept=((state.windows||{})[m.id]||[]).find(w=>w.abs>=from); if(kept) return kept.abs;
-  const w=computeWindows(missionTargetBody(m.id),from,1)[0]; return w?w.abs:null;
+  const w=(tripKind(m)?tripWindows(m,from,1):computeWindows(missionTargetBody(m.id),from,1))[0]; return w?w.abs:null;
 }
 /* `a` flies first. `b` is ordered the same day if cash covers it and still flies `a`; otherwise once `a` has paid. */
 function compareRun(a,b){

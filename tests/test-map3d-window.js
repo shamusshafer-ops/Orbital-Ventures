@@ -29,7 +29,7 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   check('a window is found for mars from today', w!==null);
   check('the window is strictly in the future (never returns the reference day itself)', w.abs>d0);
   check('it carries a rendered date string', typeof w.date==='string' && w.date.length>0);
-  check('quality label is one of the three the game uses', ['Favorable','Average','Marginal'].indexOf(w.qLabel)>=0);
+  check('a Mars window is simply open: pay no longer depends on it', w.qLabel==='Open' && w.quality===1);
   check('daysFromRef is consistent with abs', w.daysFromRef===w.abs-d0);
   check('earth never yields a window (you are already there)', nextWindowFromDay('earth', d0)===null);
   check('a null/unknown body is handled without throwing', nextWindowFromDay(null,d0)===null && nextWindowFromDay('nonexistent_xyz',d0)===null);

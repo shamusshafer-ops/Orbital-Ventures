@@ -178,6 +178,8 @@ top of `finalizeLaunch`; crews go through `rescueChance`/`rescueCost`; sites thr
 **Network agreements (2026-12-24, OV-C5.3 C):** `net_*` contract defs with `frameOf`: the same customer, five years, every four months, offered only after six deliveries on time and a contract kept (`networkEarned`). Ambition `carrier` uses `met`/`count`
 instead of a capstone mission; ask `ambitionDone(a)`, never `state.completed[a.capstone]`. Suite: `test-network-agreement.js`.
 
+**Mars trips (2026-12-24, OV-C5.6, SAVE_VERSION 92):** RULE: a Mars mission's burns, coasts and days come from its trip, never from the figures in `MISSIONS`. `curMission()`/`missionWithArch()` carry it as `m.trip` (the committed one, else the next good one); `simulateMission`, `missionMassManifest` and `launchCommitmentQuote` add it to a plain mission through `asFlown`. Commit with `commitTrip`; read windows with `windowsFor`/`tripWindows`, not `computeWindows('mars')`. A flight keeps its path in `rec.trip` and every map asks `tripShip`. Maths in `src/trips.js`, page in `src/trip-page.js`. Orbital longitudes are for 1 January 1942.
+
 **Progression and races (2026-12-24, OV-C5.4, SAVE_VERSION 91):** RULE: who was first is not the same as which contract was flown. Ask `featDone(missionId)` (table `FEAT_SHOWN_BY`) for "has this been done", `state.completed[id]` for the contract, its pay,
 Program credit and unlocks. A rival's real date is `rivalClaimYear(r,f)`, never `f.year`. The team limit on odds is `teamRelLimit(...)`, which lets parts count; `teamRelCeiling()` is the figure for standard parts. Measure with `node tools/progression-report.js`
 (about a minute; `--only racing` plays for the Moon). Suite: `test-progression-race.js`.

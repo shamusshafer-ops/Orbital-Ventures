@@ -3769,6 +3769,7 @@ function projectedLaunchMonthlyBurn(prebuilt){
   return Math.max(0,-projectedLaunchMonthlyNet(prebuilt));
 }
 function launchCommitmentQuote(m,v,sim,prebuilt,frozenDockingBuild){
+  m=asFlown(m);
   const tl=TEST_LEVELS[state.testLevel]||TEST_LEVELS[0];
   const buildMo=prebuilt?0:buildMonths(m), rehMo=state.rehearsal?REHEARSAL_MONTHS:0;
   const launchMo=canParallelLaunch(!!prebuilt,tl,rehMo,buildMo,m)?0:1;
@@ -5049,17 +5050,18 @@ const GAME_YEAR_DAYS = DAYS_PER_MONTH * 12; // = GREGORIAN_YEAR_DAYS (365.2425) 
 const D2R = Math.PI / 180;
 // a: semi-major axis (AU); e: eccentricity; inc: inclination; node: ascending node;
 // lop: longitude of perihelion ϖ (all angles degrees); L0: mean longitude at absDay 0.
-// Real J2000 mean elements (approx). inc/node are display-only today; window math remains planar.
+// Real mean elements. L0 is where each planet really was on 1 January 1942: the J2000 value carried back 21,184.5 days (OV-C5.6;
+// before that the year-2000 longitudes were used for 1942 and Mars windows opened about four months early).
 const ORBITAL_ELEMENTS = {
-  mercury: { a: 0.3871, e: 0.2056, inc:7.005, node: 48.33, lop:  77.46, L0: 252.25 },
-  venus:   { a: 0.7233, e: 0.0068, inc:3.395, node: 76.68, lop: 131.53, L0: 181.98 },
-  earth:   { a: 1.0000, e: 0.0167, inc:0.000, node:  0.00, lop: 102.94, L0: 100.46 },
-  mars:    { a: 1.5237, e: 0.0934, inc:1.851, node: 49.58, lop: 336.06, L0: 355.43 },
-  belt:    { a: 2.7660, e: 0.0758, inc:10.59, node: 80.31, lop:  73.60, L0:  95.99 }, // Ceres
-  jupiter: { a: 5.2026, e: 0.0484, inc:1.304, node:100.56, lop:  14.73, L0:  34.40 },
-  saturn:  { a: 9.5549, e: 0.0539, inc:2.485, node:113.72, lop:  92.43, L0:  49.94 },
-  uranus:  { a:19.2184, e: 0.0473, inc:0.773, node: 74.01, lop: 170.96, L0: 313.23 },
-  neptune: { a:30.1104, e: 0.0086, inc:1.770, node:131.78, lop:  44.97, L0: 304.88 },
+  mercury: { a: 0.3871, e: 0.2056, inc:7.005, node: 48.33, lop:  77.46, L0: 318.10 },
+  venus:   { a: 0.7233, e: 0.0068, inc:3.395, node: 76.68, lop: 131.53, L0:  81.65 },
+  earth:   { a: 1.0000, e: 0.0167, inc:0.000, node:  0.00, lop: 102.94, L0: 100.82 },
+  mars:    { a: 1.5237, e: 0.0934, inc:1.851, node: 49.58, lop: 336.06, L0:  54.05 },
+  belt:    { a: 2.7660, e: 0.0758, inc:10.59, node: 80.31, lop:  73.60, L0: 240.77 }, // Ceres
+  jupiter: { a: 5.2026, e: 0.0484, inc:1.304, node:100.56, lop:  14.73, L0:  74.25 },
+  saturn:  { a: 9.5549, e: 0.0539, inc:2.485, node:113.72, lop:  92.43, L0:  60.89 },
+  uranus:  { a:19.2184, e: 0.0473, inc:0.773, node: 74.01, lop: 170.96, L0:  64.71 },
+  neptune: { a:30.1104, e: 0.0086, inc:1.770, node:131.78, lop:  44.97, L0: 178.17 },
 };
 // Kepler's 3rd law in game-days: T = 360 · a^1.5 (Earth a=1 → exactly one game-year).
 function planetPeriodDays(bodyId){
@@ -5188,14 +5190,14 @@ function windowsFor(missionId){
   /* 2026-11-26: the cache was computed once and never refreshed — 4 windows (~8 years for Mars) after a mission was first
      viewed, every window had closed and the mission could never be flown again (found while teaching the bot Mars). Recompute
      when fewer than two upcoming windows remain. Dates come from the ephemeris, so a committed future window keeps its date. */
-  const cached=state.windows[missionId], now=absDay();
-  if(cached && cached.filter(w=>w.abs>now).length<2) delete state.windows[missionId];
+  const cached=state.windows[missionId], now=absDay(), tm=missionById(missionId), terms=tripKind(tm)?tripTermsKey(tripTerms(tm)):null; /* OV-C5.6: also when research changes what the trip needs */
+  if(cached && (cached.filter(w=>w.abs>now).length<2 || terms&&(cached[0]||{}).terms!==terms)) delete state.windows[missionId];
   if(!state.windows[missionId]){
     // E4.1: real phase-geometry windows for this mission's target body, replacing the
     // old fixed-cadence + random-quality synthesis. Keeps the {abs, quality} shape and
     // the ~4-upcoming-windows count every consumer already expects.
     const target = missionTargetBody(missionId);
-    let list = computeWindows(target, absDay(), 4);
+    let list = terms ? tripWindows(tm, absDay(), 4) : computeWindows(target, absDay(), 4); /* OV-C5.6 */
     if(!list.length){
       // ultra-defensive fallback (unknown/elementless target): a single far window so the
       // mission never becomes permanently unlaunchable. Should not happen for authored bodies.
@@ -5229,6 +5231,7 @@ function dayToDate(absD){ const p=absDayToParts(absD); return (p.d+1)+' '+MONTHS
 function commitWindow(missionId, idx){
   if(!guardOrdinaryAction('Transfer-window commitments')) return false;
   const w=windowsFor(missionId)[idx];
+  if(w.trip) return commitTrip(missionId,w.trip);
   state.committedWindow={missionId, abs:w.abs, quality:w.quality};
   log('note',`Committed to the ${dayToDate(w.abs)} window for ${(missionById(missionId)||{name:missionId}).name}. Build and test before it closes.`);
   render();
@@ -5244,13 +5247,14 @@ function bodyMissions(bodyId){
   const b=BODIES.find(x=>x.id===bodyId); if(!b) return [];
   return (b.missions||[]).map(id=>MISSIONS.find(m=>m.id===id)).filter(Boolean);
 }
+function windowLabel(w){ return w.trip?'Open':w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average'); }
 function nextWindowFor(missionId){
   const wins=windowsFor(missionId), now=absDay();
   let best=-1;
   for(let i=0;i<wins.length;i++){ if(wins[i].abs>=now && (best<0||wins[i].abs<wins[best].abs)) best=i; }
   if(best<0) return null;
   const w=wins[best];
-  const q = w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average');
+  const q = windowLabel(w);
   return {idx:best, abs:w.abs, daysAway:w.abs-now, monthsAway:Math.round((w.abs-now)/DAYS_PER_MONTH), quality:w.quality, qLabel:q, date:dayToDate(w.abs)};
 }
 // propellant routes that serve a body: the LEO depot (top-off) and on-site ISRU (free return leg)
@@ -5285,6 +5289,7 @@ function bodyPlan(bodyId){
   // soonest window across all window-gated missions to this body
   let nextWin=null;
   for(const mp of missions){ if(mp.window && (!nextWin || mp.window.abs<nextWin.abs)) nextWin=mp.window; }
+  const tm=bodyTripMission(bodyId); if(tm){ const mp=missions.find(x=>x.window&&(x.mission||x.m||x).id===tm.id); if(mp) nextWin=mp.window; } /* OV-C5.6: the dates of one mission, not whichever comes first */
   return { body:b, transferLeg, totalDv, routes:bodyRoutes(bodyId), missions,
            anyWindows:missions.some(x=>x.window), nextWindow:nextWin };
 }
@@ -5326,6 +5331,7 @@ function inSpaceWet(mod){return inSpaceDry(mod)+mod.prop;}
 // without mutating the selected mission or vehicle configuration.  The launch quote and profile
 // simulator share it, so their definition of what left the pad cannot drift.
 function missionMassManifest(m){
+  m=asFlown(m);
   if(!(m&&m.profile)) return null;
   const modules=m.modules||[];
   const fixed={crew:lifeSupport(m,state.eclss).total,cargo:Math.max(0,m.cargo||0),power:powerSystemMass(m),avionics:avionicsPart().mass,fairing:m.crew>0?0:fairingPart().mass};
@@ -5876,6 +5882,7 @@ function marsRoutes(m){
   ];
 }
 function simulateMission(m){
+  m=asFlown(m);
   const manifest=missionMassManifest(m), crewMass=manifest.fixed.crew;
   const present={};
   for(const key in manifest.stages){ const stage=manifest.stages[key]; present[key]={eng:stage.eng,dry:stage.dry,propLeft:stage.prop,boiloffFraction:0}; }
@@ -7709,6 +7716,7 @@ function registerFlight(m,crewed,missionDays){
     crew:crewed?(m.crew||0):0,
     marginSnapshot:null // populated in slice 1.4 (cruise telemetry)
   };
+  if(m.trip) rec.trip=Object.assign(plainRecord(m.trip),{abs:rec.launchAbs}); /* OV-C5.6: the path it is really on, from the day it really left */
   state.activeFlights.push(rec);
   return rec;
 }

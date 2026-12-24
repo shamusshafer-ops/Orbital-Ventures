@@ -1,6 +1,7 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=91; // v91: when each rival first happened (state.rivalDates). v90: cancelled contracts (state.contractCancels) and the Rescue Service (state.rescue). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=92; // v92: the chosen Mars trip travels with its window and its flight (committedWindow.trip, activeFlights[].trip).
+// v91: when each rival first happened (state.rivalDates). v90: cancelled contracts (state.contractCancels) and the Rescue Service (state.rescue). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -114,6 +115,7 @@ function migrateWindowsToDays(saved, ver){
 // concrete {abs, quality} the player already chose, so leave it intact (honor the commitment;
 // only the not-yet-committed candidate list regenerates). Idempotent; no-op on v57+ saves.
 function migrateEphemerisWindows(saved, ver){
+  if((ver||0) < 92){ saved.windows={}; const cw=saved.committedWindow; if(cw&&cw.missionId&&!cw.trip) saved.committedWindow=null; } /* OV-C5.6: the planets moved to where they really were; choose the trip again */
   if((ver||0) >= 57) return;
   saved.windows={};
 }

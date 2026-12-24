@@ -1513,21 +1513,21 @@ const MISSIONS = [
              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent']},
              {name:'Trans-Earth Injection', dv:900, by:'transfer'}],
     blurb:'Two crew descend to the surface and lift off again to rejoin the transfer stage for the trip home. The descent stage stays on the Moon; the ascent stage is left in lunar orbit.<span class="hist"><span class="context-label">CONTEXT</span>↳ Apollo 11, July 1969: the LM\'s descent stage became the launch pad for its own ascent stage.</span>'},
-  {id:'mars_flyby',   name:'Mars Flyby',            crew:2, days:420, payout:220.0, rep:200, minRep:480, reqResearch:'mars_traj', window:true,
+  {id:'mars_flyby',   name:'Mars Flyby',            crew:2, days:730, payout:220.0, rep:200, minRep:480, reqResearch:'mars_traj', window:true,
     modules:['lv','transfer','crew'],
-    profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'}],
-    blurb:'A free-return swing past Mars and back — over a year aloft. Closed-loop life support stops being optional.<span class="hist"><span class="context-label">CONTEXT</span>↳ The 1960s-era Mars flyby studies that became the basis for crewed deep-space mission planning.</span>'},
-  {id:'mars_orbit',   name:'Mars Orbit',            crew:3, days:520, payout:340.0, rep:280, minRep:560, reqResearch:'mars_traj', window:true,
+    profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:4350, by:'transfer'}],
+    blurb:'A free-return swing past Mars and back: two years aloft. Closed-loop life support stops being optional.<span class="hist"><span class="context-label">CONTEXT</span>↳ The 1960s-era Mars flyby studies that became the basis for crewed deep-space mission planning.</span>'},
+  {id:'mars_orbit',   name:'Mars Orbit',            crew:3, days:950, payout:340.0, rep:280, minRep:560, reqResearch:'mars_traj', window:true,
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
-    blurb:'Capture into Mars orbit, wait out the return window, then burn home — a year and a half away from Earth on one tank.<span class="hist"><span class="context-label">CONTEXT</span>↳ Mars mission architectures from the 1980s onward converge on long-stay, opposition-class profiles like this one.</span>'},
+    blurb:'Capture into Mars orbit, wait out the return window, then burn home — over two and a half years away from Earth on one tank.<span class="hist"><span class="context-label">CONTEXT</span>↳ Mars mission architectures from the 1980s onward converge on long-stay, opposition-class profiles like this one.</span>'},
   // I1: the Ares Program's missing capstone — precision_edl already existed as a research node
   // ("Curiosity and Perseverance landed with guided entry and skycrane precision") with nothing to
   // unlock. Ascent (4100 dv) deliberately dwarfs the Moon's (1730): Mars's thin atmosphere still
   // cushions descent (reused at 1000, same as mars_orbit's implied surface leg) but gives no lift
   // on the way back up, unlike the Moon's symmetric descent/ascent. window:true like every other
   // Mars mission — it launches on the same 26-month synodic cadence.
-  {id:'mars_landing', name:'Mars Landing',          crew:2, days:650, payout:560.0, rep:460, minRep:820, reqResearch:'precision_edl', window:true,
+  {id:'mars_landing', name:'Mars Landing',          crew:2, days:950, payout:560.0, rep:460, minRep:820, reqResearch:'precision_edl', window:true,
     modules:['lv','transfer','lander','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
              {name:'Trans-Mars Injection', dv:3600, by:'transfer'},
@@ -1584,7 +1584,7 @@ const MISSIONS = [
     modules:['lv','transfer'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
     blurb:'A robotic lander scoops lunar regolith and rockets the capsule home — modest pay, a scientific windfall that funds your deep-tech programs.<span class="hist"><span class="context-label">CONTEXT</span>↳ Luna 16 returned the first robotic soil sample from the Moon in 1970.</span>'},
-  {id:'astrobiology',    name:'Astrobiology Survey',   crew:2, days:540, payout:48.0, rep:70, minRep:600, reqResearch:'mars_traj', window:true, sciMission:true, sciYield:78,
+  {id:'astrobiology',    name:'Astrobiology Survey',   crew:2, days:950, payout:48.0, rep:70, minRep:600, reqResearch:'mars_traj', window:true, sciMission:true, sciYield:78,
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
     blurb:'A dedicated search for life in the Martian subsurface — the science payoff dwarfs the contract fee, and only flights like this bank enough knowledge for the deepest tech.<span class="hist"><span class="context-label">CONTEXT</span>↳ Viking\'s 1976 biology experiments remain the only direct astrobiology tests run on another planet.</span>'},
@@ -1708,11 +1708,11 @@ const CONTRACT_ARCHETYPES=[
         blurb:'Instruments, sample-return kits and lab consumables for the scientists at your Mars base — one way, on the next transfer window, to the base shuttle in Mars orbit. It uses your one committed window.' }; } },
   { kind:'mars_crew', client:'Mars expedition partners', label:'Mars Base Crew Exchange', lane:'base', facility:'mars_base', minEra:2, reqResearch:'mars_traj', window:true,
     req:st=>typeof baseTier==='function' && baseTier('mars_base')>=2,
-    build:eraIdx=>({ name:'Mars Base Crew Exchange', reqDv:9400, payload:0, crew:2, days:520, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
+    build:eraIdx=>({ name:'Mars Base Crew Exchange', reqDv:9400, payload:0, crew:2, days:950, minRep:0, reqResearch:'mars_traj', body:'mars', window:true,
         modules:['lv','transfer','crew'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
         payout:round2((220+12*eraIdx)*0.6*baseCustomerTierMult('mars_base')), rep:20, /* above a Mars Orbit re-flight (40% of 340), below its first flight */
-        blurb:'A partner agency has bought an expedition at your Mars base — fly their crew out on the transfer window, swap them for the outgoing team at the base shuttle in orbit, and bring that team home a year and a half later. It uses your one committed window.' }) },
+        blurb:'A partner agency has bought an expedition at your Mars base — fly their crew out on the transfer window, swap them for the outgoing team at the base shuttle in orbit, and bring that team home two and a half years after launch. It uses your one committed window.' }) },
   { kind:'callisto_cargo', client:'Callisto outpost scientists', label:'Callisto Outpost Cargo', lane:'base', facility:'callisto_base', minEra:2, reqResearch:'rad_shielding', lead:12,
     req:st=>typeof baseTier==='function' && baseTier('callisto_base')>=2,
     build:eraIdx=>{ const payload=round2(2+0.5*Math.floor(campaignRandom()*5));
@@ -2124,16 +2124,6 @@ const MISSION_ARCH = {
               {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent']},
               {name:'Trans-Earth Injection', dv:900, by:'transfer'}]},
   ],
-  mars_orbit: [
-    {id:'conjunction', name:'Conjunction-class', relMod:0, days:520,
-     blurb:'Long surface/orbit stay, minimum-energy transfers both ways — the cheapest path to Mars, but you are gone over 17 months.',
-     modules:['lv','transfer','crew'],
-     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:3600, by:'transfer'},{name:'Mars Orbit Insertion', dv:1400, by:'transfer'},{name:'Trans-Earth Injection', dv:1400, by:'transfer'}]},
-    {id:'opposition', name:'Opposition-class (fast)', relMod:-0.015, days:330,
-     blurb:'A short-stay sprint home — back in under a year. But the high-energy transfers and a hot inner-system swing-by demand far more propellant and add risk.',
-     modules:['lv','transfer','crew'],
-     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Mars Injection', dv:4700, by:'transfer'},{name:'Mars Orbit Insertion', dv:1700, by:'transfer'},{name:'Trans-Earth Injection', dv:2600, by:'transfer'}]},
-  ],
 };
 function missionArchList(id){ return MISSION_ARCH[id]||null; }
 // ---------- CE3 slice (c): the lunar architecture fork — a committed, mutually-exclusive choice ----------
@@ -2200,7 +2190,7 @@ function missionWithArch(id){
   const base=missionById(id);
   if(!base) return base;
   const arch=missionArchOf(base.id);
-  if(!arch) return base;
+  if(!arch) return withTrip(base); /* OV-C5.6: a Mars mission flies the trip that was chosen */
   return Object.assign({}, base, {profile:arch.profile||base.profile, modules:arch.modules||base.modules, days:arch.days!=null?arch.days:base.days, _arch:arch});
 }
 function curMission(){ return missionWithArch(state.activeMission); }

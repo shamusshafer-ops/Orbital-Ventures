@@ -27,7 +27,7 @@ newGame('engineer');
 const arch=(id,a)=>Object.assign({},missionById(id),MISSION_ARCH[id].find(x=>x.id===a),{id});
 victoryM3aii(arch('luna_landing','direct')); check('direct ascent claims no lander',/no separate lander/.test(html)&&!/descent stage/.test(html));
 victoryM3aii(arch('luna_landing','lor')); check('lunar rendezvous describes the lander',/descent stage/.test(html));
-victoryM3b(arch('mars_orbit','opposition')); check('the fast Mars route reports its own duration',/330 days/.test(html)&&!/520/.test(html));
+{ const m=missionById('mars_orbit'), t=tripChoices(windowsFor(m.id)[0].abs,tripTerms(m)).slice(-1)[0]; victoryM3b(tripMission(m,t)); check('the Mars trip reports its own duration',t.days!==m.days&&html.includes(t.days+' days')&&!/950|520/.test(html)); }
 
 // The shipped settlement reaches the screen.
 newGame('engineer'); _gameStarted=true; animEnabled=false; state.launchPolicy='nominal'; state.randomState=42;

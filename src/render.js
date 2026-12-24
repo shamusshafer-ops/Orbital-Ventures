@@ -6360,8 +6360,8 @@ function renderWindowPlanner(){
   const card=$('windowCard');
   if(!m.window){ card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
-  card.innerHTML=`<h2>Launch Window Planner — Earth/Mars synodic cycle</h2>
-    <div class="sub" style="margin-bottom:8px">Transfer windows open roughly every 26 months. Commit to one, then build and test before it closes — being late means waiting for the next.</div>
+  card.innerHTML=`<h2>When to leave for Mars</h2>
+    <div class="sub" style="margin-bottom:8px">Mars comes into reach about every 26 months. These are the easiest trips. ${pageButton('Plan the trip',"setTab('map')")}</div>
     ${windowRowsHTML(m)}`;
 }
 
@@ -8240,8 +8240,12 @@ function flightTransferElements(r0,r1){
 }
 // Marker position for one active flight at absDay `absD`, or null when there's no renderable
 // target (unknown mission / schematic-only body) or the flight record is missing its timing.
+/* OV-C5.6: a real position (AU) in each map's own spacing. */
+function tripScenePoint(r){ const au=tripLen(r), k=sceneRadiusAtAU(au)/au; return {x:r[0]*k,y:r[2]*k,z:r[1]*k}; }
+function tripMapPoint(cx,cy,t,el){ const s=tripShip(t,el), E=BODIES.find(b=>b.id==='earth').r, M=BODIES.find(b=>b.id==='mars').r, a=Math.atan2(s.r[1],s.r[0]), au=tripLen(s.r), out=s.phase==='out', e0=tripLen(tripBodyAt('earth',out?t.abs:t.abs+t.days)), m0=tripLen(tripBodyAt('mars',out?t.abs+t.out:t.abs+t.out+t.wait)), R=s.phase==='wait'?M:E+(M-E)*(au-e0)/(m0-e0); return {x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}; }
 function flightScenePos(rec, absD){
   if(!rec || rec.launchAbs==null || rec.arriveAbs==null) return null;
+  if(rec.trip){ const el=clampA(absD-rec.launchAbs,0,rec.trip.days), s=tripShip(rec.trip,el); return Object.assign(tripScenePoint(s.r),{progress:el/rec.trip.days,phase:s.phase}); }
   const target=(typeof flightTargetBody==='function') && flightTargetBody(rec.mission);
   if(!target) return null;
   const p0=bodyScenePos('earth', rec.launchAbs), p1=bodyScenePos(target, rec.arriveAbs);
@@ -8295,7 +8299,7 @@ function activeShipMarkers(absD){
                familyName:hull?hull.familyName:null, missionName:rec.name||rec.mission,
                reuseCount:hull?(hull.reuseCount||0):0, pos, progress:pos.progress,
                destId:(typeof flightTargetBody==='function')&&flightTargetBody(rec.mission), // Slice C: the 2D renderers need this + the two absDays below to rebuild a matching on-screen curve (see shipMapPoint)
-               launchAbs:rec.launchAbs, arriveAbs:rec.arriveAbs });
+               launchAbs:rec.launchAbs, arriveAbs:rec.arriveAbs, trip:rec.trip||null });
   }
   return out;
 }
@@ -8308,6 +8312,7 @@ function activeShipMarkers(absD){
 // reuses the existing hand-tuned-radius transferArc entirely.
 function shipMapPoint(cx,cy,marker){
   if(!marker || !marker.destId) return null;
+  if(marker.trip) return tripMapPoint(cx,cy,marker.trip,marker.progress*marker.trip.days);
   const arc=transferArc(cx,cy,marker.destId,marker.launchAbs,marker.arriveAbs); if(!arc) return null;
   const u=Math.max(0,Math.min(1,marker.progress||0)), iu=1-u;
   return { x: iu*iu*arc.from.x + 2*iu*u*arc.ctrl.x + u*u*arc.to.x,
@@ -9366,10 +9371,10 @@ function map3dUpdateAuRuler(){
 // at absDay(), so it can't answer "what comes after the date I'm previewing".
 function nextWindowFromDay(bodyId, fromAbs){
   if(!bodyId || bodyId==='earth') return null;
-  const list=(typeof computeWindows==='function')?computeWindows(bodyId, fromAbs+1, 1):[];
+  const tm=bodyTripMission(bodyId), list=tm?tripWindows(tm,fromAbs,1):(typeof computeWindows==='function')?computeWindows(bodyId, fromAbs+1, 1):[];
   if(!list || !list.length) return null;
   const w=list[0];
-  const q = w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average');
+  const q = windowLabel(w);
   return {abs:w.abs, quality:w.quality, qLabel:q, date:dayToDate(w.abs), daysFromRef:w.abs-fromAbs};
 }
 // Does this body have window-gated missions at all? Bodies without them (Earth, and the not-yet-
@@ -9670,7 +9675,7 @@ function scene3DTransferArc(destId, absD){
   const ctrl={x:mx/mr*(mr+bow), y:my/mr*(mr+bow), z:mz/mr*(mr+bow)};
   return {from, to, ctrl, destName:dest.name};
 }
-const MAP3D_ARC_SEGMENTS=48;
+const MAP3D_ARC_SEGMENTS=120;
 // Sample the same quadratic-bezier shape transferArc() draws in 2D, in 3D scene-unit space.
 function map3dQuadPoints(arc, n){
   const pts=[];
@@ -9693,7 +9698,7 @@ function map3dMakeArcLine(colorHex){
 // Update an existing arc Line's vertices in place (no geometry dispose/recreate per frame — same
 // fixed segment count every call, so this is a cheap attribute-array write, not GC churn).
 function map3dUpdateArcLine(line, arc){
-  const pts=map3dQuadPoints(arc, MAP3D_ARC_SEGMENTS);
+  const pts=arc.trip?Array.from({length:MAP3D_ARC_SEGMENTS+1},(_,i)=>tripScenePoint(tripShip(arc.trip,arc.trip.days*i/MAP3D_ARC_SEGMENTS).r)):map3dQuadPoints(arc, MAP3D_ARC_SEGMENTS);
   const posAttr=line.geometry.attributes.position;
   for(let i=0;i<pts.length;i++) posAttr.setXYZ(i, pts[i].x, pts[i].y, pts[i].z);
   posAttr.needsUpdate=true;
@@ -9704,9 +9709,9 @@ function map3dUpdateArcLine(line, arc){
 // draw-order exactly: a committed window always wins over an uncommitted planned route, matching
 // plannedRouteSVG's `if(pr.committed) return ''`.
 function map3dUpdateRouteArcs(d){
-  const cw=state.committedWindow;
-  if(cw){
-    const arc=scene3DTransferArc(missionBody(cw.missionId), d);
+  const cw=state.committedWindow, aloft=!cw&&tripFlights()[0]; /* OV-C5.6: with nothing chosen, the path of the ship that is flying */
+  if(cw||aloft){
+    const arc=aloft?{trip:aloft.trip}:cw.trip?{trip:cw.trip}:scene3DTransferArc(missionBody(cw.missionId), d);
     if(arc){
       if(!map3d.committedArc){ map3d.committedArc=map3dMakeArcLine(0xffb84d); map3d.scene.add(map3d.committedArc); }
       map3d.committedArc.visible=true; map3dUpdateArcLine(map3d.committedArc, arc);
@@ -10684,6 +10689,7 @@ function mapRosterSelect(id){
   selectBody(id);
 }
 function renderMap(){
+  renderTripCard(); /* OV-C5.6 */
   placeSceneContextualSlots();
   const mv=$('mapView'); if(mv) mv.classList.toggle('expanded', mapExpanded);
   const eb=$('mapExpandBtn'); if(eb) eb.textContent = mapExpanded ? '⛶ Exit full screen' : '⛶ Expand';
@@ -12652,7 +12658,7 @@ function mapAssetModel(){
 }
 // Planned route for the ACTIVE mission (committed or not): where it goes and whether it closes.
 function plannedRoute(){
-  const m=missionById(state.activeMission); if(!m) return null;
+  const m=curMission(); if(!m) return null;
   const destId=missionBody(m.id); if(!destId||destId==='earth') return null;
   let ok=true, short=0;
   try{
@@ -12739,7 +12745,8 @@ function renderMapOverview(W,H){
   }
   // #graphics: committed-window transfer trajectory, drawn under the bodies
   const cw=state.committedWindow;
-  if(cw){ const arc=transferArc(cx,cy,missionBody(cw.missionId));
+  { const tr=cw?cw.trip:(tripFlights()[0]||{}).trip; if(tr) svg+=`<path d="M ${Array.from({length:91},(_,i)=>{ const p=tripMapPoint(cx,cy,tr,tr.days*i/90); return p.x.toFixed(1)+' '+p.y.toFixed(1); }).join(' L ')}" fill="none" stroke="var(--ignite)" stroke-width="1.6" stroke-dasharray="5,4"/>`; }
+  if(cw&&!cw.trip){ const arc=transferArc(cx,cy,missionBody(cw.missionId));
     if(arc){ svg+=`<path d="M ${arc.from.x.toFixed(1)} ${arc.from.y.toFixed(1)} Q ${arc.ctrl.x.toFixed(1)} ${arc.ctrl.y.toFixed(1)} ${arc.to.x.toFixed(1)} ${arc.to.y.toFixed(1)}" fill="none" stroke="var(--ignite)" stroke-width="1.6" stroke-dasharray="5,5" opacity="0.85"><title>Committed transfer to ${arc.destName}</title></path>
       <circle cx="${arc.from.x.toFixed(1)}" cy="${arc.from.y.toFixed(1)}" r="2.5" fill="var(--ignite)"/>
       <text x="${arc.ctrl.x.toFixed(1)}" y="${(arc.ctrl.y-4).toFixed(1)}" fill="var(--ignite)" font-size="9" font-family="ui-monospace,monospace" text-anchor="middle">⊕ transfer → ${arc.destName}</text>`; }

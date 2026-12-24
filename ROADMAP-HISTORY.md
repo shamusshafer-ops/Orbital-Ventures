@@ -9117,3 +9117,25 @@ The Moon is the first race a company can lose, and choosing to race changes the 
 **Limits.** All of this is bots; no person has played it. The bot follows the new science notice, so that gain needs a player who reads it. The two sides of the Moon comparison used 14 and 9 careers.
 
 **Evidence.** `test-progression-race.js`, 48 checks; 22 planted errors, all caught after three checks were added. The career checkpoint test now expects a Moon or Jupiter crew to count as a crew in orbit.
+
+## OV-C5.6 · Plan the trip to Mars (24 December 2026, SAVE_VERSION 92)
+
+The Solar System page has a trip planner for any Mars job. Pick the launch day and how many days away; the page shows the route, the dates, the burns, the food and what limits the trip, all asked of your own rocket. The trip you choose is the mission: it sets the burns, coasts, supplies and days, and it is the trip the ship flies. While it is away the same view follows it.
+
+**How it works**
+- **Planets where they were.** The year-2000 positions had been used for 1942, so Mars windows opened 11 to 26 weeks early. The openings now fall in late 1964, early 1969 and May 1971.
+- **Real paths.** `src/trips.js` solves the path between the two planets for every launch day (5-day steps), flight out, wait and flight home, and keeps the least fuel for each trip length. A trip that would hit Earth's air faster than 13 km/s is left out (13.5 for a flyby).
+- **Lengths changed.** Round trips take about 900 to 990 days instead of 520 or 650, and a flyby about two years instead of 420 days. Mars Orbit's "fast" 330-day route is gone, because no such route exists. Its choice is now the slider.
+- **A good window no longer pays more.** It saves fuel instead.
+- **Choose first, design second.** A trip can be chosen before the rocket is strong enough; Engineering then designs for it. A finished or ordered rocket that cannot fly a trip cannot take it.
+
+**Found on the way**
+- Several places judged a Mars mission from the plain mission list, without its trip. The simulator, the mass list and the launch quote now add it themselves (`asFlown`).
+- A cargo offer asked for its windows before it was listed, and kept dates of the old kind.
+- The map's "next window" could step between a flyby date and an orbit date in the same opening.
+
+**Measured.** Six bot careers to 1976, before and after: Mars flights pay and cost about the same and none went broke, so pay was left alone. Mars Landing was completed in 2 of 6, against 1 of 6. With a real 1961 rocket, 10 of 36 trip lengths were possible, and the fastest saved 20 days for 375 m/s. In three careers a trip was chosen, built, launched and flown home on the dates shown.
+
+**Limits.** No person has played it. Six careers a side is too few to compare years closely. Other planets still use the old fixed burns.
+
+**Evidence.** `test-trips.js`, 40 checks. Of 24 planted errors 23 are caught, two of them only after a check was added or corrected. The last moves Earth by 0.36 degrees, about nine hours, which is no more than the model's own drift.

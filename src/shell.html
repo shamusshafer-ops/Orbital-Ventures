@@ -1386,6 +1386,10 @@
   .cash-low{display:block;width:100%;border:0;background:none;padding:3px 2px 6px;font:inherit;font-size:12px;line-height:1.35;text-align:left;color:var(--muted);cursor:pointer}
   .cash-low.bad{color:var(--bad)}.cash-low:hover{color:var(--ink)}
   .cape3d-opening{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-family:var(--sans);font-size:14px;letter-spacing:.04em;pointer-events:none}
+  /* OV-C5.6 trip planner */
+  #tripCard{margin-bottom:14px} #tripA{margin-bottom:10px} .trip-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,290px);gap:14px} #tripCard canvas{width:100%;display:block} .trip-map{cursor:grab;touch-action:pan-y;border:1px solid var(--line);border-radius:4px}
+  #tripBar{margin-top:10px} .trip-lab{display:block;margin-top:10px;color:var(--muted)} #tripCard input[type=range]{width:100%;margin:2px 0;accent-color:var(--ignite)} .trip-ends,.trip-key{display:flex;justify-content:space-between;gap:12px;margin:0;color:var(--muted);font-size:13px} .trip-key{justify-content:flex-start;flex-wrap:wrap} .trip-key i{display:inline-block;width:14px;height:10px;margin-right:6px}
+  .trip-tabs [aria-pressed=true]{border-color:var(--ignite);color:var(--ignite)} @container (max-width:760px){.trip-grid{grid-template-columns:1fr}} #mapView{container-type:inline-size}
 </style>
 </head>
 <body>
@@ -1558,6 +1562,7 @@
   </div>
 
   <div id="mapView" class="hidden">
+    <div class="card dombar-exploration hidden" id="tripCard"></div>
     <div class="card dombar-exploration" id="mapCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <h2 class="scene-title" style="margin:0"><span class="dom-dot" style="background:var(--dom-exploration)"></span>Solar System — click a body for its Δv profile</h2>

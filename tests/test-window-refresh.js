@@ -9,7 +9,7 @@ check('the cache is reused while windows remain', windowsFor('mars_orbit')===ear
 state.year=1975;
 const later=windowsFor('mars_orbit');
 check('years later the planner still has upcoming windows', later.filter(w=>w.abs>absDay()).length>=2);
-check('the refreshed dates are the ephemeris dates (same as a fresh computation)', JSON.stringify(later.map(w=>w.abs))===JSON.stringify(computeWindows(missionTargetBody('mars_orbit'),absDay(),4).map(w=>w.abs)));
+check('the refreshed dates are the ephemeris dates (same as a fresh computation)', JSON.stringify(later.map(w=>w.abs))===JSON.stringify(tripWindows(missionById('mars_orbit'),absDay(),4).map(w=>w.abs)));
 { const ws=windowsFor('mars_orbit'); commitWindow('mars_orbit',3); const cw=state.committedWindow.abs;
   state.year=1978; const w2=windowsFor('mars_orbit');
   check('a committed future window survives a refresh with the same date', w2.some(w=>w.abs===cw)); }

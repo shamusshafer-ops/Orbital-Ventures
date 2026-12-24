@@ -167,15 +167,15 @@ function windowRowsHTML(m){ return windowRows(m).join(''); }
 function windowRows(m){
   const wins=windowsFor(m.id), now=absDay(), cw=state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow:null;
   return wins.map((w,i)=>{
-    const away=w.abs-now, passed=away<0, mine=cw&&cw.abs===w.abs, label=w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average'), color=w.quality>1.08?'var(--ok)':(w.quality<0.95?'var(--warn)':'var(--muted)');
+    const away=w.abs-now, passed=away<0, mine=cw&&cw.abs===w.abs, label=w.trip?`${fI(w.trip.days)} days away`:w.quality>1.08?'Favorable':(w.quality<0.95?'Marginal':'Average'), color=w.quality>1.08?'var(--ok)':(w.quality<0.95?'var(--warn)':'var(--muted)');
     const btn=passed?'<button class="btn" disabled>Closed</button>':mine?'<button class="btn" style="border-color:var(--ignite);color:var(--ignite)" onclick="cancelWindow()">Committed — cancel</button>':cw?'<button class="btn" disabled>—</button>':`<button class="btn" onclick="commitWindow('${m.id}',${i})">Commit</button>`;
-    return `<div class="item" style="${passed?'opacity:.45':''}"><div class="body"><div class="title">${dayToDate(w.abs)} <span class="pill" style="color:${color};border-color:#3a3a3a">${label} geometry</span></div>
-      <div class="sub">${passed?'window has closed':fmtTimeLeft(away/DAYS_PER_MONTH)+' away'} · payout ×${w.quality.toFixed(2)}</div></div>${btn}</div>`;
+    return `<div class="item" style="${passed?'opacity:.45':''}"><div class="body"><div class="title">${dayToDate(w.abs)} <span class="pill" style="color:${color};border-color:#3a3a3a">${label}${w.trip?'':' geometry'}</span></div>
+      <div class="sub">${passed?'window has closed':fmtTimeLeft(away/DAYS_PER_MONTH)+' away'}${w.trip?` · ${fI(w.trip.need)} m/s after orbit`:` · payout ×${w.quality.toFixed(2)}`}</div></div>${btn}</div>`;
   });
 }
 function openRoutePlan(){ benchTab='mission'; return setTab('bench'); }
 function mapPlanHTML(){
-  const m=curMission(), body=routeBody(m), far=!!(m&&(m.profile||m.window||needsTrackingNetwork(m)));
+  const m=curMission(), planned=!!tripKind(m), body=routeBody(m), far=!!(m&&(m.profile||m.window||needsTrackingNetwork(m)));
   if(!m) return '<h3>Your route</h3><p class="muted">Choose a job in Commercial first.</p>';
   if(!far) return `<h3>Your route</h3><p class="muted">${esc(m.name)} stays near Earth, so there is no route to plan.</p>`;
   const row=(k,v,c)=>`<div><dt>${k}</dt><dd${c?` style="color:var(${c})"`:''}>${v}</dd></div>`, routes=marsRoutes(m).filter(r=>r.active).map(r=>r.name), hull=hangarFor(m)[0];
@@ -183,7 +183,7 @@ function mapPlanHTML(){
   return `<h3>Your route: ${esc(m.name)}</h3>
     <dl class="job-facts">${row('Going to',esc(body?body.name:'Deep space'))}${routes.length?row('Route',esc(routes.join(' + '))):''}${m.days?row('Flight time',`${fI(m.days)} days`):''}
       ${m.window?row('Departure',cw?dayToDate(cw.abs):'Not chosen',cw?'--ok':'--warn'):row('Departure','Any day')}${needsTrackingNetwork(m)?row('Ground tracking',tracked?'Ready':'Needs one station',tracked?'--ok':'--warn'):''}</dl>
-    ${m.window?windows.slice(0,2).join('')+(windows.length>2?`<details class="att-more" data-fold="later-windows"><summary>${windows.length-2} later window${windows.length===3?'':'s'}</summary>${windows.slice(2).join('')}</details>`:''):''}
+    ${planned?`<p class="muted">${cw?'This is the trip you chose. Change it in the trip planner on this page.':'Choose the trip in the planner on this page. These figures are for the next good one.'}</p>`:m.window?windows.slice(0,2).join('')+(windows.length>2?`<details class="att-more" data-fold="later-windows"><summary>${windows.length-2} later window${windows.length===3?'':'s'}</summary>${windows.slice(2).join('')}</details>`:''):''}
     <div class="page-actions">${hull?pageButton('Go to Operations',`goToHull('${hull.hullId}')`,true):''}${m.profile?pageButton('Change the route','openRoutePlan()'):''}${!tracked?pageButton('Build tracking',"selectBody('earth')"):body&&state.selectedBody!==body.id?pageButton(`Show ${body.name}`,`selectBody('${body.id}')`):''}</div>`;
 }
 

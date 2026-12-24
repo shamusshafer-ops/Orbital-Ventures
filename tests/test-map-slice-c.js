@@ -50,7 +50,9 @@ function makeFlight(missionId, launchAbs, arriveAbs, id){
   const mMid=activeShipMarkers(launchAbs+110)[0];
   const pMid=shipMapPoint(cx,cy,mMid);
   const dMid=Math.hypot(pMid.x-cx, pMid.y-cy);
-  check('at the midpoint, the marker bows OUTWARD past both endpoint radii (matches the existing static-arc visual language)', dMid>Math.max(earth.r,mars.r));
+  { const arc=transferArc(cx,cy,'mars',launchAbs,launchAbs+220), chord=Math.hypot((p0.x+p1.x)/2-cx,(p0.y+p1.y)/2-cy); check('a flight with no trip on record still bows outward from the straight line', dMid>chord); }
+  state.activeFlights=[]; const t=tripWindows(missionById('mars_flyby'),launchAbs,1)[0].trip, f=makeFlight('mars_flyby',t.abs,t.abs+t.days); f.trip=t; const R=d=>{ const p=shipMapPoint(cx,cy,activeShipMarkers(d)[0]); return Math.hypot(p.x-cx,p.y-cy); };
+  check('a flight on a trip leaves Earth, reaches Mars and comes home', Math.abs(R(t.abs)-earth.r)<1&&Math.abs(R(t.abs+t.out)-mars.r)<1&&Math.abs(R(t.abs+t.days)-earth.r)<1);
 }
 
 // ---------- shipMapPoint: safe no-ops on bad input ----------

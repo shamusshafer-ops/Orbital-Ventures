@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v92 — OV-C5.6 the trip to Mars
+
+Adds `trip` to `state.committedWindow` and to each Mars flight in `state.activeFlights`: `{abs, out, wait, back, days, leave, stop, home, need}`, days and m/s. Stored windows in `state.windows` for Mars jobs also carry `trip` and `terms`, what they were worked out for.
+Loading an older save clears stored windows and an already chosen Mars window, because the planets moved to where they really were. A flight already under way without a trip still finishes.
+
 ## v91 — OV-C5.4 when rivals really did things
 
 Adds `state.rivalDates`: `{'rival|first name': month}`, the month a rival first was claimed. Missing entries fall back to the first's historical year (`rivalClaimAbs`).

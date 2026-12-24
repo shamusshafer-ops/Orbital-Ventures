@@ -36,7 +36,7 @@ setupBases(['hab_dome','lab_mod']);
 const e=eraIndex(currentEra()), mc=arch('mars_cargo').build(e), mx=arch('mars_crew').build(e), cc=arch('callisto_cargo').build(e), tc=arch('titan_cargo').build(e);
 check('Mars offers ride the transfer window; the outer ones do not', mc.window && mx.window && !cc.window && !tc.window);
 check('Mars cargo: uncrewed, one way to Mars orbit, 3–6 t, cruise = the logistics transit', mc.crew===0 && mc.payload>=3 && mc.payload<=6 && mc.days===LOGI_TRANSIT_DAYS.mars && mc.profile.length===3 && mc.body==='mars');
-check('Mars crew exchange: two crew, round trip', mx.crew===2 && mx.profile.some(l=>/Trans-Earth/.test(l.name)) && mx.days===520);
+check('Mars crew exchange: two crew, round trip', mx.crew===2 && mx.profile.some(l=>/Trans-Earth/.test(l.name)) && mx.days===950);
 check('the crew exchange out-pays re-flying Mars Orbit (40%)', mx.payout > 0.4*missionById('mars_orbit').payout);
 check('…but stays below its first flight', mx.payout < missionById('mars_orbit').payout);
 check('outer cargo cruises as long as resupply does, to the right world', cc.days===LOGI_TRANSIT_DAYS.callisto && tc.days===LOGI_TRANSIT_DAYS.titan && cc.body==='callisto' && tc.body==='titan');
@@ -57,10 +57,10 @@ check('every flight is deferred (a live cruise)', [mc,mx,cc,tc].every(o=>o.days>
   let o=null; for(let i=0;i<200&&!o;i++){ tickOutpostCustomers(); o=state.contractOffers.find(x=>x.customer==='mars_cargo'); }
   const ws=windowsFor(o.id), first=ws.find(w=>w.abs>absDay()+180);
   check('a Mars offer stays open through the first window at least 6 months out', o.expiresAbs>=absMonth()+Math.ceil((first.abs-absDay())/DAYS_PER_MONTH));
-  check('its windows are Mars windows (same dates as Mars Orbit)', JSON.stringify(ws.map(w=>w.abs))===JSON.stringify(windowsFor('mars_orbit').map(w=>w.abs)));
+  { const orbit=windowsFor('mars_orbit'); check('its windows fall in the same openings as Mars Orbit', ws.length===4&&ws.every(w=>orbit.some(o=>Math.abs(o.abs-w.abs)<150)||w.abs<orbit[0].abs)&&ws.every(w=>!w.trip.back)); }
   commitWindow(o.id, ws.indexOf(first)+1<ws.length?ws.indexOf(first)+1:ws.indexOf(first));
   check('you can commit the one window to it', state.committedWindow && state.committedWindow.missionId===o.id);
-  check('the commitment log names the offer', (state.log||[]).some(x=>(x.msg||'').includes('window for Mars Base Science Cargo')));
+  check('the commitment log names the offer', (state.log||[]).some(x=>(x.msg||'').includes('Mars Base Science Cargo: leaving')));
   check('a committed offer is referenced', contractOfferReferenced(o.id));
   const exp=o.expiresAbs; state.month+=1; while(absMonth()<=exp+1){ state.month++; if(state.month>11){ state.month=0; state.year++; } }
   tickContractOffers();

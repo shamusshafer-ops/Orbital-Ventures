@@ -114,7 +114,7 @@ check('outer planets ordered by period (Jupiter < Saturn < Uranus < Neptune)',
   newGame('engineer');
   const nw = nextWindowFor('mars_orbit');
   check('nextWindowFor returns a populated descriptor', nw && typeof nw.abs==='number' && typeof nw.daysAway==='number' && typeof nw.qLabel==='string');
-  check('nextWindowFor quality label matches the band', ['Favorable','Average','Marginal'].includes(nw.qLabel));
+  check('nextWindowFor quality label matches the band', nw.qLabel==='Open'&&nw.quality===1);
   const mp = missionPlan(MISSIONS.find(m=>m.id==='mars_orbit'));
   check('missionPlan surfaces the window for a window-gated mission', mp.window && typeof mp.window.abs==='number');
   check('missionPlan adjPayout applies the window quality multiplier', Math.abs(mp.adjPayout - round2(mp.payout*mp.window.quality)) < 0.02);

@@ -80,7 +80,7 @@ const launchEngines=()=>unlockedEngines().filter(id=>!ENGINES[id].transferOnly);
 const _designMiss={};
 function techKey(){ return Object.keys(state.research||{}).length+'|'+unlockedEngines().length+'|'+trackingStationCount()+'|'+(state.lunarArch||''); }
 const _designHit={};
-function shapeKey(m){ return [m.proc?'proc':m.id, m.reqDv, m.payload, m.crew, m.days, m.inclination||'', (m.modules||[]).join('+'), m.window?m.id:''].join('|'); }
+function shapeKey(m){ return [m.proc?'proc':m.id, m.reqDv, m.payload, m.crew, m.days, m.inclination||'', (m.modules||[]).join('+'), m.window?m.id+((state.committedWindow||{}).abs||''):''].join('|'); }
 function design(m){
   if((state.activeFlights||[]).some(f=>f&&(f.mission===m.id||f.missionId===m.id))) return null; // already en route: wait for it rather than launch copies
   if([...buildQueueList(),...hangarList()].some(h=>h&&h.missionId===m.id)) return null; // a vehicle for it is already built or building
@@ -350,7 +350,7 @@ while(state.year<YEAR_END && stats.turns<4000){
       const cw0=state.committedWindow, held=cw0&&[...buildQueueList(),...hangarList()].some(h=>h&&h.missionId===cw0.missionId);
       const own=[...buildQueueList(),...hangarList()].find(h=>h&&h.missionId===m.id);
       if(!held&&own){ try{ const ws=windowsFor(m.id), lead=own.monthsLeft!=null?(own.monthsLeft+2)*31:75; const i=ws.findIndex(w=>w.abs>absDay()+lead); if(i>=0){ commitWindow(m.id,i); acts.push('recommit window '+m.id+' '+dayToDate(ws[i].abs)); } }catch(e){ bump(stats.stuck,'window-err'); } }
-      else if(!held){ try{ const ws=windowsFor(m.id), far=ws[ws.length-1]; state.committedWindow={missionId:m.id, abs:far.abs, quality:far.quality};
+      else if(!held){ try{ const ws=windowsFor(m.id), far=ws[ws.length-1]; state.committedWindow={missionId:m.id, abs:far.abs, quality:far.quality, trip:far.trip};
         const d0=design(m); state.committedWindow=cw0||null;
         if(d0){ const sv=JSON.stringify({stages:state.stages,transfer:state.transfer,descent:state.descent,ascent:state.ascent,am:state.activeMission});
           state.stages=d0.stages; state.transfer=d0.transfer; state.descent=d0.descent; state.ascent=d0.ascent; state.activeMission=m.id;
