@@ -10,7 +10,7 @@ const CAREER_POINTS=Object.freeze([
   ['launch','First launch',[0,1],'The first flight of any kind, whether or not it works.',()=>state.flights>0,'first_flight'],
   ['satellite','First satellite',[1,3],'First Satellite succeeds.',()=>!!state.completed.first_sat,'first_sat'],
   ['service','Sustained service',[3,5],`${CAREER_SERVICE} deliveries reach the same customer.`,()=>Object.values(state.clients||{}).some(c=>c.terms.reduce((n,t)=>n+t.promises.filter(p=>p.status==='on-time'||p.status==='late').length,0)>=CAREER_SERVICE)],
-  ['crew','Crew in orbit',[5,7],'Crewed Orbit succeeds.',()=>!!state.completed.crew_orbit,'crew_orbit'],
+  ['crew','Crew in orbit',[5,7],'A crew reaches orbit, on any mission.',()=>featDone('crew_orbit'),'crew_orbit'],
   ['moon','Lunar landing',[7,10],'Lunar Landing succeeds.',()=>!!state.completed.luna_landing,'luna_landing'],
   ['scale','Scaled operations',[10,13],'Two of these: a rocket flown again, a station or base customer served, fuel delivered to the depot, a second build line.',()=>careerScale().length>=2],
   ['mars','Sustained Mars work',[13,16],'A Mars Base stays open and supplied for a year.',()=>state.career.marsSince!==null&&absDay()-state.career.marsSince>=CAREER_MARS_DAYS],

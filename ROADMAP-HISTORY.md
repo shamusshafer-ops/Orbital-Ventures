@@ -9088,3 +9088,32 @@ A first version every three months was too tight: a rocket takes about 30 days t
 **Limits.** These are bots, four to eight seeds each. No person has played any of the three parts. The bot never finished the ambition by 1970 or 1972, so whether it is reachable in a normal campaign is unproven.
 
 **Evidence.** `test-network-agreement.js`, 39 checks; ten planted errors caught.
+
+### 2026-12-24 — OV-C5.4: progression and rival pressure (Claude)
+
+**Measured** with `tools/progression-report.js`: 14 careers that climb the ladder in order (7 exploration, 7 infrastructure) and 9 that go straight for the Moon after Crewed Orbit. Engineer difficulty.
+
+| Race | Climbing in order | Racing for the Moon |
+|---|---|---|
+| First Satellite | won 14 of 14, by about 4 years | won 9 of 9 |
+| Crewed Orbit | won 14 of 14, by about 3 years | won 8 of 9 |
+| Lunar Landing | **won 2 of 14** | **won 6 of 9** |
+
+The Moon is the first race a company can lose, and choosing to race changes the result. Rival speed was left alone.
+
+**Fixed**
+- **Who was first, apart from what a contract pays.** Crewed Orbit flies a steeper orbit and needs 10,488 m/s. Multi-Day needs 9,400, and 5 of 14 careers flew it first. A rival could still claim "first crewed orbital flight" afterwards and cut the Crewed Orbit pay. Now any crew in orbit
+  settles that first. The contract stays open at full pay, and still opens stations, tourism and spacewalks. The same holds for a satellite, the Jupiter flyby and the Belt survey.
+- **The race page.** A tracking station is a priced step with a button, not an unknown. The earliest date allows for a real build, a lead under a year reads "only just possible", and an earliest date shows even when other steps are unsettled.
+- **Real rival dates.** The chronicle, timeline, messages and rival list used the historical year, so a 1954 landing was recorded as 1969. They now use the month it happened, and forecasts for what is still ahead.
+- **A lab waiting for science says so** under Needs You, with who to hire. The exploration bot follows it, and its lab waited 6%, 2% and 0% of months in 1950, 1955 and 1960, against 19%, 33% and 52% before.
+- **Parts under an unstaffed team.** The limit gave every design the same odds, so better guidance bought nothing. Parts now move the limit by their share of the danger: 86.0% with standard parts, 86.6% with proven digital guidance, 84.6% with new composite tanks. A full team still gives about 97%.
+
+**Decided, no change**
+- **Mars orbit in the mid-1960s is not too fast.** It comes 8 to 10 years after a Moon landing that is itself 14 years early, and what it waits for is transfer windows and flight time.
+- **Advanced parts are reachable.** Digital guidance is open by 1952 and composite tanks by about 1963. Four careers that used both flew normally; four pairs are too few to say they pay.
+- **Infrastructure companies pile up unused science** (about 830 by 1960, 2,500 by 1965). Left for a later item.
+
+**Limits.** All of this is bots; no person has played it. The bot follows the new science notice, so that gain needs a player who reads it. The two sides of the Moon comparison used 14 and 9 careers.
+
+**Evidence.** `test-progression-race.js`, 48 checks; 22 planted errors, all caught after three checks were added. The career checkpoint test now expects a Moon or Jupiter crew to count as a crew in orbit.

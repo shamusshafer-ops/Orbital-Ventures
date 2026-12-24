@@ -45,20 +45,22 @@ function raceEntry(m){
   if(sci>(state.science||0)) undatedNeed(`${Math.ceil(sci-(state.science||0))} more science`);
   if(m.reqSynergy&&!synergyUnlocked(m.reqSynergy)) undatedNeed('a research combination you do not have');
   if(state.rep<m.minRep) undatedNeed(`${Math.ceil(m.minRep-state.rep)} more reputation`);
-  if(needsTrackingNetwork(m)&&trackingStationCount()<1) undatedNeed('a tracking station');
+  let site=0, station=null; if(needsTrackingNetwork(m)&&trackingStationCount()<1){ const s=TRACKING_STATIONS.filter(x=>!x.reqResearch||state.research[x.reqResearch]||chain.some(r=>r.id===x.reqResearch)).sort((a,b)=>a.setup-b.setup)[0];
+    if(s){ site=s.setup; station=s.id; needs.push(`a tracking station: ${fM(site)}, ready at once`); } else undatedNeed('a tracking station'); }
   let crew=now;
   if(m.crew>0&&!readyAstronauts().length){ const t=(state.staff||[]).filter(s=>roleOf(s.id)==='astro'&&astroInTraining(s)).map(astroTrainedAbs).sort((a,b)=>a-b)[0]; crew=t||now+daysFor(ASTRO_TRAIN_MONTHS); needs.push(t?`an astronaut, trained by ${dayToDate(t)}`:`an astronaut: hire one, then ${ASTRO_TRAIN_MONTHS} months of training`); }
-  const fits=!!(p&&p.fits), bill=p?round2(p.buy+p.bill):0, short=fits?round2(cost+bill-state.money):0;
+  const fits=!!(p&&p.fits), bill=p?round2(p.buy+p.bill):0, short=fits?round2(cost+site+bill-state.money):0;
   if(!fits) needs.push('a rocket that can do it. The one on your bench can’t'); else if(short>0) needs.push(`${fM(short)} more cash`);
   const d=fits?raceDates(p,now+wait,crew):{at:null,again:null}, firm=fits&&!undated&&short<=0;
-  /* nothing can beat its research, its crew, the shortest build and the usual launch preparation */
-  const floor=era||!p?null:fits?d.at:Math.max(now+wait+ENGINE_BUILD_FLOOR_DAYS,crew)+p.prep+Math.round(p.away||m.days||0);
-  return {m,p,chain,needs,cost,fits,short,at:firm?d.at:null,again:firm?d.again:null,soonest:floor,undated};
+  /* nothing can beat its research, its crew, the shortest build and the usual launch preparation. The simplest rocket is one stage and what the job itself needs; engines and parts in stock can shorten it. */
+  const stocked=Object.values(state.engineStock||{}).some(n=>n>0)||Object.values(state.partStock||{}).some(n=>n>0), least=stocked?ENGINE_BUILD_FLOOR_DAYS:Math.max(ENGINE_BUILD_FLOOR_DAYS,whatIf(Object.assign(withResearch(chain.map(r=>r.id)),{stages:state.stages.slice(0,1),boosters:Object.assign({},state.boosters,{count:0})}),()=>daysFor(buildMonths(m))));
+  const floor=era||!p?null:fits?d.at:Math.max(now+wait+least,crew)+p.prep+Math.round(p.away||m.days||0);
+  return {m,p,chain,needs,cost,fits,short,at:firm?d.at:null,again:firm?d.again:null,soonest:floor,undated,station};
 }
 /* First flights a rival is also after. A date beyond a rival's next goal is only known with its dossier. */
 function racesFor(lead){
   const out=[];
-  for(const r of RIVALS){ const plan=rivalFullProjection(r,lead); r.firsts.forEach(f=>{ const m=f.missionId&&MISSIONS.find(x=>x.id===f.missionId); if(!m||state.completed[m.id]) return;
+  for(const r of RIVALS){ const plan=rivalFullProjection(r,lead); r.firsts.forEach(f=>{ const m=f.missionId&&MISSIONS.find(x=>x.id===f.missionId); if(!m||featDone(m.id)) return;
       const i=plan.findIndex(x=>x.goal===f), lost=!!state.rivalFired[r.id+'|'+f.name], known=i===0||(i>0&&rivalIntelOwned(r.id));
       out.push({r,m,lost,known,day:i<0?null:monthDay(plan[i].abs)}); }); }
   return out.sort((a,b)=>a.lost-b.lost||(a.day||0)-(b.day||0));
@@ -69,12 +71,14 @@ function gapText(days){ const mo=Math.max(1,Math.round(Math.abs(days)/DAYS_PER_M
 /* What the flight pays when nobody has done it, and what it pays second. Reputation, science and Program credit do not change. */
 function racePay(e){ const as=scooped=>whatIf({scooped:Object.assign({},state.scooped,{[e.m.id]:scooped})},()=>estMissionPayout(e.m,!!(e.p&&e.p.j.maiden))); return {first:as(false),second:as(true)}; }
 
+const RACE_TIGHT_DAYS=365; /* a rocket of a new kind rarely gets there on its first plan */
 function raceVerdict(x,e){
   const them=esc(x.r.name);
   if(x.lost) return [`${them} did this first. It still pays ${fM(racePay(e).second)}.`,'--muted'];
   if(!x.known) return [`${them} wants this after other goals. Their date is not known.`,'--muted'];
   if(e.at!==null){ const gap=x.day-e.at; return Math.abs(gap)<=60?[`Too close to call: you and ${them} could arrive within two months of each other.`,'--warn']:gap>0?[`You could be about ${gapText(gap)} ahead of ${them}, if the first flight works.`,'--ok']:[`${them} should get there about ${gapText(gap)} before you.`,'--bad']; }
   if(e.soonest!==null&&e.soonest>x.day) return [`You can’t beat ${them} to this. Even your fastest route ends after they arrive.`,'--bad'];
+  if(e.soonest!==null&&x.day-e.soonest<RACE_TIGHT_DAYS) return [`Only just possible: your fastest route ends about ${gapText(x.day-e.soonest)} before ${them} should arrive. Any delay loses it.`,'--warn'];
   return [e.undated?`You can’t put a date on this yet. ${them} should get there about ${monthText(x.day)}.`:`There is time to beat ${them}, but you can’t fly this yet.`,'--warn'];
 }
 /* Skipping a test buys days and costs odds. Only tests that change something are listed. */
@@ -85,9 +89,9 @@ function raceTestsHTML(e){
 }
 function raceCardHTML(x){
   const e=raceEntry(x.m), pay=racePay(e), [verdict,col]=raceVerdict(x,e), row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`, prog=PROGRAMS.find(p=>p.missions.includes(x.m.id));
-  const act=!missionFlyable(x.m)?(e.chain.length?pageButton('See the research',`setTab('rnd');selectResearch('${(e.chain.find(r=>researchNodeState(r)==='available')||e.chain[0]).id}')`):''):e.p&&e.p.hull?pageButton('Decide whether to fly',`goToHull('${e.p.hull.hullId}')`,true):pageButton(x.m.id===state.activeMission?'Continue in Engineering':'Take it to Engineering',`selectMission('${x.m.id}')`);
+  const act=!missionFlyable(x.m)?(e.chain.length?pageButton('See the research',`setTab('rnd');selectResearch('${(e.chain.find(r=>researchNodeState(r)==='available')||e.chain[0]).id}')`):e.station&&canBuildStation(e.station).ok?pageButton(`Build a tracking station, ${fM(stationDef(e.station).setup)}`,`buildTrackingStation('${e.station}')`):''):e.p&&e.p.hull?pageButton('Decide whether to fly',`goToHull('${e.p.hull.hullId}')`,true):pageButton(x.m.id===state.activeMission?'Continue in Engineering':'Take it to Engineering',`selectMission('${x.m.id}')`);
   return `<article class="card race-card"><h3>${esc(x.m.name)}</h3><p class="cmp-verdict" style="border-color:var(${col})">${verdict}</p>
-    <dl class="job-facts">${row('You',e.at!==null?`about ${dayToDate(e.at)}, if you start today`:e.soonest!==null&&!e.undated?`not before ${monthText(e.soonest)}`:'no date yet')}
+    <dl class="job-facts">${row('You',e.at!==null?`about ${dayToDate(e.at)}, if you start today`:e.soonest!==null?`not before ${monthText(e.soonest)}${e.undated?', and later until the rest is settled':''}`:'no date yet')}
       ${row(esc(x.r.name),x.lost?'already there':x.known?`about ${monthText(x.day)}`:`unknown. A dossier (${fM(RIVAL_INTEL_COST)}) shows it`)}
       ${e.needs.length?row('Still needed',e.needs.join('<br>')):''}
       ${e.fits?row('Chance of success',`${Math.round(e.p.j.odds*100)}%`):''}${e.again!==null?row('If the first try fails',`the next could arrive about ${dayToDate(e.again)}`):''}

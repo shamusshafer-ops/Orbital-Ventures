@@ -31,7 +31,7 @@ function createFreshState(difficulty){
     windows:{}, committedWindow:null, selectedBody:'moon', mapZoom:null,
     depot:0, depotUse:0,
     tab:'command', won:false, wonM2:false, wonM3a:false, wonM3aii:false, wonM3b:false, wonM3bii:false, over:false,
-    log:[], annals:[], rivalFired:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
+    log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
     econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
@@ -1120,10 +1120,10 @@ function rivalRaceLine(missionId){
   for(const r of RIVALS){
     const f=(r.firsts||[]).find(x=>x.missionId===missionId);
     if(!f) continue;
-    const claimed=!!state.rivalFired[r.id+'|'+f.name];
-    if(claimed) return `<span style="color:var(--muted)">${r.name} got there first (${f.year}) — but flying it yourself is what builds a venture.</span>`;
-    const margin=f.year-state.year;
-    if(margin>0) return `<span style="color:var(--ok)">You beat ${r.name} to it by ~${margin} year${margin===1?'':'s'}. The history books will remember.</span>`;
+    const claimed=!!state.rivalFired[r.id+'|'+f.name]&&!!state.scooped[missionId]; /* they can also match it after us */
+    if(claimed) return `<span style="color:var(--muted)">${r.name} got there first (${rivalClaimYear(r,f)}) — but flying it yourself is what builds a venture.</span>`;
+    const mo=_raceLead[missionId]; if(mo===undefined) return `<span style="color:var(--ok)">You got there before ${r.name}.</span>`;
+    if(mo>2) return `<span style="color:var(--ok)">You beat ${r.name} to it by about ${gapText(mo*DAYS_PER_MONTH)}. The history books will remember.</span>`;
     return `<span style="color:var(--ok)">You edged out ${r.name} — they were months away.</span>`;
   }
   return '';
@@ -1777,7 +1777,7 @@ function rivalsAtBody(bodyId){
   const out=[];
   for(const r of RIVALS){
     for(const f of r.firsts){
-      if(f.body===bodyId && state.rivalFired[r.id+'|'+f.name]) out.push({rival:r, year:f.year, name:f.name});
+      if(f.body===bodyId && state.rivalFired[r.id+'|'+f.name]) out.push({rival:r, year:rivalClaimYear(r,f), name:f.name});
     }
   }
   return out.sort((a,b)=>b.year-a.year);
@@ -4496,19 +4496,20 @@ function sellFuel(t){
 function fireRivalFirst(r, f){
   const key=r.id+'|'+f.name;
   if(state.rivalFired[key]) return;
-  state.rivalFired[key]=true;
+  state.rivalFired[key]=true; (state.rivalDates=state.rivalDates||{})[key]=absMonth();
   state.rivalThreat=state.rivalThreat||{}; state.rivalThreat[r.id]=(state.rivalThreat[r.id]||0)+1;
   log('rival', `${r.flag} ${r.name} claims: ${f.name} (${state.year})`);
   const _taunt=rivalVoiceLine(r,'taunt'); // P4: per-profile communiqué (flavor only)
   if(_taunt) log('rival', `${r.flag} ${r.name}: “${_taunt}”`);
   // #8: national prestige — a rival's first stings the home crowd, but far less if you'd already done it
-  addSupport((f.missionId && state.completed[f.missionId]) ? supportDelta('rivalFirstDone') : supportDelta('rivalFirst'), (f.missionId && state.completed[f.missionId]) ? 'rivalFirstDone' : 'rivalFirst');
-  if(f.missionId && !state.completed[f.missionId] && !state.scooped[f.missionId]){
+  const ours=!!f.missionId&&featDone(f.missionId);
+  addSupport(ours ? supportDelta('rivalFirstDone') : supportDelta('rivalFirst'), ours ? 'rivalFirstDone' : 'rivalFirst');
+  if(f.missionId && !ours && !state.scooped[f.missionId]){
     state.scooped[f.missionId]=true;
     const mm=MISSIONS.find(x=>x.id===f.missionId);
     log('bad', `Scooped: ${r.name} beat you to "${mm.name}" — its first-time payout is cut to ${Math.round(SCOOP_PAYOUT_MULT*100)}% (rep reward unaffected).`);
     pushFrontPage('scoop', '📰', `Scooped: ${r.name} claims ${mm.name}`, `Their first-time payout on it is cut to ${Math.round(SCOOP_PAYOUT_MULT*100)}%.`);
-  } else pushFrontPage('rival', r.flag, `${r.name} claims: ${f.name}`, (f.missionId&&state.completed[f.missionId]) ? `${state.year} — ${r.name} matches a milestone your program reached first.` : `${state.year} — ${r.name} reaches a milestone your own program hasn't.`);
+  } else pushFrontPage('rival', r.flag, `${r.name} claims: ${f.name}`, ours ? `${state.year} — ${r.name} matches a milestone your program reached first.` : `${state.year} — ${r.name} reaches a milestone your own program hasn't.`);
   if(f.marketImpact){ // M5: a rival's cost/reuse breakthrough triggers an industry price war
     state.rivalThreat[r.id]+=1;
     state.econEvents.push({id:'pricewar_'+r.id, label:`${r.name} price pressure`, kind:'bad', payoutMult:f.marketImpact.payoutMult, monthsLeft:f.marketImpact.months});
@@ -4591,6 +4592,17 @@ function rivalCrowdFactor(){
 // CE1(b) · Firsts-denial — when you complete a mission, any rival still chasing it as a goal
 // loses momentum (and, if it was their *active* target, the capital saved toward it). Beating
 // a rival to a first doesn't just cut your scoop penalty — it materially slows their program.
+/* OV-C5.4: a feat is who did it first; a contract is a job with its own orbit, pay and Program credit. A crew that has spent a week in orbit has been
+   to orbit, whichever job they flew, so no rival can be first any more. The contract itself stays open and pays as if unflown. */
+const FEAT_SHOWN_BY={first_sat:m=>missionReachesOrbit(m), crew_orbit:m=>m.crew>0&&missionReachesOrbit(m), jupiter_flyby:m=>m.id==='jupiter_orbit', belt_survey:m=>m.id==='belt_mining'};
+function featDone(mid,except){ const by=FEAT_SHOWN_BY[mid]; return !!(state.completed[mid]&&mid!==except)||(!!by&&MISSIONS.some(m=>m.id!==except&&state.completed[m.id]&&by(m))); }
+let _raceLead={}; /* months a rival was behind when we got there, for the message that follows */
+function creditFeats(m){
+  for(const r of RIVALS) for(const f of r.firsts){ const mid=f.missionId; if(!mid||(mid!==m.id&&!(FEAT_SHOWN_BY[mid]&&FEAT_SHOWN_BY[mid](m)))||featDone(mid,m.id)) continue;
+    const p=rivalFullProjection(r).find(x=>x.goal===f); delete _raceLead[mid]; if(p) _raceLead[mid]=p.abs-absMonth();
+    if(mid!==m.id&&!state.rivalFired[r.id+'|'+f.name]) log('ok',`${m.name} was also “${f.name}”. ${missionById(mid).name} is still open, and still pays in full.`);
+    denyRivalGoal(mid); }
+}
 function denyRivalGoal(missionId){
   if(!missionId) return;
   for(const r of RIVALS){
@@ -4601,7 +4613,7 @@ function denyRivalGoal(missionId){
     const pending=(idxOfGoal===rs.idx);
     rs.momentum=Math.max(RIVAL_MOM_MIN, rs.momentum-(pending?RIVAL_DENY_MOM:RIVAL_DENY_MOM*0.5));
     if(pending) rs.capital*=RIVAL_DENY_DRAIN;
-    log('rival', `${r.flag} ${r.name} loses ground — you reached ${MISSIONS.find(x=>x.id===missionId)?.name||missionId} first, blunting a goal they were chasing.`);
+    log('rival', `${r.flag} ${r.name} loses ground — you were first to “${r.firsts[idxOfGoal].name}”, a goal they were chasing.`);
     const _def=rivalVoiceLine(r,'defiant'); // P4: per-profile defiant reply (flavor only)
     if(_def) log('rival', `${r.flag} ${r.name}: “${_def}”`);
   }
@@ -4780,6 +4792,9 @@ function counterPoach(rivalId){
    `lead` asks "what if the world clock had moved this far": see rivalCatchUp(). Reading a forecast never changes the campaign. */
 const RIVAL_FORECAST_MONTHS=2400;
 function rivalProjectedYear(r){ return rivalFullProjection(r)[0]||null; }
+/* OV-C5.4: when a rival really did something. Saves from before v91 did not record it, so those fall back to the historical year. */
+function rivalClaimAbs(r,f){ const d=(state.rivalDates||{})[r.id+'|'+f.name]; return d===undefined?(f.year-1942)*12:d; }
+function rivalClaimYear(r,f){ return 1942+Math.floor(rivalClaimAbs(r,f)/12); }
 function rivalFullProjection(r,lead){
   const rs=Object.assign({},(state.rivalState||{})[r.id]||seedRivalState(r)), now=absMonth(), had=state.rivalLead||0, L=Math.max(had,lead||0), score=playerFirstsScore(), crowd=rivalCrowdFactor(), out=[];
   if(L>had) creditRivalLead(r,rs,L-had,state.year+L);
@@ -6547,6 +6562,13 @@ function powerViable(m){
 }
 /* OV-C4.3: the fix belongs to the engine that was tested, and is spent by the next launch that carries it, whatever happens to it. */
 function staticFixFor(m){ const b=state.staticFixBonus||0; return b&&(!state.staticFixEng||vehicleEngineIds(m).includes(state.staticFixEng))?b:0; }
+/* OV-C5.4: the team ceiling is what a rocket of standard parts can reach. Safer or riskier parts move it by their share of the danger, or an
+   unstaffed company would pay for better guidance and get nothing. */
+function teamRelLimit(m,v,sim,crewed,dockingCapability){
+  const c=teamRelCeiling(); if(c>=1||!partsHazardActive()) return c;
+  let w=0,k=0; for(const f of subsystemFragilities(m,v,sim,crewed,dockingCapability)){ w+=f.weight; k+=f.weight*partsHazardMult(f.key,m); }
+  return w>0?Math.min(TEAM_REL_CEIL_FULL,Math.pow(c,k/w)):c;
+}
 function effectiveReliability(m,v,sim,crewed,dockingCapability,noTeamLimit){
   let rel=v.reliability;
   if(sim) rel=Math.max(0.30, rel*Math.pow(0.985, sim.inSpaceLegs));
@@ -6563,7 +6585,7 @@ function effectiveReliability(m,v,sim,crewed,dockingCapability,noTeamLimit){
   if(dockingRel.additive) rel=clampA(rel+dockingRel.additive,0.1,0.995); // EOR's established −2% is owned by the docking phase
   if(m && m._arch && m._arch.relMod && m._arch.id!=='eor') rel=clampA(rel + m._arch.relMod, 0.1, 0.995); // other M12 architecture modifiers remain unchanged
   { const hr=subsysHazardRatio(m,v,sim,crewed,dockingCapability); if(hr!==1) rel=Math.pow(rel,hr); } /* Phase 2: subsystem hazard (flaw / redesign / test credit) */
-  if(!noTeamLimit) rel=Math.min(rel, teamRelCeiling()); /* spine step 8: an unstaffed engineering team caps what any flight can achieve */
+  if(!noTeamLimit) rel=Math.min(rel, teamRelLimit(m,v,sim,crewed,dockingCapability)); /* spine step 8: an unstaffed engineering team caps what any flight can achieve */
   return rel;
 }
 // does this mission actually reach orbital velocity (or fly a deep-space profile)? Suborbital/ballistic
@@ -8263,7 +8285,7 @@ function finalizeLaunch(ctx, ops){
       (state.firstDates=state.firstDates||{})[m.id]=absMonth(); // chronicle: when each first happened
       fulfillSpecialIfMatch(m.id); // special contract bonus on a matching first
       fulfillMandateIfMatch(m.id); // mandate bonus if this was the mandated mission, in time
-      denyRivalGoal(m.id); // CE1(b): beating a rival to its goal blunts that rival's momentum
+      creditFeats(m); // CE1(b): beating a rival to its goal blunts that rival's momentum
       state.history=state.history||{}; state.history[m.id]=state.year; // #18: record the year for the Home timeline
       if(m.pgm && state.pgmRoyalty<4.5){ state.pgmRoyalty=4.5; log('ok','Platinum-group royalties established — the Belt claim now pays +$4.5M/mo in standing income.'); }
       if(m.id==='first_sat' && !state.won){ state.won=true; pendingCelebration=victory; }

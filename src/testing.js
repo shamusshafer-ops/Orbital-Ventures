@@ -16,7 +16,7 @@ function oddsIf(change){ return whatIf(change,oddsNow); }
 /* The limits that make some tests worthless: how reliable the company can be at all, and what the engineering teams allow. */
 function oddsLimits(){
   const m=curMission(), v=computeVehicle(), sim=m.profile?simulateMission(m):null, ceil=teamRelCeiling(), free=effectiveReliability(m,v,sim,!!(m.crew>0),undefined,true), odds=shownOdds(m,v,sim);
-  return {odds,free,team:ceil<1&&free>ceil+1e-9?ceil:null,process:v.processRel>=diff().relCap-1e-9?diff().relCap:null,maturity:v.hardware.factor};
+  return {odds,free,team:ceil<1&&free>odds+1e-9?odds:null,process:v.processRel>=diff().relCap-1e-9?diff().relCap:null,maturity:v.hardware.factor};
 }
 
 /* --- the choices --- */

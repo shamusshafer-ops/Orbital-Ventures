@@ -22,7 +22,8 @@ load(early); check('undone hours add up', C().redone===25*MIN,C().redone/MIN);
 
 /* ---- the nine points ---- */
 check('nine points, in the order of design §8', CAREER_POINTS.map(p=>p.id).join()==='launch,satellite,service,crew,moon,scale,mars,outer,review'&&CAREER_POINTS.every((p,i,a)=>!i||p.hours[0]===a[i-1].hours[1]||i===1));
-const hit=id=>{ checkCareer(); return !!C().marks[id]; }, only=(id,set)=>{ fresh(); check(id+': not before', !hit(id)); set(); check(id+': marked', hit(id)&&Object.keys(C().marks).length===1,Object.keys(C().marks)); };
+const CREWED=['moon','outer']; /* OV-C5.4: a crew that lands on the Moon has also been in orbit */
+const hit=id=>{ checkCareer(); return !!C().marks[id]; }, only=(id,set)=>{ fresh(); check(id+': not before', !hit(id)); set(); check(id+': marked', hit(id)&&Object.keys(C().marks).filter(k=>k!=='crew'||!CREWED.includes(id)).length===1,Object.keys(C().marks)); };
 only('satellite',()=>{ state.completed.first_sat=true; }); only('crew',()=>{ state.completed.crew_orbit=true; }); only('moon',()=>{ state.completed.luna_landing=true; }); for(const id of ['jupiter_flyby','jupiter_orbit','saturn_orbit','titan_landing','oort_precursor']) only('outer',()=>{ state.completed[id]=true; });
 fresh(); state.completed.belt_survey=state.completed.mars_landing=true; check('the Belt and a Mars landing are not the outer system or sustained work', !hit('outer')&&!hit('mars'));
 const term=s=>({promises:s.map(status=>({status}))});

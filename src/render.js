@@ -126,7 +126,7 @@ function chronicleEntries(){
   for(const key of Object.keys(state.rivalFired||{})){
     const [rid,fname]=key.split('|'); const r=RIVALS.find(x=>x.id===rid); if(!r) continue;
     const f=(r.firsts||[]).find(x=>x.name===fname);
-    out.push({abs:((f&&f.year)||1957)*12-1942*12, who:r.name, color:r.color, label:fname});
+    if(f) out.push({abs:rivalClaimAbs(r,f), who:r.name, color:r.color, label:fname});
   }
   out.sort((a,b)=>a.abs-b.abs);
   return out;
@@ -321,11 +321,10 @@ function outlinerItems(){
   // rivals' next scheduled first that hasn't fired and the player hasn't claimed
   { let best=null;
     for(const r of RIVALS){ for(const f of (r.firsts||[])){
-      if(state.rivalFired[r.id+'|'+f.name]) continue;
-      if(f.missionId && state.completed[f.missionId]) continue;
-      const eta=(f.year-1942)*12 - nowM; if(eta<=0) continue;
-      if(!best || eta<best.eta) best={eta, r, f}; } }
-    if(best && best.eta<=48) push('🏁', best.r.name+': '+best.f.name, best.eta*DAYS_PER_MONTH, ()=>setTab('command'), best.eta<=12?'var(--warn)':'var(--dim)'); }
+      if(!f.missionId || state.rivalFired[r.id+'|'+f.name] || featDone(f.missionId)) continue; /* OV-C5.4: only a race you are still in, at the date the rival is really heading for */
+      const at=rivalFullProjection(r)[0]; if(!at||at.goal!==f) break;
+      const eta=at.abs-nowM; if(eta>0&&(!best||eta<best.eta)) best={eta, r, f}; break; } }
+    if(best && best.eta<=48) push('🏁', best.r.name+': '+best.f.name, best.eta*DAYS_PER_MONTH, ()=>setTab('rivals'), best.eta<=12?'var(--warn)':'var(--dim)'); }
   // treasury runway when short
   const rw=runwayMonths();
   if(rw<24) push('⚠', 'Treasury runway', rw*DAYS_PER_MONTH, ()=>setTab('finance'), rw<=8?'var(--bad)':'var(--warn)'), items[items.length-1].forecast=true;
@@ -356,6 +355,7 @@ function needsYouItems(){
       if(tired.length) add('👥',`${(personById(tired[0])||{}).name||tired[0]}${tired.length>1?` +${tired.length-1}`:''} worn out — review the ${m.name} team`,()=>{ setTab('bench'); showTeamPicker(m.id); },'var(--warn)'); }
     if(!state.activeResearch&&RESEARCH.some(r=>!state.research[r.id]&&reqsMet(r)&&researchEraMet(r)&&sciGateMet(r)&&state.money>=rdCostOf(r)*2))
       add('⚛','No research running',()=>setTab('rnd'),'var(--readout)');
+    else if(!state.activeResearch){ const n=scienceShortNode(); if(n){ const src=scienceSourceAdvice(); add('⚛',`Research is waiting for science: ${n.name} needs ${sciGateCost(n)}, you have ${Math.floor(state.science||0)}. ${src.title}`,()=>setTab(src.tab),'var(--warn)','science-short'); } } /* OV-C5.4 */
   }catch(e){}
   return out;
 }
@@ -1561,7 +1561,7 @@ function ccTimeline(){
   // player firsts (recorded years)
   for(const id in (state.history||{})){ const mm=MISSIONS.find(x=>x.id===id); if(mm) markers.push({year:state.history[id], label:mm.name, who:'you', pos:pos(state.history[id])}); }
   // rival firsts that have fired
-  for(const r of RIVALS){ for(const f of r.firsts){ if(state.rivalFired[r.id+'|'+f.name]) markers.push({year:f.year, label:f.name, who:'rival', flag:r.flag, pos:pos(f.year)}); } }
+  for(const r of RIVALS){ for(const f of r.firsts){ if(state.rivalFired[r.id+'|'+f.name]) markers.push({year:rivalClaimYear(r,f), label:f.name, who:'rival', flag:r.flag, pos:pos(rivalClaimYear(r,f))}); } }
   // CE1(c): live projection — each rival's PENDING goal at its currently-projected year
   for(const r of RIVALS){ const pj=rivalProjectedYear(r); if(pj && pj.year>=state.year && pj.year<=maxYear) markers.push({year:pj.year, label:pj.goal.name+' (projected)', who:'rival', proj:true, flag:r.flag, pos:pos(pj.year)}); }
   markers.sort((a,b)=>a.year-b.year);
@@ -10393,21 +10393,22 @@ function renderRivals(){
       })():''}
       <div class="expert-only dim" style="font-size:12px;margin-bottom:6px;font-family:var(--mono)">threat score ${score.toFixed(1)}${priceWar?` · price-war payout ×${priceWar.payoutMult}`:''}</div>
       <div class="adv-only" style="display:flex;flex-direction:column;gap:4px">`;
+    const plan=rivalFullProjection(r);
     for(const f of r.firsts){
-      const key=r.id+'|'+f.name;
+      const key=r.id+'|'+f.name, at=plan.findIndex(p=>p.goal===f), when=state.rivalFired[key]?rivalClaimYear(r,f):at===0||(at>0&&rivalIntelOwned(r.id))?plan[at].year:null;
       const done=!!state.rivalFired[key];
-      const cls = done?'ok':(f.year===state.year?'active':'lock');
-      const status = done? 'Claimed' : (f.year<=state.year? 'Pending' : f.year-state.year+'y away');
+      const cls = done?'ok':(when===state.year?'active':'lock');
+      const status = done? (f.missionId&&featDone(f.missionId)&&!state.scooped[f.missionId]?'Matched later':'Claimed') : when===null?'Date unknown':(when<=state.year? 'This year' : `in about ${when-state.year}y`);
       let linkTxt='';
       if(f.missionId){
         const mm=MISSIONS.find(x=>x.id===f.missionId);
-        if(done && state.completed[f.missionId]) linkTxt=` <span class="pill ok">you got there first</span>`;
+        if(featDone(f.missionId)&&!state.scooped[f.missionId]) linkTxt=` <span class="pill ok">you got there first</span>`;
         else if(done && state.scooped[f.missionId]) linkTxt=` <span class="pill lock">scooped "${mm.name}"</span>`;
         else linkTxt=` <span class="pill">linked: ${mm.name}</span>`;
       }
       html+=`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;border-bottom:1px solid var(--line);padding:4px 0">
         <span>${f.name}${linkTxt}</span>
-        <span style="display:flex;gap:8px;align-items:center"><span class="dim" style="font-family:var(--mono)">${f.year}</span><span class="pill ${cls}">${status}</span></span>
+        <span style="display:flex;gap:8px;align-items:center"><span class="dim" style="font-family:var(--mono)">${when===null?'':when}</span><span class="pill ${cls}">${status}</span></span>
       </div>`;
     }
     html+=`</div></div>`;

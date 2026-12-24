@@ -72,6 +72,7 @@ const bump=(o,k,n=1)=>o[k]=(o[k]||0)+n;
 // spine step 8: a sensible player doesn't build a crewed rocket with no astronaut on the payroll to fly it
 const crewable=x=>!(typeof missionNeedsAstronaut==='function'&&missionNeedsAstronaut(x)) || (state.staff||[]).some(s=>roleOf(s.id)==='astro');
 const flyableB=x=>missionFlyable(x)&&crewable(x);
+const RACE=()=>{ const m=process.env.BOT_RACE&&state.completed.crew_orbit&&missionById(process.env.BOT_RACE); return m&&!state.completed[m.id]&&!state.scooped[m.id]?m:null; }; // BOT_RACE=<mission id>: after Crewed Orbit, research and fly for that goal before anything else, until someone gets there
 const launchEngines=()=>unlockedEngines().filter(id=>!ENGINES[id].transferOnly);
 
 // Failed searches are cached until the tech base changes (a new research node or engine) — the profile
@@ -237,6 +238,7 @@ while(state.year<YEAR_END && stats.turns<4000){
   if(process.env.BOT_HIRE==='1' && !state.launchTxn){
     const rec=recommendedAction();
     if((rec.kind==='science'||rec.kind==='crew') && /^hirePersonnel\(/.test(rec.action||'') && state.money>20){ try{ eval(rec.action); stats.hires++; acts.push('hire: '+rec.title); }catch(e){} }
+    if(state.money>20&&needsYouItems().some(i=>i.key==='science-short')){ const a=scienceSourceAdvice().action; if(/^hirePersonnel\(/.test(a||'')){ try{ eval(a); stats.hires++; acts.push('hire scientist (inbox)'); }catch(e){} } }
     /* a parked hull nobody can command (every astronaut posted to the station): hire, as the go/no-go says (2026-11-26) */
     if(state.money>20 && hangarList().some(h=>{ const hm=missionById(h.missionId); return hm&&!crewReadiness(hm).ok; })
        && !(state.staff||[]).some(s=>roleOf(s.id)==='astro'&&astroInTraining(s))){
@@ -318,6 +320,7 @@ while(state.year<YEAR_END && stats.turns<4000){
       const c=RESEARCH.filter(x=>crashEligible(x)&&sciGateMet(x)&&state.money>=crashCost(x)*3).sort((a,b)=>crashCost(a)-crashCost(b))[0];
       if(c){ try{ if(crashResearch(c.id)){ acts.push('crash '+c.id); stats.research++; stats.crash=(stats.crash||0)+1; } }catch(e){} }
     }
+    if(RACE()){ const n=missionChain(RACE()).find(x=>researchNodeState(x)==='available'&&sciGateMet(x)); if(n) r=n; }
     if(r&&state.money>=rdCostOf(r)){ try{ buyResearch(r.id); if(state.activeResearch){ acts.push('research '+r.id); stats.research++; } }catch(e){} }
   }
   // fly what's in the hangar
@@ -338,6 +341,7 @@ while(state.year<YEAR_END && stats.turns<4000){
     if(rec.kind==='tracking'&&rec.action){ try{ eval(rec.action); acts.push('advisor: '+rec.title); }catch(e){} rec=recommendedAction(); }
     let m=rec.missionId?missionById(rec.missionId):null;
     if(!m){ const no=nextObjective(); if(no&&flyableB(no.mission)) m=no.mission; }
+    if(RACE()&&flyableB(RACE())&&design(RACE())) m=RACE();
     if(m&&m.window&&!(state.committedWindow&&state.committedWindow.missionId===m.id)){
       /* 2026-11-26: size the vehicle first (against the farthest window), then commit the earliest window that vehicle's own
          build + prep + launch lead can make — the old lead came from whatever rocket was on the bench, so the bot committed

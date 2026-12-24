@@ -178,6 +178,9 @@ top of `finalizeLaunch`; crews go through `rescueChance`/`rescueCost`; sites thr
 **Network agreements (2026-12-24, OV-C5.3 C):** `net_*` contract defs with `frameOf`: the same customer, five years, every four months, offered only after six deliveries on time and a contract kept (`networkEarned`). Ambition `carrier` uses `met`/`count`
 instead of a capstone mission; ask `ambitionDone(a)`, never `state.completed[a.capstone]`. Suite: `test-network-agreement.js`.
 
+**Progression and races (2026-12-24, OV-C5.4, SAVE_VERSION 91):** RULE: who was first is not the same as which contract was flown. Ask `featDone(missionId)` (table `FEAT_SHOWN_BY`) for "has this been done", `state.completed[id]` for the contract, its pay,
+Program credit and unlocks. A rival's real date is `rivalClaimYear(r,f)`, never `f.year`. The team limit on odds is `teamRelLimit(...)`, which lets parts count; `teamRelCeiling()` is the figure for standard parts. Measure with `node tools/progression-report.js`
+(about a minute; `--only racing` plays for the Moon). Suite: `test-progression-race.js`.
 **Strategy measurements (2026-12-24, OV-C5.3):** `node tools/strategy-report.js` compares a service company, an exploration program and an infrastructure operator over a career, by decade and by kind of job. Run it before and after any change to
 payouts, running costs or late-game spending.
 

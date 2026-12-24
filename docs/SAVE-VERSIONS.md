@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v91 — OV-C5.4 when rivals really did things
+
+Adds `state.rivalDates`: `{'rival|first name': month}`, the month a rival first was claimed. Missing entries fall back to the first's historical year (`rivalClaimAbs`).
+
 ## v90 — OV-C5.3 broken promises
 
 Adds `state.contractCancels`: for each service contract, how many times its customer has cancelled since a contract last ran its full term. A missed promise in `state.clients` also keeps `billed`, what the customer charged for it.
