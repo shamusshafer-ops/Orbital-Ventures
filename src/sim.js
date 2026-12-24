@@ -1123,17 +1123,17 @@ function rivalRaceLine(missionId){
     const f=(r.firsts||[]).find(x=>x.missionId===missionId);
     if(!f) continue;
     const claimed=!!state.rivalFired[r.id+'|'+f.name]&&!!state.scooped[missionId]; /* they can also match it after us */
-    if(claimed) return `<span style="color:var(--muted)">${r.name} got there first (${rivalClaimYear(r,f)}) — but flying it yourself is what builds a venture.</span>`;
+    if(claimed) return `<span style="color:var(--muted)">${r.name} did it first, in ${rivalClaimYear(r,f)}.</span>`;
     const mo=_raceLead[missionId]; if(mo===undefined) return `<span style="color:var(--ok)">You got there before ${r.name}.</span>`;
-    if(mo>2) return `<span style="color:var(--ok)">You beat ${r.name} to it by about ${gapText(mo*DAYS_PER_MONTH)}. The history books will remember.</span>`;
-    return `<span style="color:var(--ok)">You edged out ${r.name} — they were months away.</span>`;
+    if(mo>2) return `<span style="color:var(--ok)">You beat ${r.name} to it by about ${gapText(mo*DAYS_PER_MONTH)}.</span>`;
+    return `<span style="color:var(--ok)">You got there just before ${r.name}.</span>`;
   }
   return '';
 }
 function showMilestoneModal(m, payout, rep){
   const race=rivalRaceLine(m.id);
-  const hist=(m.blurb||'').match(/<span class="hist">([\s\S]*?)<\/span>/);
-  pushFrontPage('milestone', '✦', m.name, race.replace(/<[^>]+>/g,''));
+  const hist=(m.blurb||'').match(/<span class="hist">(?:<span class="context-label">[^<]*<\/span>)?(?:↳\s*)?([\s\S]*?)<\/span>/); /* what really happened, without its label */
+  const e=fileFirstPage(m,'✦');
   // shared payout/rep summary strip (identical in both the compact and front-page layouts)
   const strip=`<div style="display:flex;gap:14px;justify-content:center;font-family:var(--mono);font-size:13px;margin:12px 0">
       <span style="color:var(--ok)">+${fM(payout)}</span><span style="color:var(--readout)">+${rep} rep</span>
@@ -1141,11 +1141,10 @@ function showMilestoneModal(m, payout, rep){
   // Slice A: significant firsts (same rep≥15 bar the Chronicle uses) get the full "Agency Wire"
   // front page, reusing the entry we just filed above so the modal and the Chronicle scoop match.
   if((m.rep||0)>=15){
-    const e=frontPages()[0];
     showModal(`${frontPageHTML(e, true)}
     ${hist?`<p class="muted" style="font-family:Georgia,'Times New Roman',serif;font-size:13px;text-align:center;margin:8px 0">${hist[1]}</p>`:''}
     ${strip}${nextBenchLineHTML()}
-    <button class="btn launch" style="width:100%" onclick="hideModal()">Onward ▸</button>`, 'newspaper');
+    <div class="page-actions">${pageEvidenceHTML(e)}<button class="btn launch" type="button" data-first onclick="hideModal()">Onward ▸</button></div>`, 'newspaper');
     return;
   }
   showModal(`<div style="text-align:center">
@@ -1154,7 +1153,7 @@ function showMilestoneModal(m, payout, rep){
     <div class="dim" style="font-family:var(--mono);font-size:12px;margin-bottom:10px">${dateStr()} · Era ${eraIndex(currentEra())+1}: ${currentEra().name}</div>
     ${race?`<p style="font-size:13px;margin:8px 0">${race}</p>`:''}
     ${hist?`<p class="muted" style="font-size:12px;margin:8px 0">${hist[1]}</p>`:''}
-    ${strip}${nextBenchLineHTML()}
+    ${pageFactsHTML(e)}${strip}${nextBenchLineHTML()}
     <button class="btn launch" onclick="hideModal()">Onward ▸</button>
   </div>`);
 }
@@ -1246,6 +1245,7 @@ function reviewOffers(prevSnap){
 // them after the flight, any terminal action and other foreground decisions.
 function resumeCampaignNotice(){
   if(!state||state.over||ordinaryActionsSuspended()||activeLaunchTransaction()||_flightResolving||animState||modalOpen()) return false;
+  if(reviewSetAside()) return false; /* put down to look something up; the clock waits */
   if(state.review?.pending) showAnnualReview();
   else if(state.mandate?.noticePending&&!state.mandate.accepted) showMandateModal();
   else if(state.crisis?.noticePending) showCrisisModal();
@@ -1263,7 +1263,7 @@ function annualReviewTick(){
   }
   const last=prev&&prev.snap||null, now=reviewSnapshot();
   state.review={year:state.year, snap:now, last, graded, offered:reviewOffers(last), chosen:null, pending:true};
-  const met=graded.filter(g=>g.met).length;
+  recordReview(state.year-1,graded); const met=graded.filter(g=>g.met).length;
   log('note',`📋 Annual Review ${state.year-1}: ${graded.length?`${met}/${graded.length} objectives met. `:''}Choose next year's objectives.`);
   timeInterrupt('Annual Review: choose next year’s objectives');
   _reviewPick=[];
@@ -1280,29 +1280,29 @@ function chooseReviewObjectives(ids){
 let _reviewPick=[];
 function toggleReviewPick(id){ const i=_reviewPick.indexOf(id); if(i>=0) _reviewPick.splice(i,1); else { _reviewPick.push(id); if(_reviewPick.length>REVIEW_PICK) _reviewPick.shift(); } showAnnualReview(); }
 function showAnnualReview(){
-  const rv=state.review; if(!rv||!rv.pending) return;
+  const rv=state.review; if(!rv||!rv.pending) return; _reviewAside=null;
   _reviewPick=_reviewPick.filter(id=>rv.offered.some(o=>o.id===id));
   const s=rv.snap, l=rv.last, d=(k)=>l?s[k]-l[k]:null, sign=v=>v==null?'—':(v>=0?'+':'')+v;
   const stat=(k,v)=>`<div class="stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  const graded=(rv.graded||[]).map(g=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${g.met?'<b style="color:var(--ok)">✓</b>':'<b style="color:var(--bad)">✕</b>'} ${esc(objectiveLabel(g))} <span class="dim">(${Math.min(g.progress.have,g.progress.need)}/${g.progress.need})</span></span><span class="dim">${g.met?`+${fM(g.reward.money)}${g.reward.rep?` · +${g.reward.rep} rep`:''}${g.reward.support?` · +${g.reward.support} support`:''}`:g.away?'not counted: company was closed':`−${REVIEW_MISS_SUPPORT} support`}</span></div>`).join('');
+  const paid=(rv.graded||[]).map(g=>g.met?`+${fM(g.reward.money)}${g.reward.rep?` · +${g.reward.rep} rep`:''}${g.reward.support?` · +${g.reward.support} support`:''}`:g.away?'not counted: company was closed':`${Math.min(g.progress.have,g.progress.need)} of ${g.progress.need}, −${REVIEW_MISS_SUPPORT} support`);
   const rivals=RIVALS.map(r=>{ const all=Object.keys(state.rivalFired||{}).filter(k=>k.indexOf(r.id+'|')===0).length; const p=rivalProjectedYear(r);
     return `<div class="row" style="justify-content:space-between;font-size:12px;padding:2px 0"><span>${r.flag} ${esc(r.name)} · ${all} firsts</span><span class="dim">${p?`next: ${esc(p.goal.name)} ~${p.year}`:'no goals left'}</span></div>`; }).join('');
   const offers=rv.offered.map(o=>{ const on=_reviewPick.includes(o.id);
-    return `<button class="btn ${on?'':'ghost'}" type="button" role="checkbox" aria-checked="${on}" onclick="toggleReviewPick('${o.id}')" style="width:100%;text-align:left;margin-bottom:6px;${on?'border-color:var(--ignite)':''}">
+    return `<button class="btn ${on?'':'ghost'}" type="button" role="checkbox" data-first aria-checked="${on}" onclick="toggleReviewPick('${o.id}')" style="width:100%;text-align:left;margin-bottom:6px;${on?'border-color:var(--ignite)':''}">
       <div style="display:flex;justify-content:space-between;gap:10px"><b>${on?'☑':'☐'} ${esc(objectiveLabel(o))}</b><span style="color:var(--ok);white-space:nowrap">+${fM(o.reward.money)}${o.reward.rep?` · +${o.reward.rep} rep`:''}${o.reward.support?` · +${o.reward.support} support`:''}</span></div></button>`; }).join('');
   const need=Math.min(REVIEW_PICK,rv.offered.length), ready=_reviewPick.length===need;
-  showModal(`<h2>📋 Annual Review — ${rv.year-1}</h2>
-    <div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+  showModal(`<div class="yr"><h2>📋 Annual Review — ${rv.year-1}</h2>${yearHTML(yearView(rv.year-1),paid)}
+    <details class="att-more" data-fold="review-figures"><summary>Figures, rivals and budget</summary>
+    <div class="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px">
       ${stat('Flights',`${l?s.flights-l.flights:s.flights} (${l?s.successes-l.successes:s.successes} successful)`)}${stat('Firsts',`${l?s.firsts-l.firsts:s.firsts}`)}${stat('Research',`${l?s.research-l.research:s.research} done`)}
       ${stat('Treasury',`${fM(s.money)} <span class="dim">(${l?(d('money')>=0?'+':'')+fM(d('money')):'—'})</span>`)}${stat('Reputation',`${s.rep} <span class="dim">(${sign(d('rep'))})</span>`)}${stat('Public support',`${s.support}%`)}
     </div>
-    ${graded?`<div class="mission-tag">Last year's objectives</div>${graded}`:''}
-    <div class="mission-tag" style="margin-top:10px">Rivals</div>${rivals}
+    <div class="mission-tag">Rivals</div>${rivals}
     <div class="mission-tag" style="margin-top:10px">Budget</div>
-    <div style="font-size:13px">Government funding next year ≈ <b>${fM(round2(govMonthlyFunding()*12))}</b> at ${s.support}% public support. Meeting objectives lifts support; missing them costs it.</div>
+    <div style="font-size:13px">Government funding next year ≈ <b>${fM(round2(govMonthlyFunding()*12))}</b> at ${s.support}% public support. Meeting objectives lifts support; missing them costs it.</div></details>
     <div class="mission-tag" style="margin-top:12px">Commit to ${need} objectives for ${state.year}</div>
     ${offers}
-    <button class="btn launch" style="width:100%;margin-top:6px" onclick="chooseReviewObjectives(_reviewPick.slice())" ${ready?'':'disabled'}>${ready?`Commit to these ${need} ▸`:`Pick ${need}`}</button>`, true);
+    <button class="btn launch" style="width:100%;margin-top:6px" onclick="chooseReviewObjectives(_reviewPick.slice())" ${ready?'':'disabled'}>${ready?`Commit to these ${need} ▸`:`Pick ${need}`}</button></div>`, true);
 }
 function offerMandate(){
   if(state.mandate || (state.mandateCooldown||0)>0) return;
@@ -1706,7 +1706,7 @@ function tickRivalSnatch(){
     state.contractOffers=(state.contractOffers||[]).filter(x=>x.id!==o.id);
     if(r){ const rs=rivalStateFor(r); rs.capital=(rs.capital||0)+RIVAL_SNATCH_CAPITAL_BUMP;
       log('bad',`${r.flag} ${r.name} snatched the ${o.name} contract out from under you.`);
-      pushFrontPage('rival', r.flag, `${r.name} wins ${o.name}`, 'A contract you left on the table.');
+      pushFrontPage('rival', r.flag, `${r.name} wins ${o.name}`, 'A contract you left on the table.',{about:['rival',r.id]});
     }
   }
   if(campaignRandom()>0.5) return; // loose cadence, matching the other monthly rolls in this block
@@ -4519,8 +4519,8 @@ function fireRivalFirst(r, f){
     state.scooped[f.missionId]=true;
     const mm=MISSIONS.find(x=>x.id===f.missionId);
     log('bad', `Scooped: ${r.name} beat you to "${mm.name}" — its first-time payout is cut to ${Math.round(SCOOP_PAYOUT_MULT*100)}% (rep reward unaffected).`);
-    pushFrontPage('scoop', '📰', `Scooped: ${r.name} claims ${mm.name}`, `Their first-time payout on it is cut to ${Math.round(SCOOP_PAYOUT_MULT*100)}%.`);
-  } else pushFrontPage('rival', r.flag, `${r.name} claims: ${f.name}`, ours ? `${state.year} — ${r.name} matches a milestone your program reached first.` : `${state.year} — ${r.name} reaches a milestone your own program hasn't.`);
+    pushFrontPage('scoop', '📰', `Scooped: ${r.name} claims ${mm.name}`, `Their first-time payout on it is cut to ${Math.round(SCOOP_PAYOUT_MULT*100)}%.`,{about:['rival',r.id]});
+  } else pushFrontPage('rival', r.flag, `${r.name} claims: ${f.name}`, ours ? `${state.year} — ${r.name} matches a milestone your program reached first.` : `${state.year} — ${r.name} reaches a milestone your own program hasn't.`,{about:['rival',r.id]});
   if(f.marketImpact){ // M5: a rival's cost/reuse breakthrough triggers an industry price war
     state.rivalThreat[r.id]+=1;
     state.econEvents.push({id:'pricewar_'+r.id, label:`${r.name} price pressure`, kind:'bad', payoutMult:f.marketImpact.payoutMult, monthsLeft:f.marketImpact.months});
@@ -4688,7 +4688,7 @@ function maybeRivalDisaster(r, rs){
   recordEvent('rival','rival',`${r.name} had a crew stranded in deep space.`,[aboutRival(r)]);
   log('bad', `${r.flag} ${r.name} DISASTER — a crewed vehicle is stranded in deep space. A decision is needed.`);
   if(distress) log('rival', `${r.flag} ${r.name}: “${distress}”`);
-  pushFrontPage('disaster', r.flag, `${r.name} crew stranded in deep space`, 'The world is watching to see if anyone will help.');
+  pushFrontPage('disaster', r.flag, `${r.name} crew stranded in deep space`, 'The world is watching to see if anyone will help.',{about:['rival',r.id]});
   _pendingRivalDisaster={ rivalId:r.id }; // surfaced by maybeShowRivalDisaster() after the advance settles
 }
 function maybeShowRivalDisaster(){ if(_pendingRivalDisaster && !_pendingSetback && !_pendingLogiMishap) showRivalDisasterModal(); } // setback/mishap/inquiry take priority
@@ -4949,7 +4949,7 @@ function showResearchNoticeModal(ids){
 // Time Granularity slice 2: the player's time control. Advance N days, then render + surface any
 // pending R&D setback (the one decision the monthly tick can raise). Overhead accrues per day, so
 // short steps cost proportionally — there is no free time.
-function stepTime(days){ beginTimeRun(); try{ advanceDays(days); }finally{ endTimeRun(''); } settleClock(); }
+function stepTime(days){ if(reviewHoldsClock()) return; beginTimeRun(); try{ advanceDays(days); }finally{ endTimeRun(''); } settleClock(); }
 /* OV-C5.5: every way of moving the clock ends here. "Next event" used to skip it, so a setback stopped the clock with no dialog and held it there. */
 function settleClock(){ if(state.over) return; render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowResearchNotice(); maybeShowDiscovery(); }
 function advanceMonth(){ stepTime(DAYS_PER_MONTH); } // #26: one-month step (used by the advisor nudge)
@@ -4967,7 +4967,7 @@ let _timeInterrupted=false;
 function timeInterrupt(why){ _timeInterrupted=true; noteTimeStop(why); try{ stopTimeAuto(); }catch(e){} }
 const NEXT_EVENT_GRACE_DAYS=35;
 function runToNextEvent(){
-  if(state.over) return;
+  if(state.over||reviewHoldsClock()) return;
   stopTimeAuto(); _timeInterrupted=false; beginTimeRun();
   /* OV-C2.4: only dated items, one day per step. This used to count days but advance months, so a deadline with
      nothing before it could be passed by a year, and any standing "now" item turned the button into a month step. */
@@ -8357,7 +8357,7 @@ function finalizeLaunch(ctx, ops){
       advance(6);
       state.crewLost=(state.crewLost||0)+m.crew;
       log('bad',`${m.name}: ABORT COMMAND FAILED. No fitted launch-escape system could pull the crew clear during ascent. ${outcome.story} Vehicle and crew lost; six-month stand-down, −${rep} rep.`,null,phaseDetail);
-      pushFrontPage('disaster','⚠',`${m.name}: crew lost`,outcome.story);
+      crewLossPage(ctx,m,outcome);
       applyEraStakes('loss of the crew and vehicle');
       state.poachHeat=Math.max(state.poachHeat||0,POACH_HEAT_ON_FATAL);
       triggerHearing(ctx);
@@ -8382,6 +8382,7 @@ function finalizeLaunch(ctx, ops){
     loseAssignedCrew(ctx.crewId, m.name, outcome.story);
     advance(6); // grounding + investigation
     log('bad',`${m.name}: LOST IN DEEP SPACE — ${outcome.story} A long inquiry follows, −${rep} rep.`, null, phaseDetail);
+    crewLossPage(ctx,m,outcome);
     applyEraStakes('loss of the crew'); // CE4(c): era-scaled compounding setback
     state.poachHeat=Math.max(state.poachHeat||0, POACH_HEAT_ON_FATAL); // E1.1: instability rivals press on
     triggerHearing(ctx); // E1.1: the political response to a fatal crewed loss (inquiry above is the engineering one, uncrewed-only)
@@ -8406,7 +8407,7 @@ function finalizeLaunch(ctx, ops){
       advance(6); // grounding + investigation
       state.crewLost=(state.crewLost||0)+m.crew; // chronicle: the price paid
       log('bad',`${m.name}: CATASTROPHE. The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — ${outcome.story} Vehicle lost with all ${m.crew} aboard. Six-month stand-down, −${rep} rep. Fit a launch-escape system before flying crew again.`, null, phaseDetail);
-      pushFrontPage('disaster', '⚠', `${m.name}: crew lost`, outcome.story);
+      crewLossPage(ctx,m,outcome);
       applyEraStakes('loss of the crew and vehicle'); // CE4(c): era-scaled compounding setback
       state.poachHeat=Math.max(state.poachHeat||0, POACH_HEAT_ON_FATAL); // E1.1: instability rivals press on
       triggerHearing(ctx); // E1.1: the political response to a fatal crewed loss
@@ -9706,22 +9707,6 @@ function checkPersonnelEvents(){
 
 
 /* ---------- modals ---------- */
-// ── Slice B: epoch victories also file an Agency Wire front page and expose a "Read the front page ▸"
-// link that renders it through the SAME shared frontPageHTML path Slice A used for milestones and the
-// Chronicle browser.
-// (Epoch victories previously filed NO wire entry at all — they short-circuit showMilestoneModal via
-// pendingCelebration — so this also finally records these landmark firsts in the Chronicle wire.)
-let _victoryWire=null; // transient: the front-page entry the currently-open victory modal links to
-function victoryWireBtn(icon, headline, dek){
-  const existing=frontPages().find(x=>x.kind==='milestone' && x.headline===headline); // guard: re-showing a victory must not duplicate its wire entry
-  if(existing){ _victoryWire=existing; }
-  else { pushFrontPage('milestone', icon, headline, dek); _victoryWire=frontPages()[0]; }
-  return `<button class="btn ghost" style="margin-top:8px" onclick="showVictoryWire()">Read the front page ▸</button>`;
-}
-function showVictoryWire(){
-  if(!_victoryWire) return;
-  showModal(`${frontPageHTML(_victoryWire, true)}<button class="btn launch" style="width:100%;margin-top:10px" onclick="hideModal()">Keep flying ▸</button>`, 'newspaper');
-}
 // OV-C1.5: say what was achieved, then the advisor's own next step, so the screen can never point at work that is
 // already done, locked or unaffordable. Facts that vary by route (landers, days away) come from the mission flown.
 function victoryNextHTML(){
@@ -9729,45 +9714,46 @@ function victoryNextHTML(){
   if(!rec||rec.kind==='advance') return '';
   return `<p class="muted">Next step · <b>${rec.title}</b>${rec.detail?`<br>${rec.detail}`:''}</p>`;
 }
-function showVictory(title, body, icon, headline, dek){
-  showModal(`<h2>${title}</h2>
+/* OV-C6.4: the front page leads, and is filed once however often the screen is shown. */
+function showVictory(title, body, icon, id, dek, headline){
+  const m=missionById(id)||{id,name:title}, page=firstPage(m,icon,dek,headline), known=frontPages().find(x=>x.kind==='milestone'&&(page.more?x.key===page.more.key&&x.icon===icon:x.headline===page.headline)), e=known||fileFirstPage(m,icon,dek,headline);
+  showModal(`${frontPageHTML(e,true)}<h2 style="margin-top:14px">${title}</h2>
     <p>${body}</p>
     ${victoryNextHTML()}
-    <button class="btn" onclick="hideModal()">Keep flying</button>
-    ${victoryWireBtn(icon,headline,dek)}`);
+    <div class="page-actions">${pageEvidenceHTML(e)}<button class="btn launch" type="button" data-first onclick="hideModal()">Keep flying ▸</button></div>`,'newspaper');
 }
 function victory(){
   showVictory('Orbit achieved.',
     `${esc(state.company||'The company')} has put its first payload into orbit. Staying up takes about 7.8 km/s of sideways speed, and climbing through the air and gravity cost more on top. Your rocket had enough for both.`,
-    '🛰','First payload reaches orbit','Orbital velocity achieved — the summit of the Pioneer era.');
+    '🛰','first_sat','Its first payload is circling the Earth.');
 }
 function victoryM2(){
   showVictory('Endurance achieved.',
     'Three crew spent four months in orbit and came home alive. Every day of air, water and food rode up with them as payload, and the rocket had to lift all of it.',
-    '👩‍🚀','Crew endures the long flight','Three crew, four months in orbit, home alive.');
+    '👩‍🚀','endurance','Three crew, four months in orbit, home alive.');
 }
 function victoryM3a(){
   showVictory('The Moon, orbited.',
     'You flew a crew to lunar orbit and brought them home. One transfer stage left Earth, braked at the Moon and burned for home again, carrying the propellant for each later burn through every earlier one.',
-    '🌙','Crew rounds the Moon and returns','A crew reaches lunar orbit and comes home again.');
+    '🌙','luna_orbit','A crew reaches lunar orbit and comes home again.');
 }
 function victoryM3aii(m=missionWithArch('luna_landing')){
   const lander=(m.modules||[]).includes('lander');
   showVictory('Boots on the Moon.', lander
     ? 'Two crew rode the descent stage down, walked on another world and lifted off in the ascent stage to meet the transfer stage waiting in orbit. The descent stage is still standing where they landed.'
     : 'Two crew rode the transfer stage down to the surface, walked on another world and flew the same stage back up and home, with no separate lander.',
-    '🌙','Boots on the Moon',lander?'Two crew walk on another world and fly the ascent stage home.':'Two crew walk on another world and fly the same ship home.');
+    '🌙','luna_landing',lander?'Two crew walk on another world and fly the ascent stage home.':'Two crew walk on another world and fly the same ship home.');
 }
 function victoryM3b(m=missionWithArch('mars_orbit')){
   showVictory('Mars, and back.',
     `Three crew spent ${m.days} days away from Earth. They braked into Mars orbit, held there until the planets lined up, then burned for home.`,
-    '🔴','Mars, reached and returned',`Three crew, ${m.days} days away, home again.`);
+    '🔴','mars_orbit',`Three crew, ${m.days} days away, home again.`);
 }
 function victoryM3bii(reason){
   showVictory('Propellant from beyond the pad.', reason==='depot'
     ? 'This mission drew propellant from your orbital depot, so the launch vehicle did not have to lift it from the ground along with everything else.'
     : 'One of this mission\'s burns used propellant made at the destination. That propellant never had to leave Earth or be carried through the burns before it.',
-    '⛽','The tyranny of the rocket equation, broken',reason==='depot'?'A mission departs on propellant staged in orbit.':'A mission flies on propellant made off Earth.');
+    '⛽',(flightLog().filter(f=>f.kind==='success').pop()||{}).missionId,reason==='depot'?'It took on propellant waiting in orbit.':'It burned propellant made away from Earth.',`${state.company} flies on propellant it did not launch from Earth with`);
 }
 // ── CE4(c): era-scaled failure stakes + bailout retune ────────────────────────────────
 // "Stakes rise, they don't shift earlier": every term is keyed to eraStakesFrac(), which is 0 in
@@ -10208,7 +10194,7 @@ function showModal(html,view,locked){
   modalEl.classList.remove('hidden');
   if(!wasOpen){ mb.classList.add('modal-entering'); mb.addEventListener('animationend',()=>mb.classList.remove('modal-entering'),{once:true}); }
   try{ if(!mb.getAttribute('tabindex')) mb.setAttribute('tabindex','-1'); }catch(e){}
-  if(!wasOpen){ try{ const f=modalFocusableElements(mb); if(f.length){ f[0].focus({preventScroll:true}); } else { mb.focus({preventScroll:true}); } mb.scrollTop=0; modalEl.scrollTop=0; }catch(e){} } /* a long dialog opens at its heading, not at its first button */
+  if(!wasOpen){ try{ const f=modalFocusableElements(mb); if(f.length){ (f.find(x=>x.hasAttribute&&x.hasAttribute('data-first'))||f[0]).focus({preventScroll:true}); } else { mb.focus({preventScroll:true}); } mb.scrollTop=0; modalEl.scrollTop=0; }catch(e){} } /* a long dialog opens at its heading, not at its first button */
 } // view=true → wide, left-aligned, scrollable deep-view layout
 function hideModal(){
   // A flight call is released by its resolver. Escape cannot orphan it.

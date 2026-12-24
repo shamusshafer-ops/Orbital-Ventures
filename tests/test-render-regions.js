@@ -69,8 +69,7 @@ document.getElementById = function(id){
   return el;
 };
 
-// Deterministic PRNG so a render's own random-driven content (e.g. pickNewsFiller, which is
-// intentionally re-picked fresh every render per its own header comment) can be pinned to an
+// Deterministic PRNG so a render's own random-driven content can be pinned to an
 // identical sequence across two back-to-back render() calls — otherwise a real idempotence
 // check would false-fail on that *intentional* re-randomization. Also makes the whole scripted
 // run byte-reproducible across repeat runs.

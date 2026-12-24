@@ -9235,3 +9235,21 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Also fixed.** The Rivals label at the Cape read "threat: [object Object]".
 
 **Checks.** `tests/test-comeback.js`, 82 checks, with 25 planted errors all caught. The caption was watched in a real browser through a good flight, a lost one and a flight past an in-space loss. Save version 95.
+
+## OV-C6.4 · Front pages and the year in review (24 December 2026)
+
+**Before.** A first was announced with the mission's name, and landmark firsts hid their front page behind a button. The stories under the headline were invented, and choosing them drew from the campaign's random numbers, so looking at a page could change what happened later. The annual review was a table of totals.
+
+**Changed**
+- **Front pages are written from the flight**: the rocket, the attempt, who led it, who was on console, whether a rival was first and what is now within reach. Landmark firsts open on the page itself.
+- **Other news on a page is real**, from the past year of the company record. The invented stories are gone, and nothing is drawn at random.
+- **The annual review tells the year**: what happened, what moved the money, what was promised against what was delivered, who mattered and which records fell. Totals, rivals and budget fold away. Choosing two objectives is unchanged.
+- **A quiet year is one line.**
+- **Every headline can be followed** to the flight, person or customer in the record. During the review this puts it aside; the clock stays still until it is answered.
+- **Company History** leads with the newest front page, then every year in one line each, and career records.
+
+**Also fixed.** Milestone dialogs showed the word CONTEXT where the real history should be. A crew lost in deep space now gets a front page, as one lost on ascent already did. Rival news no longer pushes the company's own pages out of the archive.
+
+**Limits.** Front pages from older saves keep their old words. The money line needs the monthly books, which go back two years. A missed delivery is common enough that few years count as quiet: 2 of 20 and 1 of 24 in two sample careers.
+
+**Evidence.** `test-year-review.js`, 58 checks; 29 planted errors, all caught after two checks were made stricter and one redundant line was removed.

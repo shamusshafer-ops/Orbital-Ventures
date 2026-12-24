@@ -84,6 +84,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showChronicle` | The 1990, 2060 and 2100 ceremonies, and retirement. The everyday record is the Company History page | Company History |
 | `showFailure`, `showFailureModal` | A failure beside the attempt after it: the part, what is known and what changed. From the last flight and from a finished rocket | Operations |
 | `openRecordOf` | The company record for one rocket, person or customer | Company History |
+| `openRecordYear` | Company History, searched for one year | Company History |
 | `openHistoryRecord` | Company History on its record tab | Company History |
 | `openPrograms` | Company History on its Programs and ambition tab | Company History |
 | `openPublicSupport` | Finance, at the public support card | Finance |
@@ -124,7 +125,7 @@ These interrupt. OV-C2.4 decides which still stop the clock and which become inb
 | `showEraInterstitial` | New era begins | Headquarters, routine notice |
 | `showMilestoneModal` | A first | Company History, routine notice |
 | `showVictory` | A landmark first | Company History, routine notice |
-| `showVictoryWire` | Its front page | Company History |
+| `showYear`, `showYearModal` | One past year: what happened, what was promised, who mattered | Company History |
 | `showInsolvencyContinuityModal` | Out of cash: financing or reorganization | Finance |
 | `showReorganizationSuccessModal` | Recovery flight succeeded | Finance |
 

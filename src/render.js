@@ -32,9 +32,9 @@ const FRONT_PAGE_CAP=100; // E0.5-A fold-in: raised 24→100 so the Chronicle re
 const FRONT_PAGE_RENDER_PAGE=20;
 let _frontPageVisible=FRONT_PAGE_RENDER_PAGE;
 function frontPages(){ return state.frontPages=state.frontPages||[]; }
-function pushFrontPage(kind, icon, headline, dek){
-  frontPages().unshift({abs:absMonth(), kind, icon, headline, dek});
-  if(frontPages().length>FRONT_PAGE_CAP) frontPages().pop();
+function pushFrontPage(kind, icon, headline, dek, more){ // `more`: {key: flight id, day, facts, about}; see wire.js
+  frontPages().unshift({abs:absMonth(), kind, icon, headline, dek, ...more});
+  if(frontPages().length>FRONT_PAGE_CAP) dropFrontPage(frontPages());
 }
 const FRONT_PAGE_KIND_LABEL={milestone:'MILESTONE', scoop:'SCOOPED', disaster:'DISASTER', rival:'RIVAL WIRE'};
 // Slice C (2026-07-12): the shared newspaper renderer — now a class-driven .frontpage card so its
@@ -42,48 +42,24 @@ const FRONT_PAGE_KIND_LABEL={milestone:'MILESTONE', scoop:'SCOOPED', disaster:'D
 // CSS. Structure is intentionally era-agnostic: the fp-chrome bar is hidden except in the spacex era,
 // where CSS reveals it as a browser-chrome flourish. All four callers (milestone/hearing/victory/
 // Chronicle) render through this one function, so they inherit the treatment for free.
-// Slice C-filler (2026-07-12): pick 1-2 eligible NEWS_FILLER archetypes by weight (no repeats within
-// one edition), state-derived so they read as current. Each build() is guarded so a bad archetype can
-// never break the real edition it rides inside. Not persisted — re-picked fresh every render.
-function pickNewsFiller(n){
-  n=n||1; const st=state, eraIdx=eraIndex(currentEra());
-  const avail=(typeof NEWS_FILLER!=='undefined'?NEWS_FILLER:[]).filter(a=>eraIdx>=(a.minEra||0) && (!a.req||a.req(st)));
-  const out=[];
-  while(out.length<n && avail.length){
-    const total=avail.reduce((s,a)=>s+Math.max(0,a.weight?a.weight(st):1),0);
-    if(total<=0) break;
-    let r=Math.random()*total, idx=0;
-    for(;idx<avail.length-1;idx++){ r-=Math.max(0,avail[idx].weight?avail[idx].weight(st):1); if(r<=0) break; }
-    const arch=avail.splice(idx,1)[0]; // consume so an edition never repeats an archetype
-    try{ const b=arch.build(st, eraIdx); if(b && b.headline && b.blurb) out.push(b); }catch(err){}
-  }
-  return out;
-}
-function newsFillerHTML(briefs){
-  if(!briefs || !briefs.length) return '';
-  return `<div class="fp-fold">${briefs.map(b=>`<div class="fp-brief"><div class="fp-brief-h">${esc(b.headline)}</div><div class="fp-brief-b">${esc(b.blurb)}</div></div>`).join('')}</div>`;
-}
-// withFiller: the 3 live edition triggers (milestone/hearing/victory) pass true → 1-2 fresh below-the-
-// fold briefs are appended. The Chronicle replay (showFrontPage) passes nothing → no filler: a browsed
-// archive edition is history, so re-rolling current staff/rivals/mood onto it would be anachronistic.
-function frontPageHTML(e, withFiller){
+// `live` adds what else happened that year. A page opened later stands alone, because today's news is not its news.
+function frontPageHTML(e, live){
   const kind=FRONT_PAGE_KIND_LABEL[e.kind]||'';
-  const filler=withFiller ? newsFillerHTML(pickNewsFiller(1 + (Math.random()<0.5?1:0))) : '';
   return `<div class="frontpage">
     <div class="fp-chrome"><span class="fp-dot"></span><span class="fp-dot"></span><span class="fp-dot"></span><span class="fp-url">orbitalwire.news/${esc((kind||'wire').toLowerCase())}</span></div>
     <div class="fp-body">
       <div class="fp-masthead">The Orbital Wire</div>
-      <div class="fp-dateline">${dateOfAbs(e.abs)}</div>
+      <div class="fp-dateline">${e.day!=null?dayToDate(e.day):dateOfAbs(e.abs)}</div>
       <div class="fp-kind">${kind}</div>
       <h2 class="fp-headline">${e.icon} ${esc(e.headline)}</h2>
       ${e.dek?`<p class="fp-dek">${esc(e.dek)}</p>`:''}
-      ${filler}
+      ${pageFactsHTML(e)}${live?alsoInNewsHTML(e):''}
     </div>
   </div>`;
 }
 function showFrontPage(idx){
   const e=frontPages()[idx]; if(!e) return;
-  showModal(`${frontPageHTML(e)}<button class="btn" style="width:100%;margin-top:10px" onclick="hideModal()">Close</button>`, 'newspaper');
+  showModal(`${frontPageHTML(e)}<div class="page-actions">${pageEvidenceHTML(e)}<button class="btn" type="button" data-first onclick="hideModal()">Close</button></div>`, 'newspaper');
 }
 function frontPagesHTML(){
   if(!frontPages().length) return '<div class="dim" style="font-size:12px">No wire copy yet — a first, a disaster or a scoop will file the opening edition.</div>';
@@ -91,7 +67,7 @@ function frontPagesHTML(){
   const rows=visible.map((e,i)=>`<div onclick="showFrontPage(${i})" style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:12px;cursor:pointer" onmouseover="this.style.background='var(--panel2)'" onmouseout="this.style.background=''">
     <span style="flex:0 0 16px">${e.icon}</span>
     <span style="color:var(--ink);flex:1">${esc(e.headline)}</span>
-    <span class="dim" style="font-size:11px">${dateOfAbs(e.abs)}</span>
+    <span class="dim" style="font-size:11px">${e.day!=null?dayToDate(e.day):dateOfAbs(e.abs)}</span>
   </div>`).join('');
   return rows+(visible.length<pages.length?`<button class="btn ghost" style="width:100%;margin-top:6px" onclick="showOlderFrontPages()">Show older editions · ${pages.length-visible.length} remaining</button>`:'');
 }

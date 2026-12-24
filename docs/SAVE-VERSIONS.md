@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v96 — OV-C6.4 front pages and the year in review
+
+Entries in `state.frontPages` can carry `key` (a flight's id), `day` (when it ended), `facts` (a list of [label, text], written once) and `about` ([kind, id], for pages about a rival). `state.annals` gains one entry of type `review` a year, dated 31 December, whose `note` lists each objective as Met, Missed or Not counted. Older pages and years have none of these and show less.
+
 ## v95 — OV-C6.3 a failure and the attempt after it
 
 Entries in `state.flightLog` can carry `built` (the hardware as it flew, in `hardwareConfig` form), `paint`, `phase` (where it failed), `lessons` (a list of `{day, why, flaw}`: what an investigation concluded) and `back` (`{of, changed, lesson, held}`: the failed flight this one follows, how the rocket differed and what was known at lift-off, and whether the part worked; `held` is null when that part was never reached). A flight that neither fell short nor followed a failure drops `built` and `paint` when it lands. `state.lastDebrief` gains `flight`. Older failures have none of these and are shown without a picture.

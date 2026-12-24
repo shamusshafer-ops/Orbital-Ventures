@@ -125,8 +125,7 @@ function historyPageHTML(){
   const tab=(k,label)=>`<button class="bench-tab${historyTab===k?' active':''}" type="button" aria-pressed="${historyTab===k}" onclick="setHistoryTab('${k}')">${label}</button>`;
   return `${pageHeadHTML('Company History',`${state.company}: what happened, who did it, and what comes next.`,'--dom-exploration')}
     <div class="bench-tabs">${tab('record','The record')}${tab('programs','Programs and ambition')}${tab('career','Career timeline')}</div>${historyTab==='career'?careerPageHTML():''}
-    ${historyTab==='record'?`${_record.about?recordCardHTML():''}<div class="card history-record">${chronicleRecordHTML(true)}</div>${_record.about?'':recordCardHTML()}${memorialHTML()}
-      <div class="card"><h3>📰 The Orbital Wire</h3>${frontPagesHTML()}</div>
+    ${historyTab==='record'?`${reviewWaitingHTML()}${_record.about||_record.find?recordCardHTML():''}${wireCardHTML()}${yearsCardHTML()}${careerRecordsHTML()}<div class="card history-record">${chronicleRecordHTML(true)}</div>${_record.about||_record.find?'':recordCardHTML()}${memorialHTML()}
       <div class="card"><h3>Step down</h3><p class="muted">See your final record and end the campaign. You are asked again before anything closes.</p>${pageButton('Retire…',"showChronicle('retire')")}</div>`:''}`;
 }
 

@@ -21,14 +21,14 @@ fresh(); { check('the race is on', racesFor().some(x=>x.m.id==='crew_orbit')); c
   check('the rival loses momentum', rivalStateFor(V).momentum<mom);
   check('the contract is still open', !state.completed.crew_orbit&&missionFlyable(M('crew_orbit'))&&PROGRAMS.find(p=>p.id==='mercury').missions.some(id=>!state.completed[id]));
   fireRivalFirst(V,CF); check('a rival who follows cannot scoop it', !state.scooped.crew_orbit&&state.rivalFired[key]); check('and the contract pays in full', Math.abs(estMissionPayout(M('crew_orbit'),false)/pay0-1)<0.15,[pay0,estMissionPayout(M('crew_orbit'),false)]);
-  check('the Rivals page says matched', (renderRivals(),/Matched later/.test($('rivalsCard').innerHTML))); check('they are not said to be first', !/got there first/.test(rivalRaceLine('crew_orbit'))&&/before|beat|edged/.test(rivalRaceLine('crew_orbit')),rivalRaceLine('crew_orbit'));
+  check('the Rivals page says matched', (renderRivals(),/Matched later/.test($('rivalsCard').innerHTML))); check('they are not said to be first', !/did it first/.test(rivalRaceLine('crew_orbit'))&&/before|beat/.test(rivalRaceLine('crew_orbit')),rivalRaceLine('crew_orbit'));
   const m1=rivalStateFor(V).momentum; fly('crew_orbit'); check('flying it later pays, and is not a second blow to the rival', !!state.completed.crew_orbit&&rivalStateFor(V).momentum>=m1-1e-9); }
-fresh(); fireRivalFirst(V,CF); check('a rival who is first does scoop it', state.scooped.crew_orbit===true&&/got there first/.test(rivalRaceLine('crew_orbit')));
+fresh(); fireRivalFirst(V,CF); check('a rival who is first does scoop it', state.scooped.crew_orbit===true&&/did it first/.test(rivalRaceLine('crew_orbit')));
 
 fresh(); { state.completed.multi_day=true; const m0=rivalStateFor(V).momentum, n=state.log.length; creditFeats(M('crew_orbit')); check('a feat already shown costs the rival nothing more', rivalStateFor(V).momentum===m0&&state.log.length===n); }
 
 /* ---- when rivals really did things ---- */
-fresh(); state.year=1951; state.month=4; fireRivalFirst(V,CF); check('the real month is kept', rivalClaimYear(V,CF)===1951&&rivalClaimAbs(V,CF)===absMonth()); { const e=chronicleEntries().find(x=>x.who===V.name); check('the chronicle uses it', e&&e.abs===absMonth(),e); } check('so does the message', /\(1951\)/.test(rivalRaceLine('crew_orbit')));
+fresh(); state.year=1951; state.month=4; fireRivalFirst(V,CF); check('the real month is kept', rivalClaimYear(V,CF)===1951&&rivalClaimAbs(V,CF)===absMonth()); { const e=chronicleEntries().find(x=>x.who===V.name); check('the chronicle uses it', e&&e.abs===absMonth(),e); } check('so does the message', /in 1951\./.test(rivalRaceLine('crew_orbit')));
 delete state.rivalDates; check('an older save falls back to history', rivalClaimYear(V,CF)===CF.year); { const back=JSON.parse(JSON.stringify(state)); check('and still draws', !/undefined|NaN/.test(chronicleRecordHTML()+rivalsPageHTML())&&!!back); }
 
 /* ---- the race page ---- */
