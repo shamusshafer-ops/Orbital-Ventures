@@ -17,7 +17,7 @@
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C6.1.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C6.2.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -86,7 +86,7 @@
 
 **Player outcome.** I can explain how this particular company became successful and remember the people and machines involved.
 
-- [ ] **OV-C6.1 · Connect the company record.** Link settled events to named vehicles, people, customers, rivals, facilities and prior incidents. Protect facts through reload, retirement and later redesign.
+- [x] **OV-C6.1 · One linked, searchable company record** — `9cc8240`
   - *Also covers:* Text search over the company record. The archive exists; only category filters do today.
 - [ ] **OV-C6.2 · Let the Cape grow.** Tie visible facility changes to actual construction and operation. Frame the same recognizable rocket on the bench and pad. Keep fallback views and routine-flight shortcuts.
 - [ ] **OV-C6.3 · Make a failure and comeback memorable.** Revisit the affected stage, show the investigation and reveal what changed on the next attempt. Respect uncertain evidence and the actual outcome. Preserve safety decisions in every playback mode.
