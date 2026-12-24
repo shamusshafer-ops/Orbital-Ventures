@@ -13,11 +13,11 @@
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
 | — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
-| 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 5 steps |
+| 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 4 steps |
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C5.2**, starting with what seeded runs can measure. OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C5.3.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -73,8 +73,7 @@
 **Player outcome.** A full exploration career has roughly twenty hours of changing problems. A specialist can pursue a shorter ambition and keep operating.
 
 - [ ] **OV-C5.1 · Establish checkpoints.** *Recording is built (Company History › Career timeline). Open until the owner has played through the points.* Use the nine bands in design §8. Record owner time at first launch, first satellite, sustained service, crew orbit, lunar landing, scaled operations, sustained Mars work, outer-system activity and retrospective. Preserve starting settings and strategy.
-- [ ] **OV-C5.2 · Measure the opening and first satellite.** Compare Napkin and Engineer, at least one loss streak, conservative testing and aggressive development. Log affordable retries, reorganization, unproductive waits and the cost jump to orbit. Adjust one source of difficulty at a time. Decide whether finishing the Pioneer Program should pull rivals forward ten years.
-  - *Also covers:* 4 of 30 seeded Engineer openings still end in reorganization. If the jump to First Satellite is the cause, one paid job at about 8,000 m/s would smooth it.
+- [x] **OV-C5.2 · The opening and First Satellite, measured** — `c06018f`
 - [ ] **OV-C5.3 · Test economic alternatives.** Compare a service specialist, an exploration program and an infrastructure operator. Measure capacity utilization, income mix, unspent cash relative to the next objective, chosen investments and abandoned commitments. Diagnose dominant strategies before changing costs.
   - *Also covers:* Too much late-game cash: engaged programs held decades of operating costs by 1990. A draft answer, Grand Programs (multi-year capital projects) and outpost leases, exists uncommitted in the owner's local clone from November 19. Review it here before designing a new one.
 - [ ] **OV-C5.4 · Audit progression and rival pressure.** Verify frontier advancement, research and crew readiness, science supply, scheduling and the first actionable race. Test Multi-Day before Crewed Orbit against actual orbit requirements. Keep feat credit distinct from contract payout.
