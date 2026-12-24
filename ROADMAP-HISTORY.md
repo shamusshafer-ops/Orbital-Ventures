@@ -8958,3 +8958,35 @@ year. Outer system: Jupiter or beyond, so the Belt does not count. Retrospective
 including the clock running on browser input events. `SAVE_VERSION` is 89.
 
 **Still open.** The times themselves: they need the owner to play. Campaigns from before v89 show earlier points as not timed. Two branches of one campaign share an id, so playing them in turn adds to the undone hours.
+
+### 2026-12-24 — OV-C5.2: the opening and First Satellite, measured (Claude)
+
+`tools/opening-report.js` plays each opening with the bot until First Satellite works, the company needs a reorganization, or 1952. Thirty seeds per row, before any change:
+
+| Player | Reached orbit | Needed reorganization | Median date | Losses that left too little for another try |
+|---|---|---|---|---|
+| Engineer | 30 of 30 | 0 | Oct 1944 | 8 of 63 |
+| Engineer, static fire before every flight | 29 | 1 | Jan 1945 | 9 of 78 |
+| Engineer, no early research, bold launch calls | 29 | 1 | Jun 1944 | 8 of 65 |
+| Engineer, first 3 flights lost | 25 | 5 | Apr 1946 | 37 of 183 |
+| Engineer, first 2 satellites lost | 30 | 0 | Oct 1945 | 34 of 117 |
+| Engineer, first 3 satellites lost | 29 | 1 | May 1946 | 49 of 143 |
+| Napkin | 30 | 0 | Mar 1944 | 0 of 29 |
+| Napkin, static fire before every flight | 30 | 0 | Mar 1944 | 0 of 32 |
+| Napkin, first 3 satellites lost | 30 | 0 | Mar 1945 | 14 of 109 |
+
+**The older "4 of 30 Engineer openings end in reorganization" no longer holds.** It is 0 of 30 today.
+
+**First Satellite is a big step but not where companies die.** Its rocket costs about four times the one before ($1.74M to $7.32M, median), and the bot has about $15M when it orders it. Of the 8 companies that needed a reorganization, 6 had
+not tried a satellite yet. The proposed paid job near 8,000 m/s would come too late for them, so it was not added.
+
+**Waiting.** Only the player who loses the first three flights has a dead stretch: about 150 days with nothing to build, until cash runs out and the bridge loan opens. In the runs read turn by turn that is a few presses of "next event".
+
+**Tried and rejected: borrowing before the cash is gone.** It removed the wait and brought orbit forward by 3 to 6 months for the companies that got there, but over 90 seeds 32 companies then needed a reorganization instead of 17. It was still worse when loans paid for flights before
+research (24 against 15) and when only the first loan could be taken early (28 against 17). Why waiting helps was not established. No opening difficulty was changed.
+
+**The Pioneer Program keeps pulling rivals forward.** They move to the year of the era that opens, not by a fixed ten years. Eight staffed campaigns to 1957, at three strengths: with the full jump the player reached orbit about 4 to 5 years ahead and
+crewed orbit 2 to 5 years ahead, and rivals landed on the Moon first in 7 of 8. At half strength no rival beat the player to any of the three. With no jump rivals did nothing at all by 1957. The full jump is the only one that gives a race. The bot
+also landed on the Moon by 1957 less often with it (2 of 8, against 5 of 8 at both weaker settings), which OV-C5.4 should look at.
+
+**Limits.** The bot shows dates, cash and odds, not how the opening feels or how long it takes a person; that waits for the times in OV-C5.1. It hires nobody in the opening runs and always answers launch calls aggressively.
