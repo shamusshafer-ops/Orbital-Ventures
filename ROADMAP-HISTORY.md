@@ -9172,3 +9172,23 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Limits.** The bot does not know what a last call means, so it ignores about a quarter of them. That is the rise from 3% to 5%, and it is why deliveries did not improve. Closures were 1 of 15 before and 2 of 15 after, which is chance. How much of a person's time goes to waiting still needs the owner's play.
 
 **Evidence.** `test-interruptions.js`, 33 checks; 16 planted errors, all caught after three checks were added.
+
+## OV-C6.1 · The company record (24 December 2026, SAVE_VERSION 94)
+
+**Found**
+- The permanent history was plain text: no day, no links, and a small box in Company History with no search.
+- **A flight that killed its crew left no line in it.** Nor did a partial result, a loss in deep space, a rescue or a flight called off. Contracts, people joining and leaving, rival firsts and closed sites were missing too.
+- Investigations are forgotten after the latest 12, so what was learned from an early loss disappeared.
+
+**Changed**
+- **One record** (`src/record.js`), on the existing history rather than a new store. Each entry is written when something is settled and copies in the day and the names it concerns: rocket, type of rocket, mission, crew leader, flight director, console staff, customer, rival, site and earlier flight.
+- **Every flight result is written, in one place.** A flight that follows a failure of the same job, contract or type of rocket links to it. A first links to the rival who did it earlier, if one did.
+- **Also recorded:** contracts signed, ended, cancelled and missed; people joining and leaving, with years served; types registered, revised and retired; sites and factory expansions; rival firsts and losses; and what an investigation found. Accepting a risk does not claim a cause.
+- **Company History** has a search and filters. Selecting any name gathers its whole story. Rocket, customer and personnel pages link to it, and Back returns to it.
+- **When full, routine news goes first.** Losses and firsts stay longest. The limit is 2,000 entries.
+
+**Checked against real careers.** Bots to 1966 left 238 to 267 entries, about 66 KB of a 650 KB save. They showed five faults that were then fixed, among them names stored as `&amp;` and the wrong flight named as the attempt before. A record of 3,000 entries draws in 1 to 2 ms.
+
+**Limits.** Careers begun before this version keep their old lines without links. The bots never register a type of rocket, so revisions and retirement are covered by the tests only.
+
+**Evidence.** `test-company-record.js`, 69 checks; 22 planted errors, all caught.

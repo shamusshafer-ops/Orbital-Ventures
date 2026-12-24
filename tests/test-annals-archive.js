@@ -89,13 +89,14 @@ newGame('engineer');
   newGame('engineer');
   appendAnnal('ok','Something historic.');
   const html=historyPageHTML();
-  check('the Chronicle shows an annals section when the archive is non-empty', /Venture annals/.test(html));
+  check('Company History shows the record when it is not empty', /The company record/.test(html)&&/recordSearch/.test(html));
+  check('the closing ceremony shows the annals too', /Venture annals/.test(chronicleRecordHTML()));
   check('the annals section shows the recorded entry', /Something historic\./.test(html));
-  check('entries are grouped under an era heading', /Pioneer/.test(html));
+  check('entries are grouped under a year', /record-year">1942</.test(html));
 
   newGame('engineer'); state.annals=undefined;
   const html2=historyPageHTML();
-  check('the annals section is omitted entirely when the archive is empty', !/Venture annals/.test(html2));
+  check('an empty record says so and offers no search', /Empty so far/.test(html2)&&!/recordSearch/.test(html2)&&!/Venture annals/.test(html2));
   check('the Chronicle still renders normally with an empty archive', html2.length>200);
 }
 

@@ -173,7 +173,7 @@ function chronicleAnnalsHTML(){
   return `<div class="cc-panel-h" style="margin:0 0 4px">📜 Venture annals — ${a.length} recorded</div>
     <div style="max-height:200px;overflow:auto;border-bottom:1px solid var(--line);padding:2px 0 6px;margin-bottom:10px">${blocks}</div>`;
 }
-function chronicleRecordHTML(){
+function chronicleRecordHTML(onPage){ /* the page has the whole record in its own card */
   const L=legacyScore(); const entries=chronicleEntries();
   const gradeCol={S:'#ffd98a',A:'#58c47a',B:'#4fd1d9',C:'#e8b64c',D:'#e0564f'}[L.grade];
   const rows=entries.map(e=>{ const y=1942+Math.floor(e.abs/12);
@@ -197,7 +197,7 @@ function chronicleRecordHTML(){
       </div>
     </div>
     <div style="max-height:240px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:10px">${rows}</div>
-    ${chronicleAnnalsHTML()}
+    ${onPage?'':chronicleAnnalsHTML()}
     ${chronicleTrendsHTML()}`;
 }
 /* The bookend ceremonies and retirement. The everyday record is the Company History page. */
@@ -10208,7 +10208,7 @@ function renderPersonnelCard(p, sr){
       <button class="btn ghost" style="font-size:12px" onclick="commendPersonnel('${p.id}')" ${canCommend?'':'disabled'}>${sr.commendCooldown>0?`Commend (${sr.commendCooldown}mo)`:`Commend (+${COMMEND_MORALE_BUMP} morale)`}</button>
       ${isAstro?`<button class="btn ghost" style="font-size:12px" onclick="assignAstronaut('${p.id}')">${assigned?'Unassign':'Assign to crew'}</button>`:''}
       <button class="btn ghost danger" style="font-size:12px;margin-left:auto" onclick="firePersonnel('${p.id}')">Let go</button>
-    </div>
+    </div>${recordCount('person',p.id)?`<p style="margin:8px 0 0;font-size:12px">${recordLinkHTML('person',p.id)}</p>`:''}
     </div>
   </div>`;
 }

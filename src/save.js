@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=93; // v93: how the clock and pages are used (state.career.use). v92: the chosen Mars trip travels with its window and its flight (committedWindow.trip, activeFlights[].trip).
+const SAVE_VERSION=94; // v94: history entries carry a day, links and notes (state.annals[].about). v93: how the clock and pages are used (state.career.use). v92: the chosen Mars trip travels with its window and its flight (committedWindow.trip, activeFlights[].trip).
 // v91: when each rival first happened (state.rivalDates). v90: cancelled contracts (state.contractCancels) and the Rescue Service (state.rescue). See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.

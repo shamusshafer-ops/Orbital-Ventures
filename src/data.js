@@ -54,7 +54,10 @@ function makeOrderRecord(x){ x=x||{}; const started=!!x.started; return {schema:
   serial:finiteRecordNumber(x.serial)||null,config:plainRecord(x.config||null),refit:x.refit||null,stock:plainRecord(x.stock||null),run:plainRecord(x.run||null),load:plainRecord(x.load||null),siteFactor:finiteRecordNumber(x.siteFactor)||1}; }
 function makeHullHistoryEvent(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,abs:finiteRecordNumber(x.abs),outcome:String(x.outcome||''),missionId:x.missionId||null,transactionId:x.transactionId||null}; }
 function makeHullRecord(x){ x=x||{}; const history=Array.isArray(x.history)?x.history:[]; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),serial:String(x.serial||''),familyId:x.familyId||null,familyName:String(x.familyName||'Untracked vehicle'),builtAbs:finiteRecordNumber(x.builtAbs),status:HULL_STATUSES.includes(x.status)?x.status:'hangar',flights:finiteRecordNumber(x.flights),reuseCount:finiteRecordNumber(x.reuseCount),recoveryFitted:!!x.recoveryFitted,config:plainRecord(x.config||null),builds:plainRecord(Array.isArray(x.builds)?x.builds:[]),history:history.map(makeHullHistoryEvent)}; }
-function makeCampaignAnnal(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,when:String(x.when||''),y:finiteRecordNumber(x.y),kind:String(x.kind||'other'),msg:String(x.msg||'')}; }
+function makeCampaignAnnal(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,when:String(x.when||''),y:finiteRecordNumber(x.y),kind:String(x.kind||'other'),msg:String(x.msg||''),
+  /* OV-C6.1: what it was about. Left out when empty, to keep saves small. */
+  ...(Number.isFinite(x.day)?{day:x.day}:{}),...(x.type?{type:String(x.type)}:{}),...(x.key?{key:String(x.key)}:{}),...(x.first?{first:true}:{}),...(x.joined?{joined:true}:{}),...(x.note?{note:String(x.note)}:{}),
+  ...(Array.isArray(x.about)&&x.about.length?{about:x.about.map(a=>a.slice(0,4).map(String))}:{})}; }
 // Gate 2 foreground transaction. Only JSON-safe snapshots and stable ids live
 // here; callbacks, DOM nodes, animation frames, and authored mission objects are
 // reconstructed projections. Applied receipts are monotonic and make replay a
@@ -2308,7 +2311,7 @@ function saveAsFamily(){
   const existing=selected&&isSame(selected)?selected:(vehicleFamilies().find(isSame)||retiredFamilies().find(isSame));
   if(existing){
     const reopened=retiredFamilies().includes(existing);
-    if(reopened){ state.retiredVehicles=retiredFamilies().filter(f=>f!==existing); vehicleFamilies().push(existing); }
+    if(reopened){ state.retiredVehicles=retiredFamilies().filter(f=>f!==existing); vehicleFamilies().push(existing); recordEvent('rocket','note',`${existing.name} back in service.`,[aboutProduct(existing.id)]); }
     state.activeVehicle=existing.id; adoptOneOffs(existing);
     log('info',`This is already ${existing.name}${reopened?', now back in service':''}. Its record of ${existing.flights||0} flight${existing.flights===1?'':'s'} and ${existing.losses||0} loss${existing.losses===1?'':'es'} stands.`);
     render(); return existing;
@@ -2320,6 +2323,7 @@ function saveAsFamily(){
     inherited:inheritedExperience(parent,fit),
     flights:0, successes:0, losses:0, spec:benchSpecSnapshot(), config, revisions:[{n:1,born:absDay(),config}] });
   vehicleFamilies().push(fam); const adopted=adoptOneOffs(fam);
+  recordEvent('rocket','note',`${fam.name} registered${parent?`, developed from ${parent.name}`:''}.`,[aboutProduct(fam.id),parent&&aboutProduct(parent.id,'came before')]);
   state.activeVehicle=fam.id;
   log('info',`New vehicle family registered: ${fam.name}${parent?` (derived from ${parent.name}, inheriting ${fam.inherited} flights of heritage from the ${fit.core})`:''}.${adopted?` The ${adopted===1?'flight':`${adopted} flights`} this rocket has already made count${adopted===1?'s':''} toward its record.`:''} Heritage will build as it flies.`);
   render(); return fam;
@@ -2337,6 +2341,7 @@ function retireFamily(fid){
   state.vehicles=vehicleFamilies().filter(f=>f.id!==fid);
   retiredFamilies().push(fam); // the record outlives production: failures and lineage are not erased
   if(state.activeVehicle===fid) state.activeVehicle=null;
+  recordEvent('rocket','note',`${fam.name} retired after ${fam.flights||0} flight${fam.flights===1?'':'s'}, ${fam.successes||0} of them successful.`,[aboutProduct(fam.id)]);
   log('info',`${fam.name} retired from the fleet after ${fam.flights} flight${fam.flights===1?'':'s'}.`);
   render();
 }

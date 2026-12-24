@@ -110,12 +110,12 @@ function clientRenewalText(id){
   if(s.risk) return [`At risk. ${CLIENT_WIN_BACK-s.streak} more on time ${CLIENT_WIN_BACK-s.streak===1?'wins':'in a row win'} it back; otherwise the fee drops ${lower}%.`,'--warn'];
   return [`Same fee if every promise is kept. A late or missed one risks a ${lower}% drop.`,''];
 }
-function clientHistoryHTML(c){
+function clientHistoryHTML(c,id){
   const rows=[]; for(const t of c.terms.slice().reverse()){
     rows.push(`<div class="fin-row fin-sub"><span>Contract ${t.n}, signed ${dayToDate(t.signed)}${t.outcome?`, ${t.outcome==='completed'?'completed':'ended by the customer'} ${dayToDate(t.ended)}`:''}</span><b>${t.setup?`−${fM(t.setup)} setup`:''}</b></div>`);
     for(const p of t.promises.slice().reverse()){ const col=p.status==='on-time'?'--ok':p.status==='open'||p.status==='released'?'--muted':'--bad';
       rows.push(`<div class="fin-row"><span>Delivery ${p.seq}, due ${dayToDate(p.due)}: <span style="color:var(${col})">${PROMISE_WORDS[p.status]}</span>${p.status==='on-time'||p.status==='late'?` ${dayToDate(p.settled)}${p.hull?` · ${esc(rocketName(p.hull))}`:''}`:''}${p.tries.filter(x=>x.kind!=='success').map(x=>`<br><span class="dim">${dayToDate(x.d)}${x.hull?` · ${esc(rocketName(x.hull))}`:''} ${x.kind==='partial'?'reached space but missed the orbit':'did not deliver'}</span>`).join('')}</span><b>${p.paid?`+${fM(p.paid)}`:p.billed?`−${fM(p.billed)}`:'—'}</b></div>`); } }
-  return `<details class="client-history"><summary>Everything promised and delivered</summary>${rows.join('')}</details>`;
+  return `<details class="client-history"><summary>Everything promised and delivered</summary>${rows.join('')}</details>${recordLinkHTML('customer',id)}`;
 }
 function networkHint(d){
   if(d.frameOf||!networkDef(d.id)) return null; const n=networkOnTime(d.id), risk=clientStanding(clientTerm(d.id)).risk;
@@ -128,12 +128,12 @@ function clientCardHTML(d){
   if(running&&t){ const [text,col]=clientRenewalText(d.id);
     return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill ok">customer</span></h3><p class="muted">${esc(disp.name)}. One delivery every ${d.service.every} months until ${dateOfAbs(absMonth()+Math.max(0,Math.ceil(running.monthsLeft)))}.</p>
       ${open.map(promiseHTML).join('')||`<div class="client-promise"><b>Nothing is owed right now</b><p class="muted">The next delivery is posted in ${Math.max(0,running.dueIn||0)} month${running.dueIn===1?'':'s'}.</p></div>`}
-      ${clientFacts([...record,['Renewal',text,col],networkHint(d),running.missed?['Misses in a row',`${running.missed}. At ${SERVICE_MISS_LIMIT} they end the contract and stay away for ${serviceAwayMonths(d.id,serviceCancels(d.id)+1)} months.`,'--bad']:null])}${clientHistoryHTML(c)}</article>`; }
+      ${clientFacts([...record,['Renewal',text,col],networkHint(d),running.missed?['Misses in a row',`${running.missed}. At ${SERVICE_MISS_LIMIT} they end the contract and stay away for ${serviceAwayMonths(d.id,serviceCancels(d.id)+1)} months.`,'--bad']:null])}${clientHistoryHTML(c,d.frameOf||d.id)}</article>`; }
   if(running) return '';
   if(d.frameOf?!c&&status==='locked':networkRunning(d.id)) return ''; /* one card per customer while an agreement runs */
   const offer=status!=='cooldown'&&status!=='locked';
   if(!offer&&!c) return '';
-  const past=c?`${open.map(promiseHTML).join('')}${clientFacts([...record,['Renewal',...clientRenewalText(d.id)]])}${clientHistoryHTML(c)}`:'';
+  const past=c?`${open.map(promiseHTML).join('')}${clientFacts([...record,['Renewal',...clientRenewalText(d.id)]])}${clientHistoryHTML(c,d.frameOf||d.id)}`:'';
   if(!offer) return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill lock">${status==='cooldown'?`back in ${passiveCooldownLeft(d.id)} mo`:'not open'}</span></h3><p class="muted">${esc(disp.name)}. ${status==='cooldown'?`They will talk about a new contract in ${passiveCooldownLeft(d.id)} months.`:d.frameOf?`They offer it again after ${NETWORK_ON_TIME} deliveries on time and an ordinary contract with its promises kept.`:'They will not talk about a new contract until you meet their requirements again.'}</p>${past}</article>`;
   const fee=serviceFee({income:passiveIncomeNow(d.id)},d), n=Math.floor(d.term/d.service.every), j=clientBenchView(d), busy=buildQueueList().length;
   return `<article class="card client-card"><h3>${esc(d.client)} <span class="pill active">${c?'renewal':'offer'}</span></h3><p class="muted">${esc(disp.name)}. ${esc(disp.blurb)}</p>

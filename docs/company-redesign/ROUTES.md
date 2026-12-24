@@ -82,6 +82,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showFlightsModal` | Missions in flight, recall | Operations |
 | `showChronicle` | The 1990, 2060 and 2100 ceremonies, and retirement. The everyday record is the Company History page | Company History |
+| `openRecordOf` | The company record for one rocket, person or customer | Company History |
 | `openHistoryRecord` | Company History on its record tab | Company History |
 | `openPrograms` | Company History on its Programs and ambition tab | Company History |
 | `openPublicSupport` | Finance, at the public support card | Finance |

@@ -171,12 +171,14 @@ function log(kind,msg,nav,detail){state.log.unshift({when:dateStr(),kind,msg,nav
 // caller decides, by choosing to call this. See the appendAnnal call sites for the significance
 // predicate. Cap is generous (a full campaign produces a few hundred significant events); if it ever
 // trips, oldest drops, standard ring-buffer.
-const ANNALS_CAP=1200;
-function appendAnnal(kind,summary){
+const ANNALS_CAP=2000;
+function appendAnnal(kind,summary,more){ // OV-C6.1: `more` is {type,about,day,key,first,note}; see record.js
   if(!summary) return;
   state.annals=state.annals||[];
-  state.annals.push(makeCampaignAnnal({when:dateStr(), y:state.year, kind, msg:summary}));
-  if(state.annals.length>ANNALS_CAP) state.annals.shift();
+  const day=more&&Number.isFinite(more.day)?more.day:absDay(), list=state.annals; let at=list.length;
+  while(at>0&&list[at-1].day>day) at--; // a flight is settled after its stand-down has run, and belongs on the day it ended
+  list.splice(at,0,makeCampaignAnnal({...more,day,when:dayToDate(day),y:absDayToParts(day).y,kind,msg:summary}));
+  if(list.length>ANNALS_CAP) dropAnnal(list);
 }
 function curSigma(){return clampA(state.sigma * tankMaterial().sigmaMult, 0.02, 0.9);} // BC2: tank material scales structural coefficient
 function curRel(){
@@ -1000,7 +1002,7 @@ function tickMonthlyBoundary(){
           const mods=facilityModuleList(fst); // canonical list; also lazily seeds it on legacy saves
           if(baseTierFor(fdef,fst)>=4){ log('bad',`${fdef.icon} ${fdef.name} is running lean on its own greenhouse and ISRU — no module lost, but output stays cut until it is resupplied.`); }
           else if(mods.length>1){ mods.pop(); fst.modules=mods.length; log('bad',`${fdef.icon} ${fdef.name}: a module was evacuated and mothballed — capacity cut to ${fst.modules}. Resupply to halt the decline.`); }
-          else { fst.built=false; log('bad',`${fdef.icon} ${fdef.name} was abandoned — the outpost is lost. Re-establish it to return.`); }
+          else { fst.built=false; recordEvent('site','bad',`${fdef.name} abandoned for want of supplies.`,[aboutSite(fid)]); log('bad',`${fdef.icon} ${fdef.name} was abandoned — the outpost is lost. Re-establish it to return.`); }
         }
       } else if(fst.starvedMonths){ fst.starvedMonths=0; }
     }
@@ -1031,7 +1033,7 @@ function tickMonthlyBoundary(){
       if(s.lowMoraleMonths>=MORALE_QUIT_MONTHS){
         const p=personById(s.id);
         if(state.assignedAstronaut===s.id) state.assignedAstronaut=null;
-        log('bad',`${p?p.name:'A staff member'} quit due to low morale.`);
+        recordLeaving(s.id,'bad','quit over low morale'); log('bad',`${p?p.name:'A staff member'} quit due to low morale.`);
         return false;
       }
       return true;    });
@@ -1467,7 +1469,8 @@ function signPassiveContract(id){
   const rec={id, monthsLeft:d.term, income};
   if(isServiceContract(d)){ rec.service=true; rec.seq=0; rec.missed=0; rec.flown=0; }
   state.passiveContracts.push(rec);
-  if(rec.service){ clientSigned(rec,d,passiveSetupCost(d)); postServiceFlight(rec,d); } // the first delivery is due straight away
+  if(rec.service){ clientSigned(rec,d,passiveSetupCost(d)); postServiceFlight(rec,d); }
+  recordEvent('customer','ok',`Signed ${passiveContractDisplay(d).name}${d.client?` with ${d.client}`:''}.`,[aboutContract(id)]); // the first delivery is due straight away
   state.contractSignings=state.contractSignings||{};
   const n=(state.contractSignings[id]=passiveSignings(id)+1);
   if(d.support) addSupport(d.support,'contractSigned');
@@ -1520,10 +1523,10 @@ function serviceFlightMissed(o){
   c.missed=(c.missed||0)+1;
   if(c.missed>=SERVICE_MISS_LIMIT){
     state.passiveContracts=(state.passiveContracts||[]).filter(x=>x!==c);
-    state.contractCooldown=state.contractCooldown||{}; const times=serviceCancels(c.id)+1, away=serviceAwayMonths(c.id,times); (state.contractCancels=state.contractCancels||{})[c.id]=times; state.contractCooldown[c.id]=away; clientTermEnded(c.id,'cancelled');
+    state.contractCooldown=state.contractCooldown||{}; const times=serviceCancels(c.id)+1, away=serviceAwayMonths(c.id,times); (state.contractCancels=state.contractCancels||{})[c.id]=times; state.contractCooldown[c.id]=away; clientTermEnded(c.id,'cancelled'); recordEvent('customer','bad',`${passiveContractDisplay(d).name} cancelled${d.client?` by ${d.client}`:''}: ${SERVICE_MISS_LIMIT} deliveries missed in a row.`,[aboutContract(c.id)]);
     timeInterrupt(`${passiveContractDisplay(d).name}: the customer cancelled`);
     log('bad',`${passiveContractDisplay(d).name}: ${SERVICE_MISS_LIMIT} service flights missed in a row — they billed you ${fM(bill)} and cancelled the contract (−${SERVICE_MISS_REP} rep). They will not talk to you for ${away} months.`);
-  } else log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — they bought it elsewhere and billed you ${fM(bill)}, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`);
+  } else { recordEvent('customer','bad',`${passiveContractDisplay(d).name}: delivery ${o.service.seq} was never made.`,[aboutContract(c.id)]); log('bad',`${passiveContractDisplay(d).name}: service flight ${o.service.seq} was never flown — they bought it elsewhere and billed you ${fM(bill)}, −${SERVICE_MISS_REP} rep. Miss ${SERVICE_MISS_LIMIT-c.missed} more in a row and the client walks.`); }
 }
 // monthly tick: pay each active contract, expire it onto cooldown, count cooldowns down
 function tickPassiveContracts(){
@@ -1539,6 +1542,7 @@ function tickPassiveContracts(){
       state.contractCooldown=state.contractCooldown||{};
       const cd=(d&&d.cooldown)||PASSIVE_COOLDOWN;
       state.contractCooldown[c.id]=cd; clientTermEnded(c.id,'completed'); if(state.contractCancels) delete state.contractCancels[c.id];
+      if(d) recordEvent('customer','ok',`${passiveContractDisplay(d).name} ran its full term.`,[aboutContract(c.id)]);
       if(d) log('note',`${passiveContractDisplay(d).name} contract has run its term — renewable in ${cd} months.`);
     } else still.push(c);
   });
@@ -2647,6 +2651,7 @@ function dockModuleNow(facId, modId, note){
   facilityModuleList(fs).push(modId); fs.modules=fs.moduleList.length; stationOps(fs).maintenanceEnabled=true;
   fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; // fresh provisions ride along with any delivery
   const pw=facilityPower(fs);
+  recordEvent('site','ok',`${md.name} added to ${def.name}.`,[aboutSite(facId)]);
   log('ok',`${def.name}: ${md.name} docked${note?` (${note})`:''}. ${fs.moduleList.length} modules · power ${pw.net>=0?'+':''}${pw.net} kW.`);
   if(pw.net<0) log('note',`${def.name} is power-starved — production is running at 60%. Dock a Solar Power Truss.`);
   return true;
@@ -3228,6 +3233,7 @@ function mothballFacility(id){
   if(!guardOrdinaryAction('Mothballing a facility')) return false;
   const fs=facilityState(id), def=facilityById(id); if(!fs||!facilityBuilt(id)||fs.mothballed) return false;
   fs.mothballed=true; fs.autoResupply=false; fs.starvedMonths=0;
+  recordEvent('site','note',`${def.name} mothballed.`,[aboutSite(id)]);
   log('note',`${def.icon} ${def.name} mothballed — systems safed, crew stood down. No output and no carrying cost until you reactivate it (${fM(reactivateCost(id))}).`);
   render(); return true;
 }
@@ -3236,6 +3242,7 @@ function reactivateFacility(id){
   const fs=facilityState(id), def=facilityById(id), cost=reactivateCost(id); if(!fs||!fs.mothballed) return false;
   if(state.money<cost){ log('note',`Reactivating ${def.name} needs ${fM(cost)}.`); render(); return false; }
   state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} reactivated`,id); fs.mothballed=false;
+  recordEvent('site','ok',`${def.name} reactivated.`,[aboutSite(id)]);
   log('ok',`${def.icon} ${def.name} reactivated (−${fM(cost)}). Check its provisions — it resumes consuming them now.`);
   render(); return true;
 }
@@ -3255,7 +3262,7 @@ function foundFacility(id){
   if(state.over){ render(); return; }
   state.facilities[id]={built:true, modules:1, since:state.year, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, maintenanceEnabled:true, condition:STATION_MAINT_MAX, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+STATION_ROTATION_MONTHS}; // CE4(b): founded fully provisioned; 2.4: auto-resupply opt-in, off by default
   log('ok',`★ ${def.name} established — your first permanent presence at ${BODIES.find(b=>b.id===def.body).name}. It will grow and produce for decades.`);
-  appendAnnal('ok',`${def.name} founded at ${BODIES.find(b=>b.id===def.body).name}.`);
+  recordEvent('site','ok',`${def.name} founded at ${BODIES.find(b=>b.id===def.body).name}.`,[aboutSite(id),aboutJob(missionById(def.reqMission))]);
   render();
 }
 function expandFacility(id){
@@ -3269,6 +3276,7 @@ function expandFacility(id){
   const fs=facilityState(id); facilityModuleList(fs).push('can_std'); fs.modules=fs.moduleList.length;
   fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; // CE4(b): the expansion ships up fresh provisions
   const pr=facilityProduction(def, fs);
+  recordEvent('site','ok',`${def.name} expanded to ${fs.modules} modules.`,[aboutSite(id)]);
   log('ok',`${def.name} expanded to ${fs.modules} modules — now +${fM(pr.income)}/mo${pr.fuel>0?`, +${pr.fuel.toFixed(1)} t fuel/mo`:''}.`);
   render();
 }
@@ -4457,7 +4465,7 @@ function upgradeProduction(key){
   advance(d.months); // construction/installation — capacity comes online after the build
   if(state.over){ render(); return; }
   if(!state.production) state.production={bays:1,foundry:1,pads:1};
-  state.production[key]=prodLevel(key)+1;
+  state.production[key]=prodLevel(key)+1; recordEvent('site','ok',`${d.name} expanded to level ${state.production[key]}.`,[],{note:`The company paid ${fM(cost)} for it.`});
   log('ok',`${d.icon} ${d.name} expanded to level ${state.production[key]} — +${fM(d.upkeep)}/mo upkeep.`);
   render();
 }
@@ -4505,6 +4513,7 @@ function fireRivalFirst(r, f){
   if(_taunt) log('rival', `${r.flag} ${r.name}: “${_taunt}”`);
   // #8: national prestige — a rival's first stings the home crowd, but far less if you'd already done it
   const ours=!!f.missionId&&featDone(f.missionId);
+  recordEvent('rival','rival',`${r.name}: ${f.name}.`,[aboutRival(r),aboutJob(missionById(f.missionId))],{note:ours?'You had already done it.':f.missionId?'You had not done it yet.':''});
   addSupport(ours ? supportDelta('rivalFirstDone') : supportDelta('rivalFirst'), ours ? 'rivalFirstDone' : 'rivalFirst');
   if(f.missionId && !ours && !state.scooped[f.missionId]){
     state.scooped[f.missionId]=true;
@@ -4671,10 +4680,12 @@ function maybeRivalDisaster(r, rs){
   rs.momentum=Math.max(RIVAL_MOM_MIN, rs.momentum-(crewed?RIVAL_DISASTER_MOM_CREWED:RIVAL_DISASTER_MOM_UNCREWED)); // the disaster's own consequence — happens regardless of any rescue
   const distress=rivalVoiceLine(r,'distress'); // P5: per-profile distress line (flavor only)
   if(!crewed){
+    recordEvent('rival','rival',`${r.name} lost an uncrewed vehicle.`,[aboutRival(r)]);
     log('rival', `${r.flag} ${r.name} suffers a public failure — an uncrewed vehicle is lost, denting its program.`);
     if(distress) log('rival', `${r.flag} ${r.name}: “${distress}”`);
     return;
   }
+  recordEvent('rival','rival',`${r.name} had a crew stranded in deep space.`,[aboutRival(r)]);
   log('bad', `${r.flag} ${r.name} DISASTER — a crewed vehicle is stranded in deep space. A decision is needed.`);
   if(distress) log('rival', `${r.flag} ${r.name}: “${distress}”`);
   pushFrontPage('disaster', r.flag, `${r.name} crew stranded in deep space`, 'The world is watching to see if anyone will help.');
@@ -4860,6 +4871,7 @@ function checkPoaching(){
     reconcileDeptLeads(); // #19 slice C: a poached lead is succeeded by the best remaining member
     state.rivalThreat=state.rivalThreat||{}; state.rivalThreat[rival.id]=(state.rivalThreat[rival.id]||0)+1;
     const rs=rivalStateFor(rival); rs.momentum=Math.min(RIVAL_MOM_MAX, rs.momentum+RIVAL_POACH_MOM_BUMP); // they gained your talent
+    recordLeaving(target.id,'bad',`left for ${rival.name}`,aboutRival(rival));
     log('bad',`${rival.flag} ${rival.name} poached ${p.name} (${roleLabel(p)}) — low morale made the offer easy to take, and it feeds their momentum. Keep your people happy (or counter-poach).`);
   } else if(morale<45){
     log('rival',`${rival.flag} ${rival.name} is courting ${p.name}. Raise morale (Raise/Commend) or risk losing them.`);
@@ -4868,7 +4880,7 @@ function checkPoaching(){
 function completeResearch(){
   const r=RESEARCH.find(x=>x.id===state.activeResearch.id);
   state.research[r.id]=true; state.activeResearch=null;
-  appendAnnal('note',`Researched ${r.name}.`);
+  recordEvent('research','note',`Researched ${r.name}.`);
   if(state.researchGoal===r.id){ log('ok',`🎯 Goal reached: ${r.name}!`); state.researchGoal=null; } // #14: pinned goal achieved — auto-unpin
   divisionGainExp(r); // #4: the covering division gains experience from completing a project
   if(isLeveledTech(r.id)){ if(!state.techLevel) state.techLevel={}; state.techLevel[r.id]=1; } // #3: leveled techs start at L1
@@ -6922,6 +6934,7 @@ function applyCrewDose(m, crewId){
     state.staff=(state.staff||[]).filter(s=>s.id!==sr.id);
     if(state.assignedAstronaut===sr.id) state.assignedAstronaut=null;
     reconcileDeptLeads(); // #19 slice C: a retiring corps lead is succeeded by the best remaining astronaut
+    recordLeaving(sr.id,'note','retired from flying at the radiation limit');
     log('bad',`${nm} has reached the career radiation limit (${Math.round(sr.dose)} units) — grounded for good. They retire from the astronaut corps.`);
   } else if(before<RAD_CAREER_WARN && sr.dose>=RAD_CAREER_WARN){
     log('note',`${nm} is nearing the career radiation limit (${Math.round(sr.dose)}/${RAD_CAREER_LIMIT}) — one more deep mission may end their flying career.`);
@@ -8220,7 +8233,7 @@ function finalizeLaunch(ctx, ops){
   const opsPayoutMult=(ops.payoutMult==null?1:ops.payoutMult);
   const opsRep=ops.repDelta||0;
   const ab=ctx.ab||(crewed?astroBonus():{rel:0,payoutMult:1}); // 1.2b: astronaut bonus snapshotted at launch (deferred crewed flights free the live slot)
-  let flightRevenue=0; const settledDay=absDay();
+  let flightRevenue=0, flightNote=''; const settledDay=absDay();
   const success=outcome.kind==='success';
   noteEarlyLesson(success, outcome.kind); /* P1: a green company's failure makes the next attempt likelier */
   const rel=outcome.rel;
@@ -8274,7 +8287,7 @@ function finalizeLaunch(ctx, ops){
       payout = 0.4*delivered; // tankers earn by the tonne delivered, not a flat contract fee
       state.money+=payout; bookCash(payout,'payout',m.name,ctx.hullId); state.rep+=rep; flightRevenue=payout;
       log('ok',`${m.name}: SUCCESS. Delivered ${delivered.toFixed(1)} t to the LEO depot (now ${state.depot.toFixed(1)} t). +${fM(payout)}, +${rep} rep, +${sciGain} sci.${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
-      appendAnnal('ok',`${m.name} — success (${delivered.toFixed(1)} t to LEO depot).`);
+      flightNote=` (${delivered.toFixed(1)} t to LEO depot)`;
     }else{
       state.money+=payout; bookCash(payout,'payout',m.name,ctx.hullId); state.rep+=rep; flightRevenue=payout;
       fulfillSpecialIfMatch(m.id); // special contract bonus on a matching routine/repeat flight
@@ -8283,7 +8296,6 @@ function finalizeLaunch(ctx, ops){
       const firstTxt = firstOfDesign ? ` This vehicle's maiden flight — a +${Math.round(FIRST_DESIGN_PAYOUT_BONUS*100)}% prestige premium and +${FIRST_DESIGN_REP_BONUS} rep for flying it new.` : '';
       const crewResult=crewed?(m.stationVisit&&stationSettlement&&stationSettlement.transfer&&stationSettlement.transfer.status==='applied'?' Crew transfer complete.':` Crew of ${m.crew} home safe.`):'';
       log('ok',`${m.name}: SUCCESS.${crewResult} +${fM(payout)}, +${rep} rep, +${sciGain} sci. (reliability ${(rel*100|0)}%)${qTxt}${scoopTxt}${firstTxt}${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
-      appendAnnal('ok',`${m.name} — success${firstOfDesign?' (maiden flight)':''}${crewed?(m.stationVisit?', crew transfer complete':', crew home safe'):''}.`);
     }
     const launchedDepotUse=ctx.depotUse==null?(state.depotUse||0):ctx.depotUse;
     if(m.profile && launchedDepotUse>0){ state.depot=Math.max(0,state.depot-launchedDepotUse);
@@ -8345,7 +8357,6 @@ function finalizeLaunch(ctx, ops){
       advance(6);
       state.crewLost=(state.crewLost||0)+m.crew;
       log('bad',`${m.name}: ABORT COMMAND FAILED. No fitted launch-escape system could pull the crew clear during ascent. ${outcome.story} Vehicle and crew lost; six-month stand-down, −${rep} rep.`,null,phaseDetail);
-      appendAnnal('bad',`${m.name} — crew lost during an ascent abort without a launch-escape system.`);
       pushFrontPage('disaster','⚠',`${m.name}: crew lost`,outcome.story);
       applyEraStakes('loss of the crew and vehicle');
       state.poachHeat=Math.max(state.poachHeat||0,POACH_HEAT_ON_FATAL);
@@ -8363,7 +8374,6 @@ function finalizeLaunch(ctx, ops){
     addSupport(supportDelta('abort'), 'abort'); // #8: a failure dents mood, but a safe crew limits the damage
     recordLoss(crewed?INVESTOR_CONF_SEV_CREWED:INVESTOR_CONF_SEV_UNCREWED); // Option C: vehicle lost either way
     log('bad',`${m.name}: MISSION FAILURE — crew safe. The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} gave out — ${outcome.story} Vehicle and mission lost, −${rep} rep.`, null, phaseDetail);
-    appendAnnal('bad',`${m.name} — failure (${SUBSYS_LABEL[outcome.subsystem].toLowerCase()}); crew safe, vehicle lost.`);
   }else if(outcome.kind==='strand'){
     personnelMissionEvent(false);
     const rep=Math.min(state.rep,40); state.rep-=rep;
@@ -8404,7 +8414,6 @@ function finalizeLaunch(ctx, ops){
       const rep=Math.min(state.rep, routine?3:8); state.rep-=rep;
       addSupport(supportDelta('lossUncrewed'), 'lossUncrewed'); // #8: an uncrewed loss costs some goodwill
       log('bad',`${m.name}: FAILURE. The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — ${outcome.story} Vehicle cost forfeit, −${rep} rep.`, null, phaseDetail);
-      appendAnnal('bad',`${m.name} — failure (${SUBSYS_LABEL[outcome.subsystem].toLowerCase()}); vehicle lost.`);
       if(m.profile) applyEraStakes('loss of a flagship mission'); // CE4(c): a deep-space robotic flagship is a real setback late
     }
   }
@@ -8447,7 +8456,7 @@ function finalizeLaunch(ctx, ops){
   // investigation costs separate from the cash ledger.
   const postedCost=tx?.quote?.buildCost+tx?.quote?.flightBurn;
   recordFlightLedger(flightRevenue, Number.isFinite(postedCost)?postedCost:flightExpense);
-  clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue); recordLanding(ctx,m,outcome,tx,settledDay,flightRevenue,ops);
+  clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue); recordLanding(ctx,m,outcome,tx,settledDay,flightRevenue,ops,flightNote);
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
   state.testLevel=0; // campaign applies to one flight
@@ -8797,7 +8806,7 @@ function startInvestigationProgram(id,kind){
 }
 function acceptInvestigationRisk(id){
   const inv=investigationById(id); if(!inv||inv.status!=='open'||inv.program) return false;
-  inv.status='closed'; inv.closedWhy='accepted';
+  inv.status='closed'; inv.closedWhy='accepted'; recordInvestigation(inv,'note',`risk accepted on the ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()}${inv.finding==='flaw'?', with its flaw known':', with the cause unproven'}`);
   log('note',`Risk accepted on the ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName}) — flying it as it is.`);
   render(); return true;
 }
@@ -8806,18 +8815,18 @@ function completeInvestigationProgram(inv){
   inv.program.done=true;
   if(kind==='inspect'){
     inv.finding=flaw?'flaw':'oneoff'; inv.est=flaw?1:0;
-    if(flaw){ state.flawBelief[sub]=1; log('bad',`🔍 Inspection result — ${inv.mName}: a design flaw in the ${name}. Until it is redesigned, ${name} failures are ${FLAW_MULT}× as likely.`); }
-    else { delete state.flawBelief[sub]; inv.status='closed'; inv.closedWhy='oneoff'; log('ok',`🔍 Inspection result — ${inv.mName}: the ${name} failure was a one-off. Nothing to fix; fly with confidence.`); }
+    if(flaw){ state.flawBelief[sub]=1; recordInvestigation(inv,'bad',`a design flaw in the ${name}`); log('bad',`🔍 Inspection result — ${inv.mName}: a design flaw in the ${name}. Until it is redesigned, ${name} failures are ${FLAW_MULT}× as likely.`); }
+    else { delete state.flawBelief[sub]; inv.status='closed'; inv.closedWhy='oneoff'; recordInvestigation(inv,'ok',`the ${name} failure was a one-off`); log('ok',`🔍 Inspection result — ${inv.mName}: the ${name} failure was a one-off. Nothing to fix; fly with confidence.`); }
     inv.program=null; /* the investigation stays open on a flaw: redesign, test, or accept */
   } else if(kind==='test'){
     const nFl=invTestFlights();
     state.subsysTest=state.subsysTest||{}; state.subsysTest[sub]={mult:INV_TEST_MULT, flights:nFl};
-    inv.status='closed'; inv.closedWhy='tested';
+    inv.status='closed'; inv.closedWhy='tested'; recordInvestigation(inv,'ok',`${name} tested for the next ${nFl} flights${inv.finding==='flaw'?', the flaw still there':''}`);
     log('ok',`🧪 Integrated testing done — ${name} failures halved on the next ${nFl} flights that fly it.${inv.finding==='flaw'?' The flaw itself is still there.':''}`);
   } else if(kind==='redesign'){
     if(state.flaws) delete state.flaws[sub]; if(state.flawBelief) delete state.flawBelief[sub];
     state.subsysTrim=state.subsysTrim||{}; state.subsysTrim[sub]=Math.max(INV_TRIM_FLOOR, round2((state.subsysTrim[sub]||1)*INV_TRIM));
-    inv.finding=flaw?'flaw':(inv.finding||'oneoff'); inv.status='closed'; inv.closedWhy='redesigned';
+    inv.finding=flaw?'flaw':(inv.finding||'oneoff'); inv.status='closed'; inv.closedWhy='redesigned'; recordInvestigation(inv,'ok',`${name} redesigned, ${flaw?'flaw removed':'no flaw found'}`);
     log('ok',`🛠 Redesign complete — ${inv.mName}: ${flaw?`the ${name} design flaw is gone`:`no flaw found, but the ${name} is sturdier`}; ${name} failures permanently ×${state.subsysTrim[sub]}.`);
   }
   try{ timeInterrupt(`Investigation results: ${name}`); }catch(e){} /* results are worth stopping the clock for */
@@ -9199,7 +9208,7 @@ function tickRetirements(){
   if(!retiring.length) return;
   retiring.forEach(s=>{
     const p=personById(s.id);
-    log('note',`${p?p.name:'A staff member'} retired after a long career.`);
+    recordLeaving(s.id,'note','retired'); log('note',`${p?p.name:'A staff member'} retired after a long career.`);
     if(state.assignedAstronaut===s.id) state.assignedAstronaut=null;
     spawnReplacementFor(s.id);
   });
@@ -9605,6 +9614,7 @@ function hirePersonnel(id){
   const rec=newHireRecord(id);
   state.staff.push(rec);
   const p=personById(id);
+  recordEvent('person','ok',`${p.name} joined (${roleLabel(p)}${roleOf(id)==='eng'?' engineer':''}).`,[aboutPerson(id)],{joined:true});
   log('note',`Hired ${p.name} (${p.salary.toFixed(2)}M/mo salary).${rec.trainedAbs?` In astronaut training until ${dayToDate(rec.trainedAbs)}.`:''}`);
   render();
 }
@@ -9615,6 +9625,7 @@ function firePersonnel(id){
   state.staff=state.staff.filter(s=>s.id!==id);
   if(state.assignedAstronaut===id) state.assignedAstronaut=null;
   reconcileDeptLeads(); // #19 slice C: succession if the fired person was a department lead
+  recordLeaving(id,'note','was let go');
   log('note',`${p?p.name:'Staff'} let go. Monthly burn reduced.`);
   render();
 }
@@ -10122,7 +10133,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage(); resetDelegation();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRecordPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage(); resetDelegation();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

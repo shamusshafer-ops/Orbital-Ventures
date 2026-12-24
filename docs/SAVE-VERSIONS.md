@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v94 — OV-C6.1 the company record
+
+Entries in `state.annals` can carry `day`, `type`, `key` (a flight's id), `about` (a list of [kind, id, name, part played]), `note`, `first` and `joined`. Empty fields are left out. Older entries have none of them and show as plain lines. The limit rose from 1,200 to 2,000 entries.
+
 ## v93 — OV-C5.5 how the clock and pages are used
 
 Adds `state.career.use`: `{runs, straight, pages, same}`: times the clock was moved, times straight on with nothing done, pages opened, and pages that looked as they had last time. Missing in older saves until the clock next moves. Nothing in the simulation reads it.

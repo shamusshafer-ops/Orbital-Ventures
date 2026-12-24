@@ -79,7 +79,7 @@ function navScrolls(){
 function navObserve(){
   const key=state.tab;
   if(_navHere&&_navHere.key!==key){
-    _navStack.push({..._navHere, benchTab, contractsSubTab, historyTab, dialog:_navClosedDialog, scroll:navScrolls()});
+    _navStack.push({..._navHere, benchTab, contractsSubTab, historyTab, record:{..._record}, dialog:_navClosedDialog, scroll:navScrolls()});
     if(_navStack.length>NAV_BACK_MAX) _navStack.shift();
   }
   if(!_navHere||_navHere.key!==key){ _navHere={key, tab:state.tab, dept:currentDepartment()}; _navClosedDialog=null; }
@@ -90,7 +90,7 @@ function goBack(){
   if(modalOpen()) return hideModal();
   const s=_navStack.pop(); if(!s) return false;
   if(_tabTransitionTimer){ clearTimeout(_tabTransitionTimer); _tabTransitionTimer=null; const vp=document.querySelector('.viewport'); if(vp) revealViewport(vp); }
-  state.tab=s.tab; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab; historyTab=s.historyTab;
+  state.tab=s.tab; benchTab=s.benchTab; contractsSubTab=s.contractsSubTab; historyTab=s.historyTab; if(s.record) _record=s.record;
   if(isOutpostTab(s.tab)) state.outpostTab=s.tab;
   _navHere={key:s.key,tab:s.tab,dept:s.dept}; _navClosedDialog=null;
   render();

@@ -114,7 +114,7 @@ function sitesLeadHTML(){
 /* --- Company History: the record, and what it is all for --- */
 let historyTab='record';
 function setHistoryTab(t){ historyTab=t; render(); }
-function openHistoryRecord(){ historyTab='record'; return setTab('history'); }
+function openHistoryRecord(){ historyTab='record'; resetRecordPage(); return setTab('history'); }
 function openPrograms(){ historyTab='programs'; return setTab('history'); }
 function memorialHTML(){
   const fallen=memorialRoll(); if(!fallen.length) return '';
@@ -125,7 +125,7 @@ function historyPageHTML(){
   const tab=(k,label)=>`<button class="bench-tab${historyTab===k?' active':''}" type="button" aria-pressed="${historyTab===k}" onclick="setHistoryTab('${k}')">${label}</button>`;
   return `${pageHeadHTML('Company History',`${state.company}: what happened, who did it, and what comes next.`,'--dom-exploration')}
     <div class="bench-tabs">${tab('record','The record')}${tab('programs','Programs and ambition')}${tab('career','Career timeline')}</div>${historyTab==='career'?careerPageHTML():''}
-    ${historyTab==='record'?`<div class="card history-record">${chronicleRecordHTML()}</div>${memorialHTML()}
+    ${historyTab==='record'?`${_record.about?recordCardHTML():''}<div class="card history-record">${chronicleRecordHTML(true)}</div>${_record.about?'':recordCardHTML()}${memorialHTML()}
       <div class="card"><h3>📰 The Orbital Wire</h3>${frontPagesHTML()}</div>
       <div class="card"><h3>Step down</h3><p class="muted">See your final record and end the campaign. You are asked again before anything closes.</p>${pageButton('Retire…',"showChronicle('retire')")}</div>`:''}`;
 }

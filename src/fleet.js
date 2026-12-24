@@ -18,7 +18,7 @@ function takeRevision(fam,config){
 /* A recovered rocket can be refitted only as the vehicle it already is. */
 function hullTakes(h,fam,config){ return fam?h.familyId===fam.id:!h.familyId&&!!h.config&&familyFitOk(compareHardware(h.config,config)); }
 function recordBuild(h,spec,m,order,cost,built){
-  if(!h) return; const config=built||hardwareConfig(spec,m), fam=h.familyId?familyById(h.familyId):null, rev=fam?takeRevision(fam,config):null; if(!fam) h.config=plainRecord(config);
+  if(!h) return; const config=built||hardwareConfig(spec,m), fam=h.familyId?familyById(h.familyId):null, known=!fam||!!findRevision(fam,config), rev=fam?takeRevision(fam,config):null; if(!known) recordEvent('rocket','note',`${fam.name} revision ${rev} first built.`,[aboutProduct(fam.id),aboutRocket(h.id)]); if(!fam) h.config=plainRecord(config);
   (h.builds=h.builds||[]).push({day:absDay(),order:order||null,cost:round2(cost||0),rev,mission:m?m.name:'',flight:null});
 }
 function hullBuild(h){ return h&&h.builds&&h.builds.length?h.builds[h.builds.length-1]:null; }
@@ -31,9 +31,9 @@ function recordLiftoff(m,tx,hullId,ctx){
   if(b) b.flight=id;
 }
 /* A flight already under way when the registry was added has no record, so its result starts one. */
-function recordLanding(ctx,m,outcome,tx,day,paid,ops){
+function recordLanding(ctx,m,outcome,tx,day,paid,ops,note){
   let f=flightRecord(ctx.transactionId)||flightLog().find(x=>!x.kind&&x.hull&&x.hull===ctx.hullId); if(!f){ recordLiftoff(m,tx,ctx.hullId,ctx); f=flightLog()[flightLog().length-1]; } if(f.kind) return;
-  f.kind=outcome.kind; f.down=day; f.sub=outcome.kind==='success'?null:outcome.subsystem||null; f.event=ops&&ctx.ev?String(ctx.ev.title||''):null; f.paid=f.sponsored?0:round2(paid||0);
+  f.kind=outcome.kind; f.down=day; f.sub=outcome.kind==='success'?null:outcome.subsystem||null; f.event=ops&&ctx.ev?String(ctx.ev.title||''):null; f.paid=f.sponsored?0:round2(paid||0); recordFlightStory(f,{...ctx,team:ctx.team||(tx&&tx.team)},m,outcome,note);
 }
 function recordInquiry(inv,cost){ const f=inv&&flightRecord(inv.flight); if(f) f.inquiry=round2(f.inquiry+cost); }
 function recordCancelled(o){ const f=o.started&&o.familyId?familyById(o.familyId):null; if(f) f.cancelled=round2((f.cancelled||0)+orderWorth(o)); }
@@ -134,7 +134,7 @@ function fleetProductHTML(fam){
   return `${fleetBack()}${pageHeadHTML(fleetProductName(fam&&fam.id),fam?`${v.role?`Mostly ${v.role}. `:''}Registered ${fam.born}.`:'Rockets that were never registered as a family.','--dom-engineering')}
     <div class="card page-lead">${fleetFactsHTML([['Now',s,c],['In service',plural(v.usable.length,'rocket')+(v.orders.length?`, ${v.orders.length} on order`:'')],['Record',fleetRecordText(v)],['Experience',fleetExperience(fam)],fam?['Which gives',`+${(familyRelBonus(fam)*100).toFixed(0)} points of reliability, ${Math.round((1-familyBuildMult(fam))*100)}% off each rocket`]:null,parent?['Developed from',fleetLink('product',parent.id,parent.name)]:null,kids.length?['Led to',kids.map(k=>fleetLink('product',k.id,k.name)).join(', ')]:null])}
       ${v.inquiries.length?`<p class="muted">An investigation is open: ${v.inquiries.map(i=>esc((SUBSYS_LABEL[i.sub]||i.sub).toLowerCase())).join(', ')}. ${pageLink('See it in Engineering',"setTab('bench')")}</p>`:''}
-      ${act?`<div class="page-actions">${act}</div>`:''}${fam&&!v.retired?`<p class="muted cmp-note">Retiring keeps every record.${waiting?` The ${plural(waiting,'rocket')} built or on order can still fly.`:''}</p>`:''}</div>
+      ${act?`<div class="page-actions">${act}</div>`:''}${fam?`<p>${recordLinkHTML('product',fam.id)}</p>`:''}${fam&&!v.retired?`<p class="muted cmp-note">Retiring keeps every record.${waiting?` The ${plural(waiting,'rocket')} built or on order can still fly.`:''}</p>`:''}</div>
     <div class="fin-grid">${fleetMoneyHTML(v)}<div class="card"><h3>Flights</h3>${fleetFlightsHTML(v.log,v.early,'product')}</div></div>${fam?fleetRevisionsHTML(v)+revisionCompareHTML(fam):''}${fleetHullsHTML(v)}`;
 }
 const pageLink=(label,act)=>`<button class="link-btn" type="button" onclick="${act}">${esc(label)}</button>`;
@@ -143,7 +143,7 @@ function fleetRocketHTML(h){
   const words={rollout:'Built',refurbished:'Refitted',launched:'Launched',recovered:'Recovered',expended:'Used up',lost:'Lost',scrapped:'Scrapped',docked:'Docked','in-orbit':'Left in orbit','legacy rollout':'Built',assigned:'Given a job'}, name=id=>(id&&(log.find(f=>f.missionId===id)||missionById(id))||{}).name||'';
   return `${fleetBack(fam?fam.id:null,fleetProductName(fam&&fam.id))}${pageHeadHTML(h.serial,`${fam?`${fam.name}${b&&b.rev?`, revision ${b.rev}`:''}`:'A one-off rocket'}.`,'--dom-engineering')}
     <div class="fin-grid"><div class="card">${fleetFactsHTML([['Where',esc(hullPlace(h))],['Condition',hullConditionText(h)],['Recovery system',h.recoveryFitted?'Fitted':'None, it flies once'],...(h.builds||[]).map((x,i)=>[i?`Refitted ${dayToDate(x.day)}`:`Built ${dayToDate(x.day)}`,`${fM(x.cost)}${x.mission?`, for ${esc(x.mission)}`:''}`])])}
-      ${h.status==='hangar'?`<div class="page-actions">${pageButton('Decide whether to fly',`goToHull('${h.id}')`,true)}</div>`:''}</div>
+      ${h.status==='hangar'?`<div class="page-actions">${pageButton('Decide whether to fly',`goToHull('${h.id}')`,true)}</div>`:''}<p>${recordLinkHTML('rocket',h.id)}</p></div>
       <div class="card"><h3>As built</h3>${config?fleetFactsHTML(configText(config)):'<p class="muted">Built before these records began.</p>'}</div>
       <div class="card"><h3>Flights</h3>${fleetFlightsHTML(log,early,'rocket')}</div>
       <div class="card"><h3>Its life</h3>${(h.history||[]).slice().reverse().map(e=>`<div class="fin-row"><span>${esc(words[e.outcome]||e.outcome)}${name(e.missionId)?` <span class="dim">${esc(name(e.missionId))}</span>`:''}</span><b>${dayToDate(e.abs)}</b></div>`).join('')}</div></div>`;
@@ -156,5 +156,5 @@ function flyFamily(id){ if(loadFamily(id)===false) return; setTab('bench'); }
 /* The bench checks parts, people and cash again before anything can be ordered. */
 function reopenFamily(id){
   if(!guardOrdinaryAction('Vehicle-family registry')) return false; const fam=retiredFamilies().find(f=>f.id===id); if(!fam) return false;
-  state.retiredVehicles=retiredFamilies().filter(f=>f!==fam); vehicleFamilies().push(fam); log('info',`${fam.name} is back in service. Its record of ${plural(fam.flights||0,'flight')} stands.`); render(); return true;
+  state.retiredVehicles=retiredFamilies().filter(f=>f!==fam); vehicleFamilies().push(fam); recordEvent('rocket','note',`${fam.name} back in service.`,[aboutProduct(fam.id)]); log('info',`${fam.name} is back in service. Its record of ${plural(fam.flights||0,'flight')} stands.`); render(); return true;
 }
