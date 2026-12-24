@@ -14,10 +14,10 @@
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
 | — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
 | 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 1 step |
-| 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 6 steps |
+| 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 5 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C6.3.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C6.4.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -89,7 +89,7 @@
 - [x] **OV-C6.1 · One linked, searchable company record** — `9cc8240`
   - *Also covers:* Text search over the company record. The archive exists; only category filters do today.
 - [x] **OV-C6.2 · The Cape grows with the company** — `4640afa`
-- [ ] **OV-C6.3 · Make a failure and comeback memorable.** Revisit the affected stage, show the investigation and reveal what changed on the next attempt. Respect uncertain evidence and the actual outcome. Preserve safety decisions in every playback mode.
+- [x] **OV-C6.3 · A failure and the attempt after it** — `e655ea1`
 - [ ] **OV-C6.4 · Personalize milestones and review.** Promote the newspaper, compare promises with delivery and highlight the people who mattered. Summarize quiet years compactly while preserving objective selection. Let the owner trace a headline back to evidence.
   - *Also covers:* Career records and statistics in the review.
 - [ ] **OV-C6.5 · The Quiet One, first version.** An engineer asks once, early on, to add a few spare kilograms to a flight already being made: a small probe with no fee and no reputation. Declining is final. If accepted, the player writes one line for its plate, which the game stores and does not mention again. Listening costs a small amount every month, shown in Finance as a single line, *Listening*, that can be cut at any time. It sends one short message a year. Never hint that cutting it is wrong. **Keep-or-drop test:** does the owner hesitate before cutting the line in a bad month? If not, drop the idea and C6.6 and C7.6 with it.
