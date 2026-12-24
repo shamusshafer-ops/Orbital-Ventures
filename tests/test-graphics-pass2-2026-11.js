@@ -46,7 +46,7 @@ newGame('engineer');
 }
 
 { // regional land map (graphics pass 3: painted into the terrain shader instead of two decal sheets)
-  const R=CAPE3D_REGION, tex=cape3dRegionTexture.toString(), build=buildCape3DScene.toString(), mat=cape3dTerrainMaterial.toString();
+  const R=CAPE3D_REGION, tex=cape3dRegionTexture.toString(), build=(buildCape3DScene.toString()+cape3dSetOut.toString()), mat=cape3dTerrainMaterial.toString();
   check('region is larger than the site but far smaller than the terrain', R.width>6000&&R.width<CAPE3D_TERRAIN.extent&&R.depth<CAPE3D_TERRAIN.extent);
   const site=ISO_BUILDINGS.map(b=>capeWorldPoint(b.gx,b.gy)), inside=p=>Math.pow((p.x-R.siteX)/(R.holeX*.74),2)+Math.pow((p.z-R.siteZ)/(R.holeZ*.74),2)<1;
   check('every authored facility sits inside the fully masked centre', site.every(inside));
@@ -58,7 +58,7 @@ newGame('engineer');
 }
 
 { // follow-up (owner feedback): fixed district, lighter haze, no waterline flicker
-  const tex=cape3dRegionTexture.toString(), build=buildCape3DScene.toString();
+  const tex=cape3dRegionTexture.toString(), build=(buildCape3DScene.toString()+cape3dSetOut.toString());
   check('district is the same every launch: one fixed seed, no clock or Math.random', tex.includes('mulberry(R.seed)')&&!/Math\.random|Date\.now|state\./.test(tex)&&Number.isFinite(CAPE3D_REGION.seed));
   check('features are generated over the whole district whatever rectangle is drawn', tex.includes('gx0+rnd()*R.width')&&tex.includes('gz0+rnd()*R.depth'));
   check('near layer still contains the masked site', CAPE3D_REGION.nearWidth>CAPE3D_REGION.holeX*2&&CAPE3D_REGION.nearDepth>CAPE3D_REGION.holeZ*2);

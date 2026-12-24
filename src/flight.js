@@ -560,7 +560,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   // — the outcome was already resolved by the sim long before this animation opened.
   const DEEP_FAIL_FRAC=.42;
   const deepFailure=(phase==='orbit'||phase==='transfer')&&!!(spec&&spec.success===false&&spec.failPhase==='deep')&&phaseP>=DEEP_FAIL_FRAC;
-  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-.5)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
+  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-.5)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
 }
 function flight3dAvailable(){ return FLIGHT3D&&typeof cape3dAvailable==='function'&&cape3dAvailable()&&typeof startCape3D==='function'; }
 function flight3dRestoreCape(s){
@@ -1179,7 +1179,7 @@ function openFlightForDecision(ctx, decision){
   }
   const m=ctx.m, rnd=()=>Math.random();
   const spec={ title:m.name, crewed:ctx.crewed, success:true, failPhase:null,
-    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})),
+    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(),
     boosters: boosterSpec(),
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
@@ -1759,9 +1759,7 @@ function drawVehicle(ctx, segs, nose, scale, flame, altFrac, hideBells,liveryOve
       bodyGrad.addColorStop(0,'#6a7580'); bodyGrad.addColorStop(0.3,'#8a949e'); bodyGrad.addColorStop(0.5,'#a0aab2'); bodyGrad.addColorStop(0.7,'#8a949e'); bodyGrad.addColorStop(1,'#6a7580');
     } else {
       // livery-tinted body: derive light/mid/dark by shading the chosen body color
-      const light=shade(liv.body, i%2?0.14:0.20);
-      const mid=shade(liv.body, i%2?-0.02:0.03);
-      const dark=shade(liv.body, i%2?-0.20:-0.15);
+      const hull=hullBodyColor(s.engine,liv), light=shade(hull, i%2?0.14:0.20), mid=shade(hull, i%2?-0.02:0.03), dark=shade(hull, i%2?-0.20:-0.15);
       bodyGrad.addColorStop(0,dark); bodyGrad.addColorStop(0.2,mid); bodyGrad.addColorStop(0.45,light);
       bodyGrad.addColorStop(0.55,light); bodyGrad.addColorStop(0.8,mid); bodyGrad.addColorStop(1,dark);
     }
@@ -1771,7 +1769,7 @@ function drawVehicle(ctx, segs, nose, scale, flame, altFrac, hideBells,liveryOve
     ctx.quadraticCurveTo(w/2,y,w/2-rr,y); ctx.lineTo(-w/2+rr,y);
     ctx.quadraticCurveTo(-w/2,y,-w/2,y-rr); ctx.lineTo(-w/2,y-h+rr);
     ctx.quadraticCurveTo(-w/2,y-h,-w/2+rr,y-h); ctx.closePath();
-    ctx.fillStyle=bodyGrad; ctx.fill();
+    ctx.fillStyle=bodyGrad; ctx.fill(); if(s.kind==='stage') hullMarks(s.engine).forEach(q=>{ ctx.fillStyle=q[4]; ctx.fillRect(-w/2+q[0]*w,y-h+q[1]*h,q[2]*w,q[3]*h); });
     ctx.strokeStyle='rgba(60,72,82,0.7)'; ctx.lineWidth=0.7; ctx.stroke();
     if(h>16*scale){
       ctx.strokeStyle='rgba(60,72,82,0.25)'; ctx.lineWidth=0.4;

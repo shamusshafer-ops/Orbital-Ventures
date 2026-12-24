@@ -91,6 +91,7 @@ function capeKitEnvironment(renderer,root){
   const sun=new THREE.Mesh(new THREE.SphereGeometry(4,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(9,8,6.4)})); sun.position.set(22,26,-30); sc.add(sun);
   const gen=new THREE.PMREMGenerator(renderer), tex=gen.fromScene(sc,.03).texture, mats=new Set();
   (root.userData.siteObjects||[]).forEach(o=>o.traverse&&o.traverse(n=>{ (Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{ if(m&&m.isMeshStandardMaterial&&!(root.userData.terrainMaterial===m)) mats.add(m); }); }));
+  root.userData.siteEnv=tex; if(root.userData.site) Object.values(root.userData.site.materials.detail).forEach(m=>mats.add(m)); /* repairs and new halls use these later */
   if(root.userData.kit) Object.values(root.userData.kit).forEach(m=>mats.add(m)); /* the pad's service structure is rebuilt with these */
   mats.forEach(m=>{ m.envMap=tex; m.envMapIntensity=.8; m.needsUpdate=true; }); gen.dispose(); geo.dispose();
   root.userData.envMaterials=[...mats]; return tex;

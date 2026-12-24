@@ -784,7 +784,7 @@ function sliderDesignToBuild(stages, opts){
    ============================================================================ */
 const PART_CAT_COLOR={ structural:'#8a97a3', propulsion:'#d0563a', avionics:'#5aa9e0', payload:'#c9b06b' };
 
-function renderPartSVG(def, x, yTop, scale){
+function renderPartSVG(def, x, yTop, scale, eng){
   // x,yTop = top-left of this part's bounding box in SVG units; scale applies uniformly.
   // Graphics pass (2026-11-15): parts are drawn as painted-metal hulls (the same white/grey vehicle the
   // 3D bench and the pad show) with the category colour kept as a thin identifying band, instead of
@@ -811,7 +811,8 @@ function renderPartSVG(def, x, yTop, scale){
     s+=`<rect x="${x}" y="${yTop+len-band}" width="${w}" height="${band}" fill="${color}" opacity=".9"/>`;
     s+=`<circle cx="${cx}" cy="${yTop+(len-band)/2}" r="${Math.max(2.5,w*0.1)}" fill="#0a1420" stroke="#8fd0ff" stroke-width="0.8"/>`; // sensor eye
   } else { // tank / generic structural cylinder
-    s+=`<rect x="${x}" y="${yTop}" width="${w}" height="${len}" fill="url(#g-${def.id})" stroke="${edge}" stroke-width="1"/>`;
+    s+=`<rect x="${x}" y="${yTop}" width="${w}" height="${len}" fill="url(#${eng?'h-'+cape3dHullStyle(eng):'g-'+def.id})" stroke="${edge}" stroke-width="1"/>`;
+    if(eng){ for(const q of hullMarks(eng)) s+=`<rect x="${x+q[0]*w}" y="${yTop+q[1]*len}" width="${q[2]*w}" height="${q[3]*len}" fill="${q[4]}"/>`; s+=`<rect x="${x}" y="${yTop+len*.11}" width="${w}" height="${Math.max(1.5,len*.035)}" fill="${curLivery().accent}" opacity=".88"/>`; } /* OV-C6.2: the same markings the finished rocket wears */
     if(len>26){ s+=`<line x1="${x}" x2="${x+w}" y1="${yTop+len*0.5}" y2="${yTop+len*0.5}" stroke="rgba(20,30,40,.28)" stroke-width="1"/>`; }
   }
   return s;
@@ -830,6 +831,7 @@ function renderBuildSVG(build, W, H, interactive){
   const totalLen=defs.reduce((a,d)=>a+d.px.len,0);
   const maxDia=Math.max(...defs.map(d=>d.px.dia));
   const scale=Math.min((W-24)/maxDia, (H-40)/Math.max(totalLen,1));
+  const engOf={}; g.groups.forEach(q=>{ const e=q.map(p=>partDef(p.defId)).find(d=>d&&d.engId); if(e) q.forEach(p=>{ engOf[p.uid]=e.engId; }); }); // each stage's paint follows its engine
   const cx=W/2;
   let y=20; // top margin
   let body='';
@@ -838,7 +840,7 @@ function renderBuildSVG(build, W, H, interactive){
   for(let i=0;i<spine.length;i++){
     const def=defs[i], w=def.px.dia*scale, len=def.px.len*scale;
     const x=cx-w/2, yTop=y;
-    body+=renderPartSVG(def, x, yTop, scale);
+    body+=renderPartSVG(def, x, yTop, scale, engOf[spine[i].uid]);
     partYRanges.push({uid:spine[i].uid, top:yTop, bottom:yTop+len});
     // record every node's screen position (top-center / bottom-center; radial at side-center)
     for(const n of def.nodes){
@@ -918,6 +920,7 @@ function renderBuildSVG(build, W, H, interactive){
   const svg=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;height:auto;background:#0b2545;border-radius:8px">`
     +`<defs><linearGradient id="partBell" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2c353c"/><stop offset="0.38" stop-color="#77848d"/><stop offset="1" stop-color="#262e34"/></linearGradient>`
     +`<linearGradient id="partHull" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8d9aa5"/><stop offset=".3" stop-color="#f1f5f7"/><stop offset=".62" stop-color="#c5ced5"/><stop offset="1" stop-color="#5f6c77"/></linearGradient>`
+    +['kerolox_mk1','a4','kerolox_mk2','f1_class','hydrolox_up','hyper_storable','solid_srb'].map(e=>{ const c=hullBodyColor(e,curLivery()); return `<linearGradient id="h-${cape3dHullStyle(e)}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${shade(c,-.3)}"/><stop offset=".3" stop-color="${shade(c,.35)}"/><stop offset=".62" stop-color="${shade(c,-.05)}"/><stop offset="1" stop-color="${shade(c,-.45)}"/></linearGradient>`; }).join('')
     +`<pattern id="partGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(120,180,220,.09)" stroke-width="1"/></pattern>`
     +Object.values(PART_DEFS).map(d=>`<linearGradient id="g-${d.id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8d9aa5"/><stop offset=".3" stop-color="#f1f5f7"/><stop offset=".62" stop-color="#c5ced5"/><stop offset="1" stop-color="#5f6c77"/></linearGradient>`).join('')
     +`</defs><rect width="${W}" height="${H}" fill="url(#partGrid)"/>${boosterArt}${body}${nodeMarkers}${overlay}</svg>`;

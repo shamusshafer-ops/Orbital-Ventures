@@ -9192,3 +9192,25 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Limits.** Careers begun before this version keep their old lines without links. The bots never register a type of rocket, so revisions and retirement are covered by the tests only.
 
 **Evidence.** `test-company-record.js`, 69 checks; 22 planted errors, all caught.
+
+## OV-C6.2 · The Cape grows with the company (24 December 2026)
+
+**Found**
+- **The 3D Cape was drawn once per session.** A new pad or a taller assembly building did not appear until the game was reloaded. Only the 2D view kept up.
+- **The pad always showed the design on the bench**, even with no rocket built, and in the paint now selected rather than the rocket's own.
+- The 2D crawler carried a rocket to the pad forever, whatever the factory was doing. Foundry and quality levels, and pads in repair, could not be seen at all.
+
+**Changed**
+- **The site is set out again when something is built**, and only then. Each foundry and quality level adds a hall; new pads and taller assembly bays appear at once.
+- **The pad holds the real finished rocket**, with its own stages, fairing and paint, or it is empty. The same rocket then flies, so nothing is swapped at launch.
+- **The next rocket is stacked on the crawler** outside the assembly building, stage by stage as the work is done.
+- **A damaged pad is burnt, scaffolded and craned** until its repair ends. A finished rocket waits on the crawler meanwhile.
+- **See the pad** brings the camera to the rocket and back. Labels say what is ready, what is coming and how many bays are working.
+- **The bench wears the pad's markings**: the company's paint, plus the checks, bands and bare metal that go with each engine.
+- Both views read the same facts (`src/cape-life.js`). Skipping flights and the quiet routine flights are unchanged.
+
+**Measured.** Ten rebuilds in Edge: about 0.4 s each, no new shaders, and shape and texture counts returned to where they began. With nothing new, a refresh takes 1 to 3 ms.
+
+**Limits.** Expanding the factory still passes its months in one step, so the building work itself is not seen, only the result. Only one finished rocket and one unfinished one are drawn, however many there are. Flights leave from the main pad even while it is in repair and another pad is in use.
+
+**Evidence.** `test-cape-life.js`, 69 checks; 24 planted errors, all caught after two checks were made stricter.

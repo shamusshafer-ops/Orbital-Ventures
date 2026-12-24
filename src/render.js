@@ -1650,11 +1650,11 @@ function siteBuildings(){
   const threatTxt=topThreat?rivalThreatLabel(topScore):'quiet';
   return [
     {key:'pad', icon:'🚀', name:'Launch Pad', tab:'operations', labelDx:-104, // shift label left so it clears the rocket on the pad
-     status: m?`${m.name} · ${fmtTimeLeft(buildMonths(m)+1+TEST_LEVELS[state.testLevel].months)} to fly`:'no mission selected', planned:false},
+     status:capePadStatus(m), planned:false},
     {key:'mission', icon:'📡', name:'Mission Control', tab:'missions', act:"setTab('commercial')",
      status:`${availableContracts()} contract${availableContracts()===1?'':'s'} available`, planned:false},
     {key:'mfg', icon:'🏭', name:'Manufacturing', tab:'production', act:"setTab('production')",
-     status:`Bays L${prodLevel('bays')} · capacity ${bayCapacity()}`, planned:false},
+     status:capeBaysStatus(), planned:false},
     {key:'prod', icon:'⚙', name:'Production', tab:'production', act:"setTab('production')",
      status:`Foundry L${prodLevel('foundry')} · Pads L${prodLevel('pads')} (${launchPadCap()}/mo${curMonthPadUsed()>0?`, ${padSlotsLeft()} free`:''}${damagedPadCount()>0?`, ⚠${damagedPadCount()} repairing`:''})`, planned:false},
     {key:'rnd', icon:'⚗', name:'R&D Lab', tab:'rnd',
@@ -1757,12 +1757,6 @@ function crawlerRouteGrid(){
   const bx=pad.gx+0.35; // bypass lane to the east of Orbital Ops
   return [[mfg.gx,mfg.gy],[bx,mfg.gy+0.45],[bx,pad.gy-0.5],[pad.gx,pad.gy]];
 }
-// One-way delivery cycle: crawl VAB→pad, park (dwell) at the pad, then reset OFF-SCREEN (loading the next stack
-// back at the VAB) — so it always moves toward the pad and terminates there, never reversing across the scene.
-function crawlerCycle(t){ const CRAWL=26, DWELL=11, RESET=7, T=CRAWL+DWELL+RESET, u=((t%T)+T)%T;
-  if(u<CRAWL) return {p:u/CRAWL, show:true};        // moving to the pad
-  if(u<CRAWL+DWELL) return {p:1, show:true};         // parked at the pad
-  return {p:0, show:false}; }                         // resetting at the VAB (hidden)
 // a small standing ground-crew figure with a soft shadow
 function isoPerson(ctx,x,y,col){ ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x,y+1.5,2.6,1.1,0,0,7); ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-4); ctx.stroke(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y-5.4,1.5,0,7); ctx.fill(); }
 // shaded iso box centred at ground (sx,sy), footprint fw×fd tiles, height h px
@@ -1876,18 +1870,8 @@ function drawIsoPad(ctx,sx,sy,b,t,rival){
       ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(baseX,fy+4,5,11,0,0,7); ctx.fill(); }
     ctx.restore();
   }
-  // the player's current vehicle, standing upright on the pad
-  let spec=null; try{ const m=curMission(); spec={ stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia})), boosters: boosterSpec(), transferProp:(m&&m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0, crewed:!!(m&&m.crew>0) }; }catch(e){}
-  if(spec){ let shape=null; try{ shape=buildVehicleShape(spec); }catch(e){}
-    if(shape&&shape.segs.length){
-      // PHYSICAL scale (fixed px per shape-unit) instead of fit-to-gantry, so a tiny first-launch rocket reads as
-      // tiny dwarfed by the gantry and bigger vehicles visibly grow toward (and eventually tower past) it.
-      const PAD_ROCKET_K=0.40; let scale=PAD_ROCKET_K;
-      const maxDrawH=b.h*1.18, minDrawH=11, maxDrawW=ISO_TW*0.46;
-      if(shape.totalH*scale>maxDrawH) scale=maxDrawH/shape.totalH; // a giant booster towers but won't overflow the scene
-      if(shape.maxW*scale>maxDrawW) scale=maxDrawW/shape.maxW;     // keep it on the pad footprint
-      if(shape.totalH*scale<minDrawH) scale=minDrawH/shape.totalH; // a sounding rocket stays a readable speck
-      ctx.save(); ctx.translate(sx-ex*0.35, sy+2-rise); drawVehicle(ctx, shape.segs, shape.nose, scale, 0, 0); ctx.restore(); } }
+  // the finished rocket, if there is one, at one fixed scale: a first rocket is dwarfed by the gantry and later ones tower past it
+  capePadRocket2D(ctx, sx-ex*0.35, sy+2-rise, b.h*1.18, ISO_TW*0.46);
 }
 function drawIsoDishes(ctx,sx,sy,b,t){
   isoBox(ctx,sx,sy,b.fw,b.fd,b.h,'#1f2933');
@@ -1952,30 +1936,6 @@ function vWheel(ctx,x,gy,r){ ctx.fillStyle='#1b1f24'; ctx.beginPath(); ctx.arc(x
 function vShadow(ctx,cx,gy,w){ ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(cx,gy+1.5,w*0.55,3,0,0,7); ctx.fill(); }
 // rising smoke puffs in the iso scene; colour/alpha parameterised so manufacturing smoke can read darker than pad smoke
 function drawIsoSmoke(ctx,x,y,t,seed,sc,col,baseA){ for(let i=0;i<6;i++){ const p=((t*0.28+i/6+seed*0.37)%1); const sy=y-p*40*sc; const sx=x+Math.sin(p*6+seed*3)*7*sc; const rr=(2.2+p*9)*sc; ctx.fillStyle=`rgba(${col},${(baseA*(1-p)).toFixed(3)})`; ctx.beginPath(); ctx.arc(sx,sy,rr,0,7); ctx.fill(); } }
-function vehCrawler(ctx,cx,cy,alongGx,t){
-  // Crawler-transporter: massive orange tracked platform carrying a rocket to the pad
-  const f=vfoot(alongGx,0.70,0.52), box=isoBox(ctx,cx,cy,f.fw,f.fd,10,'#2e3438');
-  // Orange tread marks on the two visible faces
-  ctx.strokeStyle='#c07828'; ctx.lineWidth=1.6;
-  for(let i=0;i<7;i++){ const u=(i+0.3)/7, x=box.Cl[0]+(box.Cf[0]-box.Cl[0])*u, y=box.Cl[1]+(box.Cf[1]-box.Cl[1])*u; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-10); ctx.stroke(); }
-  for(let i=0;i<7;i++){ const u=(i+0.3)/7, x=box.Cf[0]+(box.Cr[0]-box.Cf[0])*u, y=box.Cf[1]+(box.Cr[1]-box.Cf[1])*u; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-10); ctx.stroke(); }
-  // Platform deck (lighter, separate from box top)
-  isoQuad(ctx,[box.up(box.Cb),box.up(box.Cr),box.up(box.Cf),box.up(box.Cl)],'#4a5460','rgba(255,255,255,0.1)');
-  // Lattice tower — two orange uprights + cross-members
-  const top=box.up([cx,cy]);
-  ctx.strokeStyle='#d07828'; ctx.lineWidth=2.2;
-  ctx.beginPath(); ctx.moveTo(cx-5,top[1]); ctx.lineTo(cx-5,top[1]-42); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx+5,top[1]); ctx.lineTo(cx+5,top[1]-42); ctx.stroke();
-  ctx.strokeStyle='#e08c38'; ctx.lineWidth=0.9;
-  for(let yy=top[1]-42;yy<top[1];yy+=8){ ctx.beginPath(); ctx.moveTo(cx-5,yy); ctx.lineTo(cx+5,yy+4); ctx.stroke(); }
-  // Rocket body on the tower
-  const rb=top[1]-42;
-  ctx.fillStyle='#ccd6e0'; ctx.fillRect(cx-3,rb-26,6,26); // stage body
-  ctx.fillStyle='#8a9aaa'; ctx.fillRect(cx-3,rb-18,6,2); // interstage band
-  ctx.fillStyle='#dde6f0'; ctx.beginPath(); ctx.moveTo(cx,rb-36); ctx.lineTo(cx-3,rb-26); ctx.lineTo(cx+3,rb-26); ctx.closePath(); ctx.fill(); // nose cone
-  ctx.fillStyle='#7a5a34'; ctx.beginPath(); ctx.arc(cx,rb+1,4,Math.PI,0); ctx.fill(); // engine bell
-  const bl=Math.sin(t*4)>0?0.9:0.3; ctx.fillStyle=`rgba(255,80,50,${bl})`; ctx.beginPath(); ctx.arc(cx,top[1]-44,2.2,0,7); ctx.fill(); // beacon
-}
 function vehTanker(ctx,cx,cy,alongGx,face){
   // LOX/RP-1 cryogenic tanker: cab + horizontal cylinder tank, 3 wheels (1 front, 2 rear) — flat side view
   vShadow(ctx,cx,cy,36);
@@ -2036,8 +1996,7 @@ function isoVehicleItems(ctx,t,L){
     const sdx=(s.gx-s.gy)-(a.gx-a.gy), face=sdx>1e-4?1:(sdx<-1e-4?-1:1);
     items.push({d:s.gx+s.gy, draw:()=>fn(cx,cy,alongGx,face)}); };
   const mfg=G('mfg'), pad=G('pad'), prod=G('prod'), mission=G('mission'), personnel=G('personnel'), infra=G('infra');
-  // 1. Crawler-transporter — one-way VAB→pad delivery along the bypass crawlerway, terminating (parking) at the pad
-  if(mfg&&pad){ const cc=crawlerCycle(t); if(cc.show){ const ccp=crawlerCycle(Math.max(0,t-0.12)); place(crawlerRouteGrid(), cc.p, ccp.show?ccp.p:cc.p-0.01, (cx,cy,a)=>vehCrawler(ctx,cx,cy,a,t)); } }
+  // 1. The crawler is parked outside the assembly building with the next rocket: capeLifeItems2D
   // 2. LOX tanker — prod shed → mission control, via its driveway, the avenue, and mission's driveway
   if(prod&&mission){ const w=[[prod.gx,prod.gy],[prod.gx,ISO_AV],[mission.gx,ISO_AV],[mission.gx,mission.gy]]; place(w, pingpong(t,0.05,0.4), pingpong(t-0.08,0.05,0.4), (cx,cy,a,fa)=>vehTanker(ctx,cx,cy,a,fa)); }
   // 3. Crew bus — personnel → VAB, same driveway/avenue routing
@@ -2238,7 +2197,7 @@ function drawCape(cv, t){
   // so a vehicle is correctly occluded by anything in front of it and draws over anything behind it.
   const items=[];
   for(const b of list){ const e=L[b.key]; if(e) items.push({d:b.gx+b.gy, draw:()=>drawIsoBuilding(ctx,e,t)}); }
-  isoGrowthItems(ctx,t,L).forEach(it=>items.push(it));
+  isoGrowthItems(ctx,t,L).forEach(it=>items.push(it)); capeLifeItems2D(ctx,t).forEach(it=>items.push(it));
   isoVehicleItems(ctx,t,L).forEach(it=>items.push(it));
   items.sort((a,b)=>a.d-b.d);
   items.forEach(it=>it.draw());
@@ -2389,7 +2348,7 @@ function cape3dUp(e){ if(!cape3d) return; const d=cape3d.drag; try{cape3d.render
 function cape3dWheel(e){ if(!cape3d) return; e.preventDefault();
   if(cape3d.root&&cape3d.root.userData.launchActive){ const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()); lc.distMul=Math.max(.35,Math.min(3.2,lc.distMul*(e.deltaY>0?1.12:.89))); return; }
   if(cape3d.root&&cape3d.root.userData.orbitActive){ const oc=cape3d.orbitCam||(cape3d.orbitCam={azOff:0,elOff:0,distMul:1}); oc.distMul=Math.max(.58,Math.min(2.1,oc.distMul*(e.deltaY>0?1.12:.89))); return; }
-  cape3d.cam.dist=Math.max(280,Math.min(3800,cape3d.cam.dist*(e.deltaY>0?1.12:.89))); cape3dApplyCamera(); }
+  cape3d.cam.dist=Math.max(90,Math.min(3800,cape3d.cam.dist*(e.deltaY>0?1.12:.89))); cape3dApplyCamera(); }
 function cape3dDefaultLaunchCam(){ return {azOff:0, elOff:0, distMul:1}; }
 // Pure so the "doesn't run away with altitude" property is directly testable. FIXED 2026-07-20:
 // previously (150+altitudeMetres*.05) — linear in raw metres, exploding to 5000+ units by 100 km
@@ -2546,7 +2505,7 @@ function cape3dFlightVehicleSpec(source){
   const boosters=boosterCount?{count:boosterCount,prop:Math.max(0,Number(b.prop)||0),dia:Math.max(0,Number(b.dia)||0),solid:!!b.solid,eng:String(b.eng||'')}:null;
   const crewed=!!((outer.vehicle?outer.crewed:raw.crewed)), fRaw=raw.fairing!=null?raw.fairing:(raw.physics&&raw.physics.fairing);
   const fairing=crewed?null:(['standard','none','heavy'].includes(fRaw)?fRaw:'standard');
-  return {stages,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing};
+  return {stages,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2554,11 +2513,11 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,paint:[v.livery.body,v.livery.accent,v.livery.nose,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
@@ -3261,6 +3220,7 @@ function cape3dGrowthDescriptors(){
   try{
     const sc=siteScale(), padDef=ISO_BUILDINGS.find(b=>b.key==='pad');
     for(let i=1;i<sc.pads;i++){ const off=[-2,-1,1,2][i-1]; if(off==null) break; out.push(capeFacilityDescriptor(Object.assign({},padDef,{key:'pad_extra_'+i,gy:padDef.gy+off,h:96}))); }
+    out.push(...capeHalls());
     [['leoOps',0x5aa9e0],['lunarOps',0xb9c0c7],['marsOps',0xc1532b]].forEach((entry,i)=>{ if(!sc[entry[0]]) return; const p=capeWorldPoint(2.8+i*1.1,4.5+i*.5); out.push({key:entry[0],type:'ops',color:entry[1],position:p,footprint:{x:82,z:82},height:46}); });
   }catch(e){}
   return out;
@@ -3473,7 +3433,7 @@ function cape3dTankFarm(root,plan,materials,descriptors){
 }
 function cape3dFacilityGroup(d, materials){
   const g=new THREE.Group(); g.name='cape3d_'+d.key; g.userData.facilityKey=d.key;
-  g.position.set(d.position.x,0,d.position.z);
+  g.position.set(d.position.x,0,d.position.z); if(d.type==='hall') return capeHallGroup(g,d,materials);
   if(materials.kit){ if(d.type==='pad'||d.type==='rivalpad'){ capeKitPad(g,d,materials); return g; } if(capeKitFacility(g,d,materials)) return g; }
   const w=d.footprint.x, z=d.footprint.z, h=d.height;
   const dark=materials.dark, metal=materials.metal, concrete=materials.concrete, glass=materials.glass;
@@ -3617,7 +3577,7 @@ function cape3dVehicleMesh(source){
   const requested=cape3dFlightVehicleSpec(source), vehicleSpec=requested.stages.length?requested:cape3dCurrentVehicleSpec();
   const shape=buildVehicleShape(vehicleSpec);
   const segs=(shape&&shape.segs&&shape.segs.length)?shape.segs:[{w:10,h:56,engines:1},{w:7,h:32,engines:1}];
-  const liv=(typeof curLivery==='function'?curLivery():{body:'#d4dee4',accent:'#e0564f',nose:'auto'}), scale=.72;
+  const liv=vehicleSpec.livery, scale=.72;
   const methane=vehicleSpec.stages.some(s=>String(s.eng||'').includes('methalox'));
   // Metalness stays low throughout: the scene has no environment map, so a highly metallic surface has
   // nothing to reflect and renders near-black (the old super-heavy hull did).
@@ -3627,7 +3587,7 @@ function cape3dVehicleMesh(source){
   const corrMat=(radius)=>{ const m=new THREE.MeshStandardMaterial({color:0xdfe5e8,roughness:.5,metalness:.2}); if(corrTx){ m.map=corrTx.clone(); m.map.repeat.set(Math.max(12,Math.round(radius*5.2)),1); m.map.needsUpdate=true; } return m; };
   const at=(group,mesh,rx,ry,rz)=>{ if(rx||ry||rz) mesh.rotation.set(rx||0,ry||0,rz||0); group.add(mesh); return mesh; };
   g.userData.vehicleClass=profile.kind;
-  g.userData.vehicleVisualKey=cape3dVehicleVisualKey(vehicleSpec);
+  g.userData.vehicleVisualKey=cape3dVehicleVisualKey(vehicleSpec); g.userData.vehicleSpec=vehicleSpec;
   g.userData.coreStageCount=vehicleSpec.stages.length;
   g.userData.boosterCount=vehicleSpec.boosters?vehicleSpec.boosters.count:0;
   // E4.7 visual staging: each segs[i] (a real physics.stages[i] LV stage — see cape3dTrajectoryPlan
@@ -4892,7 +4852,7 @@ function cape3dInstallFlightVehicle(source){
     root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects); try{ capeKitFitPad(root,vehicleSpec); }catch(e){}
     if(root.userData.groundSmoke&&root.userData.groundSmoke.origin) root.userData.groundSmoke.origin.copy(rocket.position);
   }
-  const launchOk=cape3dRocketMatchesVehicle(root.userData.launchRocket,vehicleSpec);
+  root.userData.launchRocket.visible=true; const launchOk=cape3dRocketMatchesVehicle(root.userData.launchRocket,vehicleSpec);
   const orbitOk=!root.userData.orbitWorld||cape3dSyncFlightCraft(root.userData.orbitWorld,postAscentSpec,{scale:.72,plumeRadius:12,plumeLength:72,glow:true});
   const transferOk=!root.userData.transferWorld||cape3dSyncFlightCraft(root.userData.transferWorld,postAscentSpec,{scale:.62,plumeRadius:10,plumeLength:58,glow:false});
   return launchOk&&orbitOk&&transferOk;
@@ -4902,7 +4862,7 @@ function cape3dEnterLaunchPresentation(source){
   try{ const aw=cape3d.root.userData.ascentWorld; if(aw&&aw.earth) cape3dSyncEarthMaterial(aw.earth.material,cape3dGraphicsTier(gfxQualityPref())); }catch(e){} // start decoding the Earth maps during the countdown, not when Earth first appears
   if(source&&!cape3dInstallFlightVehicle(source)) return false;
   const root=cape3d.root, rocket=root.userData.launchRocket, fx=root.userData.launchEffects;
-  if(!rocket||!fx) return false; cape3dRandomiseCloudShells(root); cape3dApplySiteOpacity(root.userData.siteObjects,1); cape3dResetStaging(rocket); fx.group.position.y=rocket.userData.nozzleY||-10; root.userData.stageDebris=[]; root.userData.launchActive=true; root.userData.orbitActive=false; root.userData.reentryActive=false; rocket.position.copy(root.userData.launchBase); fx.group.visible=true; cape3d.launchCam=cape3dDefaultLaunchCam(); cape3d.orbitCam={azOff:0,elOff:0,distMul:1}; attachCape3DInput(); cape3dUpdateLaunchPresentation(source&&source.vehicle?source:null); return true;
+  if(!rocket||!fx) return false; cape3dRandomiseCloudShells(root); cape3dApplySiteOpacity(root.userData.siteObjects,1); cape3dResetStaging(rocket); fx.group.position.y=rocket.userData.nozzleY||-10; root.userData.stageDebris=[]; root.userData.launchActive=true; root.userData.orbitActive=false; root.userData.reentryActive=false; rocket.position.copy(root.userData.launchBase); rocket.visible=true; fx.group.visible=true; cape3d.launchCam=cape3dDefaultLaunchCam(); cape3d.orbitCam={azOff:0,elOff:0,distMul:1}; attachCape3DInput(); cape3dUpdateLaunchPresentation(source&&source.vehicle?source:null); return true;
 }
 function cape3dUpdateOrbitPresentation(snapshot){
   if(!cape3d||!cape3d.root) return false;
@@ -5122,29 +5082,37 @@ function buildCape3DScene(scene){
     detail:{trim:cape3dMaterial(0x8c979e,.7,.35), plinth:new THREE.MeshStandardMaterial({color:0xb9b4a8,map:concreteTx,roughness:.9}), hvac:cape3dMaterial(0xa7afb3,.6,.45), fan:cape3dMaterial(0x23292d,.5,.4), door:cape3dMaterial(0x2b3236,.8,.3), steel:cape3dMaterial(0x9aa4aa,.45,.7), white:cape3dMaterial(0xe9edef,.45,.2), red:cape3dMaterial(0xb3312b,.6,.1), blue:cape3dMaterial(0x1f4f8a,.6,.1), asphalt:new THREE.MeshStandardMaterial({color:0x2d3236,map:pavementTx,roughness:.95}), stripe:cape3dMaterial(0xe7e6df,.8,0), fence:cape3dMaterial(0x7d878c,.6,.6), skylight:new THREE.MeshStandardMaterial({color:0x9fc4d6,roughness:.15,metalness:.3}), scorch:cape3dMaterial(0x2a2724,1,0)},
   };
   if(capeKitReady()){ materials.kit=capeKitMaterials(); root.userData.kit=materials.kit; root.userData.kitMaterials=materials; }
+  const pad=capeFacilityDescriptors().find(d=>d.key==='pad'), roadZ=capeWorldPoint(0,ISO_AV).z;
+  const regionA=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.width,depth:CAPE3D_REGION.depth,fine:false}), regionB=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.nearWidth,depth:CAPE3D_REGION.nearDepth,fine:true});
+  const roads=cape3dRoads(materials); root.add(roads); root.userData.life=new THREE.Group(); root.userData.life.name='cape3d_life'; root.add(root.userData.life);
+  const site=root.userData.site={materials,coastX,roads,origin:pad?{x:pad.position.x-pad.footprint.x*.18,z:pad.position.z}:null,groundTx,regionA,regionB};
+  root.userData.windowMaterial=materials.glass; root.userData.facadeMaterials=materials.facades; root.userData.accentMaterial=materials.accent; root.userData.groundTx=groundTx;
+  const descriptors=cape3dSetOut(root,site); root.userData.growthKey=capeGrowthKey();
+  root.userData.clouds=cape3dClouds(root); root.userData.practicalLights=[...cape3dPracticalLights(root,descriptors,!!materials.kit),...cape3dStreetLights(root,materials)];
+  if(pad){ const rocket=cape3dVehicleMesh(capeVehicleOf(capeReadyRocket())); rocket.position.set(pad.position.x-pad.footprint.x*.18,cape3dLaunchBaseY(rocket),pad.position.z); root.add(rocket); root.userData.launchPad=pad; root.userData.launchRocket=rocket; rocket.visible=!!capeScene().onPad; root.userData.launchBase=rocket.position.clone(); root.userData.launchEffects=cape3dLaunchEffects(rocket); root.userData.groundSmoke=cape3dGroundSmoke(root,rocket.position); root.userData.launchSplash=cape3dSplashEffects(root); root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects); root.userData.ascentWorld=cape3dAscentWorld(root,pad,root.userData.launchBase); root.userData.orbitWorld=cape3dOrbitWorld(root); root.userData.transferWorld=cape3dTransferWorld(root); root.userData.reentryWorld=cape3dReentryWorld(root); root.userData.sepPuffs=cape3dSepPuffPool(root); root.userData.cloudShells=[root.userData.ascentWorld,root.userData.orbitWorld].map(w=>w&&w.cloudShell).filter(Boolean); capeKitFitPad(root,rocket.userData.vehicleSpec); cape3dSyncLife(root); }
+  return root;
+}
+/* Ground, buildings, planting and tank farm. Runs again, on the same materials, whenever the company builds something. */
+function cape3dSetOut(root,site){
+  const {materials,coastX,roads,origin,groundTx,regionA,regionB}=site;
   // Site plan first: the terrain is graded flat under everything it lists.
   const descriptors=syncCape3DFromState(), growth=cape3dGrowthDescriptors(), plan=cape3dSitePlan(descriptors.concat(growth),coastX);
-  const padD=descriptors.find(d=>d.key==='pad'), origin=padD?{x:padD.position.x-padD.footprint.x*.18,z:padD.position.z}:null, roadZ=capeWorldPoint(0,ISO_AV).z;
-  const regionA=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.width,depth:CAPE3D_REGION.depth,fine:false}), regionB=cape3dRegionTexture(coastX,roadZ,{width:CAPE3D_REGION.nearWidth,depth:CAPE3D_REGION.nearDepth,fine:true});
   const terrain=cape3dTerrain(root,plan,coastX,origin,{groundTx,regionA,regionB});
-  root.userData.terrainUniforms=terrain.material.userData.terrainUniforms; root.userData.groundTx=groundTx; root.userData.sitePlan=plan;
-  root.userData.terrainMaterial=terrain.material; const roads=cape3dRoads(materials); root.add(roads);
+  root.userData.terrainUniforms=terrain.material.userData.terrainUniforms; root.userData.terrainMaterial=terrain.material; root.userData.sitePlan=plan;
   const facilities=new THREE.Group(); facilities.name='cape3d_facilities'; root.add(facilities);
   descriptors.forEach(d=>facilities.add(cape3dFacilityGroup(d,materials))); const vegetation=cape3dVegetation(root,materials,plan,coastX), extras=cape3dSiteExtras(root,plan,materials,coastX);
-  root.userData.clouds=cape3dClouds(root); root.userData.practicalLights=[...cape3dPracticalLights(root,descriptors,!!materials.kit),...cape3dStreetLights(root,materials)]; root.userData.windowMaterial=materials.glass; root.userData.facadeMaterials=materials.facades; root.userData.accentMaterial=materials.accent;
-  const pad=padD; if(pad){ const rocket=cape3dVehicleMesh(); rocket.position.set(pad.position.x-pad.footprint.x*.18,cape3dLaunchBaseY(rocket),pad.position.z); root.add(rocket); root.userData.launchPad=pad; root.userData.launchRocket=rocket; root.userData.launchBase=rocket.position.clone(); root.userData.launchEffects=cape3dLaunchEffects(rocket); root.userData.groundSmoke=cape3dGroundSmoke(root,rocket.position); root.userData.launchSplash=cape3dSplashEffects(root); root.userData.launchFailure=cape3dFailureEffects(root,rocket,root.userData.launchEffects); root.userData.ascentWorld=cape3dAscentWorld(root,pad,root.userData.launchBase); root.userData.orbitWorld=cape3dOrbitWorld(root); root.userData.transferWorld=cape3dTransferWorld(root); root.userData.reentryWorld=cape3dReentryWorld(root); root.userData.sepPuffs=cape3dSepPuffPool(root); root.userData.cloudShells=[root.userData.ascentWorld,root.userData.orbitWorld].map(w=>w&&w.cloudShell).filter(Boolean); }
   // One continuous surface (land, beach, lagoon and sea) fades with the rest of the site during ascent.
   const tankFarm=cape3dTankFarm(root,plan,materials,descriptors);
-  if(materials.kit){ capeKitFitPad(root,null); const tr=root.getObjectByName('cape3d_infra'); root.userData.dishHeads=tr&&tr.userData.dishHeads||[]; if(tankFarm) capeKitSteam(root,tankFarm.userData.steam); }
-  root.userData.siteObjects=[terrain,roads,facilities,vegetation,extras]; if(tankFarm) root.userData.siteObjects.push(tankFarm);
-  // State-driven growth: extra pads use the full pad model; operations buildings get simple massing plus detail.
+  if(materials.kit){ const tr=root.getObjectByName('cape3d_infra'); root.userData.dishHeads=tr&&tr.userData.dishHeads||[]; if(tankFarm) capeKitSteam(root,tankFarm.userData.steam); }
+  root.userData.siteObjects=[terrain,roads,facilities,vegetation,extras]; root.userData.siteObjects.push(root.userData.life); if(tankFarm) root.userData.siteObjects.push(tankFarm);
+  // State-driven growth: extra pads use the full pad model, halls their own; operations buildings get simple massing plus detail.
   try{
     growth.forEach(d=>{
-      if(d.type==='pad'){ facilities.add(cape3dFacilityGroup(d,materials)); return; }
+      if(d.type==='pad'||d.type==='hall'){ facilities.add(cape3dFacilityGroup(d,materials)); return; }
       const o=new THREE.Group(); o.position.set(d.position.x,0,d.position.z); cape3dBox(o,82,46,82,materials.dark,0,23,0); cape3dCylinder(o,4,5,new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.35}),0,49,0); cape3dFacilityDetail(o,d,materials); facilities.add(o);
     });
   }catch(e){}
-  return root;
+  return descriptors;
 }
 function syncCape3DFromState(){
   const descriptors=capeFacilityDescriptors();
@@ -5246,7 +5214,7 @@ function cape3dTick(){
   if(cape3d.root&&cape3d.root.userData.windowMaterial) cape3d.root.userData.windowMaterial.emissiveIntensity=.08+night*2.25;
   const tu=cape3d.root&&cape3d.root.userData.terrainUniforms; if(tu){ tu.uTime.value=t; if(cape3d.scene.fog) tu.uHazeCol.value.copy(cape3d.scene.fog.color); if(!tu.uGroundReady.value&&cape3dTexReady(cape3d.root.userData.groundTx)) tu.uGroundReady.value=1; }
   const clouds=cape3d.root&&cape3d.root.userData.clouds, cloudFade=(root&&(root.userData.orbitActive||root.userData.reentryActive))?0:(launchActive&&root.userData.launchVisual?root.userData.launchVisual.cloudOpacity:1); /* the orbit/reentry worlds share the origin with the Cape's decor clouds */ if(clouds){ const F=CAPE3D_CLOUD_FIELD; clouds.forEach((cloud,i)=>{ const u=cloud.userData; cloud.position.x=F.x0+((((u.baseX-F.x0+t*(u.speed||.32))%F.w)+F.w)%F.w); cloud.material.opacity=(u.baseOpacity!=null?u.baseOpacity:.14+(i%3)*.06)*(.38+sunA*.62)*cloudFade; }); }
-  cape3dProjectHotspots();
+  capeLookTick(); cape3dProjectHotspots();
 }
 function renderCape3DFrame(){ if(cape3d){ cape3dTick(); cape3dSyncFxLights(cape3d); cape3d.renderer.render(cape3d.scene,cape3d.camera); } }
 function cape3dLoop(){ if(!cape3d||cape3d.paused) return; renderCape3DFrame(); cape3d.raf=requestAnimationFrame(cape3dLoop); }
@@ -5593,7 +5561,7 @@ function ccSummaryDeckHTML(){
   const hangar=hangarList(), orders=buildQueueList().filter(orderWorking).sort((a,b)=>a.monthsLeft-b.monthsLeft);
   const readyView=hangar[0]?readyHullActionView(hangar[0]):null;
   const launch=readyView
-    ? {title:hangar[0].missionName||hangar[0].name, sub:`${hangar[0].hullId} ready · ${fM(readyView.quote.flightBurn)} flight + ${fM(readyView.quote.launchCarry)} reserve`, action:`launchFromHangar('${hangar[0].id}','${hangar[0].hullId}','${readyView.action.id}')`, label:'Fly',descriptor:readyView.action}
+    ? {title:hangar[0].missionName||hangar[0].name, sub:`${orderSerial(hangar[0])} ready · ${fM(readyView.quote.flightBurn)} flight + ${fM(readyView.quote.launchCarry)} reserve`, action:`launchFromHangar('${hangar[0].id}','${hangar[0].hullId}','${readyView.action.id}')`, label:'Fly',descriptor:readyView.action}
     : orders[0]
       ? {title:orders[0].name||'Vehicle build', sub:`In build - ${fmtTimeLeft(orders[0].monthsLeft)} remaining`, action:"setTab('production')", label:'Build status'}
       : {title:adv.goal||'No launch queued', sub:adv.ready?'Vehicle can be prepared on the Bench.':(adv.summary||'Choose the next launch objective.'), action:"setTab('bench')", label:'Engineering'};
@@ -5786,7 +5754,7 @@ function renderCCCenter(){
     }
     const host=$('ccSceneHost'), wrap=$('ccSceneWrap');
     const w=(host&&host.clientWidth)||(wrap&&wrap.clientWidth)||CAPE_W, h=(host&&host.clientHeight)||(wrap&&wrap.clientHeight)||CAPE_H;
-    if(startCape3D('ccSceneHost',w,h)){ if(cape3d&&cape3d.root&&!cape3d.root.userData.launchActive) cape3dInstallFlightVehicle(cape3dCurrentVehicleSpec()); cape3dSetHotspotHost('ccSpots'); cape3dProjectHotspots(); /* rebuilt spots carry 2D iso positions -- place them before the next paint */ resumeCape3D(); return; }
+    if(startCape3D('ccSceneHost',w,h)){ cape3dRefresh(); capeLookButton(); cape3dSetHotspotHost('ccSpots'); cape3dProjectHotspots(); /* rebuilt spots carry 2D iso positions -- place them before the next paint */ resumeCape3D(); return; }
   }
   if(phaserOK()){
     // persistent Phaser host: build the scaffold once, then only refresh the overlay
@@ -6523,7 +6491,7 @@ function renderArchitecture(){
 // reuses the launch animation's buildVehicleShape/drawVehicle with no flame.
 function currentVehicleSpec(){
   const m=curMission();
-  return { stages: state.stages.map(s=>({prop:s.prop, count:s.count, dia:s.dia})),
+  return { stages: state.stages.map(s=>({prop:s.prop, count:s.count, dia:s.dia, eng:s.eng})),
     boosters: boosterSpec(),
     transferProp: (m&&m.profile&&m.modules.includes('transfer'))?state.transfer.prop:0,
     crewed: !!(m&&m.crew>0) };
@@ -7559,7 +7527,7 @@ function openCCPopout(){
   }
   if(use3d){
     const stage=$('ccPopStage'), w=stage&&stage.clientWidth, h=stage&&stage.clientHeight;
-    mountCape3D('ccPop3dHost','ccPopSpots'); resizeCape3D(w||CAPE_W,h||CAPE_H); resumeCape3D();
+    cape3dRefresh(); mountCape3D('ccPop3dHost','ccPopSpots'); resizeCape3D(w||CAPE_W,h||CAPE_H); resumeCape3D();
     return;
   }
   initCcPopZoom();

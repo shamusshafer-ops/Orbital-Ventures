@@ -46,7 +46,7 @@ const coastX=CAPE3D_COAST_X, descriptors=capeFacilityDescriptors(), plan=cape3dS
 }
 
 { // the surface replaces the stacked sheets: no transparency, no draw-order or depth-bias tricks
-  const build=buildCape3DScene.toString(), mat=cape3dTerrainMaterial.toString(), geo=cape3dTerrainGeometry.toString();
+  const build=(buildCape3DScene.toString()+cape3dSetOut.toString()), mat=cape3dTerrainMaterial.toString(), geo=cape3dTerrainGeometry.toString();
   check('one opaque terrain mesh, no ocean quad, shore strips or decals', build.includes('cape3dTerrain(')&&!/PlaneGeometry\(landscape\./.test(build)&&!build.includes('cape3dShoreline')&&!build.includes('cape3dRegion(root'));
   check('the material is opaque and writes depth', !/transparent:true|depthWrite:false|polygonOffset/.test(mat));
   check('water is wherever the height is below sea level, on a flat sea surface', geo.includes('Math.max(H[k],CAPE3D_SEA_Y)')&&mat.includes('depth=uSea-vTH'));

@@ -26,7 +26,7 @@ newGame('engineer');
 }
 
 { // facades and lighting respond to night
-  const tick=cape3dTick.toString(), group=cape3dFacilityGroup.toString(), build=buildCape3DScene.toString();
+  const tick=cape3dTick.toString(), group=cape3dFacilityGroup.toString(), build=(buildCape3DScene.toString()+cape3dSetOut.toString());
   check('facility walls use facade materials on the four sides', group.includes('[sideX,sideX,roof,roof,sideZ,sideZ]'));
   check('facade materials are collected for the night pass', cape3dFacadeMaterial.toString().includes('materials.facades')&&build.includes('root.userData.facadeMaterials=materials.facades'));
   check('window glow is driven by night', /facadeMaterials\.forEach/.test(tick)&&tick.includes('Math.pow(night,2.4)'));
@@ -38,7 +38,7 @@ newGame('engineer');
 }
 
 { // shoreline is part of the site so it fades with it during ascent
-  const build=buildCape3DScene.toString();
+  const build=(buildCape3DScene.toString()+cape3dSetOut.toString());
   /* graphics pass 3: the shoreline is drawn by the single terrain surface (see test-graphics-pass3-2026-11.js) */
   check('the coast (land, beach and sea) is one terrain surface', build.includes('cape3dTerrain(root,plan,coastX,origin')&&typeof cape3dShoreline==='undefined');
   check('the terrain fades with the rest of the site', /siteObjects=\[terrain,roads,facilities,vegetation,extras\]/.test(build));
@@ -65,7 +65,7 @@ newGame('engineer');
   const r=renderBuildSVG(benchBuild(),260,420,true);
   check('part diagram renders', r&&!r.error&&typeof r.svg==='string');
   const svg=(r&&r.svg)||'';
-  check('hull gradient is defined and used', svg.includes('id="partHull"')&&svg.includes('url(#g-'));
+  check('hull gradient is defined and used', svg.includes('id="partHull"')&&/url\(#h-\w+\)/.test(svg)&&svg.includes('id="h-white"'));
   check('blueprint grid backs the diagram', svg.includes('id="partGrid"')&&svg.includes('fill="url(#partGrid)"'));
   check('tanks are no longer flat category-grey', !svg.includes('stop-color="#8a97a3"'));
   check('stage label is outlined so it reads over a light hull', /paint-order="stroke"[^>]*>S1 /.test(svg));

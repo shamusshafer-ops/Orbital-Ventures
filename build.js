@@ -20,7 +20,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const MODULES = [
-  'data.js', 'parts.js', 'sim.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'cape-site.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'recovery.js', 'attention.js', 'bench.js', 'main.js',
+  'data.js', 'parts.js', 'sim.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'cape-site.js', 'cape-life.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'recovery.js', 'attention.js', 'bench.js', 'main.js',
 ];
 // 2K equirectangular maps are embedded as data URLs in both browser artifacts. The release is
 // routinely opened as file://, where Firefox may deny Three.TextureLoader's separate image fetches
