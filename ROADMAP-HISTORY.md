@@ -9253,3 +9253,37 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Limits.** Front pages from older saves keep their old words. The money line needs the monthly books, which go back two years. A missed delivery is common enough that few years count as quiet: 2 of 20 and 1 of 24 in two sample careers.
 
 **Evidence.** `test-year-review.js`, 58 checks; 29 planted errors, all caught after two checks were made stricter and one redundant line was removed.
+
+## OV-H1 · The hangar: the bench seen from farther back (2026-12-24)
+
+The owner likes the bench but wanted to stand farther back, as in Kerbal Space Program's hangars, in a hall that slowly grows larger and more complex, like the real ones from the 1950s to now.
+
+- **A Hangar button on the bench** opens a full-screen 3D hall with the current rocket in it. Drag to look around, scroll to step back, or pick Whole hall, Rocket or Engines. Arrow keys, plus and minus work too; Esc returns.
+- **Eight buildings**, from a 1942 timber workshop to a 2080 shipyard. Each is extended in steps before the next replaces it.
+- **Twenty-two pieces of equipment** arrive between them and old ones are cleared away: chain hoist, bridge crane, scaffold, white room, service tower, wrap-round platforms, launch platform, robots.
+- **True scale.** A V-2 is 14 m, a Saturn V class rocket about 110 m, with people beside it. The roof always clears the tallest rocket built.
+- A company ahead of its time gets half of its lead in its hall.
+
+**Limits.** People and cranes stand still. No building interior sound.
+
+**Found, not fixed.** The bench's "Vehicle scale" line overstates large rockets, up to about 2 km for a Saturn V class design.
+
+**Evidence.** `test-hangar.js`, 28 checks; pictures of all eight halls in Edge at desktop size.
+
+## OV-H2 · Building in the hangar (2026-12-24)
+
+The owner loved the hall and asked to stack, attach and detach parts inside it.
+
+- **Build here** rolls the close scaffolding back and opens the parts list and the flight figures.
+- **Lift a part** and everything below it comes too. Drop it on a ring to attach it, on the floor to keep it, or on the parts list to put it away.
+- **Between two parts** works as well as at the end: what was below moves down. The crane lifts the rocket to make room.
+- **The rocket is shown whole before letting go**, and each figure shows what it is now and what it would be.
+- **Click a part** to change its engines, boosters or propellant, or to take out just that one and close the gap.
+- **Undo and redo** cover all of it, loose parts included. The whole of it works from the keyboard.
+- The rocket is now drawn part by part, each at its own true size.
+
+**Rules unchanged.** What fits where, the three-stage limit and the flown design are the bench's. An unfinished rocket leaves the last working one in place.
+
+**Limits.** Loose assemblies are not saved; four fit on the floor. Transfer stages, fairings and capsules follow the mission and are not lifted here.
+
+**Evidence.** `test-hangar-build.js`, 43 checks; a scripted walk of every action in Edge.

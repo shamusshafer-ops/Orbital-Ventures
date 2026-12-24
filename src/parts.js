@@ -498,6 +498,48 @@ function detachPart(build, uid){
   return removed;
 }
 
+/* ---------- OV-H2: loose assemblies (the hangar) ----------
+   An assembly ("sub") is a small graph of its own: {root, parts, links}. All pure: they return new
+   objects and never touch the build they are given. */
+function partBranch(build, uid){ const out=[], todo=[uid]; while(todo.length){ const u=todo.pop(); out.push(u); for(const l of build.links) if(l.parent===u) todo.push(l.child); } return out; }
+function newSub(defId, sym){ const b=emptyBuild(defId); b.parts[0].sym=sym||1; return b; }
+// Lift a part with everything below it. Returns {build, sub}, or null for the payload root.
+function takeSub(build, uid){
+  if(uid===build.root||!buildPart(build,uid)) return null;
+  const rest=benchClone(build), ids=new Set(partBranch(rest,uid)), sub={root:uid,parts:rest.parts.filter(p=>ids.has(p.uid)),links:rest.links.filter(l=>ids.has(l.parent)&&ids.has(l.child))};
+  detachPart(rest,uid); return {build:rest,sub};
+}
+function subHasTransferOnly(sub){ return sub.parts.filter(p=>{ const d=partDef(p.defId), e=d&&ENGINES[p._engOverride||d.engId]; return e&&e.transferOnly; }).map(p=>p.uid); }
+function joinSub(build, parent, node, sub){ // the same rules as canAttach, for a whole assembly; mutates `build`
+  const head=buildPart(sub,sub.root), pdef=partDef((buildPart(build,parent)||{}).defId), pnode=pdef&&pdef.nodes.find(n=>n.id===node); if(!head||!pnode) return false;
+  const transfer=subHasTransferOnly(sub); let chk=canAttach(build,parent,node,head.defId);
+  if(!chk.ok&&transfer.includes(head.uid)){ const cn=partDef(head.defId).nodes.find(n=>nodesCompatible(pnode,n)); if(cn&&!pnode.decouplerOnly&&openNodes(build,parent).some(n=>n.id===node)) chk={ok:true,childNode:cn.id}; } // judged once the stack is whole
+  if(!chk.ok||sub.links.some(l=>l.parent===head.uid&&l.parentNode===chk.childNode)) return false;
+  build.parts.push(...sub.parts); build.links.push(...sub.links,{parent,parentNode:node,child:head.uid,childNode:chk.childNode}); return true;
+}
+function buildTransferOk(build,uids){ return uids.every(u=>!attachWouldBeLaunchStage(build,u)); }
+// Put an assembly on a joint. An occupied lower joint means "between": what hung there moves below the assembly.
+function placeSub(build, target, sub){
+  const s=benchClone(sub), held=build.links.find(l=>l.parent===target.parent&&l.parentNode===target.node);
+  if(!held){ const b=benchClone(build); return joinSub(b,target.parent,target.node,s)&&buildTransferOk(b,subHasTransferOnly(s))?b:null; }
+  const took=takeSub(build,held.child); if(!took||!joinSub(took.build,target.parent,target.node,s)) return null;
+  const tail=stackSpine(s).pop(), low=tail&&openNodes(s,tail.uid).find(n=>n.at==='bottom'); if(!low||!joinSub(took.build,tail.uid,low.id,took.sub)) return null;
+  return took.build; // no space-only engine check: only a decoupler fits below an engine, so one placed between is never the launch stage
+}
+// Every joint an assembly can go on: {parent, node, at, insert}.
+function subTargets(build, sub){
+  const strap=partDef(buildPart(sub,sub.root).defId).nodes.every(n=>n.at==='radial'); // only strap-ons go on the side: a tank there would do nothing
+  const out=[]; for(const p of build.parts) for(const n of partDef(p.defId).nodes){ if((n.at==='radial')!==strap) continue;
+    if(build.links.some(l=>l.child===p.uid&&l.childNode===n.id)) continue; const insert=build.links.some(l=>l.parent===p.uid&&l.parentNode===n.id); if(insert&&n.at!=='bottom') continue;
+    const t={parent:p.uid,node:n.id,at:n.at,insert}; if(placeSub(build,t,sub)) out.push(t); }
+  return out;
+}
+// Lift out one part and close the gap. null when what is below cannot join what is above.
+function takeOne(build, uid){
+  const l=build.links.find(x=>x.child===uid), took=l&&takeSub(build,uid); if(!took) return null;
+  const below=took.sub.links.find(x=>x.parent===uid&&x.parentNode==='bot'); if(!below) return null;
+  const cut=takeSub(took.sub,below.child); return cut&&joinSub(took.build,l.parent,l.parentNode,cut.sub)?{build:took.build,sub:cut.build}:null;
+}
 // E3.3: symmetry. Only meaningful for radially-attached parts (boosters, RCS later) — a spine
 // part is by definition singular, there's nothing to mirror. Clamped 1-4 (a reasonable KSP-style
 // ceiling; nothing in the physics or rendering assumes more). The bridge already multiplies by
@@ -948,23 +990,28 @@ let _benchRedo = [];             // undone states (for redo)
 let _benchBlueprint = false;     // schematic/blueprint view toggle
 const BENCH_UNDO_CAP = 40;
 function benchClone(b){ return b ? JSON.parse(JSON.stringify(b)) : b; }
+let _benchSpares = [];           // OV-H2: assemblies standing loose on the hangar floor. This visit only: never saved
+function benchSnapshot(){ const s=benchClone(benchBuild()); Object.defineProperty(s,'_spares',{value:benchClone(_benchSpares)}); return s; } // hidden from JSON, so it cannot reach a save
+function benchRestore(s){ _benchBuild=s; if(s._spares) _benchSpares=s._spares; _benchSelNode=null; }
+// One edit from the hangar: a whole new graph, checked and committed exactly like a bench edit.
+function benchReplace(build, spares){ if(!benchGuard()) return false; benchPushUndo(); _benchBuild=build; if(spares) _benchSpares=spares; _benchSelNode=null; benchCommit(); return true; }
 function benchUndo(){
   if(!benchGuard()) return false;
   if(!_benchUndo.length) return;
-  _benchRedo.push(benchClone(benchBuild()));
-  _benchBuild=_benchUndo.pop(); _benchSelNode=null;
+  _benchRedo.push(benchSnapshot());
+  benchRestore(_benchUndo.pop());
   benchCommit();
 }
 function benchRedo(){
   if(!benchGuard()) return false;
   if(!_benchRedo.length) return;
-  _benchUndo.push(benchClone(benchBuild()));
-  _benchBuild=_benchRedo.pop(); _benchSelNode=null;
+  _benchUndo.push(benchSnapshot());
+  benchRestore(_benchRedo.pop());
   benchCommit();
 }
 function benchToggleBlueprint(){ _benchBlueprint=!_benchBlueprint; renderPartsBench(); }
 // snapshot current build for undo + clear redo — the single line every mutator calls first
-function benchPushUndo(){ _benchUndo.push(benchClone(benchBuild())); if(_benchUndo.length>BENCH_UNDO_CAP)_benchUndo.shift(); _benchRedo.length=0; }
+function benchPushUndo(){ _benchUndo.push(benchSnapshot()); if(_benchUndo.length>BENCH_UNDO_CAP)_benchUndo.shift(); _benchRedo.length=0; }
 
 function benchBuild(){
   // E3.7: the graph is a VIEW of the flown design (state.stages/state.boosters). If that design changed
@@ -1113,7 +1160,8 @@ function renderPartsBench(msg){
   const toolbar=`<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
     <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="benchUndo()" ${_benchUndo.length?'':'disabled'} title="Undo">↶</button>
     <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="benchRedo()" ${_benchRedo.length?'':'disabled'} title="Redo">↷</button>
-    <button class="btn ghost" style="font-size:11px;padding:2px 8px;margin-left:auto" onclick="benchToggleBlueprint()" title="Toggle schematic view">${_benchBlueprint?'◑ Rendered':'◈ Blueprint'}</button>
+    <button class="btn ghost" style="font-size:11px;padding:2px 8px;margin-left:auto" onclick="openHangar()" title="See the rocket at full size, standing in the hangar">⌂ Hangar</button>
+    <button class="btn ghost" style="font-size:11px;padding:2px 8px" onclick="benchToggleBlueprint()" title="Toggle schematic view">${_benchBlueprint?'◑ Rendered':'◈ Blueprint'}</button>
   </div>`;
   if(r.error){ host.innerHTML=toolbar+`<div class="flag warn">${r.error}</div>`; }
   else {
@@ -1362,7 +1410,7 @@ function benchSetEngineCount(uid, n){
 function benchEngineParts(b){ return stackSpine(b).filter(p=>{ const d=partDef(p.defId); return d&&d.engId&&!d.nodes.every(nd=>nd.at==='radial'); }); }
 // Campaign boundary (resetSimTransients): never show the previous campaign's graph or undo history.
 function resetBenchTransients(){
-  _benchBuild=null; _benchUndo=[]; _benchRedo=[]; _benchSelNode=null; _benchDrag=null;
+  _benchBuild=null; _benchSpares=[]; _benchUndo=[]; _benchRedo=[]; _benchSelNode=null; _benchDrag=null;
   _benchSyncSig=null; _benchFlash=null; _aeroCache=null;
 }
 

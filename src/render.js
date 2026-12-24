@@ -9,7 +9,7 @@ let _objSectionOpen=false;
 function resetRenderTransients(){
   financeMonth=null; ledgerShown=12;
   if(railClickTimer){ try{ clearTimeout(railClickTimer); }catch(e){} railClickTimer=null; }
-  try{ closeVehPopout(); }catch(e){}
+  try{ closeHangar(); closeVehPopout(); }catch(e){}
   try{ closeStationPopout(); closeBasePopout(); closeMapPopout(); closeEarthPopout(); closeCCPopout(); closeContractsPopout(); }catch(e){}
   _tlVisible=TL_RENDER_PAGE; _prevObjDoneSet.clear(); _objSectionOpen=false;
   _frontPageVisible=FRONT_PAGE_RENDER_PAGE; _registryOpen={}; _lastEraVisual=null;

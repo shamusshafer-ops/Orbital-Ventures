@@ -1,0 +1,72 @@
+/* ---------- The rocket in the hangar, part by part (2026-12-24, OV-H2) ----------
+   hangarLayout() turns the bench's part graph into sizes in metres; hangarRocketGroup() draws them.
+   RULE: a part keeps its own size whatever else is on the stack, so a tank looks the same on the floor and on the rocket. */
+const HANGAR_CLASS_DIA={tiny:1.1,small:1.7,large:3,huge:5};
+const HANGAR_STAGE_TANK=8; // t: the standard tank, 1.7 m across
+function hangarTankSize(prop,cls,dia){
+  const p=Math.max(.05,Number(prop)||0), D=Math.max(HANGAR_CLASS_DIA[cls]||1.7,1.7*Math.pow(p/HANGAR_STAGE_TANK,.28))*Math.max(.7,Math.min(1.4,Number(dia)||1));
+  return {D,L:p/(Math.PI*D*D/4)*1.15+Math.min(1.2,D*.45)};
+}
+function hangarBoosterSize(prop){ const p=Math.max(.1,Number(prop)||0), D=.95*Math.pow(p/5,.36); return {D,L:p/(Math.PI*D*D/4*1.6)*1.1+D*1.3}; }
+function hangarBell(engId){ const e=ENGINES[engId]||{}; return .37*Math.pow(Math.max(20,e.thrustVac||265)/265,.47)*((e.ispVac||0)>400?1.5:1); }
+// Pure. opts: {transferProp, crewed, fairing} dress the payload; without them (a loose assembly) there is no dressing.
+function hangarLayout(build,opts){
+  const o=opts||{}, col=partsAboveRoot(build).concat(stackSpine(build)), nominal=(d,at)=>{ const n=d.nodes.find(x=>x.at===at)||d.nodes[0]; return HANGAR_CLASS_DIA[n&&n.class]||1.7; };
+  const items=col.map(p=>{ const d=partDef(p.defId), eng=p._engOverride||d.engId||'', prop=p._propOverride!=null?p._propOverride:d.phys.propMass||0, n=d.nodes[0], capsule=!!d.phys.crew;
+    const kind=d.phys.isPayload?(capsule?'capsule':'core'):d.phys.isDecoupler?'ring':eng&&prop?'solid':eng?'engine':prop?'tank':d.nodes.length===1?'nose':'adapter';
+    const it={uid:p.uid,defId:p.defId,name:eng&&ENGINES[eng]&&kind==='engine'?ENGINES[eng].name:d.name,kind,eng,prop,count:p._countOverride||1,def:d}; if(kind==='tank'||kind==='solid') Object.assign(it,hangarTankSize(prop,n.class,p._diaOverride)); return it; });
+  const look=(i,s)=>{ for(let j=i+s;items[j];j+=s){ if(items[j].D&&/tank|solid/.test(items[j].kind)) return items[j].D; if(/capsule|core|nose/.test(items[j].kind)) return 0; } return 0; };
+  items.forEach((t,i)=>{ const up=look(i,-1), dn=look(i,1), above=items[i-1]; t.r0=t.r1=(t.D||0)/2; // r1 top, r0 bottom
+    if(t.kind==='tank'||t.kind==='solid'){ t.h=t.L; if(above&&/tank|solid/.test(above.kind)&&above.D<t.D-.05){ t.r1=above.D/2; t.shoulder=(t.D-above.D)*.45; t.h+=t.shoulder; } if(t.kind==='solid') t.bell=t.D*.3, t.h+=t.bell*2; }
+    else if(t.kind==='engine'){ t.r0=t.r1=(up||nominal(t.def,'top'))/2; const n=t.count, fit=n===1?t.r1*.8:t.r1*.94/(1+1/Math.sin(Math.PI/(n>=5&&n%2?n-1:n))); t.bell=Math.min(hangarBell(t.eng),fit); t.mount=t.r1*.36; t.h=t.mount+t.bell*3.1; }
+    else if(t.kind==='ring'){ t.r1=(up||dn||1.7)/2; t.r0=(dn||up||1.7)/2; t.h=Math.max(.45,Math.max(t.r0,t.r1)*.3)+Math.abs(t.r0-t.r1)*.9; if(above&&above.kind==='engine') t.cage=above.h; }
+    else if(t.kind==='adapter'){ t.r1=(up||nominal(t.def,'top'))/2; t.r0=(dn||nominal(t.def,'bottom'))/2; t.h=.5+Math.abs(t.r0-t.r1)*1.1; }
+    else if(t.kind==='nose'){ t.r0=t.r1=(dn||look(i+1,1)||1.7)/2; t.h=t.r0*4.4; }
+    else { t.r0=(dn||1.7)/2; const tr=o.transferProp>0?hangarTankSize(o.transferProp,'small'):null; t.transfer=tr; const r=tr?tr.D/2:t.r0; t.h=0; if(tr){ t.join=Math.abs(tr.D/2-t.r0)*.9+tr.D*.3; t.h+=t.join+tr.L; }
+      if(t.kind==='capsule'){ t.cr=Math.max(.95,Math.min(2,r)); t.neck=Math.max(.25,Math.abs(r-t.cr)*1); t.r1=r; t.cone=t.cr*1.75; t.h+=t.neck+t.cone+t.cr*3.1; }
+      else { t.r1=r; t.band=Math.max(.5,r*.55); t.h+=t.band; t.fairing=!!(o.fairing&&!(above&&above.kind==='nose')); if(t.fairing) t.h+=r*5.2; } } });
+  let y=0; for(let i=items.length-1;i>=0;i--){ items[i].y=y; y+=items[i].h; }
+  const low=items.slice().reverse().find(t=>t.kind==='tank'); if(low&&y<24&&items[items.length-1].kind==='engine'&&cape3dHullStyle(items[items.length-1].eng)==='v2'){ low.fins=true; items[items.length-1].tail=true; }
+  items.forEach((t,i)=>{ if(t.kind==='tank'){ const e=items.slice(i+1).find(x=>x.kind==='engine'||x.kind==='ring'); t.style=cape3dHullStyle(e&&e.kind==='engine'?e.eng:''); } });
+  let R=Math.max(.5,...items.map(t=>Math.max(t.r0,t.r1,t.cr||0))); const column=items.slice();
+  for(const {link,part} of radialParts(build)){ const host=column.find(t=>t.uid===link.parent), d=partDef(part.defId); if(!host||!d) continue; const prop=part._propOverride!=null?part._propOverride:d.phys.propMass, s=hangarBoosterSize(prop), off=host.r0+s.D*.56;
+    items.push({uid:part.uid,defId:part.defId,name:d.name,kind:'booster',eng:part._engOverride||d.engId,prop,def:d,n:part.sym||1,D:s.D,h:s.L,r0:s.D/2,r1:s.D/2,off,y:Math.max(.05,host.y-s.L*.12)}); R=Math.max(R,off+s.D/2); }
+  if(column.length===1&&column[0].def.nodes.every(n=>n.at==='radial')){ const t=column[0], s=hangarBoosterSize(t.prop); Object.assign(t,{kind:'booster',n:1,D:s.D,h:s.L,r0:s.D/2,r1:s.D/2,off:0,y:0}); y=s.L; R=s.D/2; }
+  const root=column.find(t=>t.uid===build.root); return {items,height:Math.max(y,...items.map(t=>t.y+t.h)),R,span:Math.max(R,low&&low.fins?low.D*1.1:0),rootY:root?root.y:0};
+}
+function hangarDress(){ const s=cape3dCurrentVehicleSpec(); return {transferProp:s.transferProp||0,crewed:!!s.crewed,fairing:!s.crewed&&curParts().fairing!=='none'}; }
+// Height of any design, metres: a V-2 class rocket about 12 m, a Saturn V class about 110 m.
+function hangarRocketHeight(spec){
+  try{ const st=((spec&&spec.stages)||[]).filter(s=>s&&Number(s.prop)>0); if(!st.length) return 5; const b=stateDesignToBuild({stages:st,boosters:spec.boosters}); return b?Math.max(3,Math.min(220,hangarLayout(b,{transferProp:spec.transferProp,fairing:true}).height)):5; }catch(e){ return 5; }
+}
+/* ---- drawing ---- */
+function hangarRocketPaint(){
+  const liv=curLivery(), m=(color,r,k)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:k||0}), label=String(state.company||''), hull={}, corr={};
+  return {liv,accent:m(liv.accent,.42,.2),dark:m(0x23282d,.65,.2),detail:m(0xb9c2c8,.45,.25),bell:new THREE.MeshStandardMaterial({color:0x4a5158,roughness:.38,metalness:.4,side:THREE.DoubleSide}),nose:m(liv.body,.42,.12),glass:m(0x101d26,.2,.3),gold:m(0xc99a3e,.4,.35),
+    hull(style,r,h){ const tx=cape3dHullTexture(style,label,h/(Math.PI*2*r)), k=style+(tx?tx.uuid:''); return hull[k]||(hull[k]=new THREE.MeshStandardMaterial({color:style==='steel'?0xd9e0e4:style==='titan'?0xe6e9e2:liv.body,map:tx,roughness:style==='steel'?.34:.5,metalness:style==='steel'?.3:.12})); },
+    corr(r){ const n=Math.max(12,Math.round(r*14)); if(corr[n]) return corr[n]; const t=cape3dCorrugationTexture(), x=m(0xdfe5e8,.5,.2); if(t){ x.map=t.clone(); x.map.repeat.set(n,1); x.map.needsUpdate=true; } return corr[n]=x; }};
+}
+function hangarOgive(b,mat,r,h,y,x,z){ const pts=[]; for(let i=0;i<=16;i++){ const q=i/16; pts.push(new THREE.Vector2(Math.max(.001,r*Math.cos(q*Math.PI/2)**.72),q*h)); } b.add(new THREE.LatheGeometry(pts,32),mat,x||0,y,z||0); }
+function hangarBellAt(b,P,x,y,z,r){ const g=cape3dBellGeometry(r); g.scale(1,r*.31,1); b.add(g,P.bell,x,y+r*1.55,z); const t=new THREE.TorusGeometry(r*.62,r*.07,6,18); t.rotateX(Math.PI/2); b.add(t,P.detail,x,y+r*1.9,z); }
+const HANGAR_PART_DRAW={
+  tank(b,P,t){ const r=t.D/2, h=t.h-(t.shoulder||0), hull=P.hull(t.style,r,h), skirt=Math.min(h*.16,r*.5); b.cyl(r,h,hull,0,h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,h+t.shoulder/2,0,40,t.r1);
+    if(t.style!=='steel'){ b.cyl(r*1.012,skirt,P.corr(r),0,skirt/2,0,40); b.cyl(r*1.012,skirt*.55,P.corr(r),0,h-skirt*.28,0,40); } b.cyl(r*1.014,Math.max(.12,h*.035),P.accent,0,h*.83,0,40);
+    for(const a of [.6,2.9]){ const big=a<1; b.box(r*(big?.16:.1),h*.74,r*(big?.2:.1),P.detail,Math.cos(a)*r*1.03,h*.47,Math.sin(a)*r*1.03,-a); } },
+  solid(b,P,t){ const r=t.D/2, y=t.bell*2, h=t.h-y-(t.shoulder||0); hangarBellAt(b,P,0,0,0,t.bell); b.cyl(r*.7,y*.5,P.dark,0,y*.8,0,28,r); b.cyl(r,h,P.hull('solid',r,h),0,y+h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,y+h+t.shoulder/2,0,40,t.r1); b.cyl(r*1.012,h*.04,P.accent,0,y+h*.86,0,40); },
+  engine(b,P,t){ const r=t.r1, n=t.count, top=t.h-t.mount, mid=n>=5&&n%2===1, ring=mid?n-1:n, orbit=n===1?0:r*.94-t.bell; b.cyl(r*(n===1?.62:.95),t.mount,P.dark,0,top+t.mount/2,0,32,r*.99); const at=(x,z)=>{ hangarBellAt(b,P,x,0,z,t.bell); b.cyl(t.bell*.3,t.bell*.7,P.dark,x,top-t.bell*.2,z,12); b.cyl(t.bell*.08,t.bell*1.3,P.detail,x+t.bell*.42,top-t.bell*.5,z,6); };
+    if(mid) at(0,0); for(let i=0;i<ring;i++){ const a=i*Math.PI*2/ring+(mid?Math.PI/4:0); at(Math.cos(a)*orbit,Math.sin(a)*orbit); } if(t.tail) b.cyl(Math.max(t.bell*1.06,r*.62),t.h*.72,P.dark,0,t.h*.64,0,32,r); },
+  ring(b,P,t){ b.cyl(t.r0*1.005,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1*1.005); b.cyl(Math.max(t.r0,t.r1)*1.02,.12,P.accent,0,.1,0,40,Math.max(t.r0,t.r1)*1.02);
+    if(t.cage){ const n=Math.max(8,Math.round(t.r1*7))&~1, T=Math.max(.05,t.r1*.035), r=t.r1*.98; for(let k=0;k<n;k++){ const a=k*Math.PI*2/n, e=(k+(k%2?-1:1))*Math.PI*2/n; hangarStrut(b,P.detail,Math.cos(a)*r,t.h,Math.sin(a)*r,Math.cos(e)*r,t.h+t.cage,Math.sin(e)*r,T); } } },
+  adapter(b,P,t){ b.cyl(t.r0,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1); b.cyl(t.r0*1.01,.1,P.accent,0,.08,0,40); },
+  nose(b,P,t){ b.cyl(t.r0,t.r0*.3,P.accent,0,t.r0*.15,0,40); hangarOgive(b,P.nose,t.r0,t.h-t.r0*.3,t.r0*.3); },
+  payload(b,P,t){ let y=0; if(t.transfer){ const T=t.transfer, r=T.D/2; b.cyl(t.r0,t.join,P.corr(r),0,t.join/2,0,40,r); b.cyl(r,T.L,P.hull('cryo',r,T.L),0,t.join+T.L/2,0,40); y=t.join+T.L; } return y; },
+  core(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const r=t.r1; b.cyl(r,t.band,P.gold,0,y+t.band/2,0,40); for(let i=0;i<6;i++){ const a=i*Math.PI/3+.3; b.box(r*.3,t.band*.6,r*.12,P.dark,Math.cos(a)*r,y+t.band/2,Math.sin(a)*r,Math.PI/2-a); } y+=t.band; if(t.fairing){ b.cyl(r*1.02,r*1.8,P.nose,0,y+r*.9,0,40); b.cyl(r*1.03,.1,P.accent,0,y+r*1.7,0,40); b.box(r*2.05,r*1.7,.04,P.detail,0,y+r*.9,0); hangarOgive(b,P.nose,r*1.02,r*3.4,y+r*1.8); } },
+  capsule(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const c=t.cr; b.cyl(t.r1,t.neck,P.corr(t.r1),0,y+t.neck/2,0,40,c); y+=t.neck; b.cyl(c*1.01,.1,P.dark,0,y+.05,0,40); b.cyl(c,t.cone,P.nose,0,y+t.cone/2,0,40,c*.36); for(const a of [-.5,.5,2.6,3.7]){ const g=new THREE.BoxGeometry(c*.26,c*.2,.06); b.add(g,P.glass,Math.sin(a)*c*.72,y+t.cone*.46,Math.cos(a)*c*.72,a,-.35); }
+    y+=t.cone; b.cyl(c*.36,c*.22,P.detail,0,y+c*.11,0,24); const h=c*1.3, q0=c*.33, q1=c*.12; for(let k=0;k<4;k++){ const a=k*Math.PI/2+.78, e=a+Math.PI/2; hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(a)*q1,y+h,Math.sin(a)*q1,c*.045); hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(e)*q1*1.5,y+h*.62,Math.sin(e)*q1*1.5,c*.03); } b.cyl(c*.15,c*1.3,P.nose,0,y+h+c*.65,0,16); hangarOgive(b,P.accent,c*.15,c*.5,y+h+c*1.3); },
+  booster(b,P,t){ for(let k=0;k<t.n;k++){ const a=k*Math.PI*2/t.n, x=Math.cos(a)*t.off, z=Math.sin(a)*t.off, r=t.D/2, bell=r*.62, y=bell*2, h=t.h-y-t.D*.9; hangarBellAt(b,P,x,0,z,bell); b.cyl(r*.75,y*.4,P.dark,x,y*.85,z,24,r); b.cyl(r,h,P.hull('solid',r,h),x,y+h/2,z,32); b.cyl(r*1.02,h*.04,P.accent,x,y+h*.9,z,32); hangarOgive(b,P.nose,r,t.D*.9,y+h,x,z); if(t.off) for(const q of [.12,.85]) hangarStrut(b,P.dark,Math.cos(a)*(t.off-r*1.5),y+h*q,Math.sin(a)*(t.off-r*1.5),x,y+h*q,z,r*.16); } },
+};
+function hangarRocketGroup(layout,P){
+  const g=new THREE.Group(); for(const t of layout.items){ const b=cape3dBatch(), p=new THREE.Group(); HANGAR_PART_DRAW[t.kind](b,P,t); b.flush(p); p.position.y=t.y; p.userData.uid=t.uid;
+    if(t.fins){ const e=layout.items.find(x=>x.tail), y=-(e?e.h*.55:0); for(let i=0;i<4;i++) cape3dTaperedFin(p,P.accent,t.D/2*.96,y,t.D*1.7,t.D*.62,i*Math.PI/2,.07); } g.add(p); }
+  return g;
+}
