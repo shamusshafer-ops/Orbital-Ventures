@@ -153,7 +153,9 @@ const g1WindowMoneyBefore=state.money, g1WindowEngineBefore=engineStockCount('a4
 const g1WindowLaunched=launch(false,null,g1WindowView.action.id);
 g1QuoteCheck('window execution consumes the exact quoted cash and stock snapshot',
   g1WindowLaunched===true&&g1QuoteNear(g1WindowMoneyBefore-state.money,g1WindowView.quote.buildCost+g1WindowView.quote.flightBurn)&&
-  engineStockCount('a4')===g1WindowEngineBefore-1&&partStockCount('tank:standard')===g1WindowPartBefore-1);
+  g1WindowView.quote.stock.engines.total+g1WindowView.quote.stock.parts.total>0&&
+  engineStockCount('a4')===g1WindowEngineBefore-(g1WindowView.quote.stock.engines.draw.a4||0)&&
+  partStockCount('tank:standard')===g1WindowPartBefore-(g1WindowView.quote.stock.parts.draw['tank:standard']||0)); // OV-C4.4: a part worth more than the rocket's remaining price stays in the yard
 g1QuoteCheck('window execution consumes the exact quoted lead-time snapshot',
   g1WindowAdvanced===g1WindowView.quote.buildDays+g1WindowView.quote.preparationDays+g1WindowView.quote.launchDays);
 advanceDays=g1WindowAdvance; rollWeather=g1WindowWeather; proceedLaunch=g1WindowProceed; g1WindowMission.window=g1WindowOriginal;

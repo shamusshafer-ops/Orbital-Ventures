@@ -10,7 +10,7 @@ function nextAction(){
   if(rec.kind!=='launch'||!rec.missionId) return rec;
   const m=missionById(rec.missionId), hull=hangarFor(m)[0], order=ordersInLine().find(o=>o.missionId===rec.missionId);
   if(hull) return {kind:'fly', title:`Decide whether to fly ${m.name}`, detail:`${esc(rocketName(hull.hullId))} is finished. Operations shows the odds, the bill and what you keep.`, action:`goToHull('${hull.hullId}')`, missionId:m.id};
-  if(order) return {kind:'rollout', title:'Advance to rollout', detail:orderWaiting(order)?`${esc(m.name)} is waiting for a bay.`:`${esc(m.name)} should be ready about ${rolloutDate(order)}. Running costs continue while you wait.`, action:`advanceToRollout('${m.id}')`, missionId:m.id};
+  if(order) return {kind:'rollout', title:'Advance to rollout', detail:orderPaused(order)?`${esc(m.name)} is paused. Resume it in Production.`:orderWaiting(order)?`${esc(m.name)} is waiting for a bay.`:`${esc(m.name)} should be ready about ${rolloutDate(order)}. Running costs continue while you wait.`, action:`advanceToRollout('${m.id}')`, missionId:m.id};
   return Object.assign({},rec,{title:`Prepare ${m.name}`, detail:`${rec.detail} Check the rocket, the cost and the odds in Engineering.`});
 }
 /* Dismissing hides this advice only. Different advice, or the same advice about another job, comes back. */
@@ -38,8 +38,8 @@ function followAttention(token){
 /* --- Cash low point: what is already promised, at today's running costs. Payments that depend on success are left out. --- */
 const CASH_HORIZON_DAYS=365;
 function cashForecast(extra){ /* `extra`: what-if steps {day, amount, rate, label} on top of what is already promised */
-  const steps=[], perDay=liveRecurringEconomy().net/DAYS_PER_MONTH, orders=buildQueueList(), at=(day,amount,rate,label)=>{ if(day<=CASH_HORIZON_DAYS) steps.push({day:Math.max(0,Math.ceil(day)),amount,rate,label}); };
-  for(const b of flightBillsDue()){ const o=orders.find(x=>x.id===b.id); at(o?o.monthsLeft*DAYS_PER_MONTH:0,-b.bill,0,`flying ${b.name}`); }
+  const steps=[], perDay=liveRecurringEconomy().net/DAYS_PER_MONTH, orders=buildQueueList(), line=bayTimeline(), at=(day,amount,rate,label)=>{ if(day<=CASH_HORIZON_DAYS) steps.push({day:Math.max(0,Math.ceil(day)),amount,rate,label}); };
+  for(const b of flightBillsDue()){ const o=orders.find(x=>x.id===b.id); at(o?line.ready[o.id]-absDay():0,-b.bill,0,`flying ${b.name}`); }
   for(const c of (state.passiveContracts||[])) if(!c.service&&c.income>0&&Number.isFinite(c.monthsLeft)) at(c.monthsLeft*DAYS_PER_MONTH,0,-c.income/DAYS_PER_MONTH,'contract income ending');
   { const debt=debtView(); if(debt&&debt.months) at(debt.balance/debt.service*DAYS_PER_MONTH,0,debt.service/DAYS_PER_MONTH,'the last loan repayment'); }
   { const help=operatingSupportView(); if(help&&perDay<0){ const rate=Math.min(help.monthlyCap/DAYS_PER_MONTH,-perDay); at(0,0,rate,''); at(Math.min(help.daysLeft,help.remaining/rate),0,-rate,'operating support ending'); } }

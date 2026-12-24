@@ -46,7 +46,7 @@ for(const [n,sel,re] of [['index',null,/Drawings.*Design/],['product',{kind:'pro
 fresh(); { const h=build(), S=hullById(h.hullId).serial; const seen=needsYouItems().map(i=>i.label).join()+text(operationsPageHTML())+text(productionPageHTML()); check('a rocket has one name everywhere', seen.includes(S)&&!/hull_\d/.test(seen),seen.match(/.{30}hull_\d.{10}/)); }
 
 // one-off rockets, and refitting
-fresh(); state.recovery=true; { const a=build(), A=hullById(a.hullId); check('a one-off keeps its own hardware', !A.familyId&&A.config&&A.config.recovery===true&&A.builds[0].rev===null); fly(a); check('it comes back', A.status==='recovered',A.status);
+fresh(); state.research.propulsive_landing=true; state.recovery=true; { const a=build(), A=hullById(a.hullId); check('a one-off keeps its own hardware', !A.familyId&&A.config&&A.config.recovery===true&&A.builds[0].rev===null); fly(a); check('it comes back', A.status==='recovered',A.status);
   state.stages=[{eng:'kerolox_mk1',count:7,prop:80},{eng:'hydrolox_up',count:1,prop:16}]; again(); const b=build(); check('a recovered rocket is not reused as a different one', b.hullId!==A.id&&A.status==='recovered',[b.hullId,A.id]); scrapHangar(b.id);
   state.stages=[{eng:'kerolox_mk3',count:2,prop:60},{eng:'hydrolox_up',count:1,prop:14.8}]; again(); const c=build(); check('it is refitted as itself, with both costs', c.hullId===A.id&&A.builds.length===2&&/Refitted/.test(text(fleetRocketHTML(A)))); fly(c); check('each flight belongs to its own build', A.builds[0].flight!==A.builds[1].flight&&flightLog().filter(f=>f.hull===A.id).length===2); }
 

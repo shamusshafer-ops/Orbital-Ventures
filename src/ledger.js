@@ -34,9 +34,9 @@ function recurringForecast(days){
 }
 function ledgerSnapshot(){ return {stored:hangarList().length, divisions:capitalizedDivisionCount(), staff:(state.staff||[]).length, support:Math.round(publicSupport()), sites:FACILITY_DEFS.filter(d=>facilityBuilt(d.id)&&!facilityMothballed(d.id)).length, contracts:(state.passiveContracts||[]).filter(c=>!c.service).length}; }
 function newLedgerMonth(open){
-  const days=Math.max(0,monthLength(state.year,state.month)-(state.day||0)), orders=buildQueueList(); let flows={}, bills=[], was={};
+  const days=Math.max(0,monthLength(state.year,state.month)-(state.day||0)), orders=buildQueueList(), line=bayTimeline(); let flows={}, bills=[], was={};
   try{ flows=recurringForecast(days); was=ledgerSnapshot();
-    if(!ordinaryActionsSuspended()) bills=flightBillsDue().filter(b=>{ const o=orders.find(x=>x.id===b.id); return !o||o.monthsLeft*DAYS_PER_MONTH<=days; }).map(b=>({id:b.id,name:b.name,bill:b.bill})); }catch(e){}
+    if(!ordinaryActionsSuspended()) bills=flightBillsDue().filter(b=>{ const o=orders.find(x=>x.id===b.id); return !o||line.ready[o.id]-absDay()<=days; }).map(b=>({id:b.id,name:b.name,bill:b.bill})); }catch(e){}
   return {m:absMonth(), open, flows:{}, fc:{flows,bills}, was};
 }
 function startLedger(){ state.ledger={entries:[],months:[],years:[],cur:null}; state.ledger.cur=newLedgerMonth(state.money); }

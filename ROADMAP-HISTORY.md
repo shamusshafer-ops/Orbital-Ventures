@@ -8900,3 +8900,26 @@ flight, and the rocket was charged in full. The page counts them as they work to
 1957 are identical, but the bot never fires an engine on the stand. Checked in headless Chrome at 1366 and 1920 px.
 
 **Not covered.** Each figure is one test on its own; the page does not work out combinations.
+
+### 2026-12-23 — OV-C4.4: production runs (Claude)
+
+**The Production page** now compares the ways to get a rocket for the job on the bench: one already finished, one on order, a refit of a recovered one, or a new one. Each shows what to pay now and to fly, the date and
+the chance. Below it, a run of up to eight can be ordered at once. Every rocket is listed by serial with its price and dates before you confirm.
+
+**On the line**, a rocket can be paused, moved or cancelled. Pausing frees the bay and keeps the money and work in the rocket. Each cancel button says what comes back or is lost.
+
+**Rockets can change jobs.** A finished rocket, or one on order, can go to any job its exact hardware can fly. A customer's delivery takes one rocket; the rest of a run are spares for later deliveries. If the first job's
+site gave a discount, the difference is paid.
+
+**Prices that changed.**
+- *Reuse needs a recovered rocket.* Recovery hardware alone used to give the low price on every repeat, with nothing in storage. Now each recovered rocket covers one order, and wear follows that rocket.
+- *The material stockpile is gone.* Its discount was counted twice: $3.2M of alloy took $1.67M off every build. An order now keeps the price of its day. Old stock is refunded at cost.
+- *Yard parts are used automatically*, for less money and time. A tested part helps only the rocket it is fitted to; before, it helped every flight and was never used up.
+- *Cancelling before the start* also gives back the yard parts and the load on the bays.
+
+**No market for finished rockets exists**, so "eligible purchase" means parts bought ahead.
+
+**Evidence.** `test-production-runs.js`, 86 checks: previews are compared with the orders, dates and bills that follow. Seventeen planted errors all caught. All 226 suites pass. Bot seeds 2, 3 and 5 to 1957 are identical, but
+the bot never orders runs, stocks parts or buys materials. Checked in headless Firefox at 1366 and 1920 px. `SAVE_VERSION` is 87.
+
+**Not covered.** The effect of dearer reuse on a long campaign has not been measured. Jobs made for one target or cargo (tankers, station modules, station visits, docking) can't be ordered as a run or change rockets.

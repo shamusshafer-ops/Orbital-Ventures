@@ -29,7 +29,6 @@ catch(e){ check('render manufacturing modal (productionPanelHTML)', false); cons
   try{
     for(let i=0;i<600;i++){
       if(i===50){ materialState('alloy').spot = 0.75; } // force a dip partway through
-      if(i===60 && canBuyMaterialDip('alloy').ok){ buyMaterialDip('alloy'); }
       advanceDays(30);
       if(i%37===0){ render(); } // periodic re-render, like a player checking in
       if(state.over) break;
@@ -47,13 +46,12 @@ catch(e){ check('render manufacturing modal (productionPanelHTML)', false); cons
       advanceDays(30);
       // occasionally poke the dip mechanic to make sure it survives interleaved with normal play
       if(i%20===0){
-        MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) buyMaterialDip(d.key); });
       }
     }
     // sanity: materials state shape never corrupted
     MATERIAL_DEFS.forEach(d=>{
       const s = materialState(d.key);
-      check(`materials shape intact after long run: ${d.key}.stock is a number`, typeof s.stock==='number' && s.stock>=0 && s.stock<=MATERIAL_STOCK_CAP);
+      check(`materials shape intact after long run: ${d.key} has a price and no stockpile`, s.spot>=MATERIAL_PRICE_MIN && s.spot<=MATERIAL_PRICE_MAX && !('stock' in s));
       check(`materials shape intact after long run: ${d.key}.spot in bounds`, s.spot>=MATERIAL_PRICE_MIN && s.spot<=MATERIAL_PRICE_MAX);
     });
   }catch(e){ threw = true; console.log('playthrough-bot threw:', e.stack); }

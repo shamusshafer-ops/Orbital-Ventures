@@ -37,7 +37,7 @@ const LIFECYCLE_TERMS=Object.freeze({
   annals:'The permanent campaign-wide record of significant resolved events.',
 });
 const LIFECYCLE_SCHEMA_VERSION=2;
-const ORDER_STATUSES=Object.freeze(['queued','building','fulfilled','cancelled']);
+const ORDER_STATUSES=Object.freeze(['queued','building','paused','fulfilled','cancelled']);
 const HULL_STATUSES=Object.freeze(['hangar','preparing','in-flight','in-orbit','docked','recovered','expended','lost','scrapped']);
 const LAUNCH_TRANSACTION_PHASES=Object.freeze(['preparing','decision','liftoff','cruise','settling','presentation','resolved','rolled-back']);
 const LAUNCH_SOURCES=Object.freeze(['hangar','window','arrival','recall']);
@@ -49,7 +49,9 @@ const ORDER_KINDS=Object.freeze(['vehicle','station-module']);
 // assembly bays. It DEFAULTS to 'vehicle', so every pre-#119 record, every existing caller and
 // every Gate contract suite sees the identical shape it always did -- the module fields below are
 // null on a vehicle order and are only read on the 'station-module' path.
-function makeOrderRecord(x){ x=x||{}; const started=!!x.started; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),kind:ORDER_KINDS.includes(x.kind)?x.kind:'vehicle',familyId:x.familyId||null,hullId:x.hullId||null,missionId:String(x.missionId||''),missionName:String(x.missionName||''),name:String(x.name||''),spec:plainRecord(x.spec||{}),units:finiteRecordNumber(x.units),monthsTotal:finiteRecordNumber(x.monthsTotal),monthsLeft:finiteRecordNumber(x.monthsLeft),cost:finiteRecordNumber(x.cost),status:ORDER_STATUSES.includes(x.status)?x.status:(started?'building':'queued'),started,committed:!!x.committed,standing:!!x.standing,requestId:x.requestId||null,facilityId:x.facilityId==null?null:String(x.facilityId),moduleId:x.moduleId==null?null:String(x.moduleId),builtAbs:x.builtAbs==null?null:finiteRecordNumber(x.builtAbs)}; }
+function makeOrderRecord(x){ x=x||{}; const started=!!x.started; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),kind:ORDER_KINDS.includes(x.kind)?x.kind:'vehicle',familyId:x.familyId||null,hullId:x.hullId||null,missionId:String(x.missionId||''),missionName:String(x.missionName||''),name:String(x.name||''),spec:plainRecord(x.spec||{}),units:finiteRecordNumber(x.units),monthsTotal:finiteRecordNumber(x.monthsTotal),monthsLeft:finiteRecordNumber(x.monthsLeft),cost:finiteRecordNumber(x.cost),status:ORDER_STATUSES.includes(x.status)?x.status:(started?'building':'queued'),started,committed:!!x.committed,standing:!!x.standing,requestId:x.requestId||null,facilityId:x.facilityId==null?null:String(x.facilityId),moduleId:x.moduleId==null?null:String(x.moduleId),builtAbs:x.builtAbs==null?null:finiteRecordNumber(x.builtAbs),
+  /* OV-C4.4: `config` is the hardware ordered, `serial` its number, `refit` the recovered hull it is built around, `stock` the yard parts it took, `run` its place in a batch, `load` its entry in the cadence buffer */
+  serial:finiteRecordNumber(x.serial)||null,config:plainRecord(x.config||null),refit:x.refit||null,stock:plainRecord(x.stock||null),run:plainRecord(x.run||null),load:plainRecord(x.load||null),siteFactor:finiteRecordNumber(x.siteFactor)||1}; }
 function makeHullHistoryEvent(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,abs:finiteRecordNumber(x.abs),outcome:String(x.outcome||''),missionId:x.missionId||null,transactionId:x.transactionId||null}; }
 function makeHullRecord(x){ x=x||{}; const history=Array.isArray(x.history)?x.history:[]; return {schema:LIFECYCLE_SCHEMA_VERSION,id:String(x.id||''),serial:String(x.serial||''),familyId:x.familyId||null,familyName:String(x.familyName||'Untracked vehicle'),builtAbs:finiteRecordNumber(x.builtAbs),status:HULL_STATUSES.includes(x.status)?x.status:'hangar',flights:finiteRecordNumber(x.flights),reuseCount:finiteRecordNumber(x.reuseCount),recoveryFitted:!!x.recoveryFitted,config:plainRecord(x.config||null),builds:plainRecord(Array.isArray(x.builds)?x.builds:[]),history:history.map(makeHullHistoryEvent)}; }
 function makeCampaignAnnal(x){ x=x||{}; return {schema:LIFECYCLE_SCHEMA_VERSION,when:String(x.when||''),y:finiteRecordNumber(x.y),kind:String(x.kind||'other'),msg:String(x.msg||'')}; }
@@ -2002,19 +2004,10 @@ const MATERIAL_PRICE_WALK = 0.05;      // ±5% random walk per month
 // (The 12-mo contract-lock constants were removed here — retired with the market collapse,
 // no longer referenced anywhere; materialPriceTick() still decrements/expires any contract
 // object a legacy save might carry, using the stored monthsLeft directly.)
-// #7 slice 7 — inventory & forecasting. 1 stock unit = 1 build's worth of that commodity.
-// Cost per stock unit = spot × share (so a build-worth of alloy at spot 1.0 buys for $0.50M,
-// matching alloy's 50% slice of a notional $1.0M build). Held stock is used at avg cost when
-// the next build runs, insulating you from spot moves you've already bought past.
-const MATERIAL_STOCK_UNIT_BUILD = 1.0; // calibrated against a $1M reference build (share*spot = $M/unit)
-const MATERIAL_STOCK_CAP = 24;          // can't pile more than 24 builds' worth in the yard
+// OV-C4.4: there is no material stockpile. An order pays the day's price and keeps it, so cheap metal is a reason to
+// order a run. The old stockpile cost the same whatever the rocket and counted its discount twice.
 const MATERIAL_HISTORY_LEN = 24;        // months of spot-price history retained for the sparkline
-// Collapsed market — the one real decision is buying a dip. Routine per-commodity buying and the
-// 12-mo contract lock were retired (weak-pull surface); the market now only asks for attention when
-// a commodity falls into the dip band, at which point one bulk-buy stocks the yard at a discount.
-const MATERIAL_DIP_THRESHOLD = 0.88;    // spot at/below this = a buying opportunity ("on sale")
-const MATERIAL_DIP_BONUS     = 0.05;    // a dip bulk-buy shaves another 5% under the already-low spot
-const MATERIAL_DIP_BATCH     = 8;       // one dip buy tops the yard up by this many builds' worth (capped)
+const MATERIAL_DIP_THRESHOLD = 0.88;    // spot at/below this counts as cheap and is pointed out
 const METRIC_HISTORY_LEN = 24;          // #28: months of core-metric history retained for dashboard sparklines
 const METRIC_ARCHIVE_BUCKET = 3;        // E0.5-B: three evicted monthly samples become one quarterly point
 // #28: per-metric monthly trend buffers (capital/rep/support/success-rate/science)
@@ -2284,9 +2277,9 @@ function compareHardware(ref,cur){
 function selectedFamily(){ return state.activeVehicle?familyById(state.activeVehicle):null; }
 function familyFit(fam,spec,m){ return compareHardware(familyConfig(fam),hardwareConfig(spec,m)); }
 function familyFitOk(fit){ return !!fit&&(fit.relation==='same'||fit.relation==='minor'); }
-function familyForSpec(spec,m){
+function familyForSpec(spec,m,config){ /* `config`: the hardware as ordered, once the job itself may be gone */
   const fam=spec&&spec.activeVehicle?familyById(spec.activeVehicle):null;
-  return fam&&familyFitOk(familyFit(fam,spec,m))?fam:null;
+  return fam&&familyFitOk(compareHardware(familyConfig(fam),config||hardwareConfig(spec,m)))?fam:null;
 }
 // The family this design flies, builds and is paid as: null for a one-off or a design outside the family's range.
 function activeFamily(m){ return state.activeVehicle?familyForSpec(state,m||curMission()):null; }

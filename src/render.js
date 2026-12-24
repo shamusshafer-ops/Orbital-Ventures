@@ -258,12 +258,12 @@ function outlinerItems(){
   if(ar){ const r=RESEARCH.find(x=>x.id===ar.id);
     push('⚗', (r?r.name:ar.id), ar.monthsLeft*DAYS_PER_MONTH, ()=>setTab('rnd'), 'var(--readout)'); }
   // production queue
-  buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', o.monthsLeft*DAYS_PER_MONTH, ()=>setTab('production')); });
+  buildQueueList().forEach(o=>{ if(!orderWaiting(o)) push('🏭', o.name||'Vehicle build', orderDaysLeft(o), ()=>setTab('production')); });
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
   (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>setTab('personnel')); } });
-  // material dip — the one live decision left in the collapsed market; surfaced at the top (eta 0)
-  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
+  // cheap metal or electronics: an order placed now keeps the price (OV-C4.4)
+  MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key)) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
   // #19 slice C: an unstaffed critical department is a standing reliability risk — surface it in the flow
   // 2026-11-14: one row, not one per department — at game start all three critical depts are empty and
   // three identical "now" rows crowded out everything else in the strip.
@@ -343,7 +343,7 @@ function needsYouItems(){
   const out=[], add=(icon,label,go,color,key)=>out.push({icon,label,go,color,key});
   try{
     { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
-    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); }
+    for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); else if(!m) add('🚀',`${rocketName(h.hullId)} has no job`,()=>setTab('production'),'var(--warn)','spare|'+h.hullId); }
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
@@ -1599,8 +1599,8 @@ function buildingGlyph(key){
     case 'mfg': {
       try{
         const mb=materialCostMult(); if(mb>1.15) return {state:'attention', label:'Raw-material market hot (+'+Math.round((mb-1)*100)+'%)'};
-        const dipped=MATERIAL_DEFS.find(d=>isMaterialDip(d.key) && canBuyMaterialDip(d.key).ok);
-        if(dipped) return {state:'attention', label:dipped.name+' on sale — stock up'};
+        const dipped=MATERIAL_DEFS.find(d=>isMaterialDip(d.key));
+        if(dipped) return {state:'attention', label:dipped.name+' on sale: orders placed now cost less'};
       }catch(e){}
       return {state:'ok', label:'Bays L'+prodLevel('bays')};
     }
@@ -5525,12 +5525,12 @@ function renderCCLegacyStrip(){
   const rRow=(ar&&rNode)
     ? ccStripProg('⚗', rNode.name, fmtTimeLeft(ar.monthsLeft)+' left', rPct, 'var(--dom-research)')
     : `<div class="cc-strip-prow dim">⚗ No active project — <span onclick="setTab('rnd')" style="text-decoration:underline;cursor:pointer">start on the R&amp;D tab</span></div>`;
-  const orders=buildQueueList().filter(o=>o.started);
+  const orders=buildQueueList().filter(orderWorking);
   const orderRows=orders.map(o=>ccStripProg('🏗', o.name, fmtTimeLeft(o.monthsLeft)+' left',
      clampA(Math.round(100*(o.monthsTotal-o.monthsLeft)/Math.max(1,o.monthsTotal)),0,100), 'var(--dom-engineering)')).join('');
   const hangar=hangarList();
   const hangarRows=hangar.map(h=>{ const view=readyHullActionView(h);
-    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(rocketName(h.hullId))} · contract closed — scrap it in Production</div>`;
+    if(!view) return `<div class="cc-strip-prow dim">✕ <b>${esc(h.name)}</b> · ${esc(rocketName(h.hullId))} · no job yet: give it one in Production</div>`;
     const q=view.quote, a=view.action;
     return `<div class="cc-strip-prow"><span class="cc-strip-pname">✓ <b>${h.name}</b> · ${esc(rocketName(h.hullId))} · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</span><button class="btn launch" style="padding:1px 8px;font-size:12px;margin-left:auto" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly ▸</button></div>`; }).join('');
   const buildEmpty=(!orders.length&&!hangar.length)?`<div class="cc-strip-prow dim">🏗 Nothing building — commit a launch from the Bench.</div>`:'';
@@ -5585,7 +5585,7 @@ function ccMissionDeckGo(i){ const it=ccMissionDeckItems()[i]; if(it) it.go(); }
 // cards live with the agency overview so the Command Center's left deck is one aligned column.
 function ccSummaryDeckHTML(){
   const adv=missionAdvisor(), amb=currentAmbition(), prog=ambitionProgress();
-  const hangar=hangarList(), orders=buildQueueList().filter(o=>o.started).sort((a,b)=>a.monthsLeft-b.monthsLeft);
+  const hangar=hangarList(), orders=buildQueueList().filter(orderWorking).sort((a,b)=>a.monthsLeft-b.monthsLeft);
   const readyView=hangar[0]?readyHullActionView(hangar[0]):null;
   const launch=readyView
     ? {title:hangar[0].missionName||hangar[0].name, sub:`${hangar[0].hullId} ready · ${fM(readyView.quote.flightBurn)} flight + ${fM(readyView.quote.launchCarry)} reserve`, action:`launchFromHangar('${hangar[0].id}','${hangar[0].hullId}','${readyView.action.id}')`, label:'Fly',descriptor:readyView.action}
@@ -6066,17 +6066,17 @@ function renderSettings(){
 function recoveryStageHTML(m){
   if(!recoveryAvailable()) return '';
   const on=!!state.recovery;
-  const routine=!!(m && state.completed[m.id]);
+  const old=on&&refitCandidate(m);
   let econ;
-  if(!on) econ=`<span class="dim">Throwaway booster. Fit recovery to refly it on routine missions.</span>`;
-  else if(routine){
+  if(!on) econ=`<span class="dim">Flies once. With recovery hardware it comes back and can be refitted.</span>`;
+  else if(old){
     const wear=refurbWear(), mult=refurbCostMult(), pen=refurbRelPenalty();
     const wearNote = wear>0
-      ? ` · <span style="color:${wear>=REFLY_WEAR_MAX?'var(--warn)':'var(--ink)'}">wear ${wear}/${REFLY_WEAR_MAX} · −${(pen*100).toFixed(1)}% rel${wear>=REFLY_WEAR_MAX?' (retire & build fresh)':''}</span>`
+      ? ` · <span style="color:${wear>=REFLY_WEAR_MAX?'var(--warn)':'var(--ink)'}">wear ${wear}/${REFLY_WEAR_MAX} · −${(pen*100).toFixed(1)}% rel${wear>=REFLY_WEAR_MAX?' (build a new one instead)':''}</span>`
       : '';
-    econ=`<span style="color:var(--ok)">Reflown booster: build ×${mult.toFixed(2)} &amp; turnaround −1 mo</span> · <span class="dim">+${fM(RECOVERY_HARDWARE)} recovery hardware/flight</span>${wearNote}`;
+    econ=`<span style="color:var(--ok)">Your next order refits ${esc(old.serial)}: build ×${mult.toFixed(2)}, a month sooner</span> · <span class="dim">+${fM(RECOVERY_HARDWARE)} recovery hardware/flight</span>${wearNote}`;
   }
-  else econ=`<span style="color:var(--warn)">+${fM(RECOVERY_HARDWARE)} hardware/flight</span> · <span class="dim">first flight proves it — refly discount applies once this mission is routine</span>`;
+  else econ=`<span style="color:var(--warn)">+${fM(RECOVERY_HARDWARE)} hardware/flight</span> · <span class="dim">no recovered rocket is free to refit, so the next one is new</span>`;
   return `<div class="flag" style="margin-top:8px;${on?'border-color:#2f6b4e':''}">
       <span style="display:flex;align-items:center;gap:8px">
         <button class="btn" style="font-size:12px;padding:4px 10px;${on?'border-color:var(--ok);color:var(--ok)':''}" onclick="toggleRecovery()">${on?'✓ Recovery ON':'Recovery OFF'}</button>
@@ -7955,10 +7955,9 @@ function renderReadout(){
   if(bayBuildDelta(m)>0) flags+=`<div class="flag warn">△ Over assembly-bay capacity (${vehicleUnits(m)}/${bayCapacity()} units) — build runs +${bayBuildDelta(m)} mo and −${(overstretchRelPenalty(m)*100).toFixed(1)}% reliability. Expand Assembly Bays in Orbital Ops.</div>`;
   if(cadenceSurcharge()>0) flags+=`<div class="flag warn">△ Build cadence ${Math.round(cadenceLoad()*100)}% of sustainable — rush surcharge +${Math.round(cadenceSurcharge()*100)}% on this build. Slow down or expand Assembly Bays.</div>`;
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
-  { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Sign a supply contract or stockpile in Manufacturing Capacity.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on this build.</div>`; }
-  { const _drew=MATERIAL_DEFS.filter(d=>{const s=materialState(d.key); return s&&s.stock>=1;}); if(_drew.length>0){ const lbls=_drew.map(d=>`${d.name} @ ${materialState(d.key).avgCost.toFixed(2)}×`).join(', '); flags+=`<div class="flag ok">📦 Drawing from inventory: ${lbls}. This build leaves the yard with ${_drew.map(d=>materialState(d.key).stock-1).join('/')} build${_drew.length===1?'':'s'}-worth remaining.</div>`; } }
+  { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Prices drift back over the months.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on every order placed now.</div>`; }
   if(v.crewed && v.twr>1.2 && meets && !state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
-  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`reflown on this routine mission: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`first flight proves it (+${fM(RECOVERY_HARDWARE)} hardware; refly discount once routine)`}.</div>`;
+  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(RECOVERY_HARDWARE)} hardware. No recovered rocket is free to refit, so this one is new`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
   { const _el=earlyLessonRel(); if(_el>0) flags+=`<div class="flag ok">📓 Lessons from ${state.earlyLessons} failed flight${state.earlyLessons>1?'s':''}: +${Math.round(_el*100)}% reliability on the next attempt (a young program learns fast; spent on the next success).</div>`; }
@@ -8042,10 +8041,9 @@ function renderProfileReadout(m){
   if(bayBuildDelta(m)>0) flags+=`<div class="flag warn">△ Over assembly-bay capacity (${vehicleUnits(m)}/${bayCapacity()} units) — build runs +${bayBuildDelta(m)} mo and −${(overstretchRelPenalty(m)*100).toFixed(1)}% reliability. Expand Assembly Bays in Orbital Ops.</div>`;
   if(cadenceSurcharge()>0) flags+=`<div class="flag warn">△ Build cadence ${Math.round(cadenceLoad()*100)}% of sustainable — rush surcharge +${Math.round(cadenceSurcharge()*100)}% on this build. Slow down or expand Assembly Bays.</div>`;
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
-  { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Sign a supply contract or stockpile in Manufacturing Capacity.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on this build.</div>`; }
-  { const _drew=MATERIAL_DEFS.filter(d=>{const s=materialState(d.key); return s&&s.stock>=1;}); if(_drew.length>0){ const lbls=_drew.map(d=>`${d.name} @ ${materialState(d.key).avgCost.toFixed(2)}×`).join(', '); flags+=`<div class="flag ok">📦 Drawing from inventory: ${lbls}. This build leaves the yard with ${_drew.map(d=>materialState(d.key).stock-1).join('/')} build${_drew.length===1?'':'s'}-worth remaining.</div>`; } }
+  { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Prices drift back over the months.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on every order placed now.</div>`; }
   if(!state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
-  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`reflown on this routine mission: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`first flight proves it (+${fM(RECOVERY_HARDWARE)} hardware; refly discount once routine)`}.</div>`;
+  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(RECOVERY_HARDWARE)} hardware. No recovered rocket is free to refit, so this one is new`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
   { const _el=earlyLessonRel(); if(_el>0) flags+=`<div class="flag ok">📓 Lessons from ${state.earlyLessons} failed flight${state.earlyLessons>1?'s':''}: +${Math.round(_el*100)}% reliability on the next attempt (a young program learns fast; spent on the next success).</div>`; }
@@ -12990,6 +12988,7 @@ function prodEffectText(key,lvl){
   if(key==='qa'){ const rel=Math.min(QA_REL_CAP,QA_REL_PER*(lvl-1))*100, frag=Math.min(QA_FRAG_CAP,QA_FRAG_PER*(lvl-1))*100; return `+${rel.toFixed(1)}% reliability · −${frag.toFixed(0)}% mfg-defect share`; }
   return '';
 }
+function yardNoteHTML(draw,one){ return draw.total?`<div class="flag ok" style="margin-top:6px">Your next order takes ${plural(draw.total,one)} from here: ${fM(draw.credit)} less to pay and ${draw.saveDays} days sooner${draw.tested?`. ${draw.tested} tested, worth +${(Math.min(BENCH_REL_CAP,BENCH_REL_PER*draw.tested)*100).toFixed(1)} points of reliability on that rocket only`:''}.</div>`:''; }
 // #7 sub-assemblies: the Engine Yard panel — pre-build engines, see stock + the current build's draw.
 function engineYardPanelHTML(){
   const engs=unlockedEngines(), m=curMission(), need=m?vehicleEngineNeeds(m):{};
@@ -13005,13 +13004,12 @@ function engineYardPanelHTML(){
       <button class="btn ghost" style="padding:3px 8px;font-size:12px" onclick="buildEngineStock('${id}',1,true)" ${ct.ok?'':'disabled'} title="${ct.ok?`Bench-test: ${fM(ct.cost)} · ${ct.days} d → +${(BENCH_REL_PER*100).toFixed(1)}% reliability when fitted`:ct.why}">⛉ test ×1</button>
     </div>`;
   }).join('');
-  const draw=m?engineDrawForBuild(m):{total:0,saveDays:0,credit:0,tested:0};
-  const provenNote = draw.tested>0 ? ` · ${draw.tested} bench-tested → +${(benchRelBonus(m)*100).toFixed(1)}% reliability` : '';
-  const drawNote = draw.total>0 ? `<div class="flag ok" style="margin-top:6px">⚙ ${draw.total} engine${draw.total===1?'':'s'} on hand for the current build → assembly ~${draw.saveDays} d faster, ${fM(draw.credit)} pre-paid${provenNote}.</div>` : '';
+  const draw=m?yardFit(m,computeVehicle().buildCost).engines:noYard();
+  const drawNote=yardNoteHTML(draw,'engine');
   return `<div class="card adv-only dombar-engineering" style="background:var(--panel2);margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <div class="mission-name" style="font-size:14px">⚙ Engine yard</div>
-        <div class="dim" style="font-size:12px">pre-build engines in downtime · foundry L${prodLevel('foundry')} builds ${engineParallel()} at once · fitted engines speed assembly (cost-neutral) · ⛉ bench-test for flight-proven reliability</div>
+        <div class="dim" style="font-size:12px">Build engines ahead and the next order that needs them uses them: the same money, less time. Foundry L${prodLevel('foundry')} builds ${engineParallel()} at once. ⛉ A tested one makes its rocket more reliable</div>
       </div>
       <div class="legs" style="margin-top:6px">${rows||'<div class="dim" style="font-size:12px">No engines unlocked yet.</div>'}</div>
       ${drawNote}
@@ -13031,13 +13029,12 @@ function partYardPanelHTML(){
       <button class="btn ghost" style="padding:3px 8px;font-size:12px" onclick="buildPartStock('${key}',1,true)" ${ct.ok?'':'disabled'} title="${ct.ok?`Bench-test: ${fM(ct.cost)} · ${ct.days} d → +${(BENCH_REL_PER*100).toFixed(1)}% reliability when fitted`:ct.why}">⛉ test ×1</button>
     </div>`;
   }).join('');
-  const draw=m?partDrawForBuild(m):{total:0,saveDays:0,credit:0,tested:0};
-  const provenNote = draw.tested>0 ? ` · ${draw.tested} bench-tested → +${(benchRelBonus(m)*100).toFixed(1)}% reliability` : '';
-  const drawNote = draw.total>0 ? `<div class="flag ok" style="margin-top:6px">🛠 ${draw.total} structural component${draw.total===1?'':'s'} on hand for the current build → assembly ~${draw.saveDays} d faster, ${fM(draw.credit)} pre-paid${provenNote}.</div>` : '';
+  const draw=m?yardFit(m,computeVehicle().buildCost).parts:noYard();
+  const drawNote=yardNoteHTML(draw,'part');
   return `<div class="card adv-only dombar-engineering" style="background:var(--panel2);margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <div class="mission-name" style="font-size:14px">🛠 Structures &amp; habitats</div>
-        <div class="dim" style="font-size:12px">pre-build tank sets &amp; crew modules in downtime · foundry L${prodLevel('foundry')} builds ${partParallel()} at once · fitted parts speed assembly (cost-neutral) · ⛉ bench-test for proven reliability</div>
+        <div class="dim" style="font-size:12px">Build tank sets and crew modules ahead and the next order that needs them uses them. Foundry L${prodLevel('foundry')} builds ${partParallel()} at once. ⛉ A tested one makes its rocket more reliable</div>
       </div>
       <div class="legs" style="margin-top:6px">${rows||'<div class="dim" style="font-size:12px">No structural components available yet.</div>'}</div>
       ${drawNote}
@@ -13080,10 +13077,7 @@ function productionPanelHTML(){
       ${btn}
     </div>`;
   }).join('');
-  // Collapsed raw-material strip (2026-07-03 prune): one compact row per commodity — price,
-  // coverage, and the single remaining decision (bulk-buy when it's on sale). Routine per-unit
-  // buying and the 12-mo contract lock were retired as low-pull surface; consumeMaterialsForBuild
-  // and the spot-price walk underneath are untouched, so builds still price exactly as before.
+  // Prices only: an order pays the day's price and keeps it (OV-C4.4).
   const blend=materialCostMult();
   const blendColor = blend>1.10?'var(--bad)':(blend>1.03?'var(--warn)':(blend<0.97?'var(--ok)':'var(--ink)'));
   const blendDelta = ((blend-1)*100);
@@ -13091,21 +13085,13 @@ function productionPanelHTML(){
     const s=materialState(d.key);
     const spotCol = s.spot>1.15?'var(--bad)':(s.spot>1.05?'var(--warn)':(s.spot<0.92?'var(--ok)':'var(--ink)'));
     const trend = s.spot>s.prev?'↑':(s.spot<s.prev?'↓':'·');
-    const cov = materialMonthsCoverage(d.key);
-    const covTxt = cov===Infinity?'∞':(cov<1?`${(cov*30|0)}d`:`${cov.toFixed(1)}mo`);
-    const dip = isMaterialDip(d.key);
-    const buy = dip ? canBuyMaterialDip(d.key) : {ok:false};
-    const dipBtn = dip
-      ? `<button class="btn ${buy.ok?'launch':'ghost'}" style="padding:4px 9px;font-size:12px;font-weight:600" onclick="buyMaterialDip('${d.key}')" ${buy.ok?'':'disabled'} title="${buy.ok?`Bulk-buy ${buy.units} builds-worth at ${materialDipUnitCost(d.key).toFixed(2)}× (yard cap ${MATERIAL_STOCK_CAP})`:'Not enough capital, or yard is full'}">📦 On sale — buy ${buy.units||materialDipUnits(d.key)}× (${fM(materialDipTotal(d.key))})</button>${(!buy.ok&&buy.why==='Not enough capital.')?affordWidgetHTML(materialDipTotal(d.key)):''}`
-      : `<span class="dim" style="font-size:12px">watching for a dip ≤${MATERIAL_DIP_THRESHOLD.toFixed(2)}×</span>`;
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #2a2a2a">
       <div style="min-width:150px;font-weight:600">${d.icon} ${d.name} <span class="dim" style="font-size:11px;font-weight:400">· ${Math.round(d.share*100)}%</span></div>
       <div style="opacity:.95">${materialSparklineSVG(d.key, 84, 22)}</div>
       <div style="min-width:120px;text-align:right">
         <span style="color:${spotCol};font-weight:600">${s.spot.toFixed(2)}×</span> <span class="dim" style="font-size:11px">${trend}</span>
-        <span class="dim" style="font-size:11px"> · stock ${s.stock} (${covTxt})</span>
       </div>
-      <div style="min-width:190px;text-align:right">${dipBtn}</div>
+      <div style="min-width:190px;text-align:right" class="dim">${isMaterialDip(d.key)?'<span style="color:var(--ok)">On sale</span>':s.spot>1.1?'Dear now':'About usual'}</div>
     </div>`;
   }).join('');
   return `<div class="card" style="margin-bottom:12px;border-color:var(--hud-line)">
@@ -13126,7 +13112,7 @@ function productionPanelHTML(){
       <div class="card adv-only dombar-economy" style="background:var(--panel2);margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
           <div class="mission-name" style="font-size:14px">📦 Raw-material supply</div>
-          <div class="dim" style="font-size:12px">spot prices wander monthly · stock up when a commodity's on sale</div>
+          <div class="dim" style="font-size:12px">Prices drift each month. An order keeps the price of the day it is placed</div>
         </div>
         ${materialRows}
       </div>

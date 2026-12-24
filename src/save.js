@@ -1,6 +1,6 @@
 /* ---------- save / load ---------- */
 const SAVE_KEY='orbital_ventures_save';
-const SAVE_VERSION=86; // v86: the engine a stand fix belongs to (state.staticFixEng). See docs/SAVE-VERSIONS.md.
+const SAVE_VERSION=87; // v87: orders carry a serial, hardware, refit, yard parts and run; the material stockpile is gone. See docs/SAVE-VERSIONS.md.
 // Pre-v62 saves with in-progress flight ownership are rejected rather than assigned a fabricated
 // outcome; ordinary v61 lifecycle records are remapped through the schema-2 factories on load.
 //
@@ -295,6 +295,8 @@ function applyLoadedSave(payload){
   if(reorganizationErrors.length) throw new Error(`Save reorganization state is inconsistent: ${reorganizationErrors.slice(0,3).join('; ')}`);
   adoptClients();
   if(!state.ledger) startLedger(); // a save from before v81 starts its books today
+  for(const d of MATERIAL_DEFS){ const s=(state.materials||{})[d.key]; if(!s) continue; const back=round2((s.stock||0)*(s.avgCost||0)); delete s.stock; delete s.avgCost; /* v87: the stockpile is gone, refunded at what it cost */
+    if(back>0){ state.money+=back; bookCash(back,'stock',`${d.name} stockpile sold back at cost`); log('note',`Supply: the ${d.name.toLowerCase()} stockpile was sold back for ${fM(back)}, what it cost.`); } }
   return saved;
 }
 function _applySaveFromPayload(payload, srcLabel){

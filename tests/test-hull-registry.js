@@ -20,7 +20,7 @@ state.research.propulsive_landing=true; state.recovery=true;
 const reusableSpec=queueSpecSnapshot(), reusable={id:'ready2',missionId:m.id,missionName:m.name,spec:reusableSpec};
 const r=assignHullToHangar(reusable); markHullLaunched(r.id,m.id); settleHullFlight(r.id,m,'success');
 check('successful recovery leaves the physical hull available', r.status==='recovered' && r.flights===1);
-const next={id:'ready3',missionId:m.id,missionName:m.name,spec:reusableSpec}; assignHullToHangar(next);
+const next={id:'ready3',missionId:m.id,missionName:m.name,spec:reusableSpec,refit:r.id}; assignHullToHangar(next); // OV-C4.4: an order names the recovered rocket it was priced on
 check('compatible recovered hardware keeps its serial on the next rollout', next.hullId===r.id && r.status==='hangar' && r.history.slice(-1)[0].outcome==='refurbished');
 
 const saved={hangar:[{id:'legacy',missionId:m.id,spec:queueSpecSnapshot()}],vehicles:[],hulls:[]};

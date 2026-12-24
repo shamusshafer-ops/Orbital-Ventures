@@ -50,17 +50,20 @@ function commercialJobsHTML(){
 
 /* --- Production: what is on the line and what happens to it next --- */
 /* An order starts at the next clock tick, so a fresh one with a free bay counts as on the line. */
-function ordersInLine(){ return buildQueueList().slice().sort((a,b)=>!!b.started-!!a.started||a.monthsLeft-b.monthsLeft); }
-function orderWaiting(o){ return !o.started&&buildQueueList().filter(x=>x.started).length>=buildSlots(); }
-function rolloutDate(o){ return dayToDate(absDay()+Math.ceil(o.monthsLeft*DAYS_PER_MONTH)); }
+function ordersInLine(){ const rank=o=>orderWorking(o)?0:orderPaused(o)?2:1; return buildQueueList().slice().sort((a,b)=>rank(a)-rank(b)||(rank(a)?0:a.monthsLeft-b.monthsLeft)); }
+function orderWaiting(o){ return orderPaused(o)||!orderWorking(o)&&ordersWaiting().indexOf(o)>=buildSlots()-buildQueueList().filter(orderWorking).length; }
+/* A rocket in a bay counts its own days; one still waiting takes its date from the line. */
+function orderDaysLeft(o){ const line=bayTimeline(), now=absDay(); return line.start[o.id]>now?line.ready[o.id]-now:o.monthsLeft*DAYS_PER_MONTH; }
+function orderReadyDay(o){ return absDay()+Math.ceil(orderDaysLeft(o)); }
+function rolloutDate(o){ return dayToDate(orderReadyDay(o)); }
 function productionNowHTML(){
   const building=ordersInLine(), done=hangarList().filter(h=>missionById(h.missionId));
   const rows=[];
   if(done.length) rows.push(`<div class="card page-lead"><b>✓ ${done.length===1?`${esc(done[0].name)} is finished`:`${done.length} rockets are finished`}</b><p class="muted">Flying is a separate decision, with its own bill.</p><button class="btn launch" type="button" onclick="setTab('operations')">Go to Operations</button></div>`);
   if(building.length){ const o=building[0];
-    rows.push(`<div class="card page-lead"><b>${esc(o.name)} is ${orderWaiting(o)?'waiting for a bay':'being built'}</b><p class="muted">${orderWaiting(o)?'':`Ready about ${rolloutDate(o)}. `}Already paid: ${fM(o.cost)}. Running costs continue while you wait.</p>
-      <button class="btn ${done.length?'':'launch'}" type="button" onclick="${state.flights?'runToNextEvent()':`advanceToRollout('${o.missionId}')`}">${state.flights?'Advance to next event':'Advance to rollout'}</button></div>`); }
-  if(!rows.length) rows.push(`<div class="card page-lead"><b>Nothing is being built</b><p class="muted">Orders start in Engineering, where you can check the rocket first.</p><button class="btn" type="button" onclick="setTab('bench')">Open Engineering</button></div>`);
+    rows.push(`<div class="card page-lead"><b>${esc(o.name)} is ${orderPaused(o)?'paused':orderWaiting(o)?'waiting for a bay':'being built'}</b><p class="muted">${orderPaused(o)?'Nothing is being built. ':orderWaiting(o)?'':`Ready about ${rolloutDate(o)}. `}Already paid: ${fM(o.cost)}. Running costs continue while you wait.</p>
+      <button class="btn ${done.length?'':'launch'}" type="button" onclick="${orderPaused(o)?`resumeOrder('${o.id}')`:state.flights?'runToNextEvent()':`advanceToRollout('${o.missionId}')`}">${orderPaused(o)?'Resume it':state.flights?'Advance to next event':'Advance to rollout'}</button></div>`); }
+  if(!rows.length) rows.push(`<div class="card page-lead"><b>Nothing is being built</b><p class="muted">Order below, or check the rocket in Engineering first.</p><button class="btn" type="button" onclick="setTab('bench')">Open Engineering</button></div>`);
   return pageHeadHTML('Production','Rockets on order, finished rockets and the factory that builds them.','--dom-engineering')+rows.join('');
 }
 function productionPageHTML(){ return `${productionNowHTML()}${buildQueuePanelHTML()}${productionPanelHTML()}`; }
@@ -69,7 +72,7 @@ function productionPageHTML(){ return `${productionNowHTML()}${buildQueuePanelHT
 const OPS_HULLS_MAX=4;
 function opsHullHTML(rec){
   const view=readyHullActionView(rec);
-  if(!view) return `<div class="card page-lead"><b>${esc(rec.name)} · ${esc(rocketName(rec.hullId))}</b><p class="muted">Its contract has been flown or has lapsed. Scrap it in Production.</p></div>`;
+  if(!view) return `<div class="card page-lead"><b>${esc(rec.name)} · ${esc(rocketName(rec.hullId))}</b><p class="muted">It has no job. Give it one it can fly, or scrap it in Production.</p>${jobPickerHTML(rec)}</div>`;
   const body=withOrderSpec(rec,()=>{ const g=launchGoNoGo(view); return goNoGoHTML(g,missionNetHTML(view.mission,view.vehicle,view.simulation,g.economics),`goNoGo-${rec.hullId}`); });
   return `<article class="card page-lead" data-hull="${esc(rec.hullId)}"><b>${esc(view.mission.name)} · ${esc(rocketName(rec.hullId))}</b>
     ${body}
@@ -79,7 +82,7 @@ function opsHullHTML(rec){
 function operationsPageHTML(){
   const hulls=hangarList(), next=ordersInLine()[0], flights=ccMissionDeckItems();
   const ready=hulls.length?hulls.slice(0,OPS_HULLS_MAX).map(opsHullHTML).join('')+(hulls.length>OPS_HULLS_MAX?`<p class="muted">${hulls.length-OPS_HULLS_MAX} more in the list below.</p>`:'')
-    :`<div class="card page-lead"><b>No rocket is ready</b><p class="muted">${next?orderWaiting(next)?`${esc(next.name)} is waiting for a bay.`:`${esc(next.name)} should be ready about ${rolloutDate(next)}.`:'Order one in Engineering first.'}</p><button class="btn" type="button" onclick="setTab('${next?'production':'bench'}')">${next?'Open Production':'Open Engineering'}</button></div>`;
+    :`<div class="card page-lead"><b>No rocket is ready</b><p class="muted">${next?orderPaused(next)?`${esc(next.name)} is paused.`:orderWaiting(next)?`${esc(next.name)} is waiting for a bay.`:`${esc(next.name)} should be ready about ${rolloutDate(next)}.`:'Order one in Engineering first.'}</p><button class="btn" type="button" onclick="setTab('${next?'production':'bench'}')">${next?'Open Production':'Open Engineering'}</button></div>`;
   const live=flights.length?`<div class="card"><h3>Under way</h3>${flights.map((it,i)=>`<button type="button" class="cc-deck-row" onclick="ccMissionDeckGo(${i})"><span aria-hidden="true">${it.icon}</span><span class="cc-deck-label">${esc(it.label)}</span><span class="num">${esc(outlinerEtaText(it.etaDays))}</span></button>`).join('')}</div>`:'';
   return `${pageHeadHTML('Operations','Decide whether to fly, and follow everything that already has.','--dom-exploration')}${ready}${live}
     <div class="card"><h3>Launch calls</h3><p class="muted">Who answers weather and in-flight calls. In-flight anomalies always come to you.</p>${launchPolicyChipsHTML()}</div>

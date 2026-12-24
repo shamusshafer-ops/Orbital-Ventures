@@ -1260,6 +1260,18 @@
   .dept-page .client-grid .card{margin:0}
   .cmp-card{overflow-x:auto;margin-bottom:14px}
   .cmp-verdict{border-left:3px solid;padding:2px 0 2px 11px;margin:0 0 12px;font-size:14px}
+  .line-row{padding:9px 0;border-top:1px solid var(--line)}
+  .line-head{display:flex;gap:12px;font-size:13px}
+  .line-head>span:first-of-type{flex:1 1 auto}
+  .line-track{position:relative;height:6px;margin:6px 0;background:var(--panel2);border-radius:3px;overflow:hidden}
+  .line-track i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--muted)}
+  .line-track i.on{background:var(--readout)}
+  .line-track i.paused{background:none;border:1px dashed var(--muted)}
+  .line-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;font-size:13px}
+  .line-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .line-btns .btn{width:auto;min-height:32px;padding:4px 9px;font-size:12px}
+  .run-count{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .run-count .btn{min-width:36px}
   .cmp-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
   .cmp-table th,.cmp-table td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-top:1px solid var(--line);font-weight:400}
   .cmp-table thead th{border-top:0;vertical-align:bottom}

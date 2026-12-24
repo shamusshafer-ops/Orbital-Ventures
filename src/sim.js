@@ -3164,10 +3164,10 @@ function supplyManifest(facId, months){
   for(const f of (state.activeFlights||[])) if(f&&f.kind==='logistics'&&f.facId===facId&&f.arriveAbs>now) events.push({abs:f.arriveAbs, kind:'supply', label:`Shipment arrives (${(f.monthsShipped||0).toFixed(1)} mo)`, months:f.monthsShipped||0});
   const visit=pendingStationVisit(facId,'resupply');
   if(visit){ const q=buildQueueList().find(o=>o.missionId===visit.id), h=hangarList().find(o=>o.missionId===visit.id);
-    const eta=h?now+DPM:q?now+Math.round(((q.monthsLeft||0)+1)*DPM):null; const mo=(visit.stationVisit.transfer||{}).monthsShipped||0;
+    const eta=h?now+DPM:q?Math.round(orderReadyDay(q)+DPM):null; const mo=(visit.stationVisit.transfer||{}).monthsShipped||0;
     events.push({abs:eta, kind:'supply', pod:!!eta, label:eta?`Cargo pod tops up — ${h?'in the hangar':'building'}`:`Cargo pod planned — not yet built`, months:eta?mo:0, unbuilt:!eta}); }
   for(const o of buildQueueList()) if(o.kind==='station-module'&&o.facilityId===facId){ const md=stationModuleDef(o.moduleId);
-    events.push({abs:now+Math.round((o.monthsLeft||0)*DPM), kind:'construction', label:`${md?md.name:o.moduleId} docks`}); }
+    events.push({abs:orderReadyDay(o), kind:'construction', label:`${md?md.name:o.moduleId} docks`}); }
   if(ops.crewManaged){ let t=now+Math.max(0,((ops.rotationDueAbs!=null?ops.rotationDueAbs:absMonth())-absMonth()))*DPM;
     while(t<now+months*DPM){ events.push({abs:t, kind:'crew', label:'Crew rotation due'}); t+=STATION_ROTATION_MONTHS*DPM; } }
   const revenue=[...buildQueueList(),...hangarList()].filter(o=>o.missionId&&!(missionById(o.missionId)||{}).stationVisit&&o.kind!=='station-module').length;
@@ -3496,7 +3496,9 @@ function auditLifecycleState(snapshot){
   const collections=[['family',[...(s.vehicles||[]),...(s.retiredVehicles||[])]],['order',s.buildQueue||[]],['hangar order',s.hangar||[]],['hull',s.hulls||[]]];
   for(const [kind,list] of collections){ const ids=new Set(); for(const rec of list){ if(!rec||!rec.id){ errors.push(`${kind}: missing id`); continue; } if(ids.has(rec.id)) errors.push(`${kind}: duplicate ${rec.id}`); ids.add(rec.id); } }
   const hulls=new Map((s.hulls||[]).filter(Boolean).map(h=>[h.id,h]));
-  const owned=new Set();
+  const owned=new Set(), refits=new Set();
+  for(const o of (s.buildQueue||[])){ if(!o||!o.refit) continue; /* OV-C4.4: one recovered rocket, one order */
+    if((hulls.get(o.refit)||{}).status!=='recovered') errors.push(`order ${o.id}: refit hull ${o.refit} is not in storage`); if(refits.has(o.refit)) errors.push(`hull ${o.refit}: refitted by two orders`); refits.add(o.refit); }
   for(const rec of (s.hangar||[])){
     if(!rec||!rec.hullId){ errors.push(`hangar ${rec&&rec.id||'?'}: missing hullId`); continue; }
     const hull=hulls.get(rec.hullId);
@@ -3645,17 +3647,17 @@ function auditLifecycleState(snapshot){
   return errors;
 }
 function addHullEvent(h,outcome,missionId,transactionId){ if(h){ h.history=Array.isArray(h.history)?h.history:[]; if(transactionId&&h.history.some(e=>e&&e.transactionId===transactionId&&e.outcome===outcome)) return; h.history.push(makeHullHistoryEvent({abs:absDay(),outcome,missionId:missionId||null,transactionId:transactionId||null})); if(h.history.length>24) h.history=h.history.slice(-24); } }
-function makeHull(spec,source,m=curMission()){
-  const n=state.hullSeq=(state.hullSeq||0)+1, fam=familyForSpec(spec,m);
+function makeHull(spec,source,m=curMission(),number,config){ /* `number`: a serial reserved when the rocket was ordered */
+  const n=number||(state.hullSeq=(state.hullSeq||0)+1), fam=familyForSpec(spec,m,config);
   const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:fam?fam.id:null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery),history:[]});
   addHullEvent(h,source||'rollout'); hullList().push(h); return h;
 }
 function assignHullToHangar(rec){
-  const m=missionWithArch(rec.missionId), fam=familyForSpec(rec.spec,m);
-  let h=(rec.spec&&rec.spec.recovery)?hullList().find(x=>x&&x.status==='recovered'&&hullTakes(x,fam,hardwareConfig(rec.spec,m))):null;
-  if(h){ h.status='hangar'; addHullEvent(h,'refurbished',rec.missionId); }
-  else h=makeHull(rec.spec,'rollout',m);
-  rec.hullId=h.id; recordBuild(h,rec.spec,m,rec.id,state.reorganization&&state.reorganization.mission&&state.reorganization.mission.orderId===rec.id?0:rec.cost); return h;
+  const m=missionWithArch(rec.missionId)||null, r=state.reorganization;
+  let h=rec.refit?hullById(rec.refit):null; /* OV-C4.4: only the recovered rocket this order was priced on */
+  if(h&&h.status==='recovered'){ h.status='hangar'; addHullEvent(h,'refurbished',rec.missionId); }
+  else h=makeHull(rec.spec,'rollout',m,rec.serial,rec.config);
+  rec.hullId=h.id; recordBuild(h,rec.spec,m,rec.id,r&&r.mission&&r.mission.orderId===rec.id?0:orderWorth(rec),rec.config); return h;
 }
 function markHullPreparing(id){ const h=hullById(id); if(h&&h.status==='hangar') h.status='preparing'; return h; }
 function markHullLaunched(id,missionId,transactionId){ const h=hullById(id); if(h&&h.status!=='in-flight'){ h.status='in-flight'; h.flights=(h.flights||0)+1; h.reuseCount=Math.max(0,h.flights-1); addHullEvent(h,'launched',missionId,transactionId); } return h; }
@@ -3751,12 +3753,10 @@ function launchCommitmentQuote(m,v,sim,prebuilt,frozenDockingBuild){
   const tl=TEST_LEVELS[state.testLevel]||TEST_LEVELS[0];
   const buildMo=prebuilt?0:buildMonths(m), rehMo=state.rehearsal?REHEARSAL_MONTHS:0;
   const launchMo=canParallelLaunch(!!prebuilt,tl,rehMo,buildMo,m)?0:1;
-  const stockAdjustedBuild=!prebuilt&&!!m.window;
-  const engines=stockAdjustedBuild?engineDrawForBuild(m):{draw:{},total:0,credit:0,saveDays:0,tested:0};
-  const parts=stockAdjustedBuild?partDrawForBuild(m):{draw:{},total:0,credit:0,saveDays:0,tested:0};
+  const {engines,parts}=prebuilt?NO_YARD_FIT:yardFit(m,v.buildCost), stockAdjustedBuild=!prebuilt&&(!!m.window||engines.total+parts.total>0); /* OV-C4.4: every order uses matching yard parts */
   const docking=dockingMissionCapability(m,frozenDockingBuild);
   const monthlyNet=projectedLaunchMonthlyNet(!!prebuilt);
-  const quote=calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?0.1:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.days||0,monthlyBurn:Math.max(0,-monthlyNet),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
+  const quote=calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?BUILD_FLOOR_COST:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.days||0,monthlyBurn:Math.max(0,-monthlyNet),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
   return {...quote,monthlyNet};
 }
 function launchCommitmentActionView(m,v,sim){
@@ -3771,8 +3771,8 @@ function launchCommitmentActionView(m,v,sim){
 }
 function withOrderSpec(rec,work){
   const previousMission=state.activeMission, previousSpec=queueSpecSnapshot();
-  try{ state.activeMission=rec.missionId; loadOrderSpec(rec.spec); return work(); }
-  finally{ state.activeMission=previousMission; loadOrderSpec(previousSpec); }
+  return withOrderFit(rec.spec&&rec.spec.fitted||NO_FIT,()=>{ try{ state.activeMission=rec.missionId; loadOrderSpec(rec.spec); return work(); }
+  finally{ state.activeMission=previousMission; loadOrderSpec(previousSpec); } });
 }
 function readyHullActionView(rec){
   if(!rec||!rec.id||!rec.hullId) return null;
@@ -3783,7 +3783,7 @@ function readyHullActionView(rec){
     const label=`Fly ${rocketName(rec.hullId)} — ${fM(quote.flightBurn)} flight + ${fM(quote.launchCarry)} reserve`;
     const action=makeActionDescriptor({id:`fly:${rec.id}:${rec.hullId}`,label,role:'primary',enabled:check.ok,disabledReason:check.ok?'':check.why,subjectType:'hull',subjectId:rec.hullId,quote});
     // Project while the ordered design and its family are loaded, before restoring the draft.
-    const economics=missionNetEconomics(m,v,sim,quote,rec.cost);
+    const economics=missionNetEconomics(m,v,sim,quote,orderWorth(rec));
     return {kind:'ready',record:rec,mission:m,vehicle:v,simulation:sim,check,quote,action,label,economics};
   });
 }
@@ -3849,10 +3849,10 @@ function launchGoNoGo(given){ /* given: a specific finished hull (Operations); o
 }
 // feasibility to queue: the design must be able to do the mission (same core checks as
 // canLaunch, minus window/test/weather, which are resolved at launch), plus pay the build now.
-function canQueue(m,v,sim){
+function canQueue(m,v,sim,spare){ /* `spare`: a rocket with no job yet, built to this job's needs */
   if(!m) return {ok:false,why:'no mission'};
   // a contract offer is one flight: a second vehicle for it would be orphaned the moment the first flies
-  if(m.proc && [...buildQueueList(),...hangarList()].some(r=>r&&r.missionId===m.id)) return {ok:false,why:'A vehicle for this contract is already being built or waiting in the hangar.'};
+  if(!spare && jobHasRocket(m)) return {ok:false,why:'A vehicle for this contract is already being built or waiting in the hangar.'};
   if(m.tanker){
     if(v.totalDv < m.reqDv) return {ok:false,why:'Δv shortfall'};
     if(v.twr<=1.0) return {ok:false,why:'TWR ≤ 1'};
@@ -3872,11 +3872,10 @@ function canQueue(m,v,sim){
 // build-ahead-of-time "Queue this build" button — same machinery either way, just a clearer
 // log line and an order flag the Command Center progress card can use if it ever wants to
 // distinguish them (it currently doesn't need to).
-function queueBuild(committed,requestId){
+function queueBuild(committed,requestId,opts){ /* opts (OV-C4.4): {count, source}, a run of several; source 'new' or 'refit' */
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Manufacturing')) return null;
-  const m=curMission(); const v=computeVehicle(); const sim=m&&m.profile?simulateMission(m):null;
-  const spec=queueSpecSnapshot(m);
-  const intent=requestIntentFingerprint('build',{missionId:m&&m.id,committed:!!committed,spec});
+  const m=curMission(), spec=queueSpecSnapshot(m), count=opts&&opts.count||1, source=opts&&opts.source||null;
+  const intent=requestIntentFingerprint('build',Object.assign({missionId:m&&m.id,committed:!!committed,spec},opts?{count,source}:{}));
   const replay=inspectRequestReceipt(requestId,'build',intent);
   if(!replay.ok) return null;
   if(replay.replay){
@@ -3884,26 +3883,18 @@ function queueBuild(committed,requestId){
     announceAction(`Request ${requestId} already created order ${replay.receipt.resultId}; no second build or debit was applied.`);
     return existing||Object.assign({replay:true},plainRecord(replay.receipt));
   }
-  const chk=canQueue(m,v,sim); if(!chk.ok){ announceAction(chk.why||'Build unavailable.'); return null; }
+  if(opts){ const plan=runPlan(m,count,source); if(plan.orders.length<count){ announceAction(plan.why||'Build unavailable.'); return null; } }
+  else { const v=computeVehicle(), chk=canQueue(m,v,m&&m.profile?simulateMission(m):null); if(!chk.ok){ announceAction(chk.why||'Build unavailable.'); return null; } }
   { const _ac=flightAttemptCost(m); if(_ac>0){ state.lastAttemptCost=state.lastAttemptCost||{}; state.lastAttemptCost[m.id]=round2(_ac); } } /* Phase 8: the advisor knows what a retry costs */
-  state.money-=v.buildCost; bookCash(-v.buildCost,'build',m.name,'ord'+((state.orderSeq||0)+1));                       // build cost committed up front
-  consumeMaterialsForBuild();                     // #7 s7: draw materials now (the build is starting)
-  buildQueueList();                               // ensure array
-  state.recentBuilds=state.recentBuilds||[];      // #7 s5: cadence load is incurred when work begins
-  state.recentBuilds.push({at:absMonth(), units:vehicleUnits(m)});
-  const _cut=absMonth()-CADENCE_WINDOW; state.recentBuilds=state.recentBuilds.filter(r=>r&&r.at>_cut);
-  const mo=buildMonths(m);
-  const fam=activeFamily();
-  const order=makeOrderRecord({ id:'ord'+(state.orderSeq=(state.orderSeq||0)+1),
-    familyId:fam?fam.id:null,
-    name:(fam?fam.name:'Vehicle')+' — '+m.name, missionId:m.id, missionName:m.name,
-    spec, units:vehicleUnits(m), monthsTotal:mo, monthsLeft:mo, cost:v.buildCost, status:'queued', started:false, committed:!!committed, requestId:requestId||null });
-  state.buildQueue.push(order);
+  const placed=withBuildSource(source,()=>placeRun(m,count,{committed:!!committed,requestId:requestId||null},order=>bookCash(-order.cost,'build',m.name,order.id))), order=placed[0], paid=round2(placed.reduce((t,o)=>t+o.cost,0)), used=placed.reduce((t,o)=>t+(o.stock?o.stock.total:0),0);
   recordRequestReceipt(requestId,'build',intent,order.id,m.id,order.id);
-  log('note', committed
-    ? `Launch committed: ${order.name} — building now (${fmtTimeLeft(mo)}, ${fM(order.cost)}). Fly it from the hangar once it rolls out.`
-    : `Manufacturing — queued ${order.name} (${fmtTimeLeft(mo)}, ${fM(order.cost)}). It builds while you work.`);
-  announceAction(`${order.name} committed once. ${fM(order.cost)} paid; order ${order.id} now owns the build.`);
+  log('note', count>1
+    ? `Manufacturing: ordered ${count} rockets, ${serialRange(placed)}, for ${fM(paid)}. They build while you work.`
+    : committed
+    ? `Launch committed: ${order.name} — building now (${fmtTimeLeft(order.monthsTotal)}, ${fM(order.cost)}). Fly it from the hangar once it rolls out.`
+    : `Manufacturing — queued ${order.name} (${fmtTimeLeft(order.monthsTotal)}, ${fM(order.cost)}). It builds while you work.`);
+  if(used) log('note',`Assembly: ${plural(used,'part')} came from the yard, already paid for.`);
+  announceAction(count>1?`${count} rockets ordered. ${fM(paid)} paid.`:`${order.name} committed once. ${fM(order.cost)} paid; order ${order.id} now owns the build.`);
   render();
   return order;
 }
@@ -3913,10 +3904,10 @@ function queueBuild(committed,requestId){
 // perDay(1) = one month — the old monthly cadence — but step-by-day now visibly advances the build.
 function tickBuildQueue(){
   const q=buildQueueList(); if(!q.length) return;
-  let active=q.filter(o=>o.started).length;
-  for(const o of q){ if(active>=buildSlots()) break; if(!o.started){ o.started=true; o.status='building'; active++; } }
+  let active=q.filter(orderWorking).length;
+  for(const o of q){ if(active>=buildSlots()) break; if(!orderWorking(o)&&o.status!=='paused'){ o.started=true; o.status='building'; active++; } }
   const done=[];
-  for(const o of q){ if(o.started){ o.monthsLeft-=perDay(1); if(o.monthsLeft<=0) done.push(o); } }
+  for(const o of q){ if(orderWorking(o)){ o.monthsLeft-=perDay(1); if(o.monthsLeft<=0) done.push(o); } }
   if(done.length){
     for(const o of done){
       // #119: a station-module order finishes by docking onto its facility, not by acquiring a
@@ -3938,8 +3929,8 @@ function cancelOrder(id){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Cancelling production')) return false;
   const q=buildQueueList(); const i=q.findIndex(o=>o.id===id); if(i<0) return;
   const o=q[i];
-  if(!o.started){ state.money+=o.cost; bookCash(o.cost,'build',`${o.name} cancelled, refund`,o.id); log('note',`Manufacturing — cancelled ${o.name}; ${fM(o.cost)} refunded (build not yet started).`); }
-  else { recordCancelled(o); log('note',`Manufacturing — scrapped ${o.name} mid-build; the committed ${fM(o.cost)} is lost.`); }
+  if(!o.started){ const back=releaseOrder(o); state.money+=o.cost; bookCash(o.cost,'build',`${o.name} cancelled, refund`,o.id); log('note',`Manufacturing — cancelled ${o.name}; ${fM(o.cost)} refunded (build not yet started)${back?`, and ${plural(back,'part')} went back to the yard`:''}.`); }
+  else { recordCancelled(o); log('note',`Manufacturing — scrapped ${o.name} mid-build; the committed ${fM(o.cost)} is lost.${o.refit?` ${rocketName(o.refit)} is back in storage, not refitted.`:''}`); }
   q.splice(i,1); render();
 }
 function scrapHangar(id){
@@ -3952,7 +3943,7 @@ function scrapHangar(id){
 }
 function hangarToBench(id){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Opening an ordinary hangar article')) return false;
-  const h=hangarList().find(x=>x.id===id); if(h){ if(!missionById(h.missionId)){ announceAction(`${h.name}: its contract is closed — scrap the vehicle to clear the hangar.`); return false; } state.activeMission=h.missionId; setTab('bench'); return true; }
+  const h=hangarList().find(x=>x.id===id); if(h){ if(!missionById(h.missionId)){ announceAction(`${rocketName(h.hullId)} has no job. Give it one in Production.`); return false; } state.activeMission=h.missionId; setTab('bench'); return true; }
   return false;
 }
 function hangarFor(m){ return m?hangarList().filter(h=>h.missionId===m.id):[]; }
@@ -3962,9 +3953,9 @@ function launchFromHangar(id,exactHullId,requestId){
   const h=hangarList().find(x=>x.id===id); if(!h) return;
   if(!exactHullId||!requestId){ announceAction('Launch rejected: this action does not identify an exact hull and request. Refresh the owning surface and try again.'); return false; }
   if(exactHullId&&h.hullId!==exactHullId){ announceAction(`Launch rejected: action expected hull ${exactHullId}, but order ${id} owns ${h.hullId||'no hull'}.`); return false; }
+  if(!missionById(h.missionId)){ announceAction(`${rocketName(h.hullId)} has no job. Give it one in Production.`); return false; }
   state.activeMission=h.missionId; loadOrderSpec(h.spec);
-  const m=curMission(), v=computeVehicle(), sim=m&&m.profile?simulateMission(m):null;
-  const chk=canLaunch(v,m,sim,true,h.spec&&h.spec.docking); // prebuilt-aware (build cost already paid); docking fitment is frozen with this hull
+  const m=curMission(), chk=withOrderFit(h.spec&&h.spec.fitted||NO_FIT,()=>canLaunch(computeVehicle(),m,m.profile?simulateMission(m):null,true,h.spec&&h.spec.docking)); // prebuilt-aware (build cost already paid); docking fitment is frozen with this hull
   if(!chk.ok){ log('note',`Can’t fly ${h.name}: ${chk.why}`); announceAction(chk.why); render(); return false; }
   // Check launch()'s own early-return conditions BEFORE taking ownership of the hull. Otherwise a pending
   // decision (e.g. a research setback whose dialog hadn't surfaced yet) made launch() return after the
@@ -4009,7 +4000,7 @@ function setStandingProduction(missionId){
   if(!guardOrdinaryAction('Standing production controls')) return false;
   if(!isJuggernaut()) return;
   const m = (missionId && missionById(missionId)) || curMission(); if(!m || m.proc) return; // E1.3: procedural contracts expire/rotate — not a fit for a standing repeat-build line
-  const v = computeVehicle(); const sim=m.profile?simulateMission(m):null;
+  const v = withOrderFit(NO_FIT,computeVehicle); const sim=m.profile?simulateMission(m):null; /* its copies are always new */
   const chk=canQueue(m,v,sim); if(!chk.ok && chk.why!=='can’t afford the build' && chk.why!=='queue full'){ log('note',`Can’t set standing production: ${chk.why}`); return; }
   const fam = activeFamily();
   state.standingProd = { missionId:m.id, missionName:m.name, name:(fam?fam.name:'Vehicle')+' — '+m.name,
@@ -4045,17 +4036,19 @@ function checkJuggernaut(){
 function benchQueueHTML(m){
   if(!m) return '';
   const v=computeVehicle(); const sim=m.profile?simulateMission(m):null;
-  const cq=canQueue(m,v,sim); const ready=hangarFor(m); const slots=buildSlots();
+  const cq=canQueue(m,v,sim); const ready=hangarFor(m); const slots=buildSlots(), quote=launchCommitmentQuote(m,v,sim,false);
   let html='';
   if(ready.length){
     const rec=ready[0], view=readyHullActionView(rec), q=view.quote, chk=view.check, action=view.action;
     html+=`<div class="flag ok" style="margin-top:6px">✓ ${ready.length} ${m.name} vehicle${ready.length>1?'s':''} built &amp; waiting — <button class="btn launch" style="padding:2px 8px;font-size:12px" onclick="launchFromHangar('${rec.id}','${rec.hullId}','${action.id}')" ${actionButtonAttrs(action)}>Fly from hangar · ${fM(q.flightBurn)} + ${fM(q.launchCarry)} reserve</button> <span class="dim">${esc(rocketName(rec.hullId))}</span>${chk.ok?'':`<div class="flag warn" style="margin-top:4px">${esc(chk.why)}</div>`}</div>`;
   }
-  const buildLabel=`Queue ${m.name} build — ${fM(v.buildCost)} now`;
-  const buildAction=makeActionDescriptor({id:`queue:${m.id}:${(state.orderSeq||0)+1}`,label:buildLabel,role:'secondary',enabled:cq.ok,disabledReason:cq.ok?'':cq.why,subjectType:'mission',subjectId:m.id,quote:launchCommitmentQuote(m,v,sim,false)});
+  const buildLabel=`Queue ${m.name} build — ${fM(quote.buildCost)} now`;
+  const buildAction=makeActionDescriptor({id:`queue:${m.id}:${(state.orderSeq||0)+1}`,label:buildLabel,role:'secondary',enabled:cq.ok,disabledReason:cq.ok?'':cq.why,subjectType:'mission',subjectId:m.id,quote});
   html += cq.ok
-    ? `<button class="btn ghost" style="width:100%;margin-top:6px" onclick="queueBuild(false,'${buildAction.id}')" ${actionButtonAttrs(buildAction)}>⊕ Queue this build — ${fM(v.buildCost)} now · ${fmtTimeLeft(buildMonths(m))}${slots>1?` · ${slots} bay slots`:''}</button>`
+    ? `<button class="btn ghost" style="width:100%;margin-top:6px" onclick="queueBuild(false,'${buildAction.id}')" ${actionButtonAttrs(buildAction)}>⊕ Queue this build — ${fM(quote.buildCost)} now · ${fmtTimeLeft(orderMonths(m,quote))}${slots>1?` · ${slots} bay slots`:''}</button>`
     : `<button class="btn ghost" style="width:100%;margin-top:6px" ${actionButtonAttrs(buildAction)}>Queue build — ${esc(cq.why)}</button>`;
+  const spare=ready.length?null:spareFor(m); if(spare) html+=`<div class="flag ok" style="margin-top:6px">✓ ${esc(orderSerial(spare))} has no job and can fly this one. <button class="link-btn" type="button" onclick="setTab('production')">Give it this job</button></div>`;
+  html+=`<div style="margin-top:5px;font-size:12px"><button class="link-btn" type="button" onclick="setTab('production')">Compare ways to get this rocket, or order several</button></div>`;
   return html;
 }
 // CE2(c): the standing-production control — only shown to a juggernaut
@@ -4085,98 +4078,17 @@ function standingProductionHTML(){
     <div style="font-weight:600;font-size:12px;color:#e6c14a">🏭 Standing production <span class="dim" style="font-weight:400">· juggernaut capstone · self-funding line</span></div>
     ${body}</div>`;
 }
-function buildQueuePanelHTML(){
-  const q=buildQueueList(), hangar=hangarList(), slots=buildSlots();
-  const active=q.filter(o=>o.started).length;
-  const orderRows = q.length ? q.map(o=>{
-    const pct=Math.round(100*(o.monthsTotal-o.monthsLeft)/Math.max(1,o.monthsTotal));
-    const status=o.started?`building · ${fmtTimeLeft(o.monthsLeft)} left`:orderWaiting(o)?'queued · waiting for a bay slot':`in the bay · about ${fmtTimeLeft(o.monthsLeft)}`;
-    return `<div style="padding:6px 0;border-top:1px solid #2a2a2a">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${o.name}</b><span class="dim" style="font-size:12px">${status}</span></div>
-      <div class="bar" style="margin:4px 0;height:6px"><div class="fill" style="width:${o.started?pct:0}%;background:var(--readout)"></div></div>
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="dim" style="font-size:12px">${o.units} units · ${fM(o.cost)} committed</span>
-      <button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="cancelOrder('${o.id}')">${o.started?'Scrap':'Cancel · refund'}</button></div>
-    </div>`;
-  }).join('') : `<div class="dim" style="font-size:12px;padding:6px 0">No builds in progress. Queue a vehicle from the Design Bench to build it ahead of launch.</div>`;
-  const hangarRows = hangar.length ? hangar.map(h=>{ const view=readyHullActionView(h);
-    if(!view) return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #2a2a2a">
-      <div><b>${esc(h.name)}</b> <span class="dim" style="font-size:12px">· ${esc(rocketName(h.hullId))}</span><div class="flag warn" style="margin-top:3px">Its contract has been flown or has lapsed — nothing to launch it on. Scrap it to clear the hangar.</div></div>
-      <div style="display:flex;gap:4px"><button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="scrapHangar('${h.id}')">Scrap</button></div></div>`;
-    const q=view.quote, a=view.action;
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #2a2a2a">
-      <div><b>${h.name}</b> <span class="dim" style="font-size:12px">· ${h.missionName} · ${esc(rocketName(h.hullId))} · ${fM(q.flightBurn)} flight + ${fM(q.launchCarry)} reserve</span>${view.check.ok?'':`<div class="flag warn" style="margin-top:3px">${esc(view.check.why)}</div>`}</div>
-      <div style="display:flex;gap:4px"><button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="hangarToBench('${h.id}')">Bench</button>
-      <button class="btn launch" style="padding:2px 8px;font-size:12px" onclick="launchFromHangar('${h.id}','${h.hullId}','${a.id}')" ${actionButtonAttrs(a)}>Fly</button>
-      <button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="scrapHangar('${h.id}')">Scrap</button></div>
-    </div>`; }).join('') : `<div class="dim" style="font-size:12px;padding:6px 0">Hangar empty — finished vehicles wait here, ready to launch on demand.</div>`;
-  return `<div class="card" style="background:var(--panel2);margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <div class="mission-name" style="font-size:14px">🏗 Production queue &amp; manifest${isJuggernaut()?' <span style="font-size:11px;color:#e6c14a;border:1px solid #e6c14a;border-radius:3px;padding:0 4px;vertical-align:middle">JUGGERNAUT</span>':''}</div>
-      <div class="dim" style="font-size:12px">${active}/${slots} bay slot${slots>1?'s':''} active · Assembly Bays sets parallel slots</div>
-    </div>
-    <p class="muted" style="font-size:12px;margin:4px 0 6px">Pre-build vehicles so they're ready when you are — hit tight launch windows and sustain cadence. Build cost is paid up front; flying from the hangar skips the build wait.</p>
-    <div style="font-weight:600;font-size:12px;margin-top:6px">Build queue</div>
-    ${orderRows}
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">
-      <div style="font-weight:600;font-size:12px">Hangar — ready to fly (${hangar.length})</div>
-      <div class="dim" style="font-size:12px" title="Launch Pads set how many prebuilt rapid flights share one calendar month. Extra flights this month fly off the other pads with no added wait.">🛫 ${launchPadCap()}/mo cadence${curMonthPadUsed()>0?` · ${padSlotsLeft()} pad${padSlotsLeft()===1?'':'s'} free this month`:''}</div>
-    </div>
-    ${hangarRows}
-    ${standingProductionHTML()}
-  </div>`;
-}
 // #7 slice 6: raw-material supply chains. Each commodity wanders on a spot market;
 // a contract trades a small premium for predictability over a year.
-function defaultMaterialsState(){ const o={}; for(const d of MATERIAL_DEFS) o[d.key]={spot:1.0, prev:1.0, contract:null, stock:0, avgCost:1.0, history:[]}; return o; }
-function materialDef(key){ return MATERIAL_DEFS.find(d=>d.key===key); }
-function materialState(key){ const ms=state&&state.materials; if(!ms) return null; if(!ms[key]) ms[key]={spot:1.0, prev:1.0, contract:null, stock:0, avgCost:1.0, history:[]}; const s=ms[key]; if(typeof s.stock!=='number') s.stock=0; if(typeof s.avgCost!=='number') s.avgCost=1.0; if(!Array.isArray(s.history)) s.history=[]; return s; }
+function defaultMaterialsState(){ const o={}; for(const d of MATERIAL_DEFS) o[d.key]={spot:1.0, prev:1.0, contract:null, history:[]}; return o; }
+function materialState(key){ const ms=state&&state.materials; if(!ms) return null; if(!ms[key]) ms[key]={spot:1.0, prev:1.0, contract:null, history:[]}; const s=ms[key]; if(!Array.isArray(s.history)) s.history=[]; return s; }
 function materialEffectivePrice(key){
   const s=materialState(key); if(!s) return 1.0;
-  if(s.stock>=1) return s.avgCost; // #7 slice 7: this build pulls from inventory at the price you paid
   if(s.contract && s.contract.monthsLeft>0) return s.contract.lockedPrice;
   return s.spot;
 }
-// Collapsed market — the only remaining player action. A commodity dips into the buying band
-// (spot <= MATERIAL_DIP_THRESHOLD) roughly as often as the mean-reverting walk touches its floor;
-// when it does, one bulk buy tops the yard up at a further discount below the already-low spot.
-// Outside the dip band there's nothing to click — routine per-unit buying and the 12-mo lock
-// (weak-pull surfaces per the 2026-07-02 audit) were retired; consumeMaterialsForBuild/avgCost
-// pricing is unchanged so existing stock, saves, and build-cost math all still work exactly as before.
-function materialUnitBuyCost(key){ const s=materialState(key), d=materialDef(key); if(!s||!d) return 0; return round2(d.share*s.spot*MATERIAL_STOCK_UNIT_BUILD); }
+/* OV-C4.4: nothing is stockpiled. An order pays the day's price and keeps it, so a cheap spell is a reason to order a run. */
 function isMaterialDip(key){ const s=materialState(key); return !!(s && s.spot<=MATERIAL_DIP_THRESHOLD); }
-function materialDipUnitCost(key){ const s=materialState(key), d=materialDef(key); if(!s||!d) return 0; return round2(d.share*s.spot*(1-MATERIAL_DIP_BONUS)*MATERIAL_STOCK_UNIT_BUILD); }
-function materialDipUnits(key){ const s=materialState(key); if(!s) return 0; return Math.max(0, Math.min(MATERIAL_DIP_BATCH, MATERIAL_STOCK_CAP-s.stock)); }
-function materialDipTotal(key){ return round2(materialDipUnitCost(key)*materialDipUnits(key)); }
-function canBuyMaterialDip(key){
-  const s=materialState(key); if(!s) return {ok:false,why:'No market data.'};
-  if(!isMaterialDip(key)) return {ok:false,why:'Not currently discounted.'};
-  const units=materialDipUnits(key); if(units<=0) return {ok:false,why:`Yard cap is ${MATERIAL_STOCK_CAP} builds worth.`};
-  const cost=materialDipTotal(key);
-  if(state.money<cost) return {ok:false,why:'Not enough capital.'};
-  return {ok:true,cost,units};
-}
-function buyMaterialDip(key){
-  if(!guardOrdinaryAction('Buying materials')) return false;
-  const chk=canBuyMaterialDip(key); if(!chk.ok) return;
-  const s=materialState(key), d=materialDef(key), units=chk.units;
-  state.money-=chk.cost; bookCash(-chk.cost,'stock',d.name);
-  const newStock=s.stock+units;
-  s.avgCost = round2((s.stock*s.avgCost + units*materialDipUnitCost(key))/newStock);
-  s.stock=newStock;
-  log('ok', `Supply — ${d.name} on sale at ${s.spot.toFixed(2)}× spot: bulk-bought ${units} builds-worth at ${materialDipUnitCost(key).toFixed(2)}× (${fM(chk.cost)}). Stock ${s.stock} · avg ${s.avgCost.toFixed(2)}×.`);
-  render();
-}
-// Consumes one build's worth from each commodity's stock if available. Avg cost is unchanged
-// (we're removing units at the current avg). Returns a {key:drewFromStock} map for diagnostics.
-function consumeMaterialsForBuild(){
-  const drew={};
-  for(const d of MATERIAL_DEFS){
-    const s=materialState(d.key);
-    if(s && s.stock>=1){ s.stock=round2(s.stock-1); drew[d.key]=true; }
-    else drew[d.key]=false;
-  }
-  return drew;
-}
 /* ---------- #7 sub-assemblies: the Engine Yard ----------
    Named engines you pre-manufacture during downtime and stock. A vehicle build draws matching
    engines from the yard, cutting assembly TIME (the engines are already made) — and since you paid
@@ -4223,13 +4135,7 @@ function vehicleEngineNeeds(m){
   }
   return need;
 }
-// how many engines this build can pull from the yard: {draw, total, credit (cost pre-paid), saveDays}
-function engineDrawForBuild(m){
-  const need=vehicleEngineNeeds(m), draw={}; let total=0, credit=0, tested=0;
-  for(const eng in need){ const d=Math.min(need[eng], engineStockCount(eng)); if(d>0){ draw[eng]=d; total+=d; credit+=d*engineUnitCost(eng); tested+=Math.min(d, engineStockTestedCount(eng)); } }
-  return {draw, total, credit:round2(credit), saveDays:total*ENGINE_ASSEMBLY_SAVE_DAYS, tested};
-}
-function consumeEngineStock(draw){ state.engineStock=state.engineStock||{}; state.engineStockTested=state.engineStockTested||{};
+function consumeEngineStock(draw){ state.engineStock=Object.assign({},state.engineStock); state.engineStockTested=Object.assign({},state.engineStockTested); /* new containers: a run is first priced on a copy */
   for(const eng in draw){ const fitTested=Math.min(draw[eng], engineStockTestedCount(eng)); // proven units are fitted (and consumed) first
     state.engineStockTested[eng]=Math.max(0, engineStockTestedCount(eng)-fitTested); state.engineStock[eng]=Math.max(0, engineStockCount(eng)-draw[eng]); } }
 function canBuildEngineStock(engId, count, tested){
@@ -4255,11 +4161,12 @@ function buildEngineStock(engId, count, tested){
   advanceDays(chk.days); // the engines take calendar time to build (do it during downtime)
   if(!state.over){ render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowDiscovery(); }
 }
-// reliability bump from bench-tested engines + structural components fitted to the current build (heritage you banked)
-function benchRelBonus(m){
+// OV-C4.4: tested parts help the rocket they are fitted to, and no other. An order carries its own count; the bench shows
+// what the next order would take from the yard. `listed` is the rocket's price before yard parts.
+function benchRelBonus(m,listed){
   if(!m) return 0;
-  const e=engineDrawForBuild(m).tested||0, p=partDrawForBuild(m).tested||0;
-  return Math.min(BENCH_REL_CAP, BENCH_REL_PER*(e+p));
+  const f=orderFit(), y=f?null:yardFit(m,listed===undefined?computeVehicle().buildCost:listed);
+  return Math.min(BENCH_REL_CAP, BENCH_REL_PER*(f?f.tested||0:y.engines.tested+y.parts.tested));
 }
 
 /* ===== #7 sub-assemblies slice 2 — structures & habitats ==============================
@@ -4316,13 +4223,7 @@ function vehiclePartNeeds(m){
   if(m && m.crew>0) need['hab:'+state.eclss]=1; // a crewed flight needs its pressurized crew module
   return need;
 }
-// how many components this build can pull from the yard: {draw, total, credit (pre-paid), saveDays}
-function partDrawForBuild(m){
-  const need=vehiclePartNeeds(m), draw={}; let total=0, credit=0, tested=0;
-  for(const key in need){ const d=Math.min(need[key], partStockCount(key)); if(d>0){ draw[key]=d; total+=d; credit+=d*partCompCost(key); tested+=Math.min(d, partStockTestedCount(key)); } }
-  return {draw, total, credit:round2(credit), saveDays:total*PART_ASSEMBLY_SAVE_DAYS, tested};
-}
-function consumePartStock(draw){ state.partStock=state.partStock||{}; state.partStockTested=state.partStockTested||{};
+function consumePartStock(draw){ state.partStock=Object.assign({},state.partStock); state.partStockTested=Object.assign({},state.partStockTested);
   for(const key in draw){ const fitTested=Math.min(draw[key], partStockTestedCount(key)); // proven units fitted (and consumed) first
     state.partStockTested[key]=Math.max(0, partStockTestedCount(key)-fitTested); state.partStock[key]=Math.max(0, partStockCount(key)-draw[key]); } }
 function canBuildPartStock(key, count, tested){
@@ -4347,14 +4248,6 @@ function buildPartStock(key, count, tested){
   log('ok', `Structures yard — fabricating ${count}× ${partCompIcon(key)} ${partCompName(key)}${tested?' (bench-tested)':''} (${fM(chk.cost)}, ${chk.days} d). Stock now ${partStockCount(key)}${proven>0?` · ${proven} proven`:''}.`);
   advanceDays(chk.days); // structural components take calendar time to fabricate (do it during downtime)
   if(!state.over){ render(); maybeShowSetback(); maybeShowMishap(); maybeShowRivalDisaster(); maybeShowEraInterstitial(); maybeShowDiscovery(); }
-}
-// Forecast: months of coverage at the recent build cadence.
-function materialMonthsCoverage(key){
-  const s=materialState(key); if(!s) return 0;
-  const builds=cadenceRecent().length;
-  if(builds<=0) return Infinity; // no recent flights → coverage is unbounded
-  const ratePerMonth = builds / CADENCE_WINDOW;
-  return s.stock / Math.max(0.0001, ratePerMonth);
 }
 function materialBlendMult(){
   let acc=MATERIAL_BASELINE_SHARE;
@@ -6307,10 +6200,7 @@ function buildCostBreakdown(m){
   if(cad>0) mult(`Cadence rush surcharge (+${(cad*100).toFixed(0)}%)`, 1+cad);
   const matMult=materialCostMult();
   if(matMult!==1){
-    // Label hints at which side of the blend is moving — most useful when stockpiled.
-    const inStock = MATERIAL_DEFS.filter(md=>{const s=materialState(md.key); return s&&s.stock>=1;}).map(md=>md.name);
-    const tag = inStock.length>0?` · ${inStock.length===MATERIAL_DEFS.length?'all':inStock.join('+')} from stock`:'';
-    mult(`Materials blend (×${matMult.toFixed(2)})${tag}`, matMult);
+    mult(`Metal and electronics today (×${matMult.toFixed(2)})`, matMult);
   }
   const mfg=mfgBuildMult();
   if(mfg<1) mult(`Manufacturing R&D (×${mfg.toFixed(2)})`, mfg);
@@ -6411,7 +6301,7 @@ function computeVehicle(){
     if(recoveryRefly(m)) buildCost*=refurbCostMult(); // refurbish a recovered booster: 45% of new, rising with wear (each refly chips +8%)
     buildCost+=RECOVERY_HARDWARE; // legs, grid fins, reserved propellant — fitted on every recovery flight
   }
-  const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+geoRelBonus()+benchRelBonus(m)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
+  const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+geoRelBonus()+benchRelBonus(m,buildCost)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
   const hardware=hardwareMaturity(m); const reliability=Math.max(diff().relFloor*0.85, Math.min(diff().relCap, processRel*hardware.factor)); /* Phase 3: hardware maturity applies AFTER the company-process cap, so engine choice and engine experience matter all game */
   const launchCost=(((0.12+0.01*totalProp)*padLaunchMult()*groundLaunchMult()*doctrineMult('launch')) + assemblyFlights(m)*ASSEMBLY_LAUNCH_COST)*eraCostMult(); // step 5b: range costs grow with the era // #7: pads + #6b: Ground/Reuse research amortize launch ops; #6: dedicated assembly flights; CE3(a) doctrine launch-cost factor
   return {payload, dragLoss:perf.dragLoss||0, sm:perf.sm, stageDv:perf.stageDv, stageTwr:perf.stageTwr, stageGravLoss:perf.stageGravLoss, gravLoss:perf.gravLoss, totalDv:perf.totalDv, liftoff:perf.liftoff, twr:perf.twr,
@@ -6513,10 +6403,11 @@ const REFLY_WEAR_REL_PER=0.008;// reliability hit per refly (0 → −4% at full
 const REFLY_WEAR_REL_CAP=0.04;
 function recoveryAvailable(){ return !!state.research.propulsive_landing; }
 function recoveryActive(m){ return recoveryAvailable() && !!state.recovery; } // recovery fitted to this design
-function recoveryRefly(m){ return recoveryActive(m) && !!(m && state.completed[m.id]); } // booster already proven on a now-routine mission
-// #7 slice 4: wear on the active family's recovered booster — proxy for accumulated micro-damage
-function vehicleReflights(){ const f=activeFamily(); return f?(f.reflights||0):0; }
-function refurbWear(){ return Math.min(REFLY_WEAR_MAX, vehicleReflights()); }
+/* OV-C4.4: the lower price needs a real recovered rocket. An order holds its own; the bench shows the one the next order would get. */
+function recoveryRefly(m){ const f=orderFit(); return f?!!f.reflown:recoveryActive(m)&&!!refitCandidate(m); }
+// #7 slice 4: wear is the rocket's own: none on its first refit, one more for each flight after that
+function hullWear(h){ return h?Math.min(REFLY_WEAR_MAX,Math.max(0,(h.flights||0)-1)):0; }
+function refurbWear(){ const f=orderFit(); return f?f.wear||0:hullWear(refitCandidate(curMission())); }
 function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_MULT + REFLY_WEAR_COST_PER*refurbWear()); }
 function refurbRelPenalty(){ return Math.min(REFLY_WEAR_REL_CAP, REFLY_WEAR_REL_PER*refurbWear()); }
 function buildMonths(m){
@@ -7692,7 +7583,7 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
   let tx=state.launchTxn;
   if(!(activeLaunchTransaction()&&tx.requestId===effectiveRequestId&&tx.missionId===m.id&&(tx.hullId||null)===(hullId||null))){
     const begun=beginLaunchTransaction({requestId:effectiveRequestId,source:m.window?'window':'hangar',missionId:m.id,hullId:hullId||null,
-      quote,spec:queueSpecSnapshot(m),timing:{startedAbs:absDay()}});
+      quote,spec:Object.assign(queueSpecSnapshot(m),prebuilt?{}:{fitted:fitFor(m,quote)}),timing:{startedAbs:absDay()}});
     if(!begun.ok) return false;
     if(begun.replay) return true;
     tx=begun.txn;
@@ -7741,7 +7632,7 @@ function launch(prebuilt,hullId,requestId,validatedQuote){
   // Window-bound launches still use the immediate build path (they cannot enter the generic
   // queue without losing their committed date), so create their physical article here rather
   // than leaving them as the one class of launch with no serial identity.
-  if(!prebuilt && !hullId){ const builtHull=makeHull((tx&&tx.spec)||queueSpecSnapshot(m),'rollout',m); recordBuild(builtHull,(tx&&tx.spec)||queueSpecSnapshot(m),m,null,quote.buildCost); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
+  if(!prebuilt && !hullId){ const builtSpec=(tx&&tx.spec)||queueSpecSnapshot(m), old=builtSpec.fitted&&hullById(builtSpec.fitted.refit), refit=old&&old.status==='recovered', builtHull=refit?old:makeHull(builtSpec,'rollout',m); if(refit){ old.status='hangar'; addHullEvent(old,'refurbished',m.id); } recordBuild(builtHull,builtSpec,m,null,round2(quote.buildCost+draw.credit+pdraw.credit)); hullId=builtHull.id; markHullPreparing(hullId); tx.hullId=hullId; tx.applied.ownership=true; }
   // #20 slice 1: launch-day weather go/no-go — the vehicle is built and rolled out
   const wx=tx.draws.weather&&tx.draws.weather.id?plainRecord(tx.draws.weather):rollWeather(m);
   tx.draws.weather=plainRecord(wx);
@@ -8093,8 +7984,6 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
     state.recentBuilds.push({at:absMonth(), units:vehicleUnits(m)});
     const _cutoff=absMonth()-CADENCE_WINDOW;
     state.recentBuilds=state.recentBuilds.filter(r=>r&&r.at>_cutoff);
-    // #7 slice 7: this build draws one unit from each material's stock if any is on hand
-    consumeMaterialsForBuild();
   }
   const flightExpense=(prebuilt?0:v.buildCost)+v.launchCost+tl.cost+(state.rehearsal?rehearsalCost(m):0); // #18: this flight's outlay for the ops ledger
   const routine=!!state.completed[m.id];
@@ -10174,7 +10063,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }

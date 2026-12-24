@@ -17,8 +17,8 @@ function takeRevision(fam,config){
 }
 /* A recovered rocket can be refitted only as the vehicle it already is. */
 function hullTakes(h,fam,config){ return fam?h.familyId===fam.id:!h.familyId&&!!h.config&&familyFitOk(compareHardware(h.config,config)); }
-function recordBuild(h,spec,m,order,cost){
-  if(!h) return; const config=hardwareConfig(spec,m), fam=h.familyId?familyById(h.familyId):null, rev=fam?takeRevision(fam,config):null; if(!fam) h.config=plainRecord(config);
+function recordBuild(h,spec,m,order,cost,built){
+  if(!h) return; const config=built||hardwareConfig(spec,m), fam=h.familyId?familyById(h.familyId):null, rev=fam?takeRevision(fam,config):null; if(!fam) h.config=plainRecord(config);
   (h.builds=h.builds||[]).push({day:absDay(),order:order||null,cost:round2(cost||0),rev,mission:m?m.name:'',flight:null});
 }
 function hullBuild(h){ return h&&h.builds&&h.builds.length?h.builds[h.builds.length-1]:null; }
@@ -36,7 +36,7 @@ function recordLanding(ctx,m,outcome,tx,day,paid,ops){
   f.kind=outcome.kind; f.down=day; f.sub=outcome.kind==='success'?null:outcome.subsystem||null; f.event=ops&&ctx.ev?String(ctx.ev.title||''):null; f.paid=f.sponsored?0:round2(paid||0);
 }
 function recordInquiry(inv,cost){ const f=inv&&flightRecord(inv.flight); if(f) f.inquiry=round2(f.inquiry+cost); }
-function recordCancelled(o){ const f=o.started&&o.familyId?familyById(o.familyId):null; if(f) f.cancelled=round2((f.cancelled||0)+o.cost); }
+function recordCancelled(o){ const f=o.started&&o.familyId?familyById(o.familyId):null; if(f) f.cancelled=round2((f.cancelled||0)+orderWorth(o)); }
 
 /* --- reading --- */
 const FLIGHT_WORDS={success:['worked','--ok'],partial:['partly worked','--warn'],scrub:['called off in flight','--warn'],abort:['failed, crew safe','--bad'],rescued:['failed, crew rescued','--bad'],strand:['lost with its crew','--bad'],loss:['lost','--bad']};
@@ -44,12 +44,12 @@ const flightWord=f=>f.kind?FLIGHT_WORDS[f.kind]||[f.kind,'']:['under way','--rea
 function hullUsable(h){ return ['hangar','preparing','in-flight','in-orbit','docked','recovered'].includes(h.status); }
 function hullPlace(h){
   const last=(h.history||[])[(h.history||[]).length-1], when=last?dayToDate(last.abs):'', open=flightLog().find(f=>f.hull===h.id&&!f.kind), way=(state.activeFlights||[]).find(f=>f&&f.ctx&&f.ctx.hullId===h.id);
-  if(h.status==='hangar'){ const o=hangarList().find(x=>x.hullId===h.id); return `Hangar${o?`, for ${o.missionName||o.name}`:''}`; }
+  if(h.status==='hangar'){ const o=hangarList().find(x=>x.hullId===h.id); return `Hangar${o?missionById(o.missionId)?`, for ${o.missionName||o.name}`:', with no job':''}`; }
   if(h.status==='preparing') return 'On the pad';
   if(h.status==='in-flight') return `Flying${open?` ${open.name}`:''}${way&&way.arriveAbs?`, arrives ${dayToDate(way.arriveAbs)}`:''}`;
   if(h.status==='in-orbit'){ const a=orbitAssetList().find(x=>x&&x.hullId===h.id); return `In orbit${a?` as ${a.name}`:''}`; }
   if(h.status==='docked') return 'Docked at a station';
-  if(h.status==='recovered') return 'Recovered, waiting to be refitted';
+  if(h.status==='recovered'){ const o=buildQueueList().find(x=>x.refit===h.id); return o?`Being refitted${missionById(o.missionId)?` for ${o.missionName}`:''}`:'Recovered, can be refitted'; }
   return `${{expended:'Used up',lost:'Lost',scrapped:'Scrapped'}[h.status]||h.status} ${when}`;
 }
 function hullConditionText(h){ return h.status==='lost'?'Destroyed':h.status==='expended'||h.status==='scrapped'?'Gone':h.flights?`Flown ${h.flights} time${h.flights===1?'':'s'}`:'New'; }
@@ -57,7 +57,7 @@ function hullConditionText(h){ return h.status==='lost'?'Destroyed':h.status==='
 function fleetView(fam){
   const id=fam?fam.id:null, hulls=hullList().filter(h=>(h.familyId||null)===id), log=flightLog().filter(f=>f.fam===id), done=log.filter(f=>f.kind), orders=buildQueueList().filter(o=>o.kind!=='station-module'&&(o.familyId||null)===id), builds=hulls.flatMap(h=>(h.builds||[]).map(b=>({b,h})));
   const sum=(a,f)=>round2(a.reduce((t,x)=>t+f(x),0)), flights=fam?fam.flights||0:hulls.reduce((n,h)=>n+(h.flights||0),0), wins=fam?fam.successes||0:done.filter(f=>f.kind==='success').length, losses=fam?fam.losses||0:done.filter(f=>/^(abort|strand|loss|rescued)$/.test(f.kind)).length;
-  const paid=sum(done,f=>f.paid), flown=sum(builds.filter(x=>x.b.flight),x=>x.b.cost), bills=sum(log,f=>f.bill-f.tests), tests=sum(log,f=>f.tests), inquiry=sum(log,f=>f.inquiry), scrapped=round2(sum(builds.filter(x=>!x.b.flight&&x.h.status==='scrapped'),x=>x.b.cost)+(fam&&fam.cancelled||0)), stock=round2(sum(builds.filter(x=>!x.b.flight&&x.h.status!=='scrapped'),x=>x.b.cost)+sum(orders,o=>o.cost));
+  const paid=sum(done,f=>f.paid), flown=sum(builds.filter(x=>x.b.flight),x=>x.b.cost), bills=sum(log,f=>f.bill-f.tests), tests=sum(log,f=>f.tests), inquiry=sum(log,f=>f.inquiry), scrapped=round2(sum(builds.filter(x=>!x.b.flight&&x.h.status==='scrapped'),x=>x.b.cost)+(fam&&fam.cancelled||0)), stock=round2(sum(builds.filter(x=>!x.b.flight&&x.h.status!=='scrapped'),x=>x.b.cost)+sum(orders,orderWorth));
   const work=round2(paid-flown-bills), names={}; log.forEach(f=>names[f.name]=(names[f.name]||0)+1); if(!log.length) [...orders,...hangarList().filter(o=>hulls.some(h=>h.id===o.hullId))].forEach(o=>names[o.missionName||o.name]=1);
   const latest=builds.map(x=>x.b).sort((a,b)=>b.day-a.day)[0]||null, inquiries=(state.investigations||[]).filter(v=>v.status==='open'&&log.some(f=>f.id===v.flight));
   return {fam,hulls,log,done,orders,latest,flights,wins,losses,early:Math.max(0,flights-log.length),usable:hulls.filter(hullUsable),paid,flown,bills,work,tests,inquiry,scrapped,develop:round2(tests+inquiry+scrapped),stock,net:round2(work-tests-inquiry-scrapped),
@@ -119,9 +119,9 @@ function fleetRevisionsHTML(v){
 function fleetHullsHTML(v){
   const list=v.hulls.slice().sort((a,b)=>hullUsable(b)-hullUsable(a)||b.builtAbs-a.builtAbs||parseInt(b.id.slice(5),10)-parseInt(a.id.slice(5),10)), row=h=>{ const b=hullBuild(h); return [fleetLink('rocket',h.id,h.serial),b&&b.rev?String(b.rev):'—',esc(hullPlace(h)),hullConditionText(h),dayToDate(h.builtAbs),b?fM(h.builds.reduce((t,x)=>t+x.cost,0)):'—']; }, heads=['Serial','Revision','Where','Condition','Built','Cost'];
   return `<div class="card"><h3>Rockets</h3>${list.length?fleetTable(heads,list.slice(0,12).map(row)):'<p class="muted">None built yet.</p>'}${list.length>12?`<details class="att-more" data-fold="older-rockets"><summary>${list.length-12} more</summary>${fleetTable(heads,list.slice(12).map(row))}</details>`:''}
-    ${v.orders.length?`<h3 style="margin-top:14px">On order</h3>${v.orders.map(o=>`<button type="button" class="fin-row" onclick="setTab('production')"><span>${esc(o.missionName||o.name)} <span class="dim">${orderRevisionText(v.fam,o)}${orderWaiting(o)?'waiting for a bay':`ready about ${rolloutDate(o)}`}</span> →</span><b>${fM(o.cost)}</b></button>`).join('')}`:''}</div>`;
+    ${v.orders.length?`<h3 style="margin-top:14px">On order</h3>${v.orders.map(o=>`<button type="button" class="fin-row" onclick="setTab('production')"><span>${esc(o.missionName||o.name)} <span class="dim">${orderRevisionText(v.fam,o)}${o.serial?`${o.refit?rocketName(o.refit):hullSerial(o.serial)}, `:''}${orderPaused(o)?'paused':orderWaiting(o)?'waiting for a bay':`ready about ${rolloutDate(o)}`}</span> →</span><b>${fM(orderWorth(o))}</b></button>`).join('')}`:''}</div>`;
 }
-function orderRevisionText(fam,o){ if(!fam) return ''; const r=findRevision(fam,hardwareConfig(o.spec,missionById(o.missionId))); return r?`revision ${r.n}, `:'new revision, '; }
+function orderRevisionText(fam,o){ if(!fam) return ''; const r=findRevision(fam,o.config||hardwareConfig(o.spec,missionById(o.missionId))); return r?`revision ${r.n}, `:'new revision, '; }
 function fleetMoneyHTML(v){
   const row=(k,n,cls)=>`<div class="fin-row${cls||''}"><span>${k}</span><b style="color:var(${cashColor(n)})">${signedM(n)}</b></div>`, some=v.log.length||v.hulls.some(h=>hullBuild(h));
   const text=!v.done.length?'No flight has finished yet.':!v.develop?'Nothing was spent on tests, investigations or scrapped rockets.':v.net>=0?`It has earned back the ${fM(v.develop)} spent on proving it.`:v.work>0?`It still has ${fM(-v.net)} to earn back.`:'Flying it has cost more than it was paid.';
@@ -140,7 +140,7 @@ function fleetProductHTML(fam){
 const pageLink=(label,act)=>`<button class="link-btn" type="button" onclick="${act}">${esc(label)}</button>`;
 function fleetRocketHTML(h){
   const fam=h.familyId&&familyById(h.familyId), b=hullBuild(h), rev=fam&&b?familyRevisions(fam).find(r=>r.n===b.rev):null, config=rev?rev.config:h.config, log=flightLog().filter(f=>f.hull===h.id), early=Math.max(0,(h.flights||0)-log.length);
-  const words={rollout:'Built',refurbished:'Refitted',launched:'Launched',recovered:'Recovered',expended:'Used up',lost:'Lost',scrapped:'Scrapped',docked:'Docked','in-orbit':'Left in orbit','legacy rollout':'Built'}, name=id=>(id&&(log.find(f=>f.missionId===id)||missionById(id))||{}).name||'';
+  const words={rollout:'Built',refurbished:'Refitted',launched:'Launched',recovered:'Recovered',expended:'Used up',lost:'Lost',scrapped:'Scrapped',docked:'Docked','in-orbit':'Left in orbit','legacy rollout':'Built',assigned:'Given a job'}, name=id=>(id&&(log.find(f=>f.missionId===id)||missionById(id))||{}).name||'';
   return `${fleetBack(fam?fam.id:null,fleetProductName(fam&&fam.id))}${pageHeadHTML(h.serial,`${fam?`${fam.name}${b&&b.rev?`, revision ${b.rev}`:''}`:'A one-off rocket'}.`,'--dom-engineering')}
     <div class="fin-grid"><div class="card">${fleetFactsHTML([['Where',esc(hullPlace(h))],['Condition',hullConditionText(h)],['Recovery system',h.recoveryFitted?'Fitted':'None, it flies once'],...(h.builds||[]).map((x,i)=>[i?`Refitted ${dayToDate(x.day)}`:`Built ${dayToDate(x.day)}`,`${fM(x.cost)}${x.mission?`, for ${esc(x.mission)}`:''}`])])}
       ${h.status==='hangar'?`<div class="page-actions">${pageButton('Decide whether to fly',`goToHull('${h.id}')`,true)}</div>`:''}</div>

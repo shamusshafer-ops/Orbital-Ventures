@@ -152,6 +152,12 @@ the same hardware, losses included (`adoptOneOffs`), never a rocket that is wait
 `whatIf` and reads `shownOdds`, so each figure is after every cap. RULE: a new test, or research that raises odds, must show there; `oddsLimits()` names the cap in the way. RULE: interruptions (anomalies, rehearsal) are never mixed
 with reliability. RULE: a stand fix belongs to `state.staticFixEng` and is spent at liftoff by the next launch that carries it (`staticFixFor`). Suite: `test-testing-page.js`.
 
+**Production runs (2026-12-23, OV-C4.4, `src/production.js`, SAVE_VERSION 87):** one order is one rocket with a reserved serial; a run is several placed by `placeRun`. `runPlan(m,n,source)` is the preview: it
+places the real orders inside `whatIf` and undoes them, so RULE: anything `placeRun` calls must replace containers, never edit them. `yardFit` picks yard parts for the next order (tested first, never worth more than
+the rocket); `refitCandidate` needs a real recovered rocket, one per order. RULE: read an order or hull through `withOrderSpec`, which also sets `withOrderFit`, or its refit and tested parts are lost. Use
+`orderWorking`/`orderPaused`/`ordersWaiting` and `orderReadyDay`, not `o.started` or `monthsLeft`. `canAssign`/`assignRocket` move a rocket, finished or on order, to a job its exact hardware can fly; a rocket
+with no `missionId` is a spare. There is no material stockpile: an order keeps the price of its day. Suite: `test-production-runs.js`.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they

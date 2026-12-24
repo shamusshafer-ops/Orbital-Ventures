@@ -50,11 +50,12 @@ function compareLapse(m){ if(!m.proc) return null; const own=lastDayOfMonthAbs(m
 
 /* When each bay is next free, following tickBuildQueue(): started orders finish, then waiting ones start in turn. */
 function bayTimeline(){
-  const now=absDay(), q=buildQueueList(), days=o=>Math.ceil(o.monthsLeft*DAYS_PER_MONTH-1e-6), ready={}, n=buildSlots();
-  let free=q.filter(o=>o.started).map(o=>ready[o.id]=now+days(o)).sort((a,b)=>a-b); free=free.slice(Math.max(0,free.length-n)); while(free.length<n) free.push(now);
+  const now=absDay(), q=buildQueueList(), days=o=>Math.ceil(o.monthsLeft*DAYS_PER_MONTH-1e-6), ready={}, start={}, n=buildSlots();
+  let free=q.filter(orderWorking).map(o=>ready[o.id]=now+days(o)).sort((a,b)=>a-b); free=free.slice(Math.max(0,free.length-n)); while(free.length<n) free.push(now);
   const take=(from,len)=>{ free.sort((a,b)=>a-b); return free[0]=Math.max(free[0],from)+len; };
-  q.filter(o=>!o.started).forEach(o=>ready[o.id]=take(now,days(o)));
-  return {ready,take};
+  q.filter(orderWorking).forEach(o=>start[o.id]=now);
+  for(const o of [...ordersWaiting(),...q.filter(orderPaused)]){ ready[o.id]=take(now,days(o)); start[o.id]=ready[o.id]-days(o); } /* a paused order is dated as if it resumed after the rest */
+  return {ready,start,take};
 }
 /* The first transfer window that leaves time to build and prepare. Reading it must not fill the campaign's window list. */
 function compareWindow(m,from){
@@ -95,7 +96,7 @@ function comparePushedBack(a,others){ return others.filter(p=>p.fits&&!compareHu
 function compareHurtText(p,s){ return s.status==='gone'?(p.m.window&&s.at===null?'finds no window':p.m.service?'is missed before you can order it':'is gone before you can order it'):p.m.service?`arrives ${s.late} day${s.late===1?'':'s'} late`:`misses its bonus by ${s.late} day${s.late===1?'':'s'}`; }
 function compareRocketText(p){
   if(p.hull) return [`${esc(rocketName(p.hull.hullId))} is finished and waiting`,'--ok'];
-  if(p.order) return [orderWaiting(p.order)?'On order, waiting for a bay':`Being built, ready about ${dayToDate(bayTimeline().ready[p.order.id])}`,'--ok'];
+  if(p.order) return [orderPaused(p.order)?'On order, paused':orderWaiting(p.order)?'On order, waiting for a bay':`Being built, ready about ${dayToDate(bayTimeline().ready[p.order.id])}`,'--ok'];
   if(!p.fits) return ['Your bench rocket can’t do it, and a bigger tank alone won’t fix it','--warn'];
   const no=p.j.ok?'':` Not yet: ${esc(p.j.why)}`;
   return p.resize?[`Your bench rocket, once resized: ${esc(p.resize)}.${no}`,'--warn']:[`Your bench rocket can fly it.${no}`,p.j.ok?'--ok':'--warn'];

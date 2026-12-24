@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v87 — OV-C4.4 production runs
+
+An order gains `serial` (reserved when placed, so cancelled ones leave gaps), `config` (its hardware), `refit` (the recovered rocket promised to it), `stock` (yard parts it took:
+`{engines, parts, enginesTested, partsTested, total, credit, saveDays}`), `run` (`{id, n, of}`), `load` (its share of the bay load) and `siteFactor` (the part of its price that belongs to
+the job's site). Its `spec` gains `fitted` (`{refit, reflown, wear, tested}`). Status can be `paused`. `missionId` can be empty: a spare. `materials[*].stock` and `.avgCost` are gone; a
+stockpile in an older save is refunded at cost on load.
+
 ## v86 — A stand fix belongs to its engine (OV-C4.3)
 
 Adds `state.staticFixEng`: the engine whose fault was fixed on the stand, or null. `staticFixBonus` now helps only a launch that carries it, and is spent at
