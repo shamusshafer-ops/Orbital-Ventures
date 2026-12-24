@@ -8990,3 +8990,33 @@ crewed orbit 2 to 5 years ahead, and rivals landed on the Moon first in 7 of 8. 
 also landed on the Moon by 1957 less often with it (2 of 8, against 5 of 8 at both weaker settings), which OV-C5.4 should look at.
 
 **Limits.** The bot shows dates, cash and odds, not how the opening feels or how long it takes a person; that waits for the times in OV-C5.1. It hires nobody in the opening runs and always answers launch calls aggressively.
+
+### 2026-12-24 — OV-C5.3: three strategies compared; the fix is still open (Claude)
+
+`tools/strategy-report.js` plays each strategy with the bot and reads the money from the company ledger. Four seeds each, Engineer, 1942 to 1990. Nothing in the game was changed.
+
+| | Service company | Exploration | Infrastructure |
+|---|---|---|---|
+| Went insolvent for good | 0 of 4 | 0 of 4 | 0 of 4 |
+| Cash in 1990 | $2.5–2.8B | $2.5–2.9B | $3.5–5.1B |
+| Reputation (median) | 1,373 | 2,324 | 7,069 |
+| Moon, Mars landing, Jupiter | never | 1956, never, never | 1955, 1968, 1986 |
+| Average cash in the 1960s, in years of all spending | 23 | 9 | 2.3 |
+| The same in the 1980s | 46 | 28 | 9 |
+| Build lines busy, 1940s → 1980s | 83% → 10% | 79% → 31% | 81% → 26% |
+| Deliveries on time / late / missed | 66 / 18 / 15% | 34 / 17 / 49% | 17 / 16 / 67% |
+
+**Cash stops mattering around 1950.** Every company held about $150–270M by January 1950, against $36–37M a year of spending. The money has nowhere to go: all research together lists at $597M and founding all five sites at $673M, once each.
+
+**What makes the money.** Flights, in every strategy. A mapping delivery pays about $17M and costs about $5M. Lunar tourism pays $45–71M for $21–30M. A station crew exchange pays about $24M for $4M. Demand limits income, not factory space.
+
+**Infrastructure is the dominant strategy.** It ends with more cash, three times the reputation, more research and every first, and sites repay their running costs. It does carry the only real risk after the opening: one of its four runs was
+down to $7M in 1965. A service company earns no more than an exploration program and gets less for it.
+
+**Broken promises cost too little.** The infrastructure runs missed two deliveries in three and still finished richest.
+
+**What a fix has to do.** Give an established company something worth years of income, repeatedly and by choice, with a cost that keeps running. Cutting payouts alone would mostly hurt the opening, where cash is tight. The Grand Programs and
+outpost-lease draft from November 19 aims at this, but it was not found on this machine: one clone, no stash, no branch.
+
+**Limits.** The bot never expands the factory or declares a doctrine, holds two build lines and never founds a Mars, Callisto or Titan base, so a person could spend more than it does. Its missed deliveries partly reflect how it plans. Four seeds
+show large differences, not small ones.

@@ -169,6 +169,9 @@ read `state.career`; wall-clock time must never reach an outcome. RULE: only inp
 **Opening measurements (2026-12-24, OV-C5.2):** `node tools/opening-report.js` plays the opening as nine kinds of player and reports dates, losses, waits, retries and prices. RULE: before changing opening difficulty, run it before and after with at least
 90 seeds for the case you change; 30 seeds could not tell 5 stuck companies from 10. Offering the bridge loan before cash runs out was tried and rejected: it left more companies stuck.
 
+**Strategy measurements (2026-12-24, OV-C5.3):** `node tools/strategy-report.js` compares a service company, an exploration program and an infrastructure operator over a career, by decade and by kind of job. Run it before and after any change to
+payouts, running costs or late-game spending.
+
 **Comprehensive evaluation (2026-11-19, Claude):** `EVALUATION-2026-11-COMPREHENSIVE.md` + ROADMAP "Comprehensive evaluation
 follow-ups". SAVE_VERSION 77. RULE: vehicle reliability = `processRel` (capped) × `hardwareMaturity(m).factor` — engine
 rating × qualification, applied AFTER the difficulty cap; never fold new reliability terms into the capped sum if they
