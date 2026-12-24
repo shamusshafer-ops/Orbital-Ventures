@@ -7,15 +7,15 @@ function hangarBuilding(){ return !!(hangar&&hangar.mode==='build'&&hangar.ctx);
 function hangarSay(t){ const el=$('hangarSay'); if(el) el.textContent=t||''; }
 function hangarSubName(sub){ const n=sub.parts.length, l=hangarLayout(sub), t=l.items.find(i=>i.uid===sub.root), name=t?t.name:'part'; return n>1?`${name} and ${n-1} more`:name; }
 function hangarSetMode(mode){
-  const h=hangar; if(!h||!h.renderer||!h.ctx) return; hangarLetGo(); h.mode=mode; h.sel=null; const on=mode==='build';
-  for(const id of ['hangarParts','hangarInfo']) $(id).hidden=!on; $('hangarNote').hidden=on; $('hangarBuildBtn').textContent=on?'Done building':'Build here';
+  const h=hangar; if(!h||!h.renderer||!h.ctx) return; if(h.end) h.end(); hangarLetGo(); h.mode=mode; h.sel=null; h.at=null; const on=mode==='build';
+  $('hangarParts').hidden=!on; if(!on) $('hangarInfo').hidden=true; $('hangarNote').hidden=on; $('hangarBuildBtn').textContent=on?'Look around':'Build';
   $('hangarHint').textContent=on?'drag a part to lift it · drag anywhere else to look around · scroll to zoom':'drag to look around · scroll to move closer or back · Shift-drag to go up or down';
-  hangarRebuild(); hangarSay(on?'Drag a part from the list onto the rocket, or lift one off.':''); hangarLook(on?'rocket':'hall');
+  hangarRebuild(); hangarLabels(hangarNow()); hangarSay(''); hangarSize(); hangarLook(on?'rocket':'hall');
 }
 // The whole hall again: on changing mode, or when the rocket needs a higher roof.
 function hangarRebuild(room){
-  const h=hangar, now=hangarNow(room), next=buildHangarScene(now,h.mode==='build'); hangarDropScene(h); Object.assign(h,next,{floor:null,shell:null,ghost:null});
-  if(h.mode==='build'){ h.step=hangarStep; h.marks=hangarMarks; h.rootW=h.rootWant=h.ctx.base+h.layout.rootY; hangarFloor(); hangarPanels(); } else { h.step=h.marks=null; $('hangarNote').innerHTML=hangarCaptionHTML(now); }
+  const h=hangar, now=hangarNow(room), next=buildHangarScene(now,h.mode==='build'); hangarDropScene(h); Object.assign(h,next,{floor:null,shell:null,ghost:null,hover:null,hallId:hangarHallId(now.plan.year),key:h.hold?null:hangarRocketKey(now)});
+  if(h.mode==='build'){ h.step=hangarStep; h.marks=hangarMarks; h.rootW=h.rootWant=h.ctx.base+h.layout.rootY; hangarFloor(); hangarPanels(); } else h.step=h.marks=null;
   hangarAsk();
 }
 function hangarFreeGroup(g){ if(!g) return; g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); if(g.parent) g.parent.remove(g); }
@@ -25,11 +25,7 @@ function hangarShowRocket(build,settle){
   if(settle){ const c=h.ctx; c.T=l.height; c.R=l.R; c.base=Math.max(.9,Math.min(9,l.height*.075)); hangarDrawStand(c,h.stand); h.rootWant=c.base+l.rootY; if(!Number.isFinite(h.rootW)) h.rootW=h.rootWant; }
   h.rig.position.y=h.rootW-l.rootY; hangarShell3d(); hangarAsk();
 }
-function hangarRefresh(){ // after any commit, undo or redo
-  const h=hangar; if(!hangarBuilding()) return; const b=benchBuild(), l=hangarLayout(b,hangarDress()); if(h.sel&&!buildPart(b,h.sel)) h.sel=null;
-  if(l.height*1.28+5>h.plan.h+.01) hangarRebuild(); else { hangarShowRocket(b,true); hangarFloor(); hangarPanels(); }
-  if(h.at==='rocket') hangarLook('rocket');
-}
+function hangarRefresh(){ if(hangarBuilding()) hangarSync(); } // after any commit, undo or redo
 function hangarStep(){ const h=hangar, d=h.rootWant-h.rootW, still=Math.abs(d)<.004||reducedMotion()||!animEnabled; h.rootW=still?h.rootWant:h.rootW+d*.16; h.rig.position.y=h.rootW-h.layout.rootY; if(h.shell) hangarShellAt(); return !still; }
 /* ---- loose assemblies on the floor ---- */
 function hangarFloor(){
@@ -58,7 +54,7 @@ function hangarHold(sub,work,from,e){
   const l=hangarLayout(sub), targets=subTargets(work,sub), workL=hangarLayout(work,hangarDress()), below=l.items[0].kind==='booster'||l.items[0].kind==='nose'?0:l.height;
   const root=h.ctx.base+Math.max(workL.rootY+below,h.layout.rootY)+.4, top=root+workL.height-workL.rootY; if(top+3>h.plan.h) hangarRebuild(top); // lift it clear, under a high enough roof
   h.hover=null; h.hold=Object.assign({sub,work,targets,layout:l,near:null,x:e?e.clientX:0,y:e?e.clientY:0,moved:false,sticky:false},from); if(from.spare!=null) hangarFloor();
-  h.rootWant=root; hangarShowRocket(work); h.ghost=hangarRocketGroup(l,h.paint); h.ghost.visible=!!e; h.scene.add(h.ghost); $('hangarView').classList.add('holding'); hangarMakeMarks(); if(h.at==='rocket') hangarFrame(top);
+  h.rootWant=root; hangarShowRocket(work); h.ghost=hangarRocketGroup(l,h.paint); h.ghost.visible=!!e; h.scene.add(h.ghost); $('hangarView').classList.add('holding'); hangarInfoDraw(); hangarMakeMarks(); if(h.at==='rocket') hangarFrame(top);
   hangarSay(targets.length?`${hangarSubName(sub)}: drop it on a ring, on the floor, or on the parts list to put it away.`:hangarNoPlace(sub,work)); if(e) hangarPoint(e); hangarAsk(); return true;
 }
 function hangarNoPlace(sub,work){ // why nothing takes it: the clearest reason from an open joint
@@ -66,7 +62,7 @@ function hangarNoPlace(sub,work){ // why nothing takes it: the clearest reason f
   return `Nowhere to put this yet${why.length?`: ${why.find(w=>/transfer|decoupler/.test(w))||why[0]}`:''}. You can stand it on the floor.`;
 }
 function hangarFrame(top){ // the rocket and everything on the floor, in the part of the window the panels leave free
-  const h=hangar, c=h.ctx, t=Math.tan(25*Math.PI/180), w=h.renderer.domElement.clientWidth||1500, open=Math.max(.35,(w-590)/w)*h.camera.aspect; let half=h.layout.span*1.6, front=c.R;
+  const h=hangar, c=h.ctx, t=Math.tan(25*Math.PI/180), w=h.renderer.domElement.clientWidth||1500, m=hangarInsets(), open=Math.max(.3,(w-m.l-m.r)/w)*h.camera.aspect; let half=h.layout.span*1.6, front=c.R;
   for(const g of h.floor?h.floor.children:[]){ half=Math.max(half,Math.abs(g.position.x)+g.userData.R+.4); front=Math.max(front,g.position.z+g.userData.R); }
   Object.assign(h.want,{yaw:h.floor&&h.floor.children.length?0:.36,pitch:.05,ty:top*.5,dist:Math.max(top*1.2/2/t,half/t/open)+front}); hangarLimit(h.want,c); hangarAsk();
 }
@@ -84,18 +80,18 @@ function hangarNear(t){ // show the rocket as it would be, with the numbers that
 }
 function hangarPoint(e){
   const h=hangar, k=h&&h.hold; if(!k) return; if(Math.hypot(e.clientX-k.x,e.clientY-k.y)>6) k.moved=true; const r=h.renderer.domElement.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; hangarMarks();
-  const over=document.elementFromPoint(e.clientX,e.clientY), panel=over&&over.closest&&over.closest('#hangarParts,#hangarInfo'); k.panel=panel?panel.id:null; $('hangarParts').classList.toggle('bin',k.moved&&k.panel==='hangarParts');
-  let best=null, d=HANGAR_SNAP_PX; if(!panel) for(const t of k.targets) if(t.px){ const q=Math.hypot(t.px.x-x,t.px.y-y); if(q<d){ d=q; best=t; } } hangarNear(best);
-  if(!best){ const dir=new THREE.Vector3(h.camera.position.x,0,h.camera.position.z).normalize(), plane=new THREE.Plane(dir,-(h.ctx.R*1.3+k.layout.R)), at=hangarRay(e).ray.intersectPlane(plane,new THREE.Vector3()); if(at){ at.y=Math.max(.05,Math.min(h.plan.h-1,at.y-k.layout.height/2)); h.ghost.position.copy(at); h.ghost.visible=k.moved&&!panel; } }
+  const over=document.elementFromPoint(e.clientX,e.clientY), panel=over&&over.closest&&over.closest('#hangarParts,#hangarInfo'); k.panel=panel?panel.id:x<0||y<0||x>r.width||y>r.height?'outside':null; $('hangarParts').classList.toggle('bin',k.moved&&k.panel==='hangarParts');
+  let best=null, d=HANGAR_SNAP_PX; if(!k.panel) for(const t of k.targets) if(t.px){ const q=Math.hypot(t.px.x-x,t.px.y-y); if(q<d){ d=q; best=t; } } hangarNear(best);
+  if(!best){ const dir=new THREE.Vector3(h.camera.position.x,0,h.camera.position.z).normalize(), plane=new THREE.Plane(dir,-(h.ctx.R*1.3+k.layout.R)), at=hangarRay(e).ray.intersectPlane(plane,new THREE.Vector3()); if(at){ at.y=Math.max(.05,Math.min(h.plan.h-1,at.y-k.layout.height/2)); h.ghost.position.copy(at); h.ghost.visible=k.moved&&!k.panel; } }
   hangarAsk();
 }
 function hangarLetGo(){ // forget what is held; the build is as it was
-  const h=hangar, k=h&&h.hold; if(!k) return; h.hold=null; k.targets.forEach(t=>{ if(t.el) t.el.remove(); }); hangarFreeGroup(h.ghost); h.ghost=null; $('hangarView').classList.remove('holding','sticky'); $('hangarParts').classList.remove('bin'); document.querySelectorAll('.hangar-card.on').forEach(b=>b.classList.remove('on')); if(h.renderer) h.renderer.domElement.style.cursor='';
+  const h=hangar, k=h&&h.hold; if(!k) return; h.hold=null; h.key=null; k.targets.forEach(t=>{ if(t.el) t.el.remove(); }); hangarFreeGroup(h.ghost); h.ghost=null; $('hangarView').classList.remove('holding','sticky'); $('hangarParts').classList.remove('bin'); document.querySelectorAll('.hangar-card.on').forEach(b=>b.classList.remove('on')); if(h.renderer) h.renderer.domElement.style.cursor='';
 }
 function hangarCancel(){ if(!hangar||!hangar.hold) return; const back=hangar.hold.card; hangarLetGo(); hangarRefresh(); hangarSay(''); const b=back&&document.querySelector(`[data-part="${back}"]`); if(b) b.focus({preventScroll:true}); }
 function hangarSparesWithout(k){ return k.spare!=null?_benchSpares.filter((_,i)=>i!==k.spare):_benchSpares.slice(); }
 function hangarDone(build,spares,text,sel){ hangarLetGo(); if(benchReplace(build,spares)){ hangar.sel=sel||null; hangarRefresh(); hangarSay(text+hangarNext()); } else hangarRefresh(); }
-function hangarPlace(t){ const k=hangar&&hangar.hold; if(!k) return; const b=placeSub(k.work,t,k.sub); if(!b){ hangarSay('That does not fit there.'); return; } const card=k.card, key=k.keys; hangarDone(b,hangarSparesWithout(k),`${hangarSubName(k.sub)}: attached. `,k.sub.root); if(key){ const c=document.querySelector(`[data-part="${card}"]`)||$('hangarClose'); c.focus({preventScroll:true}); } }
+function hangarPlace(t){ const k=hangar&&hangar.hold; if(!k) return; const b=placeSub(k.work,t,k.sub); if(!b){ hangarSay('That does not fit there.'); return; } const card=k.card, key=k.keys; hangarDone(b,hangarSparesWithout(k),`${hangarSubName(k.sub)}: attached. `,k.sub.root); if(key){ const c=document.querySelector(`[data-part="${card}"]`)||hangar.renderer.domElement; c.focus({preventScroll:true}); } }
 function hangarDrop(e){
   const h=hangar, k=h&&h.hold; if(!k) return; if(e) hangarPoint(e); const name=hangarSubName(k.sub);
   if(k.near) return hangarPlace(k.near);
@@ -138,7 +134,7 @@ function hangarAfter(t){ hangarRefresh(); hangarSay(t+hangarNext()); }
 function hangarBuildKey(e){ // true when the key was ours
   const h=hangar; if(!hangarBuilding()) return false; const k=e.key;
   if((e.ctrlKey||e.metaKey)&&!e.altKey){ const z=k.toLowerCase(); if(z==='z'||z==='y'){ hangarAct(z==='y'||e.shiftKey?'redo':'undo'); return true; } return false; }
-  if(k==='Escape'){ if(h.hold){ if(h.end) h.end(); hangarCancel(); } else if(h.sel) hangarSelect(h.sel); else hangarSetMode('look'); return true; }
+  if(k==='Escape'){ if(h.hold){ if(h.end) h.end(); hangarCancel(); } else if(h.sel) hangarSelect(h.sel); else return false; return true; }
   if((k==='Delete'||k==='Backspace')&&h.sel&&!h.hold){ hangarAct('one',h.sel); return true; } return false;
 }
 /* ---- panels ---- */
@@ -165,11 +161,15 @@ function hangarSelHTML(b){
     +`<div class="hangar-row">${B(n>1?`Move with ${n-1} below`:'Move',`hangarAct('move','${t.uid}')`)}${B('Set on the floor',`hangarAct('off','${t.uid}')`)}${one?B('Remove',`hangarAct('one','${t.uid}')`):''}</div>`;
 }
 function hangarFuelOf(x){ const v=.5*Math.pow(2000,x/1000); return v<20?Math.round(v*10)/10:Math.round(v); } // finer steps for small tanks
-function hangarInfoHTML(){
-  const h=hangar, b=benchBuild(), list=h.layout.items.slice().sort((x,y)=>(y.y+y.h)-(x.y+x.h)); return `<div id="hangarFigures">${hangarFiguresHTML()}</div>${h.sel?`<div>${hangarSelHTML(b)}</div>`:''}<div><h3>Your rocket, top to bottom</h3>${list.map(t=>`<button type="button" class="hangar-card${t.uid===h.sel?' on':''}" aria-pressed="${t.uid===h.sel}" data-stack="${t.uid}" onclick="hangarSelect('${t.uid}')">${esc(t.name)}<span>${t.kind==='tank'?t.prop+' t':t.count>1?'×'+t.count:t.n>1?'×'+t.n:''}</span></button>`).join('')}</div>`
-    +(_benchSpares.length?`<div><h3>On the floor</h3>${_benchSpares.map((s,i)=>`<div class="hangar-row"><span>${esc(hangarSubName(s))}</span><button class="btn ghost" type="button" onclick="hangarAct('takeSpare','',${i})">Pick up</button><button class="btn ghost" type="button" onclick="hangarAct('binSpare','',${i})">Put away</button></div>`).join('')}</div>`:'');
+function hangarInfoHTML(){ // full screen shows everything; in the page the bench's own cards carry the figures and the stack
+  const h=hangar, b=benchBuild(), list=h.layout.items.slice().sort((x,y)=>(y.y+y.h)-(x.y+x.h)); return (h.full||h.hold?`<div id="hangarFigures">${hangarFiguresHTML()}</div>`:'')+(h.sel&&!h.hold?`<div>${hangarSelHTML(b)}</div>`:'')
+    +(h.full?`<div><h3>Your rocket, top to bottom</h3>${list.map(t=>`<button type="button" class="hangar-card${t.uid===h.sel?' on':''}" aria-pressed="${t.uid===h.sel}" data-stack="${t.uid}" onclick="hangarSelect('${t.uid}')">${esc(t.name)}<span>${t.kind==='tank'?t.prop+' t':t.count>1?'×'+t.count:t.n>1?'×'+t.n:''}</span></button>`).join('')}</div>`:'')
+    +(_benchSpares.length&&!h.hold?`<div><h3>On the floor</h3>${_benchSpares.map((s,i)=>`<div class="hangar-row"><span>${esc(hangarSubName(s))}</span><button class="btn ghost" type="button" onclick="hangarAct('takeSpare','',${i})">Pick up</button><button class="btn ghost" type="button" onclick="hangarAct('binSpare','',${i})">Put away</button></div>`).join('')}</div>`:'');
 }
+// Panels are rewritten only when their content changes, so a running clock never disturbs a slider or a press.
+function hangarFill(el,html){ if(el._html===html||(el.contains(document.activeElement)&&document.activeElement.type==='range'&&document.activeElement.matches(':active'))) return; const y=el.scrollTop; el._html=html; el.innerHTML=html; el.scrollTop=y; }
+function hangarInfoDraw(){ const el=$('hangarInfo'); if(!el||!hangarBuilding()) return; el._html=null; hangarFill(el,hangarInfoHTML()); el.hidden=!el.innerHTML; }
 function hangarPanels(){
-  const a=document.activeElement, key=a&&a.dataset&&(a.dataset.part?`[data-part="${a.dataset.part}"]`:a.dataset.stack?`[data-stack="${a.dataset.stack}"]`:null), P=$('hangarParts'), I=$('hangarInfo'); if(!P||!I) return; const y=P.scrollTop, z=I.scrollTop;
-  P.innerHTML=hangarPartsHTML(); I.innerHTML=hangarInfoHTML(); P.scrollTop=y; I.scrollTop=z; const f=key&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
+  if(!hangarBuilding()) return; const a=document.activeElement, key=a&&a.dataset&&(a.dataset.part?`[data-part="${a.dataset.part}"]`:a.dataset.stack?`[data-stack="${a.dataset.stack}"]`:null), P=$('hangarParts'), I=$('hangarInfo'); if(!P||!I) return;
+  hangarFill(P,hangarPartsHTML()); const html=hangarInfoHTML(); hangarFill(I,html); I.hidden=!html; const f=key&&document.activeElement===document.body&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
 }

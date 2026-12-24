@@ -18,14 +18,15 @@ check('latest is the newest arrival',hangarPlan(1950,[]).latest.id==='crane');
 check('the roof clears any rocket',[5,20,60,110,170].every(h=>[1942,1970,2090].every(y=>hangarPlan(y,[h]).h>h*1.2+4)));
 const small=hangarNow(); state.hangar=[{id:'x',spec:{stages:[{prop:2657,count:5,dia:1,eng:'a4'}]}}]; const big=hangarNow();
 check('a built giant raises the roof, not the rocket on show',big.plan.h>small.plan.h&&big.height===small.height&&big.plan.h>70); state.hangar=[{id:'y'},null]; check('odd hangar records are skipped',hangarNow().plan.h===small.plan.h); state.hangar=[];
-const realEra=currentEra; state.year=1960; currentEra=()=>ERAS[3]; check('an early era brings the hall half-way forward',hangarYear()===1967); currentEra=()=>ERAS[1]; check('otherwise it is this year',hangarYear()===1960); currentEra=realEra; state.year=1942;
+state.year=1960; const realEra=currentEra; currentEra=()=>ERAS[3]; check('the hall is the one for this year, whatever the era',hangarYear()===1960&&hangarNow().plan.name==='Assembly hall'); currentEra=realEra; state.year=1942; check('the hall is told apart by year only when something changed',hangarHallId(1942)===hangarHallId(1943)&&hangarHallId(1945)!==hangarHallId(1946)&&hangarHallId(1957)!==hangarHallId(1958));
 const cap=hangarCaptionHTML(hangarNow()); check('caption',cap.includes('Workshop, 1942')&&cap.includes('1 stage.')&&cap.includes('Newest addition'));
 const c={W:40,H:30,Zb:-14,Zf:30,D:44,T:20,R:2,base:1.5}; let inside=true, door=true;
 for(let yaw=0;yaw<6.3;yaw+=.1) for(const pitch of [-.6,0,.5,1.15]) for(const dist of [4,15,40,78]){ const e=hangarEye({yaw,pitch,dist,ty:10},c); if(e.y<1||e.z<c.Zb) inside=false; if(e.z<c.Zf&&(Math.abs(e.x)>c.W/2||e.y>c.H)) inside=false; if(e.z>c.Zf&&Math.abs(e.x)*c.Zf/e.z>c.W/2) door=false; }
 check('the camera stays in the building',inside); check('and looks in through the doorway from outside',door);
 const l=hangarLimit({yaw:0,pitch:9,dist:9999,ty:-5},c); check('limits hold',l.pitch===1.15&&l.dist===c.H*2.6&&l.ty===.6);
 const v=hangarViews(c,1.7); check('three distances, far to near',v.hall.dist>v.rocket.dist&&v.rocket.dist>v.engines.dist);
-check('the bench has the way in',(()=>{ const src=String(renderPartsBench); return src.includes('openHangar()'); })());
+check('without 3D the bench keeps its flat drawing',hangarSync()===false&&hangar===null);
+const key=hangarRocketKey(hangarNow()); check('the rocket is redrawn only for a real change',key===hangarRocketKey(hangarNow())); state.stages[0].prop+=1; check('and is for one',key!==hangarRocketKey(hangarNow())); state.stages[0].prop-=1;
 benchBuild(); const before=JSON.stringify(state), rnd=Math.random; let draws=0; Math.random=()=>{ draws++; return rnd(); }; hangarNow(); hangarCaptionHTML(hangarNow()); openHangar(); closeHangar(); Math.random=rnd;
 check('looking changes nothing',JSON.stringify(state)===before); check('and draws no random number',draws===0); check('it closes cleanly without 3D',hangar===null); closeHangar(); check('closing twice is harmless',hangar===null);
 console.log(`${pass}/${pass+fail} passed`); process.exit(fail?1:0);

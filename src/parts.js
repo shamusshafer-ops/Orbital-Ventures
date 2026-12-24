@@ -1154,16 +1154,17 @@ function benchNodeClick(key){ _benchSelNode = (_benchSelNode===key)?null:key; re
 function benchSetSymmetry(uid, n){ if(!benchGuard()) return false; benchPushUndo(); applySymmetry(benchBuild(), uid, n); benchCommit(); }
 function renderPartsBench(msg){
   const host=document.getElementById('benchCanvas'); if(!host) return;
-  const b=benchBuild();
-  const r=renderBuildSVG(b, 260, 420, true);
+  const b=benchBuild(), hall=hangarSync(msg||_benchFlash); // the 3D hangar; the flat drawing below stands in where there is no 3D
+  const v2=document.getElementById('benchV2'); if(v2&&v2.classList) v2.classList.toggle('hall',hall);
+  const r=hall?{}:renderBuildSVG(b, 260, 420, true);
   // E3.6 toolbar: undo / redo / blueprint toggle
   const toolbar=`<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
     <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="benchUndo()" ${_benchUndo.length?'':'disabled'} title="Undo">↶</button>
     <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="benchRedo()" ${_benchRedo.length?'':'disabled'} title="Redo">↷</button>
-    <button class="btn ghost" style="font-size:11px;padding:2px 8px;margin-left:auto" onclick="openHangar()" title="See the rocket at full size, standing in the hangar">⌂ Hangar</button>
-    <button class="btn ghost" style="font-size:11px;padding:2px 8px" onclick="benchToggleBlueprint()" title="Toggle schematic view">${_benchBlueprint?'◑ Rendered':'◈ Blueprint'}</button>
+    <button class="btn ghost" style="font-size:11px;padding:2px 8px;margin-left:auto" onclick="benchToggleBlueprint()" title="Toggle schematic view">${_benchBlueprint?'◑ Rendered':'◈ Blueprint'}</button>
   </div>`;
-  if(r.error){ host.innerHTML=toolbar+`<div class="flag warn">${r.error}</div>`; }
+  if(hall) host.innerHTML='';
+  else if(r.error){ host.innerHTML=toolbar+`<div class="flag warn">${r.error}</div>`; }
   else {
     // blueprint view: cyan-on-navy schematic tint via a wrapper class (CSS filter), rendered art otherwise
     const wrapStyle=_benchBlueprint?'filter:hue-rotate(150deg) saturate(1.6) brightness(1.1);border:1px solid #2a5a7a;border-radius:8px':'';
@@ -1188,7 +1189,7 @@ function renderPartsBench(msg){
       }catch(_){/* headless / partial DOM — the interactive overlay is pure decoration */}
     }
   }
-  const pal=document.getElementById('benchPalette'); if(pal) pal.innerHTML=renderPartsPalette();
+  const pal=document.getElementById('benchPalette'); if(pal) pal.innerHTML=hall?'':renderPartsPalette();
   const st=document.getElementById('benchPartStats');
   if(msg==null && _benchFlash){ msg=_benchFlash; _benchFlash=null; }
   if(st){

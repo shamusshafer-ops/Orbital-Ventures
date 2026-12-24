@@ -786,7 +786,7 @@ function renderTopbarStatus(){
 }
 function renderSceneMain(){
   if(state.tab==='command')renderCommandCenter(); else { stopCCScene(); pauseCapeGame(); pauseCape3D(); }
-  if(state.tab!=='bench') pauseVehGame();
+  if(state.tab!=='bench'){ pauseVehGame(); hangarRest(); }
   if(state.tab!=='map'){ pauseMapGame(); pauseMap3D(); }
   if(state.tab!=='station'&&state.tab!=='base') pauseAssembly3D();
   if(state.tab==='bench'){
@@ -7888,8 +7888,7 @@ function renderReadout(){
   const ispEff=(((e0.ispSL+e0.ispVac)/2)*ispMult()).toFixed(0); // #2b: reflect research Isp bonus in the shown equation
 
   let flags='';
-  { const dims=vehicleRealDimensions({stages:state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia})),transferProp:(m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,crewed:!!(m&&m.crew>0)});
-    flags+=`<div class="flag" style="opacity:.85">📏 Vehicle scale: ${dims.totalHeightM.toFixed(1)} m tall · ${dims.maxDiameterM.toFixed(1)} m diameter${dims.stages.length>1?` (stage ${dims.stages.map((s,i)=>(i+1)+': '+s.heightM.toFixed(0)+'m').join(', ')})`:''}</div>`; }
+  flags+=vehicleScaleHTML();
   flags+=structuralLoadFlag(m, v);
   { const _inc=inclinationDv(m); if(_inc>0){
       const below=m.inclination<LAUNCH_SITE_LAT;
@@ -7977,8 +7976,7 @@ function renderProfileReadout(m){
   const testBtns=TEST_LEVELS.map((t,i)=>`<button class="btn" style="flex:1;font-size:12px;${state.testLevel===i?'border-color:var(--readout);color:var(--readout)':''}" onclick="setTestLevel(${i})" ${testLevelUnlocked(i)?'':'disabled title="Needs Flight Qualification research"'}>${testLevelUnlocked(i)?'':'🔒 '}${t.name}${t.rel>0?` +${(t.rel*100)|0}%`:''}${t.cost>0?`<br><span class="dim" style="font-size:11px">${fM(t.cost)} · ${t.months} mo</span>`:''}</button>`).join('');
 
   let flags='';
-  { const dims=vehicleRealDimensions({stages:state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia})),transferProp:(m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,crewed:!!(m&&m.crew>0)});
-    flags+=`<div class="flag" style="opacity:.85">📏 Vehicle scale: ${dims.totalHeightM.toFixed(1)} m tall · ${dims.maxDiameterM.toFixed(1)} m diameter${dims.stages.length>1?` (stage ${dims.stages.map((s,i)=>(i+1)+': '+s.heightM.toFixed(0)+'m').join(', ')})`:''}</div>`; }
+  flags+=vehicleScaleHTML();
   flags+=structuralLoadFlag(m, v);
   if(fails) flags+=`<div class="flag bad">▲ ${fails} leg${fails>1?'s':''} short — fix the red rows above.</div>`;
   else flags+=`<div class="flag ok">✓ Every leg passes. Mission reliability ${Math.round(rel*100)}%.</div>`;

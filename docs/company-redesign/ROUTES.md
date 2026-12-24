@@ -136,7 +136,7 @@ Large overlays. Tab and 1–5 hop between them, Esc or Enter closes. The number 
 | Route | Shows | New home |
 |---|---|---|
 | `openVehPopout` | Vehicle editor | Engineering |
-| `openHangar` | The rocket at true scale in the assembly hall | Engineering |
+| `openHangar` | The hangar (the bench) filling the screen | Engineering |
 | `openStationPopout` | Station board | Infrastructure |
 | `openBasePopout` | Base board | Infrastructure |
 | `openAssemblyPopout` | Shared code behind those two | Infrastructure |

@@ -9287,3 +9287,16 @@ The owner loved the hall and asked to stack, attach and detach parts inside it.
 **Limits.** Loose assemblies are not saved; four fit on the floor. Transfer stages, fairings and capsules follow the mission and are not lifted here.
 
 **Evidence.** `test-hangar-build.js`, 43 checks; a scripted walk of every action in Edge.
+
+## OV-H3 · The hangar is the bench (2026-12-24)
+
+The owner asked for the hangar to replace the bench view on the main screen, and for the hall to follow the game's year.
+
+- **The Engineering screen opens on the hangar**, ready to build, with the parts list beside the rocket. Full screen gives it the whole window; Look around brings the platforms and cranes back in.
+- **The hall is the one for the current year.** It used to run ahead for a company ahead of its time. New equipment is announced when it arrives; a new building too.
+- **The flat drawing stays only where a browser has no 3D.**
+- **The height line is right.** It read 2 km for a Saturn V class rocket; it now uses the hangar's own measure, about 110 m.
+
+**Limits.** The flat drawing's per-stage labels are gone from the picture; the stage list below still has them. Scrolling over the hall zooms, so scroll the page from beside it.
+
+**Evidence.** `test-hangar.js` (30), `test-hangar-build.js` (43), `test-vehicle-dimensions.js` (13, rewritten); a scripted walk in Edge, including a browser without 3D.

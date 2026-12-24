@@ -1,6 +1,6 @@
-/* ---------- The hangar: the bench's rocket seen from farther back (2026-12-24, OV-H1) ----------
-   A walk-round 3D hall with the current design standing in it at true scale. The hall ages with the
-   company: HANGAR_HALLS are the buildings, HANGAR_FITTINGS arrive one at a time between them, and the
+/* ---------- The hangar: the Engineering bench as a 3D hall (2026-12-24, OV-H1 to OV-H3) ----------
+   The current design stands in it at true scale. It sits in the bench page and can fill the screen. The hall
+   is always the one for the current game year: HANGAR_HALLS are the buildings, HANGAR_FITTINGS arrive one at a time between them, and the
    roof always clears the biggest rocket you have built. One scene unit is one metre.
    RULE: this file only reads the game and never draws a random number. Changes to the rocket are made in hangar-build.js,
    through the bench's own rules. */
@@ -49,8 +49,7 @@ const HANGAR_FITTINGS=[
   {id:'carts',    from:2042,name:'Self-driving carts'},
   {id:'ring',     from:2060,name:'Inspection ring'},
 ];
-// A company ahead of its time gets its hall early too: half of its lead, so the building still changes a piece at a time.
-function hangarYear(){ const y=state.year||1942; return y+Math.floor(Math.max(0,currentEra().from-y)/2); }
+function hangarYear(){ return state.year||1942; }
 function hangarFittings(year){ return HANGAR_FITTINGS.filter(f=>f.from<=year&&!(f.to<=year)); }
 // Pure: everything about the building, from a year and the rockets it has to hold.
 function hangarPlan(year,heights){
@@ -195,6 +194,8 @@ function buildHangarScene(now,clear){
   return {scene,rig,stand,paint,layout,plan,ctx:c};
 }
 /* ---- camera ---- */
+// The part of the window the side panels cover, so the rocket stands in the middle of what is left.
+function hangarInsets(){ const h=hangar, w=id=>{ const e=$(id); return e&&!e.hidden?e.offsetWidth+14:0; }; return h.mode==='build'?{l:w('hangarParts'),r:h.full?w('hangarInfo'):0}:{l:0,r:0}; }
 function hangarViews(c,aspect){
   const t=Math.tan(25*Math.PI/180), fit=(h,w)=>Math.max(h/2/t,w/2/t/Math.max(.5,aspect||1.6));
   return {hall:{yaw:.34,pitch:.1,dist:fit(c.H*1.02,c.W*1.05)+c.R,ty:c.H*.46}, rocket:{yaw:.36,pitch:.05,dist:fit((c.T+c.base)*1.16,c.R*4)+c.R,ty:(c.T+c.base)*.52}, engines:{yaw:.5,pitch:.02,dist:c.R*3.4+3,ty:c.base+c.R*.5}};
@@ -208,12 +209,15 @@ function hangarEye(v,c){
 }
 function hangarLimit(v,c){ v.pitch=Math.max(-.6,Math.min(1.15,v.pitch)); v.dist=Math.max(c.R*1.5+1,Math.min(c.H*2.6,v.dist)); v.ty=Math.max(.6,Math.min(c.H*.92,v.ty)); return v; }
 function hangarDraw(){
-  const h=hangar; if(!h||!h.renderer) return; h.raf=0; const c=h.ctx, v=h.view, w=h.want; let moving=false;
+  const h=hangar; if(!h||!h.renderer) return; h.raf=0; hangarSize(); const c=h.ctx, v=h.view, w=h.want; let moving=false;
   for(const k of ['yaw','pitch','dist','ty']){ const d=w[k]-v[k]; if(Math.abs(d)>(k==='dist'||k==='ty'?.01:.0008)&&!reducedMotion()&&animEnabled){ v[k]+=d*.16; moving=true; } else v[k]=w[k]; }
   const e=hangarEye(v,c); if(h.step&&h.step()) moving=true; h.camera.position.set(e.x,e.y,e.z); h.camera.lookAt(0,v.ty,0); h.renderer.render(h.scene,h.camera); if(h.marks) h.marks(); if(moving) hangarAsk();
 }
 function hangarAsk(){ if(hangar&&!hangar.raf) hangar.raf=requestAnimationFrame(hangarDraw); } // only draws when something moved
-function hangarSize(){ const h=hangar, s=$('hangarStage'); if(!h||!h.renderer||!s) return; const w=s.clientWidth, t=s.clientHeight; if(w<2||t<2) return; h.renderer.setSize(w,t,false); h.camera.aspect=w/t; h.camera.updateProjectionMatrix(); hangarAsk(); }
+function hangarSize(){
+  const h=hangar, s=$('hangarStage'); if(!h||!h.renderer||!h.camera||!s) return; const w=s.clientWidth, t=s.clientHeight; if(w<2||t<2) return; const m=hangarInsets(), key=[w,t,m.l,m.r].join(); if(h.sizeKey===key) return; h.sizeKey=key;
+  h.renderer.setSize(w,t,false); h.camera.aspect=w/t; h.camera.setViewOffset(w,t,(m.r-m.l)/2,0,w,t); h.camera.updateProjectionMatrix(); if(h.at&&!h.hold) hangarLook(h.at); hangarAsk();
+}
 function hangarLook(id){ const h=hangar; if(!h||!h.ctx) return; if(id==='rocket'&&hangarBuilding()) hangarFrame(h.ctx.base+h.ctx.T); else Object.assign(h.want,hangarLimit(hangarViews(h.ctx,h.camera.aspect)[id],h.ctx)); h.at=id; document.querySelectorAll('#hangarView [data-look]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===id))); hangarAsk(); }
 function hangarMove(dyaw,dpitch,zoom,dy){ const h=hangar; if(!h||!h.ctx) return; const w=h.want; w.yaw+=dyaw; w.pitch+=dpitch; w.dist*=zoom||1; w.ty+=dy||0; hangarLimit(w,h.ctx); document.querySelectorAll('#hangarView [data-look]').forEach(b=>b.setAttribute('aria-pressed','false')); hangarAsk(); }
 function hangarInput(el){ // left-drag a part to lift it (hangar-build.js); drag anything else to look around
@@ -228,31 +232,50 @@ function hangarCaptionHTML(now){
   const p=now.plan, n=state.stages.length, newest=p.latest;
   return `<b>${p.name}, ${state.year}</b><span>Your rocket: about ${Math.round(now.height)} m tall, ${n} stage${n===1?'':'s'}. The roof is ${Math.round(p.h)} m up.</span>${newest?`<span>Newest addition: ${newest.name.charAt(0).toLowerCase()+newest.name.slice(1)}.</span>`:''}`;
 }
-function openHangar(){
-  if(hangar) return; closeOtherPopouts(null); const now=hangarNow(), m=curMission(), name=(curLivery().name||'').trim()||(m?m.name:'Your rocket');
-  const ov=document.createElement('div'); ov.id='hangarView'; ov.className='hangar-view'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','The hangar');
-  ov.innerHTML=`<div class="hangar-bar"><span class="vehpop-title">${esc(name)}</span>${[['hall','Whole hall'],['rocket','Rocket'],['engines','Engines']].map(([id,t])=>`<button class="btn ghost" type="button" data-look="${id}" aria-pressed="false" onclick="hangarLook('${id}')">${t}</button>`).join('')}<button class="btn" type="button" id="hangarBuildBtn" onclick="hangarSetMode(hangar&&hangar.mode==='build'?'look':'build')">Build here</button><span class="vehpop-hint" id="hangarHint">drag to look around · scroll to move closer or back · Shift-drag to go up or down</span><button class="btn" type="button" id="hangarClose" onclick="closeHangar()">Back to the bench</button></div><div class="hangar-body"><div class="hangar-stage" id="hangarStage"></div><aside class="hangar-parts" id="hangarParts" aria-label="Parts" hidden></aside><aside class="hangar-info" id="hangarInfo" aria-label="Your rocket" hidden></aside><div class="hangar-say" id="hangarSay" role="status" aria-live="polite"></div></div><div class="hangar-note" id="hangarNote">${hangarCaptionHTML(now)}</div>`;
-  hangar={from:document.activeElement,raf:0}; document.body.appendChild(ov); fadeInScrim(ov); const stage=$('hangarStage');
+let _hangarFailed=false; // no 3D here: the bench keeps its flat drawing
+function hangarStart(){
+  const home=$('hangarHome'); if(hangar) return true; if(_hangarFailed||!cape3dAvailable()||!home||!home.appendChild) return false;
+  const v=document.createElement('section'); v.id='hangarView'; v.className='hangar-view'; v.setAttribute('aria-label','The hangar');
+  v.innerHTML=`<div class="hangar-bar"><span class="vehpop-title hangar-title" id="hangarTitle"></span><span class="hangar-where" id="hangarWhere"></span>${[['hall','Whole hall'],['rocket','Rocket'],['engines','Engines']].map(([id,t])=>`<button class="btn ghost" type="button" data-look="${id}" aria-pressed="false" onclick="hangarLook('${id}')">${t}</button>`).join('')}<button class="btn" type="button" id="hangarBuildBtn" onclick="hangarSetMode(hangar.mode==='build'?'look':'build')"></button><span class="vehpop-hint" id="hangarHint"></span><button class="btn hangar-end" type="button" id="hangarFullBtn" onclick="hangarFull(!hangar.full)">Full screen</button></div><div class="hangar-body"><div class="hangar-stage" id="hangarStage"></div><aside class="hangar-parts" id="hangarParts" aria-label="Parts" hidden></aside><aside class="hangar-info" id="hangarInfo" aria-label="Your rocket" hidden></aside><div class="hangar-say" id="hangarSay" role="status" aria-live="polite"></div></div><div class="hangar-note" id="hangarNote" hidden></div>`;
+  const h=hangar={raf:0,mode:'build',full:false}; home.appendChild(v); $('benchV2').classList.add('hall');
   try{
-    if(!cape3dAvailable()) throw new Error('no 3D');
-    const renderer=new THREE.WebGLRenderer({antialias:true}); hangar.renderer=renderer; if('outputColorSpace' in renderer) renderer.outputColorSpace=THREE.SRGBColorSpace;
+    const renderer=h.renderer=new THREE.WebGLRenderer({antialias:true}); if('outputColorSpace' in renderer) renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.max(1,cape3dGraphicsTier(gfxQualityPref()).pixelRatio))); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
-    const built=buildHangarScene(now,false), {ctx}=built, camera=new THREE.PerspectiveCamera(50,1.6,.1,4000); Object.assign(hangar,built,{camera}); stage.appendChild(renderer.domElement); hangarInput(renderer.domElement);
-    camera.aspect=(stage.clientWidth||1600)/(stage.clientHeight||900); const V=hangarViews(ctx,camera.aspect); hangar.view=Object.assign({},V.rocket); hangar.want=Object.assign({},V.rocket); // open on the rocket, then step back
-    hangarSize(); hangarLook('hall'); window.addEventListener('resize',hangarSize);
-  }catch(e){ if(stage) stage.innerHTML='<p class="hangar-fail">This browser cannot draw the 3D hangar. The bench works as before.</p>'; }
-  const b=$('hangarClose'); if(b&&b.focus) b.focus({preventScroll:true});
+    const el=renderer.domElement, stage=$('hangarStage'); el.tabIndex=0; el.setAttribute('role','img'); el.setAttribute('aria-label','Your rocket in the hangar. Arrow keys look around, plus and minus move closer or back.'); stage.appendChild(el); hangarInput(el);
+    Object.assign(h,buildHangarScene(hangarNow(),true),{camera:new THREE.PerspectiveCamera(50,1.6,.1,4000)}); const V=hangarViews(h.ctx,1.6); h.view=Object.assign({},V.hall); h.want=Object.assign({},V.hall); // the first look settles in from the whole hall
+    if(typeof ResizeObserver==='function'){ h.watch=new ResizeObserver(()=>{ if(hangar===h) hangarSize(); }); h.watch.observe(stage); } else window.addEventListener('resize',hangarSize);
+    hangarSetMode('build'); return true;
+  }catch(e){ console.warn('hangar',e); _hangarFailed=true; closeHangar(); return false; }
 }
+// Called by every bench render. True when the hangar is the bench. Only what changed is drawn again.
+function hangarSync(msg){
+  if(!hangarStart()) return false; const h=hangar; if(h.hold) return true; // never pull a held part out of someone's hand
+  const now=hangarNow(), id=hangarHallId(now.plan.year), key=hangarRocketKey(now), hall=id!==h.hallId||now.plan.h>h.plan.h+.01, rocket=key!==h.key, was=h.plan;
+  if(hall||(rocket&&h.mode==='look')) hangarRebuild(); else if(rocket){ hangarShowRocket(now.build,true); hangarFloor(); h.key=key; }
+  if(h.sel&&!buildPart(now.build,h.sel)) h.sel=null; hangarLabels(now); hangarPanels(); if((hall||rocket)&&h.at==='rocket') hangarLook('rocket'); hangarSize();
+  if(now.plan.index!==was.index) hangarSay(`Your engineers have a new building: the ${now.plan.name.toLowerCase()}.`); else if(now.plan.latest&&was.latest&&now.plan.latest.id!==was.latest.id) hangarSay(`New in the hangar: ${now.plan.latest.name.charAt(0).toLowerCase()+now.plan.latest.name.slice(1)}.`); else if(msg) hangarSay(msg);
+  return true;
+}
+function hangarHallId(year){ const p=hangarPlan(year,[]); return [p.index,p.h,...p.fittings.map(f=>f.id)].join(); }
+function hangarRocketKey(now){ return JSON.stringify([now.build.parts.map(p=>[p.uid,p.defId,p.sym,p._engOverride,p._propOverride,p._countOverride,p._diaOverride]),now.build.links,hangarDress(),curLivery(),state.company]); }
+function hangarLabels(now){ const m=curMission(); $('hangarTitle').textContent=(curLivery().name||'').trim()||(m?m.name:'Your rocket'); $('hangarWhere').textContent=`${now.plan.name}, ${state.year}`; $('hangarNote').innerHTML=hangarCaptionHTML(now); }
+function hangarFull(on){ // the same hall, moved between the bench page and the whole window
+  const h=hangar, v=$('hangarView'); if(!h||h.full===!!on) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } h.full=!!on; if(on) closeOtherPopouts(null);
+  (on?document.body:$('hangarHome')).appendChild(v); v.classList.toggle('full',h.full); if(on){ v.setAttribute('role','dialog'); v.setAttribute('aria-modal','true'); } else { v.removeAttribute('role'); v.removeAttribute('aria-modal'); }
+  $('hangarFullBtn').textContent=on?'Back to the bench':'Full screen'; hangarPanels(); hangarSize(); $('hangarFullBtn').focus({preventScroll:true});
+}
+function openHangar(){ if(hangarStart()) hangarFull(true); }
+function hangarRest(){ const h=hangar; if(!h) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } if(h.full) hangarFull(false); } // leaving Engineering
 function closeHangar(){
-  const h=hangar; if(!h) return; hangar=null; if(h.raf) cancelAnimationFrame(h.raf); window.removeEventListener('resize',hangarSize);
-  hangarDropScene(h); if(h.end) h.end();
-  if(h.renderer){ h.renderer.dispose(); try{ h.renderer.forceContextLoss(); }catch(e){} } removeScrim('hangarView'); try{ if(h.from&&h.from.focus) h.from.focus({preventScroll:true}); }catch(e){}
+  const h=hangar; if(!h) return; if(h.end) h.end(); if(h.hold) hangarLetGo(); hangar=null; if(h.raf) cancelAnimationFrame(h.raf); if(h.watch) h.watch.disconnect(); window.removeEventListener('resize',hangarSize);
+  hangarDropScene(h); if(h.renderer){ h.renderer.dispose(); try{ h.renderer.forceContextLoss(); }catch(e){} } const v=$('hangarView'); if(v) v.remove(); const b=$('benchV2'); if(b) b.classList.remove('hall');
 }
 document.addEventListener('keydown',function(e){
-  if(!hangar) return; const k=e.key; if(hangarBuildKey(e)){ e.preventDefault(); e.stopPropagation(); return; } if(e.ctrlKey||e.metaKey||e.altKey) return;
-  if(k==='Tab'){ const all=[...document.querySelectorAll('#hangarView button,#hangarView input')].filter(b=>!b.disabled&&b.offsetParent), i=all.indexOf(document.activeElement); if(all.length) all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus(); e.preventDefault(); }
-  else if(k==='Escape'){ closeHangar(); e.preventDefault(); }
-  else if(k==='Enter'||k===' '||(document.activeElement&&document.activeElement.type==='range'&&/^Arrow|Page|Home|End/.test(k))){ e.stopPropagation(); return; } // the focused button's own
-  else { const step={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08],'+':[0,0,.88],'=':[0,0,.88],'-':[0,0,1.14],PageUp:[0,0,1,2],PageDown:[0,0,1,-2]}[k]; if(step){ hangarMove(...step); e.preventDefault(); } }
+  const h=hangar; if(!h||state.tab!=='bench'||(!h.full&&modalOpen())) return; const k=e.key, a=document.activeElement, inside=!!(a&&a.closest&&a.closest('#hangarView')); if(!h.full&&!inside&&!h.hold) return; // in the page, keys belong to the page until the hangar has focus
+  if(hangarBuildKey(e)){ e.preventDefault(); e.stopPropagation(); return; } if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(k==='Tab'){ if(!h.full) return; const all=[...document.querySelectorAll('#hangarView button,#hangarView input,#hangarView canvas')].filter(b=>!b.disabled&&b.offsetParent), i=all.indexOf(a); if(all.length) all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus(); e.preventDefault(); }
+  else if(k==='Escape'){ if(!h.full) return; hangarFull(false); e.preventDefault(); }
+  else if(k==='Enter'||k===' '||(a&&a.type==='range'&&/^Arrow|Page|Home|End/.test(k))){ e.stopPropagation(); return; } // the focused button's own
+  else { const step={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08],'+':[0,0,.88],'=':[0,0,.88],'-':[0,0,1.14],PageUp:[0,0,1,2],PageDown:[0,0,1,-2]}[k]; if(step){ hangarMove(...step); e.preventDefault(); } else if(!h.full) return; }
   e.stopPropagation(); // the bench's shortcuts wait until you are back
 },true);

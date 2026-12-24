@@ -39,6 +39,13 @@ function hangarDress(){ const s=cape3dCurrentVehicleSpec(); return {transferProp
 function hangarRocketHeight(spec){
   try{ const st=((spec&&spec.stages)||[]).filter(s=>s&&Number(s.prop)>0); if(!st.length) return 5; const b=stateDesignToBuild({stages:st,boosters:spec.boosters}); return b?Math.max(3,Math.min(220,hangarLayout(b,{transferProp:spec.transferProp,fairing:true}).height)):5; }catch(e){ return 5; }
 }
+// The flown design in metres, for the bench's readout: the same figures as the rocket standing in the hall.
+function vehicleScale(){
+  try{ const live=state.build&&state.build.parts&&state.build.parts.length&&buildDesignSig(state.build)===benchDesignSig()?state.build:stateDesignToBuild(state); if(!live) return null; const g=benchClone(live); benchSyncPayloadRoot(g);
+    const l=hangarLayout(g,hangarDress()), col=l.items.filter(t=>t.kind!=='booster'), stages=[]; let cur=0, fuel=false; for(const t of col.filter(t=>!/capsule|core|nose/.test(t.kind))){ if(t.kind==='ring'){ if(fuel) stages.unshift(cur); cur=0; fuel=false; continue; } cur+=t.h; fuel=fuel||t.prop>0; } if(fuel) stages.unshift(cur);
+    return {height:l.height,wide:2*Math.max(...col.map(t=>Math.max(t.r0,t.r1))),stages}; }catch(e){ return null; }
+}
+function vehicleScaleHTML(){ const d=vehicleScale(); return d?`<div class="flag" style="opacity:.85">📏 Vehicle scale: ${d.height.toFixed(0)} m tall · ${d.wide.toFixed(1)} m across${d.stages.length>1?` (${d.stages.map((h,i)=>`stage ${i+1}: ${h.toFixed(0)} m`).join(', ')})`:''}</div>`:''; }
 /* ---- drawing ---- */
 function hangarRocketPaint(){
   const liv=curLivery(), m=(color,r,k)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:k||0}), label=String(state.company||''), hull={}, corr={};
