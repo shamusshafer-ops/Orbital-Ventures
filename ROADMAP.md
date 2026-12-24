@@ -17,7 +17,7 @@
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 8 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C5.3.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C5.4.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -74,8 +74,7 @@
 
 - [ ] **OV-C5.1 · Establish checkpoints.** *Recording is built (Company History › Career timeline). Open until the owner has played through the points.* Use the nine bands in design §8. Record owner time at first launch, first satellite, sustained service, crew orbit, lunar landing, scaled operations, sustained Mars work, outer-system activity and retrospective. Preserve starting settings and strategy.
 - [x] **OV-C5.2 · The opening and First Satellite, measured** — `c06018f`
-- [x] **OV-C5.3 · Test economic alternatives.** *Done in `56cddf9`. Measured, then fixed in the order the owner chose on December 24: (D) broken promises cost money, (A) the Rescue Service as the first Grand Program, (C) network agreements for a service company. All built; see ROADMAP-HISTORY. The November draft was not found, so A was designed fresh.* Compare a service specialist, an exploration program and an infrastructure operator. Measure capacity utilization, income mix, unspent cash relative to the next objective, chosen investments and abandoned commitments. Diagnose dominant strategies before changing costs.
-  - *Also covers:* Too much late-game cash: engaged programs held decades of operating costs by 1990. A draft answer, Grand Programs (multi-year capital projects) and outpost leases, exists uncommitted in the owner's local clone from November 19. Review it here before designing a new one.
+- [x] **OV-C5.3 · Economic alternatives, measured and fixed** — `56cddf9`
 - [ ] **OV-C5.4 · Audit progression and rival pressure.** Verify frontier advancement, research and crew readiness, science supply, scheduling and the first actionable race. Test Multi-Day before Crewed Orbit against actual orbit requirements. Keep feat credit distinct from contract payout.
   - *Also covers:* Bots reach Mars orbit as early as 1966–70: decide whether that is too fast. Measure composite tanks and digital fly-by-wire, which no bot run has reached, and check whether an unstaffed team ceiling still hides part choices.
 - [ ] **OV-C5.5 · Tune interruptions and downtime.** Measure time spent solving problems versus advancing to known events, reopening unchanged panels and answering routine notices. Preserve room to run a business while distant missions travel. Repeat the same scenarios after each tuning change.
