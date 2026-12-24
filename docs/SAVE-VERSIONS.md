@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v95 — OV-C6.3 a failure and the attempt after it
+
+Entries in `state.flightLog` can carry `built` (the hardware as it flew, in `hardwareConfig` form), `paint`, `phase` (where it failed), `lessons` (a list of `{day, why, flaw}`: what an investigation concluded) and `back` (`{of, changed, lesson, held}`: the failed flight this one follows, how the rocket differed and what was known at lift-off, and whether the part worked; `held` is null when that part was never reached). A flight that neither fell short nor followed a failure drops `built` and `paint` when it lands. `state.lastDebrief` gains `flight`. Older failures have none of these and are shown without a picture.
+
 ## v94 — OV-C6.1 the company record
 
 Entries in `state.annals` can carry `day`, `type`, `key` (a flight's id), `about` (a list of [kind, id, name, part played]), `note`, `first` and `joined`. Empty fields are left out. Older entries have none of them and show as plain lines. The limit rose from 1,200 to 2,000 entries.

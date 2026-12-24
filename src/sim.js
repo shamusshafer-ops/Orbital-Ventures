@@ -8136,7 +8136,7 @@ function maybeAnomaly(ctx, priorOps){
 // outcome is a spoiler that lands on arrival, not here. Carries mode:'depart' + the ETA fields the card reads.
 function buildDepartSpec(m, crewed, transitDays, etaAbs){
   const rnd=()=>Math.random();
-  return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null,
+  return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null, comeback:comebackMark(state.launchTxn&&state.launchTxn.id),
     mode:'depart', transitDays, etaAbs, destName:m.name,
     stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(),
     boosters: boosterSpec(),
@@ -8476,7 +8476,7 @@ function finalizeLaunch(ctx, ops){
     ? {count:launchSpec.boosters.count,prop:launchSpec.boosters.prop,eng:launchSpec.boosters.eng,solid:!!(ENGINES[launchSpec.boosters.eng]&&ENGINES[launchSpec.boosters.eng].solid)}
     : boosterSpec();
   const resolution=tx&&tx.resolution||resolvedLaunchDisposition(null,ctx,outcome);
-  const spec={ title:m.name, crewed, success, failPhase,
+  const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId),
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
     stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(),
     boosters: snapBoost,
@@ -8868,7 +8868,7 @@ function recordFlightDebrief(ctx, outcome, before, revenue, testLevel, ops, inv)
     nearMiss:nm?{key:nm.key, label:nm.label, margin:Math.round((nm.margin||0)*1000)/1000}:null,
     first:!ctx.routine&&kind==='success', crewed:!!ctx.crewed, testLevel:testLevel||0, rehearsed:!!ctx.rehearsed,
     /* an in-flight anomaly call: an operations story, not a hardware one — the card offers ops remedies */
-    invId:inv?inv.id:null,
+    invId:inv?inv.id:null, flight:ctx.transactionId||null,
     anomaly:ops&&ctx.ev?{id:ctx.ev.id, title:String(ctx.ev.title||'in-flight anomaly'), decided:!!ops.outcomeOverride}:null,
     revenue:round2(revenue||0), rep:Math.round(after.rep-((before&&before.rep)||0)), sci:round2(after.sci-((before&&before.sci)||0)),
     opened:after.flyable.filter(id=>id!==m.id&&!((before&&before.flyable)||[]).includes(id)), dismissed:false};

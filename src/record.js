@@ -46,7 +46,7 @@ function recordLeaving(id,kind,why,about){
   recordEvent('person',kind,`${p.name} ${why}.`,[aboutPerson(id),about],{note:y>0?`${y} year${y===1?'':'s'} with the company.`:''});
 }
 function recordInvestigation(inv,kind,text){
-  const f=flightRecord(inv.flight); recordEvent('incident',kind,`Investigation of ${inv.mName}: ${text}.`,[aboutFlight(f,'what was investigated'),f&&aboutRocket(f.hull),f&&aboutProduct(f.fam),aboutJob(missionById(inv.missionId))]);
+  comebackLesson(inv); const f=flightRecord(inv.flight); recordEvent('incident',kind,`Investigation of ${inv.mName}: ${text}.`,[aboutFlight(f,'what was investigated'),f&&aboutRocket(f.hull),f&&aboutProduct(f.fam),aboutJob(missionById(inv.missionId))]);
 }
 
 /* --- reading --- */

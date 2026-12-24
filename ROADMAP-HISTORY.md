@@ -9214,3 +9214,24 @@ The Solar System page has a trip planner for any Mars job. Pick the launch day a
 **Limits.** Expanding the factory still passes its months in one step, so the building work itself is not seen, only the result. Only one finished rocket and one unfinished one are drawn, however many there are. Flights leave from the main pad even while it is in repair and another pad is in use.
 
 **Evidence.** `test-cape-life.js`, 69 checks; 24 planted errors, all caught after two checks were made stricter.
+
+## OV-C6.3 · A failure and the attempt after it (24 December 2026)
+
+**Before.** A failure left a card on the bench and an investigation beside it. The next flight said only that it had worked. Nothing showed which part of the rocket had failed, and nothing connected the two attempts.
+
+**Now.**
+- "See what went wrong" on the last-flight card opens a picture of the rocket as it flew, with the part that failed marked, how far it got, and what is known. An unsettled cause is shown as unsettled, with its estimate.
+- The next attempt for the same job, or by the same type of rocket, stands beside it: finished, on order or still on the bench, with a list of what is different.
+- A finished rocket says in Operations and Engineering what it has to answer for.
+- During the flight, a line announces the point where the earlier rocket was lost and, if this one gets past it, says so.
+- Afterwards the two are shown as "then and now".
+
+**Honesty.** The wording depends on what the investigation concluded. Removing a flaw that was found is stated as that. A redesign that found no flaw "may have helped". An accepted risk or a test proves nothing about the cause. A known flaw left in place can happen again. If the new flight ended before the part was needed, the page says it could not be judged. The hidden flaw is never read. The in-flight line is the same whatever is about to happen, until the moment itself.
+
+**Every playback mode.** The story is stored at lift-off and landing, not by the animation. Animated, instant and reduced-motion runs with the same seed gave the same record and money, and the weather and in-flight calls still had to be answered in each.
+
+**Limits.** The game records which part failed, not which engine or tank, so every candidate is marked. Failures from before this version have no picture. A flight that only fell short has no in-flight line, because nothing visible happened.
+
+**Also fixed.** The Rivals label at the Cape read "threat: [object Object]".
+
+**Checks.** `tests/test-comeback.js`, 82 checks, with 25 planted errors all caught. The caption was watched in a real browser through a good flight, a lost one and a flight past an in-space loss. Save version 95.

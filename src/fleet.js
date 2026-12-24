@@ -28,12 +28,12 @@ function recordLiftoff(m,tx,hullId,ctx){
   flightLog().push({id,hull:hullId||null,fam:h&&h.familyId||null,rev:b?b.rev:null,missionId:m.id,name:m.name,up:absDay(),down:null,kind:null,sub:null,event:null,
     odds:q.successProbability==null?null:Math.round(q.successProbability*1000)/1000,crew:m.crew||0,lead:ctx.crewId||null,policy:launchPolicy(),test:spec.testLevel||0,rehearsed:!!spec.rehearsal,
     bill:money(q.flightBurn),tests:money((q.testCost||0)+(q.rehearsalCost||0)),inquiry:0,paid:0,sponsored});
-  if(b) b.flight=id;
+  if(b) b.flight=id; comebackLiftoff(flightRecord(id),spec,m);
 }
 /* A flight already under way when the registry was added has no record, so its result starts one. */
 function recordLanding(ctx,m,outcome,tx,day,paid,ops,note){
   let f=flightRecord(ctx.transactionId)||flightLog().find(x=>!x.kind&&x.hull&&x.hull===ctx.hullId); if(!f){ recordLiftoff(m,tx,ctx.hullId,ctx); f=flightLog()[flightLog().length-1]; } if(f.kind) return;
-  f.kind=outcome.kind; f.down=day; f.sub=outcome.kind==='success'?null:outcome.subsystem||null; f.event=ops&&ctx.ev?String(ctx.ev.title||''):null; f.paid=f.sponsored?0:round2(paid||0); recordFlightStory(f,{...ctx,team:ctx.team||(tx&&tx.team)},m,outcome,note);
+  f.kind=outcome.kind; f.down=day; f.sub=outcome.kind==='success'?null:outcome.subsystem||null; if(f.sub&&outcome.failPhase) f.phase=outcome.failPhase; f.event=ops&&ctx.ev?String(ctx.ev.title||''):null; f.paid=f.sponsored?0:round2(paid||0); comebackLanding(f); recordFlightStory(f,{...ctx,team:ctx.team||(tx&&tx.team)},m,outcome,note);
 }
 function recordInquiry(inv,cost){ const f=inv&&flightRecord(inv.flight); if(f) f.inquiry=round2(f.inquiry+cost); }
 function recordCancelled(o){ const f=o.started&&o.familyId?familyById(o.familyId):null; if(f) f.cancelled=round2((f.cancelled||0)+orderWorth(o)); }
