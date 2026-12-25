@@ -107,7 +107,11 @@ render.js is still used, so keep both paths working. The stand refits to the flo
 **Bench part pictures (2026-12-21):** the part bench shows Blender renders. `tools/blender/parts.py` + `part_models.py` → `assets/part-art.js` (inlined in
 the release) → `partArt*` in `src/parts.js`. RULE: a new or resized `PART_DEFS` entry needs a matching `@part(width, length)` model and a re-export. RULE: the
 generated graph stores the real engine in `_engOverride`, so pick a picture with `partArtId(def,part)`, never `def.id`. Without the file, and in blueprint
-view, the line drawing is used. Suite: `test-part-art.js`.
+view, the line drawing is used. Suite: `test-part-art.js`. The hangar's cards use the same pictures (`partThumb`), and a
+placed engine is named by `partRealName(def,part)`. `partFindApply(where)` hides cards that do not match the part search; call it after redrawing a list.
+
+**Connecting modules from a list (2026-12-25):** `assembly3dDockOptions()` is the one judge of where a station or base module may dock; dragging and the Connect list both
+use it. Only base modules may stand on open ground (`assembly3dGroundSpot`). RULE: a full-screen view that opens dialogs must sit below `.scrim` (z-index 80). Suite: `test-assembly3d.js`.
 
 **3D stall fixes (2026-12-21, `src/gpu-warm.js`):** freezes at launch and load were shader builds during play. RULE: never add a real light
 to a flight effect or toggle a light's visibility in the Cape scene (the light count is part of every shader); use `cape3dFxLight`. RULE: solid Cape

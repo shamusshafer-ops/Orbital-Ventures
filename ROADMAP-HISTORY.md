@@ -9519,3 +9519,12 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Limits:** the founding core stays ready-made; modules cannot be undocked; a broken part does not look broken yet.
 - Kit scripts now build meshes without `bpy.ops` and photograph one part at a time: 37 seconds, from 7½ minutes.
 - Save version 108. Careers to 1956 on seeds 1 and 2 are unchanged. A bot with a station ends about as before.
+
+## Every branch into one (2026-12-25)
+
+- **`ov-b5-stations`** (OV-B1 to B5) is the base, unchanged.
+- **`blender-rocket-parts`**: 26 part pictures. The flat bench is hidden where there is 3D, so the hangar's part list shows them too. Engines per stage now names the fitted engine instead of the V-2.
+- **`outposts-assembly`**: `main` had since rebuilt docking, so its geometry was kept and the branch's Module and Connect to lists, placing messages and free placing on open ground were rebuilt on it.
+- **`agent/vehicle-bench-pass`** (July): only its part search came over. The hangar had replaced its layout, presets and inspector.
+- **`agent/solar-map-roadmap-slices`**: one notes file, now in `docs/archive/`.
+- **Fixed on the way:** a workshop opened from the full-screen hangar appeared behind it.

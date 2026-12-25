@@ -10,7 +10,7 @@
 |---:|---|---|---|
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
-| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
+| 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 2 steps |
 | 2 | [Honest flights](#honest-flights) | Every flight number describes the flight that happened, and I can change it | Done |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
 | — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
@@ -25,11 +25,10 @@
 - [ ] **OV-B2b · Research and parts.** Built 2026-12-25; the owner is trying it. Materials get lighter and tougher, electronics smaller and thriftier, prices rise with a new material and fall with better factories. Nine later parts. The Research screen shows what each project opens.
 - [ ] **OV-B2c · Main tanks look like what they are made of.** Built 2026-12-25. The bench's own tank choice, now also in the hangar under *Stages*.
 - [x] **OV-B3 · Satellites and probes you build.** Built 2026-12-25, tried and approved by the owner. Jobs ask for abilities, not a weight; each delivery can carry the customer's satellite or your own, which lives on and dies of a real cause. Five probes of your own: Moon, Venus, Mars, Jupiter, Saturn.
-- [ ] **OV-B3 · Payloads and satellites.** Jobs ask for abilities, not a weight.
 - [ ] **OV-B4 · One builder.** Built 2026-12-25; the owner is to try it. The hangar has every tool (Stages, Outside, Payload, Look and saved), "Design it for me" draws up a whole rocket for the job, saved designs say whether they do it, and the stage sliders are gone where there is 3D.
 - [ ] **OV-B5 · Stations and bases.** Built 2026-12-25; the owner is to try it. Design each module inside and out, fly it up and dock it, in orbit or on the ground. Named parts wear, spares and crew mend them, and bad air sends the crew home if there is a lifeboat.
 
-**Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 and OV-R3 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -50,7 +49,7 @@
 - [ ] **OV-R3 · Owner: Phase 2 exit check.** At 1366×768 and 1920×1080, play the opening using only visible controls. Check keyboard focus, zoom, contrast, compact and expert views, reduced motion and the view without 3D. Note the minutes taken and the first hesitation.
   - *Also covers:* the part bench playtest, never done (drag and snap, delete, symmetry, undo, blueprint view, per-stage figures); docking and satellite visuals; the four color themes.
   - *Then decide:* does the slider bench stay beside the part bench? (from OV-C4.2)
-- [ ] **OV-R4 · Owner: keep or drop the Blender bench parts.** They are on `blender-rocket-parts` (`ae79618`). Do not merge without the owner's word. Either way, carry over two fixes: the bench draws a V-2 engine and a Castor booster on every design, and blueprint view is dark red.
+- [x] **OV-R4 · The Blender bench parts are kept.** Merged 2026-12-25 at the owner's request, shown in the hangar's part list and on the flat bench. Its two fixes came with it.
 - [x] **OV-R5 · Tools repaired, dead code removed** — `6946e10`
 
 <a id="honest-flights"></a>
@@ -177,3 +176,4 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-24 | Owner asked to see the bench from farther back, in a hangar that grows with the decades | OV-H1, the hall, and OV-H2, building inside it, are built. OV-H3 put it in the bench's place on the Engineering screen, always in the current year's hall |
 | 2026-12-25 | Owner approved Honest flights ahead of OV-C6.5, after a design and engineering review | OV-F1 is next. Owner then approved programmable engine cutoff (OV-F2) and a piloted landing (OV-F3) to follow it |
 | 2026-12-22 | Owner added The Knock, an idea proposed by Claude: an engineer who may know something the odds do not | C6.7 and C6.8, beside The Quiet One. The real mechanic is trust: a company can teach its people to stay quiet. Build C6.7 small and judge it before the rest. |
+| 2026-12-25 | Owner asked for every branch to be brought into `main` as one version. It is for personal use, so file size and local storage do not matter for now; they will optimize later | `ov-b5-stations`, `blender-rocket-parts`, `outposts-assembly`, the July bench pass and the solar map notes are merged. Do not hold back art or features to save space |

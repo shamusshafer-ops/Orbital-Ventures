@@ -1108,7 +1108,8 @@ function partPaletteCard(def){
    never redraws the list under the cursor; partFindApply() runs again after a list is redrawn. */
 let _partFind='';
 function partFindHTML(where){ return `<input class="part-find" type="search" placeholder="Find a part" aria-label="Find a part" autocomplete="off" oninput="partFindSet(this.value,'${where}')">`; }
-function partMatches(d,q){ const e=d.engId&&ENGINES[d.engId]; return !q||[d.name,d.short,d.blurb,d.cat,e&&e.name,e&&e.prop].join(' ').toLowerCase().includes(q); }
+const FUEL_WORDS=[[/RP-1/,'kerosene'],[/CH₄/,'methane'],[/LH₂/,'hydrogen'],[/N₂O₄/,'storable hypergolic']]; // what people type for what the engine table writes
+function partMatches(d,q){ const e=d.engId&&ENGINES[d.engId]; return !q||[d.name,d.short,d.blurb,d.cat,e&&e.name,e&&e.prop,...FUEL_WORDS.map(([r,w])=>e&&r.test(e.prop)?w:'')].join(' ').toLowerCase().includes(q); }
 function partFindSet(v,where){ _partFind=String(v||'').trim().toLowerCase(); partFindApply(where); }
 function partFindApply(where){
   const box=$(where); if(!box||!box.querySelectorAll) return; const input=box.querySelector('.part-find'); if(input&&input.value.trim().toLowerCase()!==_partFind) input.value=_partFind;
