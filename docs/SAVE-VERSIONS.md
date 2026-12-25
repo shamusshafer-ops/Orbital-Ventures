@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v103 — The Knock
+
+`state.knocks` lists every warning: `{who, day, sub, inv, hull, mission, answer, found}`. An investigation whose risk was accepted gains `sense`, the number that settles whether an engineer speaks up, and `knock`, `'said'` or `'none'` once settled.
+
 ## v102 — The Quiet One
 
 `state.quiet` is null until the engineer is answered, then `{said, who}`, with `{plate, left, aboard, launched, listening, heard}` if the answer was yes. `spec.rider` and `state.rider` are the tonnes of probe aboard one rocket.

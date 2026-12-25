@@ -82,6 +82,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showQuietAsk` | An engineer's one question about a small probe (OV-C6.5) | Headquarters, from Needs you |
 | `showQuietPlate` | The line for the probe's plate | Opened by `showQuietAsk` |
+| `showKnock` | An engineer asks the player not to fly (OV-C6.7) | Any Fly button, before a launch from the hangar |
 | `showFlightsModal` | Missions in flight, recall | Operations |
 | `showChronicle` | The 1990, 2060 and 2100 ceremonies, and retirement. The everyday record is the Company History page | Company History |
 | `showFailure`, `showFailureModal` | A failure beside the attempt after it: the part, what is known and what changed. From the last flight and from a finished rocket | Operations |

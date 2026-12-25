@@ -9410,3 +9410,19 @@ The owner left the call to Claude. **Kept as it is, and not to be extended.** Ac
 **Evidence.** `test-quiet-one.js`; in Edge at 1366×768 the question, the plate, a flight and the Finance line.
 
 **For the owner.** The keep-or-drop test: do you hesitate before stopping it in a bad month? If not, drop it, and OV-C6.6 and OV-C7.6 with it.
+
+## OV-C6.7 · The Knock, first version — 2026-12-25 (SAVE_VERSION 103)
+
+**What it does.** When a part failed, its cause was never found and the player accepted the risk, the engineer on that part's console may ask them not to fly the next rocket from the hangar that carries it. At most once for each accepted risk and five times in a campaign. The message shows the odds and says they leave the warning out. Fly, or stand down: the rocket stays in the hangar and the normal inspection starts. Nothing is spent before the answer. An inspection or redesign shows whether the engineer was right, and later warnings from them give that count.
+
+**Choices.** The flaw is the one the failure rules already hold. At skill 80 an engineer speaks up 85% of the time when there is a flaw and 17% when there is not; at skill 40, 65% and 31%. A number saved when the risk is accepted settles it, with no campaign draw. The two buttons look the same.
+
+**Limits.** Only propulsion, boosters, guidance, docking, structures and staging have a console. Standing orders fly without asking. Window flights built straight from the bench are not covered. An engineer who stays silent leaves no trace for the player.
+
+**Measured.** 27 missions, the three console engineers hired: a real flaw lowers the odds by 2.2 points at most and typically by 0.4 to 2.1. On First Satellite, standing down cost more than flying in all 12 rockets tried unless the design flies on for more than 20 flights. So standing down is not always best, as the roadmap asks, but flying nearly always is. This was a calculation over real rockets, not bot careers.
+
+**Heavier flaws (owner's choice, same day).** The figures above are for a flaw at 1.6 times the failures of its part. The owner chose to make flaws matter more, so the rule that flight odds do not change was set aside for this. `FLAW_MULT` is now 3. A real propulsion flaw costs 5.5 points of odds typically and 7.0 at most; structures 2.2 and 2.9; guidance 1.6 and 3.4. When a design flies six more times, standing down is cheaper in 48% of propulsion cases, 28% for structures and 33% for guidance. For one more flight, flying still nearly always wins. The shown odds after a failure also fall further, because they already carry the chance of a flaw.
+
+**Careers with it.** Bot careers to 1948, 16 seeds each. A player who inspects after failures: 19.3% of flights fall short before, 22.2% after; median cash $55.5M and $55.0M; no bankruptcies either way. A player who ignores failures: 21.7% and 26.1%; $67.5M and $39.5M; bankruptcies none and one. On four other seeds run to 1955, both kinds of player, bankruptcies in eight careers were one at 1.6, one at 2.5, two at 3 and two at 4. Over all 40 careers that is one before and three after, so a bad start is somewhat more dangerous; the numbers are too small to say how much.
+
+**For the owner.** Do you ever fly anyway, and dread the countdown? If not, drop it with OV-C6.8, and decide whether flaws go back to 1.6.

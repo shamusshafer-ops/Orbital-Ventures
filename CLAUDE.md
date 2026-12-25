@@ -172,6 +172,8 @@ read `state.career`; wall-clock time must never reach an outcome. RULE: only inp
 **Broken promises (2026-12-24, OV-C5.3, SAVE_VERSION 90):** a missed service delivery bills its fee (`serviceMissCharge`, at most `SERVICE_MISS_CASH` of cash, ledger kind `broken`), and a customer who cancels stays away twice as long each time
 (`serviceAwayMonths`). RULE: any screen that says what skipping a delivery costs must read `serviceMissCharge`. Suite: `test-promise-cost.js`.
 
+**The Knock (2026-12-25, OV-C6.7, `src/knock.js`):** `launchFromHangar` calls `knockHolds()` before anything is spent. Settled from `inv.sense`, saved when a risk is accepted, never from a campaign draw. Never show whether the warning is right, and never change the odds for it. Suite: `test-knock.js`.
+
 **The Quiet One (2026-12-25, OV-C6.5, `src/quiet.js`):** one probe, asked about once. Mass is `spec.rider`/`state.rider`, read by `lvPayload()`; the monthly cost is `quietCost()` in `fixedMonthlyCosts()`, `liveRecurringEconomy()` and `commandSummary()`. No random draws. Never show the plate again or hint that stopping is wrong.
 
 **Rescue Service (2026-12-24, OV-C5.3 A, `src/rescue.js`):** the first Grand Program. Three stages paid by the day through `fixedMonthlyCosts()` (ledger kinds `program` and `rescue`), then a monthly cost while on call. `rescueWrongOrbit` runs once at the

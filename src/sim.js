@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, quiet:null, landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -3996,6 +3996,7 @@ function launchFromHangar(id,exactHullId,requestId){
     try{ maybeShowSetback(); maybeShowRivalDisaster(); }catch(e){}
     return false;
   }
+  if(knockHolds(h,m,requestId,chk.quote)) return false; /* OV-C6.7: nothing is spent until the player answers */
   const begun=beginLaunchTransaction({requestId,source:'hangar',missionId:m.id,orderId:h.id,hullId:h.hullId,
     quote:chk.quote,spec:h.spec,timing:{startedAbs:absDay()}});
   if(!begun.ok) return false;
@@ -8737,7 +8738,7 @@ function setCount(i,d){
    R' = R^(Σ w·k / Σ w) — subsystem-specific by construction, and the subsystem weights the outcome roll uses
    carry the same k, so attribution follows. Displayed odds use the player's BELIEF (expected k over an
    uninspected flaw); only the outcome roll (resolveFlight) uses the truth. */
-const FLAW_PRIOR=0.35, FLAW_REPEAT_EST=0.75, FLAW_MULT=1.6;
+const FLAW_PRIOR=0.35, FLAW_REPEAT_EST=0.75, FLAW_MULT=3; /* 1.6 until 2026-12-25: a warning (OV-C6.7) has to be worth heeding */
 const INV_TEST_MULT=0.5, INV_TEST_FLIGHTS=3, INV_TEST_FLIGHTS_AUTO=5, INV_TRIM=0.85, INV_TRIM_FLOOR=0.6, INV_KEEP=12;
 const INV_PROGRAMS={
   inspect: {icon:'🔍', label:'Inspect the hardware', months:1, costFrac:0.15, floor:0.2},
@@ -8848,7 +8849,7 @@ function startInvestigationProgram(id,kind,part){
 }
 function acceptInvestigationRisk(id){
   const inv=investigationById(id); if(!inv||inv.status!=='open'||inv.program) return false;
-  inv.status='closed'; inv.closedWhy='accepted'; recordInvestigation(inv,'note',`risk accepted on the ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()}${inv.finding==='flaw'?', with its flaw known':', with the cause unproven'}`);
+  inv.status='closed'; inv.closedWhy='accepted'; knockAccepted(inv); recordInvestigation(inv,'note',`risk accepted on the ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()}${inv.finding==='flaw'?', with its flaw known':', with the cause unproven'}`);
   log('note',`Risk accepted on the ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName}) — flying it as it is.`);
   render(); return true;
 }
@@ -8872,6 +8873,7 @@ function completeInvestigationProgram(inv){
     inv.finding=flaw?'flaw':(inv.finding||'oneoff'); inv.status='closed'; inv.closedWhy='redesigned'; recordInvestigation(inv,'ok',`${name} redesigned, ${flaw?'flaw removed':'no flaw found'}`);
     log('ok',`🛠 Redesign complete — ${inv.mName}: ${flaw?`the ${name} design flaw is gone`:`no flaw found, but the ${name} is sturdier`}; ${name} failures permanently ×${state.subsysTrim[sub]}.`);
   }
+  if(kind==='inspect'||kind==='redesign') knockProven(inv,flaw); /* OV-C6.7 */
   try{ timeInterrupt(`Investigation results: ${name}`); }catch(e){} /* results are worth stopping the clock for */
 }
 function tickInvestigations(){
