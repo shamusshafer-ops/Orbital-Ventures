@@ -88,10 +88,9 @@ function emitStructuredReport(report){
 
 function testHtml(){
   let html=indexArtifact.contents.toString('utf8');
-  // The game is intentionally CDN-tolerant. Removing the optional visual-engine
-  // requests keeps this local regression deterministic on offline CI machines.
-  html=html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/phaser[^>]*><\/script>/,'');
-  html=html.replace(/<script type="module">[\s\S]*?three\.module\.js[\s\S]*?<\/script>/,'');
+  // The game runs without its two drawing libraries. Leaving them out keeps this
+  // regression on the plain views, and deterministic on machines without a GPU.
+  html=html.replace(/<script src="vendor\/[^"]+"><\/script>/g,'');
   return html;
 }
 

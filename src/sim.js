@@ -10172,7 +10172,7 @@ function resetSimTransients(){
   _pendingDiscovery=null; _pendingHearing=null; _pendingRivalDisaster=null;
   _pendingResearchDone=[]; _timeInterrupted=false; _timeAutoHiddenUnit=null;
   _devForceOutcome=null; _devForceLiveCall=false; _devForceReserve=false; _devForceWeather=false;
-  _landing=null; _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
+  _landing=null; closeLandView(); _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
   _pendingReserve=null; _pendingRescue=null; _flightResolving=false; _launchMutationDepth=0; _flightSeq=0;
   try{ _reorganizationClockDepth=0; _reorganizationModalLocked=false; _administrativeArrivalHold=null; }catch(e){}
   _procStaffSeq=0; _victoryWire=null; activeModal=null;

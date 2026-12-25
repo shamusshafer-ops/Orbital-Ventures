@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v100 — OV-F3 landing from the cockpit
+
+An order in `launchTxn.decision.data.cmds` is `[step, throttle %, lean ahead, lean right]`; the fourth number is missing in v99 landings and reads as 0. `state.lastDebrief.landing` gains `z`, metres right of the centre line.
+
 ## v99 — OV-F3 fly the landing
 
 `state.landing` is `{hand, rim, auto}`: soft landings by hand, whether one was on the rim, and who flies by default (null asks; `plain` or `rim`). While a landing waits or is under way, `launchTxn.decision` has kind `landing` and `data` `{env, ops, started, cmds, n}`: the lander, the settlement so far, the orders given and the step reached. The same orders are kept in localStorage under `ov_landing` between saves. `state.lastDebrief.landing` is null or how it ended (`grade`, `zone`, speeds, tilt, `left`, `byHand`).

@@ -965,6 +965,10 @@
   .flight-altitude{position:absolute;z-index:12;top:13px;left:50%;min-width:174px;transform:translateX(-50%);padding:7px 15px 8px;border:1px solid color-mix(in srgb,var(--readout) 68%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bg) 90%,transparent);box-shadow:0 7px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(220,248,255,.08);color:#e9faff;text-align:center;font-family:var(--mono);font-variant-numeric:tabular-nums;pointer-events:none}
   .flight-altitude.hidden{display:none!important}
   .land canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}.land h2{margin:0 0 8px}.land-hud{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}.land-hud div{min-width:0}.land-hud span{display:block;font-size:11px;color:var(--muted)}.land-hud b{font-family:var(--mono);font-size:14px}.land-keys{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.land-keys .btn{flex:1}.land-ask{display:flex;flex-direction:column;gap:8px}.land-ask p{margin:0}
+  .modal.land-full{position:fixed;inset:0;width:auto;max-width:none;max-height:none;padding:0;border:0;border-radius:0;overflow:hidden;background:#000;box-shadow:none;animation:none}
+  .land-host{position:absolute;inset:0;overflow:hidden;background:#000}.land-host canvas,.land-host img{position:absolute;display:block;pointer-events:none;max-width:none}
+  .land-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3}.land-bar .btn{margin:0;padding:5px 12px;font-size:12px;white-space:nowrap;background:rgba(14,18,23,.86)}
+  .land-card{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);z-index:3;width:min(470px,90vw);max-height:62vh;overflow-y:auto;text-align:center;padding:18px 22px;border-radius:8px;background:rgba(9,13,18,.9);border:1px solid rgba(160,180,200,.28)}.land-card.low{top:52%}.land-card p{margin:6px 0 10px}.land-card .btn{margin-top:0}.land-keyhelp{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;text-align:left;font-size:13px;margin:8px 0 12px}.land-keyhelp b{font-family:var(--mono);color:var(--ink)}.land-keyhelp span{color:var(--muted)}
   @media(max-width:900px){.land-hud{grid-template-columns:repeat(4,1fr)}}
   .flight-altitude span{display:block;color:#7bcff0;font-size:9px;line-height:1.1;letter-spacing:.18em}
   .flight-altitude strong{display:block;margin-top:3px;font-size:20px;line-height:1.05;letter-spacing:.035em;font-weight:650}
@@ -1745,24 +1749,17 @@
      background:#071523;color:#d9efff;border-left:3px solid #58c7ff;box-shadow:-6px 0 24px rgba(0,0,0,0.55);
      overflow-y:auto;font-family:var(--mono,monospace);font-size:12px;padding:0"></div>
 
-<!-- Phaser 3 (hybrid conversion): powers the animated visual scenes only. Loaded
-     from CDN so the file stays single-file/no-build. ALL Phaser use is guarded so
-     the game still runs (DOM UI + missions via fallback canvas) if it fails to load. -->
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<!-- Three.js (E4.2, hybrid 3D viewport): powers the optional 3D solar-system view only.
-     Modern Three.js is ESM-only (the UMD global build was dropped ~r160), so load it as a
-     module and stash it on window.THREE for the game's classic-script/global scope — this
-     keeps current Three.js without making any of the game's onclick handlers modular. Pinned
-     CDN like Phaser (no single-file bloat, no build change). ALL Three.js use is guarded via
-     threeOK() so the game still runs and the map degrades to the existing 2D Solar System view
-     if the CDN or WebGL is unavailable. Dynamic import + catch so a load failure is a quiet
-     warning, not an uncaught module error — window.THREE simply stays undefined and threeOK()
-     reports absent. The module defers (async), so THREE may be missing at first paint: the guard
-     treats "not loaded yet" the same as "absent", and the 3D tab initializes on first open, not
-     at boot. -->
+<!-- Phaser 3 (animated 2D scenes) and Three.js (every 3D scene). Both are kept in vendor/ and written into the
+     release file by build.js, so nothing here is fetched from the internet. All use is still guarded: without WebGL
+     the game falls back to its plain 2D views. Three.js ships only as a module, which a page opened from disk may not
+     load, so vendor/three.min.js is the same code as a plain script. -->
+<script src="vendor/phaser.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script type="module">
-  import('https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js')
+  /* still a module, so it runs after the game's own script and before the first 3D scene */
+  Promise.resolve(window.__OV_THREE__)
     .then(m => {
+      if(!m) throw new Error('vendor/three.min.js is missing');
       if(typeof window.tuneThreeShaders==='function') window.tuneThreeShaders(m); /* before anything is drawn */
       window.THREE = m;
       // The Map or Cape may have initially fallen back while this async module loaded. Re-render
@@ -1771,7 +1768,7 @@
       // renderer is the reliable way to let whichever 3D-capable scene is active mount now.
       if(typeof window.render==='function'){ try{ window.render(); }catch(e){} }
     })
-    .catch(e => { console.warn('Three.js failed to load from CDN; the 3D view will fall back to the 2D Solar System map.', e); });
+    .catch(e => { console.warn('Three.js did not load; the 3D view will fall back to the 2D Solar System map.', e); });
 </script>
 <!-- OV:SCRIPTS -->
 </body>

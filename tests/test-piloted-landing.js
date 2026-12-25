@@ -21,7 +21,7 @@ const store={}; if(typeof localStorage==='undefined'||!localStorage.setItem) glo
   const late=Object.assign({},env,{delay:LAND_EARTH_DELAY}), q=landingStart(late); for(let i=0;i<52;i++) landingStep(late,q,[[0,0,30]]); check('an order from Earth takes 2.6 s to arrive',q.auto==='plain'); landingStep(late,q,[[0,0,30]]); check('and then it counts',q.auto===null); }
 
 // ---------- grades ----------
-{ const touch=(v,h,tilt,x)=>{ const env=envOf(100,321,12), s=landingStart(env); Object.assign(s,{x,y:.0001,vx:h,vy:-v,tilt,want:tilt,auto:null,thr:0}); landingStep(env,s,[]); return s.done.grade; };
+{ const touch=(v,h,tilt,x)=>{ const env=envOf(100,321,12), s=landingStart(env); Object.assign(s,{x,z:x>=420?110:0,y:.0001,vx:h,vy:-v,tilt,want:tilt,auto:null,thr:0}); landingStep(env,s,[]); return s.done.grade; };
   check('soft, hard and lost',touch(2,1,2,0)==='soft'&&touch(4.5,1,2,0)==='hard'&&touch(9,0,0,0)==='crash'&&touch(2,2.5,2,0)==='hard'&&touch(2,5,2,0)==='crash'&&touch(1,.2,30,0)==='crash'); check('rocks make a soft landing a hard one',touch(1,.2,0,300)==='hard'&&touch(1,.2,0,450)==='soft'); }
 
 // ---------- a real flight ----------
@@ -40,7 +40,7 @@ const reload=()=>{ const t=JSON.parse(JSON.stringify(state)); resetSimTransients
   const after=state.money; check('it cannot be settled twice',landingFinish()===false&&landingAuto('plain')===false&&(reload(),true)&&!landingHolds()&&state.money===after&&!activeLaunchTransaction()); globalThis._plainPay=state.lastDebrief.revenue; }
 
 // ---------- by hand, and reloading ----------
-const steer=env=>{ const s=landingStart(env), out=[]; s.auto='rim'; let last=''; while(!s.done){ const n=s.n; landingAutopilot(env,s); const o=[Math.max(0,Math.round(s.thr*100)),Math.round(s.want)], k=o.join(); if(k!==last){ out.push([n,...o]); last=k; } s.auto=null; s.thr=o[0]/100; s.want=o[1]; landingStep(env,s,[]); s.auto='rim'; } return {cmds:out,done:s.done}; };
+const steer=env=>{ const s=landingStart(env), out=[]; s.auto='rim'; let last=''; while(!s.done){ const n=s.n; landingAutopilot(env,s); const o=[Math.max(0,Math.round(s.thr*100)),Math.round(s.want),Math.round(s.wantR)], k=o.join(); if(k!==last){ out.push([n,...o]); last=k; } s.auto=null; s.thr=o[0]/100; s.want=o[1]; s.wantR=o[2]; landingStep(env,s,[]); s.auto='rim'; } return {cmds:out,done:s.done}; };
 const play=(upto)=>{ const L=_landing; while(!L.s.done&&L.s.n<upto){ const due=L.plan.filter(c=>c[0]===L.s.n); for(const c of due) landingCommand(c.slice(1)); landingStep(L.env,L.s,L.cmds); if(L.s.n%10===0||L.s.done) writeLanding(); } };
 { globalThis.requestAnimationFrame=()=>0; let ctx=arrive(); finalizeLaunch(ctx,null); const plan=steer(_landing.env); landingBegin(false); _landing.plan=plan.cmds; const m0=state.money; play(9999); const straight=_landing.s.done; check('whole-number orders can reach the rim',straight.grade==='soft'&&straight.zone==='rim'&&straight.byHand); check('still unpaid at touchdown',state.money===m0);
   landingFinish(); const paid=state.money-m0; check('the rim pays 15% more',paid>0&&near(state.lastDebrief.revenue/_plainPay,1+LAND_BONUS,.001)); check('and the autopilot has learned it',state.landing.rim===true&&state.landing.hand===1);
@@ -53,11 +53,30 @@ const play=(upto)=>{ const L=_landing; while(!L.s.done&&L.s.n<upto){ const due=L
 { const ctx=arrive(); finalizeLaunch(ctx,null); landingBegin(false); _landing.plan=[]; play(200); _landing.run=true; landingInput('abort'); play(9999); check('an abort brings the crew home',_landing.s.done.grade==='abort'); const m0=state.money; landingFinish(); check('for part of the pay',state.lastDebrief.kind==='partial'&&state.money>m0&&state.money-m0<_plainPay*.5); }
 { const ctx=arrive(); finalizeLaunch(ctx,null); landingBegin(false); _landing.cmds=[]; state.launchTxn.decision.data.cmds=[]; state.launchTxn.decision.data.n=0; try{ localStorage.removeItem(LAND_JOURNAL); }catch(e){} reload(); check('if the record is gone the autopilot has it',_landing.data.started&&_landing.cmds[0][1]==='auto'&&landingBegin(false)===false); _landing.plan=[]; play(9999); landingFinish(); check('and it still ends once',!landingHolds()&&state.lastDebrief.kind==='success'); }
 
+// ---------- the controls ----------
+{ const start=()=>{ const ctx=arrive(); finalizeLaunch(ctx,null); landingBegin(true); return _landing; }, run=(L,n)=>{ for(let i=0;i<n&&!L.s.done;i++){ landingPilot(L); landingStep(L.env,L.s,L.cmds); } };
+  let L=start(); run(L,20); check('nothing held leaves the autopilot flying',L.s.auto==='plain'&&!L.cmds.length);
+  landingHold('right',true); run(L,90); check('holding a side key leans',near(L.s.tilt,LAND_LEAN,.01)&&!L.s.auto); landingHold('right',false); run(L,40); check('letting go levels',near(L.s.tilt,0,.01));
+  landingInput('hover'); run(L,60); const lever=L.lever; check('hover thrust holds the sink rate',Math.abs((()=>{ const v=L.s.vy; run(L,40); return L.s.vy-v; })())<.15);
+  landingHold('up',true); run(L,20); landingHold('up',false); run(L,20); check('the throttle stays where it is left',near(L.lever,lever+LAND_LEVER,.01)&&near(L.s.thr*100,L.lever,.51));
+  const set=L.lever; landingHold('boost',true); run(L,2); const early=L.s.thr; run(L,40); check('full thrust builds, it does not jump',early<.95&&L.s.thr===1); landingHold('boost',false); run(L,40); check('and settles back to the throttle',near(L.s.thr*100,set,.51)&&L.lever===set);
+  landingHold('left',true); landingHold('left',false); run(L,1); check('a quick tap still counts',L.cmds.some(c=>c[2]===-LAND_LEAN)); landingHold('down',true); run(L,80); landingHold('down',false); check('the throttle stops at the lowest steady thrust',near(L.lever,LAND_FLOOR*100,.01)); landingInput('cut'); run(L,2); check('only Cut stops the engine',L.s.firing===0); landingInput('auto'); run(L,5); check('the autopilot takes over again',L.s.auto==='plain'&&!L.hand); landingBack(); landingAuto('plain');
+  /* someone who only holds and lets go of keys, and looks about three times a second */
+  const human=(env,every)=>{ const s0=start(); L=s0; if(env) L.env=env; L.s=landingStart(L.env); while(!L.s.done&&L.s.n<8000){ const s=L.s; if(s.n%every===0){ const dx=-s.x, want=Math.sign(dx)*Math.min(40,Math.sqrt(.8*Math.abs(dx)),Math.abs(dx)*.12), e=want-s.vx, dead=s.y<60?.5:1.2; landingHold('right',e>dead&&(s.y>8)); landingHold('left',e<-dead&&(s.y>8));
+      const sink=Math.abs(s.vx)>4?Math.min(25,Math.max(0,(s.y-60)*.1)):Math.min(25,1.2+s.y*.1), v=-s.vy-sink; landingHold('boost',v>5); landingHold('up',v>.6&&v<=5); landingHold('down',v<-.6); if(Math.abs(v)<=.6) landingInput('hover'); } run(L,1); } const d=L.s.done, n=L.cmds.length, again=landingFly(L.env,L.cmds).done; landingBack(); landingAuto('plain'); return {d,n,same:same(again,d)}; };
+  const tries=[[null,6],[null,8],[envOf(100,321,12),6],[envOf(265,321,22),6],[envOf(400,321,45),6]].map(a=>human(...a)); if(tries.some(t=>!t.d||t.d.grade!=='soft')) console.log(JSON.stringify(tries)); check('it can be landed softly with keys alone',tries.every(t=>t.d&&t.d.grade==='soft'&&t.d.byHand)); check('and replays exactly',tries.every(t=>t.same)); }
+
 // ---------- leaving it to the autopilot ----------
 { let ctx=arrive(); finalizeLaunch(ctx,null); landingAlways(); check('"always" is remembered',state.landing.auto==='plain'); const keep=state.landing; ctx=arrive(); state.landing=Object.assign({},keep,{rim:true,auto:'rim'}); finalizeLaunch(ctx,null); check('then nothing asks, and a proven rim landing is its own',!landingHolds()&&state.lastDebrief.landing.zone==='rim'&&!state.lastDebrief.landing.byHand);
   check('Operations can change it back',/Moon landings/.test(landingPolicyHTML())&&setLandingAuto(null)&&state.landing.auto===null); newGame('engineer'); check('a new company sees no such setting',landingPolicyHTML()===''); }
 { const ctx=arrive(); ctx.outcome={kind:'partial',subsystem:'avionics',rel:.8,failPhase:null}; finalizeLaunch(ctx,null); check('a flight that already fell short has no landing to fly',!landingHolds()&&state.lastDebrief.kind==='partial'); }
 { const ctx=arrive(); ctx.sim.legs=ctx.sim.legs.filter(l=>!/^Powered/.test(l.name)); finalizeLaunch(ctx,null); check('nor one with no descent on record',!landingHolds()&&state.lastDebrief.kind==='success'); }
+// ---------- sideways, and the view from the seat ----------
+{ const env=envOf(100,321,12), s=landingStart(env), c=[[0,50,0,20]]; for(let i=0;i<100;i++) landingStep(env,s,c); check('leaning right slides right and nothing else',s.vz>1&&near(s.vx,40,1e-9)); const old=landingFly(env,[[0,45,-10]],50), now=landingFly(env,[[0,45,-10,0]],50); check('orders from an older save still read',same(old,now));
+  const off=landingStart(env); Object.assign(off,{z:-240,vz:-6}); while(!off.done) landingStep(env,off,[]); check('the autopilot comes back from off to one side',off.done.grade==='soft'&&off.done.zone==='plain'&&Math.abs(off.done.z)<15);
+  check('the rim is off to the right',landZone(450,110)==='rim'&&landZone(450,0)==='rocks'); check('without 3D the side view is used',landViewReady()===false&&!landDeep());
+  const src=require('fs').readFileSync(require('path').join(process.cwd(),'assets/landing-art.js'),'utf8'), w={}; new Function('window',src)(w); const A=w.__OV_LANDING_ART__, L=A.land; check('the art is all there',['cockpit','near','mid','far','soil','shadow'].every(k=>/^data:image\/webp;base64,/.test(A[k]))&&A.panel.lamps.length===6&&L.shapes.length===4);
+  check('no boulder stands on either site',L.rocks.length>3000&&L.rocks.every(r=>landZone(r[0],r[1])==='rocks')); check('and there are plenty between them',L.rocks.filter(r=>r[0]>150&&r[0]<420&&Math.abs(r[1])<200).length>150); }
 globalThis.requestAnimationFrame=raf;
 
 console.log(pass+'/'+(pass+fail)+' checks passed');

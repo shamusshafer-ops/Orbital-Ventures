@@ -59,3 +59,13 @@ this project in Blender by the scripts in `tools/blender/` (no third-party meshe
 built-in font. To rebuild after editing a script:
 `blender -b --factory-startup -P tools/blender/export.py` (add `-- vab,mount` to redo only some models, or
 `-- --blend C:\path\kit.blend` to also save an editable copy). Then run `node build.js`.
+
+## Moon landing art (2026-12-25)
+
+`landing-art.js` holds the cockpit, the lunar ground, its boulders and the lander's shadow. All of it is made from nothing by
+`tools/blender/landing/cockpit.py` and `moon.py` (Blender 5.3, Cycles) and packed by `pack.py`. No outside images or models.
+
+## Libraries (2026-12-25)
+
+`vendor/phaser.min.js` is Phaser 3.90.0 and `vendor/three.min.js` is three.js 0.185.1, both MIT. Each file opens with its licence.
+Three.js was converted from `three.module.js` with `esbuild --bundle --format=iife --global-name=__OV_THREE__ --minify`.

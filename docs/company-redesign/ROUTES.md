@@ -109,6 +109,8 @@ These interrupt. OV-C2.4 decides which still stop the clock and which become inb
 | `showRescueModal` | Rescue a stranded crew | Operations |
 | `openLanding` | Picks up a Moon landing, new or half flown | Operations |
 | `showLanding` | Choose who flies the Moon landing, and fly it | Operations |
+| `openLandView` | Builds the cockpit and the 3D Moon behind it | Operations |
+| `showLandingDeep` | The same landing from the pilot's seat, when 3D is available | Operations |
 | `openFlightForDecision` | Opens playback at one of the calls above | Operations |
 | `showInstantCall` | The same calls with instant playback | Operations |
 | `showFlight3DDecision` | The same calls over the 3D view | Operations |
