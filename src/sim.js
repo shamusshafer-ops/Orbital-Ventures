@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, landing:{hand:0,rim:false,auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -8241,6 +8241,7 @@ function finalizeLaunch(ctx, ops){
   if(outcome.kind==='strand' && crewed && ctx.crewId && !ops.rescueResolved){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
+  if(!ops.landing&&holdForLanding(ctx,ops,outcome)) return; // OV-F3: the last kilometre is flown before anything is paid
   outcome=rescueWrongOrbit(m,outcome,ops); /* OV-C5.3: a company tug may put a wrong orbit right */
   _launchMutationDepth++;
   const _debriefBefore=debriefSnapshot(); /* one-more-launch debrief: what this flight changed */
@@ -8430,7 +8431,7 @@ function finalizeLaunch(ctx, ops){
       loseAssignedCrew(ctx.crewId, m.name, outcome.story);
       advance(6); // grounding + investigation
       state.crewLost=(state.crewLost||0)+m.crew; // chronicle: the price paid
-      log('bad',`${m.name}: CATASTROPHE. The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — ${outcome.story} Vehicle lost with all ${m.crew} aboard. Six-month stand-down, −${rep} rep. Fit a launch-escape system before flying crew again.`, null, phaseDetail);
+      log('bad',`${m.name}: CATASTROPHE. ${ops.landing?'':`The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — `}${outcome.story} Vehicle lost with all ${m.crew} aboard. Six-month stand-down, −${rep} rep.${ops.landing?'':' Fit a launch-escape system before flying crew again.'}`, null, phaseDetail);
       crewLossPage(ctx,m,outcome);
       applyEraStakes('loss of the crew and vehicle'); // CE4(c): era-scaled compounding setback
       state.poachHeat=Math.max(state.poachHeat||0, POACH_HEAT_ON_FATAL); // E1.1: instability rivals press on
@@ -8558,7 +8559,8 @@ function finalizeLaunch(ctx, ops){
   }
   let finished=false;
   const finish=()=>{ if(finished) return; finished=true; finishLaunchTransaction(tx,success,outcome,pendingCelebration); };
-  if(animEnabled){
+  if(ops.landingSeen){ if(animState){ cancelAnimationFrame(animState.raf); animState.done=null; dismissAnim(); } finish(); } // OV-F3: the player has just landed it; the film does not go back to the launch
+  else if(animEnabled){
     // E1.2 slice C: if a live-flight decision (live call/reserve/weather/rescue) opened this overlay
     // early (openFlightForDecision), resume that SAME animation in place with the now-known outcome
     // instead of opening a second, fresh one. resumeFlightForDecision itself checks _openedForDecision.
@@ -8903,7 +8905,7 @@ function recordFlightDebrief(ctx, outcome, before, revenue, testLevel, ops, inv)
   const nm=outcome.nearMiss;
   state.lastDebrief={v:1, abs:absDay(), missionId:m.id, name:m.name, kind, success:kind==='success',
     subsystem:outcome.subsystem||null, phase:outcome.failPhase||(outcome.subsystem?livePhaseOf(outcome.subsystem):null),
-    rel:Math.round(((outcome.shown||outcome).rel||0)*1000)/1000, lost:endedInClimb(outcome)&&kind!=='scrub'&&outcome.lost||null, flown:/^(success|partial)$/.test(kind)&&outcome.flown||null, story:outcome.story?String(outcome.story).slice(0,240):null,
+    rel:Math.round(((outcome.shown||outcome).rel||0)*1000)/1000, lost:endedInClimb(outcome)&&kind!=='scrub'&&outcome.lost||null, flown:/^(success|partial)$/.test(kind)&&outcome.flown||null, landing:ops&&ops.landing||null, story:outcome.story?String(outcome.story).slice(0,240):null,
     nearMiss:nm?{key:nm.key, label:nm.label, margin:Math.round((nm.margin||0)*1000)/1000}:null,
     first:!ctx.routine&&kind==='success', crewed:!!ctx.crewed, testLevel:testLevel||0, rehearsed:!!ctx.rehearsed,
     /* an in-flight anomaly call: an operations story, not a hardware one — the card offers ops remedies */
@@ -10140,6 +10142,7 @@ function resumeLaunchTransactionUI(){
       _pendingOrbitOps={ctx,opts:(data.options||orbitalManeuverOptions(ctx))};
       showOrbitalManeuverDecision(ctx); return true;
     }
+    if(d.kind==='landing'){ openLanding(ctx,d); return true; }
     if(d.kind==='anomaly'){
       const ev=MISSION_ANOMALIES.find(x=>x.id===data.eventId);
       if(ev){ _pendingOps=ctx; showAnomalyModal(ev,ctx); return true; }
@@ -10169,7 +10172,7 @@ function resetSimTransients(){
   _pendingDiscovery=null; _pendingHearing=null; _pendingRivalDisaster=null;
   _pendingResearchDone=[]; _timeInterrupted=false; _timeAutoHiddenUnit=null;
   _devForceOutcome=null; _devForceLiveCall=false; _devForceReserve=false; _devForceWeather=false;
-  _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
+  _landing=null; _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
   _pendingReserve=null; _pendingRescue=null; _flightResolving=false; _launchMutationDepth=0; _flightSeq=0;
   try{ _reorganizationClockDepth=0; _reorganizationModalLocked=false; _administrativeArrivalHold=null; }catch(e){}
   _procStaffSeq=0; _victoryWire=null; activeModal=null;
@@ -10237,6 +10240,7 @@ function showModal(html,view,locked){
 function hideModal(){
   // A flight call is released by its resolver. Escape cannot orphan it.
   if(_instantCall&&_instantCall.tx===state.launchTxn&&_instantCall.decision?.selected==null) return false;
+  if(landingHolds()) return false; // nor a landing
   _instantCall=null;
   try{ if(_reorganizationModalLocked) return false; }catch(e){}
   activeModal=null;$('modal').classList.add('hidden');

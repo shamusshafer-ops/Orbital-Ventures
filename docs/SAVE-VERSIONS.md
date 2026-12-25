@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v99 — OV-F3 fly the landing
+
+`state.landing` is `{hand, rim, auto}`: soft landings by hand, whether one was on the rim, and who flies by default (null asks; `plain` or `rim`). While a landing waits or is under way, `launchTxn.decision` has kind `landing` and `data` `{env, ops, started, cmds, n}`: the lander, the settlement so far, the orders given and the step reached. The same orders are kept in localStorage under `ov_landing` between saves. `state.lastDebrief.landing` is null or how it ended (`grade`, `zone`, speeds, tilt, `left`, `byHand`).
+
 ## v98 — OV-F2 engine cutoff and the cause of a failure
 
 A finished rocket's `spec.cutoff` is null (run dry) or seconds after liftoff; `state.cutoff` holds it while that rocket's spec is loaded. A flight's `outcome` gains `flown` (the command, the timer and engine errors, any fault, and the distance each one moved the landing; launch-day flights below orbit only) and, on a failure, `fault` (`part`, `reads`, `t`). `state.lastDebrief.flown` repeats `flown`. `state.flawPart` names the flawed part per system and is never shown. An investigation gains `reads`, `sound` (parts already checked) and `fixed`. Older saves have none of these: their investigations offer no single-part repair.

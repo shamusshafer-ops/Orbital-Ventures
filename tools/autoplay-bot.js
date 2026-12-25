@@ -179,6 +179,7 @@ function answerLaunch(){
         else if(d.kind==='anomaly') resolveAnomaly((d.options&&d.options[0])||0,tx.id,d.revision);
         else if(d.kind==='orbital'||d.kind==='orbit') resolveOrbitalManeuver((d.options&&d.options[0]),tx.id,d.revision);
         else if(d.kind==='rescue'){ if(d.options.includes('mount')) mountRescue(tx.id,d.revision); else abandonRescue(tx.id,d.revision); } /* crewed strand: mount the rescue if it can, else abandon (was left stuck) */
+        else if(d.kind==='landing') landingAuto('plain');
         else { bump(stats.stuck,'decision:'+d.kind); break; }
       }catch(e){ bump(stats.stuck,'err:'+d.kind); break; }
     } else if(tx.phase==='presentation'||(typeof animState!=='undefined'&&animState)){ closeAnim(); if(state.launchTxn===tx) break; }

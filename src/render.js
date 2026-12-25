@@ -7634,7 +7634,7 @@ function lastFlightCardHTML(atHQ){
   const why=failed&&d.story?`<div style="font-size:12px;margin-top:4px;color:var(--ink)">${esc(d.story)}</div>`
     :(d.success&&d.nearMiss&&d.nearMiss.margin<0.05?`<div style="font-size:12px;margin-top:4px;color:var(--warn)">Close call — the ${esc(String(d.nearMiss.label||'').toLowerCase())} came within ${Math.max(1,Math.round(d.nearMiss.margin*100))}% of failing.</div>`:'');
   const lostAt=d.lost?`<div style="font-size:12px;margin-top:2px">Lost at ${lossPointText(d.lost)}.</div>`:'';
-  const flownLine=d.flown?`<div style="font-size:12px;margin-top:2px">${flownText(d.flown)} ${aimText(d.flown)}</div>`:'';
+  const flownLine=d.flown?`<div style="font-size:12px;margin-top:2px">${flownText(d.flown)} ${aimText(d.flown)}</div>`:d.landing&&d.success?`<div style="font-size:12px;margin-top:2px">${landingText(d.landing)}</div>`:'';
   const inv=d.invId?investigationById(d.invId):null;
   const moves=state.launchTxn || (inv&&inv.status==='open') || (plan&&plan.show!=='retry') ? [] : debriefNextMoves(d); /* Phase 2: with an investigation open, its block is the one remedy flow */
   if(d.success&&!plan&&!state.launchTxn&&state.flights===1&&d.missionId===OB_MISSION&&curMission()){

@@ -85,7 +85,7 @@ function operationsPageHTML(){
     :`<div class="card page-lead"><b>No rocket is ready</b><p class="muted">${next?orderPaused(next)?`${esc(next.name)} is paused.`:orderWaiting(next)?`${esc(next.name)} is waiting for a bay.`:`${esc(next.name)} should be ready about ${rolloutDate(next)}.`:'Order one in Engineering first.'}</p><button class="btn" type="button" onclick="setTab('${next?'production':'bench'}')">${next?'Open Production':'Open Engineering'}</button></div>`;
   const live=flights.length?`<div class="card"><h3>Under way</h3>${flights.map((it,i)=>`<button type="button" class="cc-deck-row" onclick="ccMissionDeckGo(${i})"><span aria-hidden="true">${it.icon}</span><span class="cc-deck-label">${esc(it.label)}</span><span class="num">${esc(outlinerEtaText(it.etaDays))}</span></button>`).join('')}</div>`:'';
   return `${pageHeadHTML('Operations','Decide whether to fly, and follow everything that already has.','--dom-exploration')}${ready}${live}
-    <div class="card"><h3>Launch calls</h3><p class="muted">Who answers weather and in-flight calls. In-flight anomalies always come to you.</p>${launchPolicyChipsHTML()}</div>
+    <div class="card"><h3>Launch calls</h3><p class="muted">Who answers weather and in-flight calls. In-flight anomalies always come to you.</p>${launchPolicyChipsHTML()}${landingPolicyHTML()}</div>
     <div class="card"><h3>Fleet and assets</h3><p class="muted">What is active now. ${pageLink('Every rocket and flight so far','openFleet()')}</p>${fleetDeployButtonsHTML()}<div id="opsRegistryBody">${fleetRegistryBodyHTML()}</div></div>`;
 }
 function renderDepartmentPages(){
