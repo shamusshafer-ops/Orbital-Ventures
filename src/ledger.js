@@ -6,7 +6,7 @@
 const LEDGER_MONTHS=24, LEDGER_ENTRIES=600;
 /* kind: [group, label, page it comes from] */
 const CASH_KINDS=Object.freeze({
-  sites:['running','Facility income','sites'], contract:['running','Signed contracts','commercial'], grant:['running','Government funding','support'], royalty:['running','Belt royalty',''],
+  sites:['running','Facility income','sites'], contract:['running','Signed contracts','commercial'], lease:['running','Outpost tenants','sites'], grant:['running','Government funding','support'], royalty:['running','Belt royalty',''],
   overhead:['running','Base overhead',''], payroll:['running','Payroll','personnel'], lines:['running','Production upkeep','production'], siteops:['running','Sites, depot and stored rockets','sites'],
   debt:['running','Loan repayments',''], partner:['running','Research partnerships','rnd'], tracking:['running','Tracking stations','map'], rescue:['running','Rescue Service','sites'], relief:['running','Operating support',''], listening:['running','Listening',''],
   payout:['receipts','Flight payments','operations'], bonus:['receipts','Bonuses',''], sale:['receipts','Sales','sites'],
@@ -30,6 +30,7 @@ function recurringForecast(days){
   add('payroll',-(state.staff||[]).reduce((a,s)=>{ const p=personById(s.id); return a+(p?p.salary:0); },0)*part);
   add('sites',totalFacilityIncome()*part); add('grant',govMonthlyFunding()*part); if(state.pgmRoyalty>0) add('royalty',state.pgmRoyalty*part);
   add('contract',(state.passiveContracts||[]).filter(c=>!c.service).reduce((a,c)=>a+(c.income||0),0)); /* paid whole, at month end */
+  add('lease',leaseEarned()+leaseIncome()*part);
   return out;
 }
 function ledgerSnapshot(){ return {stored:hangarList().length, divisions:capitalizedDivisionCount(), staff:(state.staff||[]).length, support:Math.round(publicSupport()), sites:FACILITY_DEFS.filter(d=>facilityBuilt(d.id)&&!facilityMothballed(d.id)).length, contracts:(state.passiveContracts||[]).filter(c=>!c.service).length}; }
@@ -73,6 +74,7 @@ function varianceReason(kind,rec){
   if(kind==='sites') return moved('sites','active site','active sites')||'Supply, condition or modules changed.';
   if(kind==='siteops') return [moved('stored','stored rocket','stored rockets'),moved('sites','active site','active sites'),moved('divisions','division','divisions')].filter(Boolean).join(', ')||'Rockets were stored for part of the month, or modules or depot stock changed.';
   if(kind==='grant') return b.support!==a.support?`Public support ${a.support}% → ${b.support}%.`:'Public support moved.';
+  if(kind==='lease') return 'A lease was signed, changed or ended, or a tenant got less than usual.';
   if(kind==='contract') return moved('contracts','contract','contracts')||'A contract was signed or ended.';
   return {overhead:'Market conditions or the era changed.',lines:'Factory capacity changed.',debt:'A loan was taken or paid down.',partner:'A partnership started.',tracking:'A station was added.',rescue:'A stage was finished, or the service was stood down or brought back.',program:'Work started, stopped, finished or was put on hold.',relief:'Support is paid by the day.'}[kind]||'';
 }
@@ -103,5 +105,5 @@ function contingentReceipts(){
   for(const c of (state.passiveContracts||[]).filter(c=>c.service)){ const d=passiveDef(c.id); if(d) out.push({label:`${passiveContractDisplay(d).name}, each delivery`,amount:serviceFee(c,d)}); }
   return out;
 }
-function contractedIncome(){ return (state.passiveContracts||[]).filter(c=>!c.service&&c.income>0).map(c=>{ const d=passiveDef(c.id), left=Math.max(0,Math.ceil(c.monthsLeft)); return {name:d?passiveContractDisplay(d).name:c.id,income:c.income,ends:dateOfAbs(absMonth()+left),left:round2(c.income*left)}; }); }
+function contractedIncome(){ return (state.passiveContracts||[]).filter(c=>!c.service&&c.income>0).map(c=>{ const d=passiveDef(c.id), left=Math.max(0,Math.ceil(c.monthsLeft)); return {name:d?passiveContractDisplay(d).name:c.id,income:c.income,ends:dateOfAbs(absMonth()+left),left:round2(c.income*left)}; }).concat(Object.keys(state.leases||{}).map(id=>{ const L=leaseOf(id), income=round2(leasePays(id)); return {name:`${leaseDef(id).tenant}, ${facilityById(L.site).name}`,income,ends:dateOfAbs(L.until),left:round2(income*Math.max(0,L.until-absMonth()))}; }).filter(c=>c.income>0)); }
 function debtView(){ const service=loanInterest(), balance=Math.max(0,state.loanBalance||0); return service>0||balance>0?{balance,service,months:service>0&&balance>0?Math.ceil(balance/service):null}:null; }

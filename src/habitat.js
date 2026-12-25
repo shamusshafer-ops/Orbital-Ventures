@@ -48,7 +48,7 @@ function stayTick(fid){
 /* Months of supplies there is room for: eight, and what the pantries add. */
 function supplyMax(fid){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def||!facilityModuleList(fs).some(id=>((ownModuleDef(id)||{}).fixed||{}).food)) return FAC_SUPPLY_MONTHS; const F=stationFacts(fs,def.body); return FAC_SUPPLY_MONTHS+(F.food?Math.min(24,Math.floor(F.food/Math.max(1,F.people||F.berths))):0); }
 /* Order again when this many months are left: sooner where the ship takes long, if there is room for more. */
-const supplyOrderAt=fid=>Math.max(AUTO_RESUPPLY_THRESHOLD,Math.min(Math.ceil(logiTransitDays(facilityById(fid).body)/30)+2,supplyMax(fid)-2));
+const supplyOrderAt=fid=>Math.max(AUTO_RESUPPLY_THRESHOLD,Math.min(Math.ceil(logiTransitDays(facilityById(fid).body)/30*facilitySupplyDrain(fid))+2,supplyMax(fid)-2));
 
 /* --- a first module of your own --- */
 const FREIGHT=.35; // $M a tonne to low orbit, before the distance

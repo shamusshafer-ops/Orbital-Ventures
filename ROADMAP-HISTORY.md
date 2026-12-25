@@ -9540,3 +9540,13 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Parts:** private cabin, washroom, sick bay, common room, pantry; big dish, open-air bench, outside air tanks, thruster pack.
 - **Fixed on the way:** "Take one out" took a whole group of racks.
 - **Limits:** a hull cannot be changed once it is up; a refitted module cannot be moved to another outpost.
+
+## OV-B7 · Tenants (2026-12-25)
+
+- **Owner asked for** the outpost leases from the uncommitted November work. Its customers and places were kept; its rule (flat monthly money for owning a base) was not, because the same notes measured far too much late-game cash.
+- **Seven tenants:** laboratories at the station, Moon, Mars and the outer planets; propellant from the Moon and Mars; guests at a Logistics Hub. Each needs the outpost at the matching level.
+- **A trade:** rented science does not count for research or its speed, sold propellant never reaches the depot, guests eat 25% more supplies. You choose the share.
+- **Paid for what they get:** breakdowns, empty stores, a worn crew or mothballing lower the rent. Under half for three months in a row and they leave for a year (−5 reputation).
+- **Changing your mind:** more is free, less costs three months of the difference. Kept leases renew every three years, 5% dearer up to three times.
+- **Measured (five years, ready-made outposts, the most they take):** a three-module station goes from about −$0.5M to +$0.2M a month and keeps a quarter of its science; a lunar hub earns $6.7M a month more.
+- **Not brought over from November:** Grand Programs and the lower payouts for deep-space firsts.

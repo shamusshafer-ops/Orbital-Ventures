@@ -31,7 +31,7 @@ function startCareer(){
 }
 function careerYear(){ /* cash by group over the last twelve months the ledger still holds */
   const out={}, L=state.ledger; if(!L||!L.cur) return out;
-  for(const r of [...L.months,L.cur]) if(r.m>absMonth()-12) for(const k in r.flows){ const n=r.flows[k]; if(['payout','contract','sites','grant'].includes(k)) out[k]=round2((out[k]||0)+n); else if(n<0) out.spent=round2((out.spent||0)+n); }
+  for(const r of [...L.months,L.cur]) if(r.m>absMonth()-12) for(const k in r.flows){ const n=r.flows[k]; if(['payout','contract','lease','sites','grant'].includes(k)) out[k]=round2((out[k]||0)+n); else if(n<0) out.spent=round2((out.spent||0)+n); }
   return out;
 }
 function careerCompany(){
@@ -92,7 +92,7 @@ function careerHours(h){ return h[1]===null?`from ${h[0]} h`:`${h[0]}–${h[1]} 
 function settingsText(s){ return `${diffLabel(s.difficulty)}${s.ironman?', Ironman':''}${s.custom?` (${CUSTOM_KNOBS.map(k=>`${k.key} ${s.custom[k.key]}`).join(', ')})`:''}`; }
 function careerMarkText(m){
   if(m.untimed) return 'Reached before play time was recorded.';
-  const y=m.year||{}, inc=[['payout','flights'],['contract','contracts'],['sites','sites'],['grant','government']].filter(([k])=>y[k]>0).map(([k,l])=>`${l} ${fM(y[k])}`);
+  const y=m.year||{}, inc=[['payout','flights'],['contract','contracts'],['lease','tenants'],['sites','sites'],['grant','government']].filter(([k])=>y[k]>0).map(([k,l])=>`${l} ${fM(y[k])}`);
   return [`${m.won} of ${m.flights} flights worked`,`${fM(m.money)} in cash`,`${m.rep} reputation`,`${m.research} research`,m.contracts?`${m.contracts} contract${m.contracts===1?'':'s'}`:'',m.sites.length?`${m.sites.length} site${m.sites.length===1?'':'s'}`:'',m.loans?`${m.loans} rescue loan${m.loans===1?'':'s'}`:'',m.reorganized?`reorganized ${m.reorganized}×`:'',m.doctrine&&DOCTRINES[m.doctrine]?`${DOCTRINES[m.doctrine].name} doctrine`:'',inc.length?`income in the last year: ${inc.join(', ')}`:''].filter(Boolean).join(' · ');
 }
 function careerText(c,company){

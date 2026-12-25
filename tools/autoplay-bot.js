@@ -394,6 +394,8 @@ while(state.year<YEAR_END && stats.turns<4000){
     else if(r&&r.done&&r.ready===null){ if(state.money>rescueRecallCost()*5+lose) recallRescue(); }
     else if(r&&r.done&&state.money<lose*0.5&&state.money<60) standDownRescue();
     else if((r?r.done:0)<RESCUE_STAGES.length&&state.money>rescueStagePrice(r?r.done:0)*0.75+lose&&startRescueStage()) acts.push('rescue stage '+(rescueService().work.stage+1)); }
+  // BOT_LEASE=1 (OV-B7, measurement only): rents half of what each outpost can spare
+  if(process.env.BOT_LEASE==='1'&&typeof leaseSet==='function') for(const D of LEASES) for(const f of D.sites) if(facilityBuilt(f)&&!leaseOf(D.id)&&!leaseWhy(D.id,f)&&leaseSet(D.id,f,leaseAmount(D.id,f,.5)||leaseAmount(D.id,f,1))) acts.push('lease '+D.id);
   // contracts
   try{ for(const d of PASSIVE_CONTRACT_DEFS){ const svcLoad=(state.passiveContracts||[]).filter(c=>c.service).reduce((a,c)=>a+1/(passiveDef(c.id).service.every),0); if(isServiceContract(d)&&(process.env.BOT_CAREER==='1'&&!d.client||svcLoad+1/d.service.every>(process.env.BOT_CAREER==='1'?1.05:0.45)||process.env.BOT_KEEP==='1'&&(state.passiveContracts||[]).some(c=>c.missed))) continue; if(passiveStatus(d.id)==='available'&&state.money>passiveSetupCost(d)*2.5){ if(signPassiveContract(d.id)){ stats.contractsSigned++; acts.push('sign '+d.id); } } } }catch(e){}
   // a committed window that has passed: drop it so the next turn recommits to a later one

@@ -325,6 +325,7 @@ function needsYouItems(){
     if(rescueService()&&rescueService().work&&rescueService().work.held) add('🛟','Rescue Service work is on hold',()=>setTab('sites'),'var(--warn)','rescue-held');
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
+    for(const id of Object.keys(state.leases||{})) if(leaseOf(id).short) add('🤝',`${leaseDef(id).tenant} are not getting what they rent at ${facilityById(leaseOf(id).site).name}`,()=>goOutpost(leaseOf(id).site),'var(--warn)');
     for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
       if(mf&&mf.shortfall!=null&&mf.shortfall-absDay()<=90) add('📦',`${facilityById(id).name} runs out of provisions ${dayToDate(mf.shortfall)}`,()=>goOutpost(id),'var(--bad)','supply|'+id); }
     const m=curMission();
@@ -1496,6 +1497,7 @@ function financesBreakdown(){
     {label:'Belt royalty', amount:state.pgmRoyalty>0?state.pgmRoyalty:0},
     {label:'Government funding', amount:govMonthlyFunding()},
     {label:'Passive contracts', amount:passiveMonthlyIncome()},
+    {label:'Outpost tenants', amount:round2(leaseIncome())},
   ].filter(x=>x.amount>0.001);
   const divisionCost=expandedDivisionOpex(), otherEmpireCost=round2(Math.max(0,empireOpex()-divisionCost));
   const expenseItems=[
@@ -12003,7 +12005,7 @@ function baseTierLadderHTML(def,fs){
 function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base bench reuses this panel with its own focus state
   focusId=focusId||state.stationFocus; focusFn=focusFn||'setStationFocus';
   const tabs=outpostSwitcherHTML(focusId); /* Phase 4c: every outpost, orbital and surface */
-  const fs=cur.fs, def=cur.def, list=facilityModuleList(fs), pw=facilityPower(fs), pr=facilityProduction(def,fs), ops=stationOps(fs);
+  const fs=cur.fs, def=cur.def, list=facilityModuleList(fs), pw=facilityPower(fs), pr=facilityProduction(def,fs), ops=stationOps(fs), rented=leaseTakes(def.id,pr);
   const mass=list.reduce((a,id)=>a+((stationModuleDef(id)||{}).stats||{}).mass||0,0);
   const crew=facilityCrew(fs), crewSlots=list.reduce((n,id)=>n+((stationModuleDef(id)?.stats?.crew)||0),0), syn=facilitySynergies(fs);
   const cell=(k,v,sub)=>`<div class="metric"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="dim" style="font-size:12px">${sub}</div>`:''}</div>`;
@@ -12047,7 +12049,7 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
       ${cell('Crew', `<span style="color:${crewColor}">${crew.cap}/${crew.req||0}</span>`, crew.req>0?(crew.factor>=1?'fully crewed':`${Math.round(crew.factor*100)}% output — short ${crew.req-crew.cap} crew`):'no crew needed')}
       ${cell('Power', (pw.net>=0?'+':'')+pw.net+' kW', pw.gen+' gen − '+pw.draw+' draw')}
       ${cell('Income', '+'+fM(pr.income)+'/mo')}
-      ${cell('Science', '+'+pr.sci.toFixed(1)+'/mo')}
+      ${cell('Science', '+'+Math.max(0,pr.sci-rented.sci).toFixed(1)+'/mo', rented.sci>.05?`${rented.sci.toFixed(1)} more goes to tenants`:'')}
       ${cell('Resupply', fM(resupplyCostFull(def.id)/FAC_SUPPLY_MONTHS)+'/mo', `${fM(resupplyCostFull(def.id))} a full ${FAC_SUPPLY_MONTHS}-mo load${facilityGreenhouses(fs)?' · '+facilityGreenhouses(fs)+' greenhouse':''}`)}
       ${cell('Running cost', fM(facilityOpex(def.id))+'/mo', pr.income>=facilityOpex(def.id)?'income covers it':`${fM(facilityOpex(def.id)-pr.income)}/mo short`)}
     </div>
@@ -13084,8 +13086,9 @@ function productionPanelHTML(){
 function renderInfrastructure(){
   const built=FACILITY_DEFS.filter(d=>facilityBuilt(d.id));
   const totalIncome=totalFacilityIncome();
-  const totalFuel=built.reduce((a,d)=>a+facilityProduction(d,facilityState(d.id)).fuel,0);
-  const totalSci=built.reduce((a,d)=>a+facilityProduction(d,facilityState(d.id)).sci,0);
+  const yours=(d,k)=>{ const pr=facilityProduction(d,facilityState(d.id)); return Math.max(0,pr[k]-leaseTakes(d.id,pr)[k]); }; // OV-B7: what tenants leave you
+  const totalFuel=built.reduce((a,d)=>a+yours(d,'fuel'),0);
+  const totalSci=built.reduce((a,d)=>a+yours(d,'sci'),0);
   const cards=FACILITY_DEFS.map(def=>{
     const bodyName=(BODIES.find(b=>b.id===def.body)||{}).name||def.body;
     if(facilityBuilt(def.id)){
@@ -13110,8 +13113,9 @@ function renderInfrastructure(){
         </div>
         <div class="metrics">
           <div class="metric"><div class="k">Income</div><div class="v" style="color:var(--ok)">+${fM(pr.income)}/mo</div></div>
-          ${pr.fuel>0?`<div class="metric"><div class="k">Propellant → depot</div><div class="v">+${pr.fuel.toFixed(1)} t/mo</div></div>`:''}
-          <div class="metric"><div class="k">Science</div><div class="v" style="color:var(--readout)">+${pr.sci.toFixed(1)} ⚛/mo</div></div>
+          ${pr.fuel>0?`<div class="metric"><div class="k">Propellant → depot</div><div class="v">+${yours(def,'fuel').toFixed(1)} t/mo</div></div>`:''}
+          <div class="metric"><div class="k">Science</div><div class="v" style="color:var(--readout)">+${yours(def,'sci').toFixed(1)} ⚛/mo</div></div>
+          ${leasesAt(def.id).length?`<div class="metric"><div class="k">Tenants</div><div class="v" style="color:var(--ok)">+${fM(leasesAt(def.id).reduce((s,id)=>s+leasePays(id),0))}/mo</div></div>`:''}
           <div class="metric"><div class="k">Prestige</div><div class="v">+${pr.rep.toFixed(1)}/mo</div></div>
           <div class="metric"><div class="k">Home-field bonus</div><div class="v">−${Math.round(bonus.buildDiscount*100)}% build · +${(bonus.relBump*100).toFixed(1)}% rel</div></div>
         </div>

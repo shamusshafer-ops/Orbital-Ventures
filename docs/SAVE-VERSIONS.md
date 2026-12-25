@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v110 — OV-B7 outpost tenants
+
+`leases` (`{tenant: {site, q, rate, since, until, due, got, short, weak, times, paid, last}}`), `leaseAway` (`{tenant: month they will talk again}`) and `leaseTold`
+(`{tenant: true}`, offer already announced). Missing reads as no tenants. (The unmerged November work also had outpost leases, as passive contracts under v78; that format is not read.)
+
 ## v109 — OV-B6 how long crews stay, refits, first modules
 
 On each facility: `tour` (months a crew stays, 12 if unset), `aboard` (months the crew of the day has been there), `tired` (told once), `crewSince` (`{astronaut: month}`),

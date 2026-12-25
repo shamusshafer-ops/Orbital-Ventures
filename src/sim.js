@@ -962,9 +962,11 @@ function tickContinuousDay(){
     if(!facilityBuilt(fid)||facilityMothballed(fid)) continue; /* Phase 7: a mothballed facility produces nothing */
     const factor=facilitySupplyFactor(fid)*crisisFacilityMult(), pr=facilityProduction(facilityById(fid), facilityState(fid)); // B4: an ISRU Supply Shock crisis cuts every stream this facility produces
     state.money+=perDay(pr.income*factor); bookFlow(perDay(pr.income*factor),'sites'); state.rep+=perDay(pr.rep*factor);
-    if(pr.fuel>0) state.depot+=perDay(pr.fuel*factor);
-    if(pr.sci>0) state.science=(state.science||0)+perDay(pr.sci*factor);
+    const left=leaseDay(fid,pr,factor); /* OV-B7: tenants are served first */
+    if(left.fuel>0) state.depot+=perDay(left.fuel);
+    if(left.sci>0) state.science=(state.science||0)+perDay(left.sci);
   }
+  leaseDue();
   { const ss=sciStaffMonthly(); if(ss>0) state.science=(state.science||0)+perDay(ss); } /* spine step 8: the Science Division produces science directly */
   // Gate 3 support is an expense-side daily offset, never an upfront cash
   // grant. Applying it here—before the daily insolvency check—makes its 90-day
@@ -978,6 +980,7 @@ function tickContinuousDay(){
 function tickMonthlyBoundary(){
     craftTick(); // OV-B3: what you built and sent up
     tickPassiveContracts(); // passive-income contracts pay monthly, then age toward expiry/cooldown
+    leaseTick(); // OV-B7: outpost tenants pay for the month
     tickScienceProgram(); // E1.7: space telescope standing program — monthly drip + discovery-event roll
     for(const fid in (state.facilities||{})){ // M17: facility bookkeeping — supply drain + starvation/abandon (production payout is now the daily flow in tickContinuousDay)
       if(!facilityBuilt(fid)||facilityMothballed(fid)||facilityState(fid).empty) continue; /* Phase 7: mothballed or empty — no provisions consumed, no starvation */
@@ -1419,7 +1422,7 @@ function govMonthlyFunding(){
 // hire, contract, facility, or upkeep change is reflected immediately;
 // state.lastMonth remains the historical completed-month ledger.
 function liveRecurringEconomy(){
-  const revenue=round2(totalFacilityIncome()+(state.pgmRoyalty||0)+govMonthlyFunding()+passiveMonthlyIncome());
+  const revenue=round2(totalFacilityIncome()+(state.pgmRoyalty||0)+govMonthlyFunding()+passiveMonthlyIncome()+leaseIncome());
   const expenses=round2(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow()+quietCost())+monthlyPayroll());
   return {revenue,expenses,net:round2(revenue-expenses)};
 }
@@ -3062,10 +3065,10 @@ function bodyResupplyMult(body){ return BODY_RESUPPLY_MULT[body]||1; }
 const LOGI_TRANSIT_DAYS={earth:0, moon:4, mars:210, callisto:1000, titan:1400}; // C8: an outer-system resupply is a multi-year commitment — the base must be provisioned for the wait, which is the real difficulty of holding one
 function logiTransitDays(body){ return LOGI_TRANSIT_DAYS[body]||0; }
 function facilitySupply(id){ const fs=facilityState(id); if(!fs) return 0; return fs.supply!=null?fs.supply:FAC_SUPPLY_MONTHS; } // legacy facilities default to fully provisioned
-function facilitySupplyDrain(){ return 1; } // one month of provisions consumed per calendar month
+function facilitySupplyDrain(id){ return 1+leaseEats(id); } // one month of provisions consumed per calendar month, and what a hub's guests eat (OV-B7)
 function facilityStarved(id){ return facilityBuilt(id) && facilitySupply(id)<=0; }
 function facilitySupplyFactor(id){ return facilityStarved(id)?FAC_STARVE_PROD:1; } // starved bases run at reduced output
-function facilitySupplyMonths(id){ return Math.round(facilitySupply(id)); } // months of runway remaining
+function facilitySupplyMonths(id){ return Math.round(facilitySupply(id)/facilitySupplyDrain(id)); } // months of runway remaining
 // Slice 2.2: resupply cost now floats with the live propellant market and cryo boil-off.
 const LOGI_FUEL_FRAC=0.45;           // fraction of a resupply's cost that is propellant (rest: food/spares/crew consumables)
 // Shared cryogenic boil-off rates — used by BOTH the mission simulator (computeMissionOutcome) and the resupply cost model.
@@ -9588,7 +9591,7 @@ const STATION_RD_SPEED_MAX=0.25;
 function stationRdSpeedBonus(){
   let sci=0;
   for(const fid in (state.facilities||{})){ if(!facilityBuilt(fid)) continue;
-    const pr=facilityProduction(facilityById(fid), facilityState(fid)); sci+=pr.sci*facilitySupplyFactor(fid); }
+    const pr=facilityProduction(facilityById(fid), facilityState(fid)); sci+=Math.max(0,pr.sci*facilitySupplyFactor(fid)-leaseTakes(fid,pr).sci); } // OV-B7: a tenant's work is not yours
   // 6 sci/mo of orbital research ≈ full bonus
   return Math.min(STATION_RD_SPEED_MAX, sci/6*STATION_RD_SPEED_MAX);
 }
