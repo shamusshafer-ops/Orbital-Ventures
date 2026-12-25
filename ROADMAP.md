@@ -11,14 +11,14 @@
 | — | 1. Foundation and correctness | Trust a quote, an outcome and a recovery path | Built; owner check is OV-R2 |
 | — | 2. Interface redesign | Run the opening from Headquarters | Built; owner check is OV-R3 |
 | 1 | [Clear the deck](#clear-the-deck) | One codebase, checked by the owner | 3 steps |
-| 2 | [Honest flights](#honest-flights) | Every flight number describes the flight that happened, and I can change it | 3 steps |
+| 2 | [Honest flights](#honest-flights) | Every flight number describes the flight that happened, and I can change it | 2 steps |
 | — | [3. Company management](#phase-3) | Compare real promises and competing uses of capital | Done |
 | — | [4. Engineering and production](#phase-4) | Run repeatable products and delegate routine jobs | Done |
 | 3 | [5. Campaign progression](#phase-5) | Meaningful decisions across a roughly twenty-hour career | 1 step |
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 4 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-F1, OV-F2, OV-F3, then OV-C6.5.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-F2, OV-F3, then OV-C6.5.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -47,14 +47,7 @@
 
 **Player outcome.** What I read during and after a flight is what that rocket did, so I can use it to improve the next one.
 
-- [ ] **OV-F1 · Honest flights.** Defects found in the December 25, 2026 review of `9ca6e7b`:
-  - The debrief of a lost flight gives the planned distance. A rocket lost 0.84 km downrange read 86 km (`flightReport`, `launchDayDownrangeKm`).
-  - Max-Q counts the empty rocket falling back to Earth, so large tanks wrongly read "Severe" (`cape3dTrajectoryPlan`, `structuralLoadAssessment`). Retune `MAXQ_REF` with the fix.
-  - The debrief shows the true odds, which gives away the hidden flaw that an inspection charges for (`resolveFlight`, `recordFlightDebrief`).
-  - The gauges in the view without 3D are invented and disagree with the altitude above them (`drawAscent`).
-  - "Commit build" and "Queue this build" are two buttons for the same order. Keep one.
-  - The next-step card shows an internal ID, "Review hull_2".
-  - *Done when:* for the same success and the same loss, the 3D view, the view without 3D, Skip and the debrief agree on time, height and distance. Max-Q ignores the descent. The debrief never reveals an uninspected flaw.
+- [x] **OV-F1 · Honest flights** — `35aa0ec`
 - [ ] **OV-F2 · Engine cutoff and the cause of a failure.** Before launch, set when the engine shuts down; the flight computer carries it out. The cutoff changes range, height and burn time within the engine's limits and timer error. A fault and its time are drawn at liftoff and saved, and a loss leaves readings that point toward the part. The debrief separates the command, an equipment fault and normal scatter. Move the fixed 0.2 s flight step out of the renderer. Comes before OV-C6.7, which needs a flaw that exists before the launch.
   - *Done when:* the same commands and draws give the same result after a reload, a skip or a change of frame rate, and the evidence points to the right part more often than chance. *Drop if:* after five flights the owner no longer changes the cutoff.
 - [ ] **OV-F3 · Fly the landing.** Control throttle and tilt in real time on a lunar descent, using the same physics as the autopilot. Respect throttle range, tilt rate, fuel and signal delay. Save each command as it happens, and settle the money after the landing, once. A proven landing can be delegated. Works alongside OV-C7.1.
