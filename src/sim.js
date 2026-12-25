@@ -983,7 +983,7 @@ function tickMonthlyBoundary(){
       if(!facilityBuilt(fid)||facilityMothballed(fid)||facilityState(fid).empty) continue; /* Phase 7: mothballed or empty — no provisions consumed, no starvation */
       const fdef=facilityById(fid), fst=facilityState(fid);
       fst.supply=Math.max(0,(fst.supply!=null?fst.supply:FAC_SUPPLY_MONTHS)-facilitySupplyDrain(fid)); // CE4(b): consume a month of provisions
-      if(fst.autoResupply && facilitySupply(fid)<=AUTO_RESUPPLY_THRESHOLD && canResupply(fid).ok){ // 2.4: auto-reorder — same gate/cost/lifecycle as a manual click; canResupply blocks a second order in transit + the money-gate
+      if(fst.autoResupply && facilitySupply(fid)<=supplyOrderAt(fid) && canResupply(fid).ok){ // 2.4: auto-reorder — same gate/cost/lifecycle as a manual click; canResupply blocks a second order in transit + the money-gate
         log('note',`${fdef.icon} ${fdef.name}: auto-resupply triggered — supply at ${facilitySupplyMonths(fid)} mo of provisions.`);
         resupplyFacility(fid); // instant (LEO/Moon) tops fst.supply back to full before the starvation check below; Mars launches a shipment and keeps draining
       }
@@ -2427,7 +2427,7 @@ function transferStationVisitorCrew(facId,visitorOperationId,direction,crewId,re
   if(!appended.ok||appended.replay) return appended;
   if(toStation){ visitor.crewId=null; ops.crewIds.push(id); }
   else{ ops.crewIds=ops.crewIds.filter(item=>item!==id); visitor.crewId=id; }
-  ops.crewManaged=true; ops.rotationDueAbs=absMonth()+STATION_ROTATION_MONTHS; ops.rotationNotifiedAbs=-1;
+  ops.crewManaged=true; ops.rotationDueAbs=absMonth()+crewTour(fs); ops.rotationNotifiedAbs=-1;
   appendOrbitOperationReceipt(appended.operation,appended.operation.requestId,'transfer',{direction,crewId:id,facilityId:facId,visitorOperationId});
   log('ok',`${def.icon} ${def.name}: ${personById(id)?.name||id} transferred ${toStation?'from the visitor to station duty':'from station duty into the docked visitor'}.`);
   if(typeof render==='function') render();
@@ -2488,12 +2488,12 @@ function rotateStationCrew(facId){
   const fs=facilityState(facId), def=facilityById(facId); if(!fs||!def) return;
   const ops=stationOps(fs), ids=stationCrewIds(fs), candidates=stationCrewCandidates();
   if(!ops.crewManaged||!ids.length||!candidates.length){
-    ops.rotationDueAbs=absMonth()+STATION_ROTATION_MONTHS;
+    ops.rotationDueAbs=absMonth()+crewTour(fs);
     log('note',`${def.icon} ${def.name}: rotation cycle logged; no replacement was available.`);
     render(); return;
   }
   const outgoing=ids[0], incoming=candidates.sort((a,b)=>effSkill(b.id)-effSkill(a.id))[0].id;
-  ops.crewIds=[...ids.slice(1),incoming]; ops.rotationDueAbs=absMonth()+STATION_ROTATION_MONTHS; ops.rotationNotifiedAbs=-1;
+  ops.crewIds=[...ids.slice(1),incoming]; ops.rotationDueAbs=absMonth()+crewTour(fs); ops.rotationNotifiedAbs=-1;
   log('ok',`${def.icon} ${def.name}: crew rotation complete — ${personById(outgoing)?.name||outgoing} relieved, ${personById(incoming)?.name||incoming} aboard.`);
   render();
 }
@@ -2504,7 +2504,7 @@ function assignStationCrew(facId, id){
   if(fs.empty){ announceAction(`${def.name}: send a crew to repair it first.`); return; }
   const ops=stationOps(fs), cap=facilityModuleList(fs).reduce((n,mid)=>n+((stationModuleDef(mid)?.stats?.crew)||0),0);
   if(ops.crewIds.length>=cap) return;
-  ops.crewManaged=true; ops.crewIds.push(id); ops.rotationDueAbs=absMonth()+STATION_ROTATION_MONTHS;
+  ops.crewManaged=true; ops.crewIds.push(id); ops.rotationDueAbs=absMonth()+crewTour(fs);
   log('note',`${def.icon} ${def.name}: ${p.name} assigned to station duty.`); render();
 }
 function removeStationCrew(facId, id){
@@ -2626,7 +2626,7 @@ function dockModuleNow(facId, modId, note){
     return false;
   }
   facilityModuleList(fs).push(modId); fs.modules=fs.moduleList.length;
-  fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; // fresh provisions ride along with any delivery
+  fs.supply=supplyMax(facId); fs.starvedMonths=0; // fresh provisions ride along with any delivery
   const pw=facilityPower(fs);
   recordEvent('site','ok',`${md.name} added to ${def.name}.`,[aboutSite(facId)]);
   log('ok',`${def.name}: ${md.name} docked${note?` (${note})`:''}. ${fs.moduleList.length} modules · power ${pw.net>=0?'+':''}${pw.net} kW.`);
@@ -2730,7 +2730,7 @@ function canFlyStationVisit(facId,kind){
     if(!stationCrewCandidates().length) return {ok:false,why:'No replacement astronaut is available.'};
   }
   if(kind==='resupply'){
-    if(facilitySupply(facId)>=FAC_SUPPLY_MONTHS) return {ok:false,why:'The station is fully provisioned.'};
+    if(facilitySupply(facId)>=supplyMax(facId)) return {ok:false,why:'The station is fully provisioned.'};
     /* Phase 4b: a flown delivery needs no provisions purchase — the station's tenants pay for it (the offer's payout) */
   }
   return {ok:true};
@@ -2757,11 +2757,11 @@ function flyStationVisit(facId,kind,remainDocked){
   const def=facilityById(facId), fs=facilityState(facId);
   state.stationVisitSeq=(state.stationVisitSeq||0)+1;
   const id=`sv_${state.stationVisitSeq}`, rotation=kind==='crew_rotation';
-  const missing=Math.max(0,FAC_SUPPLY_MONTHS-facilitySupply(facId));
+  const missing=Math.max(0,supplyMax(facId)-facilitySupply(facId));
   const transfer=rotation?{kind,crewSlots:1}:{kind,monthsShipped:missing,cost:resupplyCost(facId)};
   /* Phase 4b: a cargo pod carries a full load and tops the station up when it docks; the tenants pay for what it
      delivers at docking (settled in the transfer, so the offer's own payout stays 0 — estPayout is for display) */
-  const offer={id,proc:true,crew:rotation?1:0,days:rotation?3:1,reqDv:9400,payload:rotation?0:round2(FAC_SUPPLY_MONTHS*0.08),minRep:0,payout:0,estPayout:rotation?0:stationResupplyPayout(transfer.cost),rep:0,
+  const offer={id,proc:true,crew:rotation?1:0,days:rotation?3:1,reqDv:9400,payload:rotation?0:round2(supplyMax(facId)*0.08),minRep:0,payout:0,estPayout:rotation?0:stationResupplyPayout(transfer.cost),rep:0,
     reqResearch:rotation?'crew_capsule':undefined,name:`${stationVisitPurpose(kind)} — ${def.name}`,
     blurb:rotation
       ? `Fly a crew capsule to ${def.name}, hard-dock at a reserved visiting berth, exchange one named astronaut, then ${remainDocked?'remain attached':'undock and return with the relieved crewmember'}.`
@@ -2997,14 +2997,15 @@ function checkBaseTiers(){
   }
 }
 function facilityProduction(def, fs){
-  const list=facilityModuleList(fs), mult=facilityBodyMult(def);
+  const list=facilityModuleList(fs), mult=facilityBodyMult(def), core=stationModuleDef(list[0]);
   const pw=facilityPower(fs), starve=pw.net<0?0.6:1; // power-starved stations run at 60%
   const crew=facilityCrew(fs), syn=facilitySynergyMult(fs);
   const sum={income:0,fuel:0,rep:0,sci:0};
   list.forEach((id,i)=>{ if(i===0) return; const p=modNow(fs,i); for(const k in sum) sum[k]+=p[k]; });
+  if(core&&core.design){ const p=modNow(fs,0), s=stationModuleDef('can_std').prod; for(const k in sum) sum[k]+=p[k]-(s[k]||0); } // OV-B6: def.base is the work of the ready-made core; your own counts for what it does beyond that
   const work=stationFacts(fs,def.body).work; // OV-B5: heat, dark, steadiness and how fit the crew is
   const tierSci=outpostTierFor(def,fs)>=2?1.25:1; /* Phase 4: a Research Base; eval #6: an Orbital Laboratory */
-  const add=(k)=> ((def.base[k]||0) + sum[k]*mult)*starve*crew.factor*work*(syn[k]||1)*(k==='sci'?tierSci:1);
+  const add=(k)=> Math.max(0,(def.base[k]||0) + sum[k]*mult)*starve*crew.factor*work*(syn[k]||1)*(k==='sci'?tierSci:1);
   return {income:round2(add('income')), fuel:round2(add('fuel')), rep:round2(add('rep')), sci:round2(add('sci')),
     modules:list.length, powerNet:pw.net, crew, synergies:facilitySynergies(fs)};
 }
@@ -3086,7 +3087,7 @@ function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id);
   const boiloffRatio=boiloffMargin(months, controlled)/boiloffMargin(months, false); // 1.0 without cryo (base assumes uncontrolled); <1 with cryo → discount
   return round2(base*(1-LOGI_FUEL_FRAC + LOGI_FUEL_FRAC*marketRatio*boiloffRatio));
 }
-function resupplyCost(id){ const missing=Math.max(0, FAC_SUPPLY_MONTHS-facilitySupply(id)); return round2(resupplyCostFull(id)*(missing/FAC_SUPPLY_MONTHS)); } // pay for what you actually ship up
+function resupplyCost(id){ const missing=Math.max(0, supplyMax(id)-facilitySupply(id)); return round2(resupplyCostFull(id)*(missing/FAC_SUPPLY_MONTHS)); } // pay for what you actually ship up
 // Slice 2.1: a resupply shipment already in cruise toward this facility (Mars only, in practice)
 function resupplyInTransit(id){ return (state.activeFlights||[]).find(f=>f&&f.kind==='logistics'&&f.facId===id)||null; }
 // 2.3: every resupply shipment still genuinely in cruise (not yet at its arrival) — the reqLogi gate + mishap target pool
@@ -3095,7 +3096,7 @@ function canResupply(id){
   if(!facilityBuilt(id)) return {ok:false,why:'No facility.'};
   if(facilityMothballed(id)) return {ok:false,why:'Mothballed — reactivate it first.'};
   if(resupplyInTransit(id)) return {ok:false,why:'Resupply en route.'}; // 2.1: one shipment in flight at a time
-  if(facilitySupply(id)>=FAC_SUPPLY_MONTHS) return {ok:false,why:'Fully provisioned.'};
+  if(facilitySupply(id)>=supplyMax(id)) return {ok:false,why:'Fully provisioned.'};
   if(state.money<resupplyCost(id)) return {ok:false,why:'Not enough capital.'};
   return {ok:true};
 }
@@ -3106,12 +3107,12 @@ function resupplyFacility(id, source){
   const premium=source==='contract' ? (stationOps(fs).resupplyContract?.premium||STATION_RESUPPLY_CONTRACT_PREMIUM) : 0;
   const cost=round2(resupplyCost(id)*(1+premium));
   if(state.money<cost) return;
-  const missing=Math.max(0, FAC_SUPPLY_MONTHS-facilitySupply(id)); // months actually shipped (matches the cost basis)
+  const missing=Math.max(0, supplyMax(id)-facilitySupply(id)); // months actually shipped (matches the cost basis)
   const transit=logiTransitDays(def.body);
   state.money-=cost; bookCash(-cost,'supply',`${def.name} resupply`,id); // 2.1: pay on order, regardless of whether the run is instant or a live cruise
   if(transit<DEFER_CRUISE_DAYS){ // Earth/Moon: resolves instantly, byte-identical to pre-2.1 behavior
-    fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0;
-    log('ok',`${def.icon} ${def.name} resupplied — ${FAC_SUPPLY_MONTHS} months of provisions aboard (−${fM(cost)}).`);
+    fs.supply=supplyMax(id); fs.starvedMonths=0;
+    log('ok',`${def.icon} ${def.name} resupplied — ${fs.supply} months of provisions aboard (−${fM(cost)}).`);
     render();
     return;
   }
@@ -3129,6 +3130,7 @@ function tickStationOperations(){
     if(!facilityBuilt(fid)||facilityMothballed(fid)) continue; /* Phase 7: safed systems don't wear or rotate crew */
     const fs=facilityState(fid), def=facilityById(fid), ops=stationOps(fs), modules=facilityModuleList(fs).length;
     gearTick(fid); // OV-B5: named parts wear, and the crew mends them
+    refitTick(fid); stayTick(fid); // OV-B6: work on what is there, and how the crew bears up
     if(ops.crewManaged && stationRotationDue(fs) && ops.rotationNotifiedAbs!==absMonth()){
       const names=stationCrewIds(fs).map(id=>personById(id)?.name||id).join(', ')||'station crew';
       log('note',`${def.icon} ${def.name}: crew rotation due for ${names}.`);
@@ -3137,7 +3139,7 @@ function tickStationOperations(){
     const c=ops.resupplyContract;
     if(c && absMonth()>=c.untilAbs){ ops.resupplyContract=null; log('note',`${def.icon} ${def.name}: resupply contract expired.`); }
     const contractCost=round2(resupplyCost(fid)*(1+(ops.resupplyContract?.premium||STATION_RESUPPLY_CONTRACT_PREMIUM)));
-    if(stationContractActive(fs) && facilitySupply(fid)<=AUTO_RESUPPLY_THRESHOLD && canResupply(fid).ok && state.money>=contractCost){
+    if(stationContractActive(fs) && facilitySupply(fid)<=supplyOrderAt(fid) && canResupply(fid).ok && state.money>=contractCost){
       resupplyFacility(fid, 'contract');
     }
   }
@@ -3158,7 +3160,7 @@ function toggleAutoResupply(id){ if(!guardOrdinaryAction('Facility resupply cont
    construction) next to the revenue flights already queued, and offers the recoveries that would cover it.
    Read-only: it plans, the existing actions do. */
 const MANIFEST_MONTHS_DEFAULT=24;
-function facilityOpex(id){ const fs=facilityState(id); if(!facilityBuilt(id)||!fs||fs.mothballed) return 0; return round2(EMPIRE_FAC_OPEX_BASE+EMPIRE_FAC_OPEX_MODULE*(Math.max(1,fs.modules||1)-1)); }
+function facilityOpex(id){ const fs=facilityState(id); if(!facilityBuilt(id)||!fs||fs.mothballed) return 0; return round2(tourCost(id)+EMPIRE_FAC_OPEX_BASE+EMPIRE_FAC_OPEX_MODULE*(Math.max(1,fs.modules||1)-1)); }
 function supplyManifest(facId, months){
   months=Math.max(12,Math.min(36,months||MANIFEST_MONTHS_DEFAULT));
   const def=facilityById(facId), fs=facilityState(facId); if(!def||!fs||!facilityBuilt(facId)) return null;
@@ -3172,22 +3174,22 @@ function supplyManifest(facId, months){
   for(const o of buildQueueList()) if(o.kind==='station-module'&&o.facilityId===facId){ const md=stationModuleDef(o.moduleId);
     events.push({abs:orderReadyDay(o), kind:'construction', label:`${md?md.name:o.moduleId} docks`}); }
   if(ops.crewManaged){ let t=now+Math.max(0,((ops.rotationDueAbs!=null?ops.rotationDueAbs:absMonth())-absMonth()))*DPM;
-    while(t<now+months*DPM){ events.push({abs:t, kind:'crew', label:'Crew rotation due'}); t+=STATION_ROTATION_MONTHS*DPM; } }
+    while(t<now+months*DPM){ events.push({abs:t, kind:'crew', label:'Crew rotation due'}); t+=crewTour(fs)*DPM; } }
   const revenue=[...buildQueueList(),...hangarList()].filter(o=>o.missionId&&!(missionById(o.missionId)||{}).stationVisit&&o.kind!=='station-module').length;
   /* month-by-month stock; auto-reorder or an active contract tops up at the threshold (instant near Earth) */
   const auto=!!fs.autoResupply||stationContractActive(fs), instant=logiTransitDays(def.body)<DEFER_CRUISE_DAYS;
   let stock=facilitySupply(facId), shortfall=null, low=null, reorders=0; const curve=[];
   for(let m=1;m<=months;m++){
     const t0=now+(m-1)*DPM, t1=now+m*DPM;
-    for(const e of events) if(e.kind==='supply'&&e.abs!=null&&e.abs>t0&&e.abs<=t1) stock=e.pod?FAC_SUPPLY_MONTHS:Math.min(FAC_SUPPLY_MONTHS,stock+(e.months||0));
+    for(const e of events) if(e.kind==='supply'&&e.abs!=null&&e.abs>t0&&e.abs<=t1) stock=e.pod?supplyMax(facId):Math.min(supplyMax(facId),stock+(e.months||0));
     stock=Math.max(0,stock-drain);
-    if(auto&&instant&&stock<=AUTO_RESUPPLY_THRESHOLD){ stock=FAC_SUPPLY_MONTHS; reorders++; }
+    if(auto&&instant&&stock<=supplyOrderAt(facId)){ stock=supplyMax(facId); reorders++; }
     curve.push(round2(stock));
     if(low==null&&stock<=2) low=t1;
     if(shortfall==null&&stock<=0) shortfall=t1;
   }
   /* launches the window needs: a cargo pod carries a full load (FAC_SUPPLY_MONTHS) at best */
-  const supplyNeed=auto?0:Math.max(0,Math.ceil((months*drain-facilitySupply(facId))/FAC_SUPPLY_MONTHS)-events.filter(e=>e.kind==='supply'&&!e.unbuilt).length);
+  const supplyNeed=auto?0:Math.max(0,Math.ceil((months*drain-facilitySupply(facId))/supplyMax(facId))-events.filter(e=>e.kind==='supply'&&!e.unbuilt).length);
   const launches={supply:supplyNeed, crew:events.filter(e=>e.kind==='crew').length, construction:events.filter(e=>e.kind==='construction').length, revenue};
   const recoveries=[];
   if(shortfall!=null||low!=null){
@@ -3228,17 +3230,18 @@ function canFound(id){
   const def=facilityById(id); if(!def) return {ok:false,why:'Unknown facility.'};
   if(facilityBuilt(id)) return {ok:false,why:'Already established.'};
   if(def.reqMission && !state.completed[def.reqMission]) return {ok:false,why:`Requires a completed ${MISSIONS.find(m=>m.id===def.reqMission).name}.`};
-  if(state.money<facilityFoundCost(id)) return {ok:false,why:'Not enough capital.'};
+  if(state.money<coreCost(id)) return {ok:false,why:'Not enough capital.'};
   return {ok:true};
 }
-function foundFacility(id){
+function foundFacility(id){ // OV-B6: with the first module picked in pickCore(), or the ready-made one
   if(!guardOrdinaryAction('Founding a facility')) return false;
   const chk=canFound(id); if(!chk.ok) return;
-  const def=facilityById(id);
-  { const cost=facilityFoundCost(id); state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} founded`,id); } /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
+  const def=facilityById(id), core=coreFor(id);
+  { const cost=coreCost(id); state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} founded`,id); } /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
   advance(def.foundMonths); // construction — facility is not yet producing
   if(state.over){ render(); return; }
   state.facilities[id]={built:true, modules:1, since:state.year, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+STATION_ROTATION_MONTHS}; // CE4(b): founded fully provisioned; 2.4: auto-resupply opt-in, off by default
+  if(core) state.facilities[id].moduleList=[core.id]; state.facilities[id].supply=supplyMax(id); if(state.coreFor) delete state.coreFor[id];
   log('ok',`★ ${def.name} established — your first permanent presence at ${BODIES.find(b=>b.id===def.body).name}. It will grow and produce for decades.`);
   recordEvent('site','ok',`${def.name} founded at ${BODIES.find(b=>b.id===def.body).name}.`,[aboutSite(id),aboutJob(missionById(def.reqMission))]);
   render();
@@ -3252,7 +3255,7 @@ function expandFacility(id){
   advance(expandMonths(def)); // construction at the current module count
   if(state.over){ render(); return; }
   const fs=facilityState(id); facilityModuleList(fs).push('can_std'); fs.modules=fs.moduleList.length;
-  fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; // CE4(b): the expansion ships up fresh provisions
+  fs.supply=supplyMax(id); fs.starvedMonths=0; // CE4(b): the expansion ships up fresh provisions
   const pr=facilityProduction(def, fs);
   recordEvent('site','ok',`${def.name} expanded to ${fs.modules} modules.`,[aboutSite(id)]);
   log('ok',`${def.name} expanded to ${fs.modules} modules — now +${fM(pr.income)}/mo${pr.fuel>0?`, +${pr.fuel.toFixed(1)} t fuel/mo`:''}.`);
@@ -4423,7 +4426,7 @@ function empireOpex(){
   for(const id in (state.facilities||{})){ // off-world facilities: every module costs to run
     if(!facilityBuilt(id)||facilityMothballed(id)) continue; /* Phase 7: mothballed — no carrying cost */
     const mod=Math.max(1, facilityState(id).modules||1);
-    o += EMPIRE_FAC_OPEX_BASE + EMPIRE_FAC_OPEX_MODULE*(mod-1);
+    o += EMPIRE_FAC_OPEX_BASE + EMPIRE_FAC_OPEX_MODULE*(mod-1) + tourCost(id); // OV-B6: longer tours mean fewer rides
   }
   if(stationServiceTier()<3) o += EMPIRE_DEPOT_OPEX*Math.max(0, state.depot||0);  /* eval #6: an Orbital Depot looks after it */               // LEO propellant holding
   if((state.pgmRoyalty||0)>0) o += EMPIRE_BELT_OPEX;                  // Belt mining operation
@@ -5738,7 +5741,7 @@ function applyStationVisitTransfer(m,ctx,snapshot){
     const ops=stationOps(fs), current=stationCrewIds(fs), incoming=ctx.crewId&&staffRecord(ctx.crewId)?ctx.crewId:null, outgoing=current[0]||null;
     if(!incoming||!outgoing||incoming===outgoing||!services.includes('crew')) return makeDockTransferReceipt({kind:visit.kind,status:'none',services});
     ops.crewManaged=true; ops.crewIds=[...current.slice(1),incoming];
-    ops.rotationDueAbs=absMonth()+STATION_ROTATION_MONTHS; ops.rotationNotifiedAbs=-1;
+    ops.rotationDueAbs=absMonth()+crewTour(fs); ops.rotationNotifiedAbs=-1;
     log('ok',`${def.icon} ${def.name}: hard-dock crew transfer complete — ${personById(incoming)?.name||incoming} aboard; ${personById(outgoing)?.name||outgoing} returning in the capsule.`);
     return makeDockTransferReceipt({kind:visit.kind,status:'applied',services,crewInId:incoming,crewOutId:outgoing,appliedAbs:absDay()});
   }
@@ -5746,8 +5749,8 @@ function applyStationVisitTransfer(m,ctx,snapshot){
     const transfer=visit.transfer||{}, cost=round2(Math.max(0,finiteRecordNumber(transfer.cost))), months=Math.max(0,finiteRecordNumber(transfer.monthsShipped));
     if(!services.includes('cargo')) return makeDockTransferReceipt({kind:visit.kind,status:'none',services});
     /* Phase 4b: a full pod tops the station up to full; the provisions aren't bought, and the tenants pay for what was delivered */
-    const delivered=Math.max(0,FAC_SUPPLY_MONTHS-facilitySupply(visit.facilityId)), paid=stationDeliveryValue(visit.facilityId,delivered);
-    fs.supply=FAC_SUPPLY_MONTHS; fs.starvedMonths=0; state.money=round2(state.money+paid); bookCash(paid,'payout',`${def.name} supply delivery`);
+    const delivered=Math.max(0,supplyMax(visit.facilityId)-facilitySupply(visit.facilityId)), paid=stationDeliveryValue(visit.facilityId,delivered);
+    fs.supply=supplyMax(visit.facilityId); fs.starvedMonths=0; state.money=round2(state.money+paid); bookCash(paid,'payout',`${def.name} supply delivery`);
     log('ok',`${def.icon} ${def.name}: cargo pod hard-docked and transferred ${delivered.toFixed(1)} months of provisions — the station's tenants paid ${fM(paid)}.`);
     return makeDockTransferReceipt({kind:visit.kind,status:'applied',services,cargo:{monthsShipped:delivered,cost:0,paid},appliedAbs:absDay()});
   }
@@ -7779,7 +7782,7 @@ function pumpFlightArrivals(){
   if(rec.kind==='logistics'){ // 2.1: a resupply shipment reaching its destination — top up provisions, no ctx/modal
     const fs=facilityState(rec.facId), def=facilityById(rec.facId);
     if(fs){
-      fs.supply=Math.min(FAC_SUPPLY_MONTHS, (fs.supply!=null?fs.supply:FAC_SUPPLY_MONTHS)+(rec.monthsShipped||0));
+      fs.supply=Math.min(supplyMax(rec.facId), (fs.supply!=null?fs.supply:FAC_SUPPLY_MONTHS)+(rec.monthsShipped||0));
       fs.starvedMonths=0;
       log('ok',`${def?def.icon+' '+def.name:'Facility'} resupply shipment arrived — ${facilitySupplyMonths(rec.facId)} months of provisions aboard.`);
     }

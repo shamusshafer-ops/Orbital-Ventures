@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v109 — OV-B6 how long crews stay, refits, first modules
+
+On each facility: `tour` (months a crew stays, 12 if unset), `aboard` (months the crew of the day has been there), `tired` (told once), `crewSince` (`{astronaut: month}`),
+`refit` (`{i, from, design, name, start, abs, cost}`). `ownModules[id].site` marks a refitted module, which stands at that outpost only. `coreFor` (`{facility: design}`)
+is the first module picked before founding. `crewHome` (`{astronaut: {months, abs}}`) is the wear an astronaut brought home. `modDraft` gained `at` and `of`.
+A design made in v108 has no meals, exercise or washing on record, so its crew tires early until it is refitted.
+
 ## v108 — OV-B5 modules you design, and named parts that wear
 
 `ownModules` (`{own_N: {design, stats, prod, gear, ...}}`, frozen as built), `modSeq`, `modDraft` (the unsaved design).

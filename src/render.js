@@ -10661,7 +10661,8 @@ function assembly3dClearLayout(sceneId,cur,index){
 function assembly3dSceneSpec(sceneId,cur,ignoreLayout){
   return facilityAssemblySceneSpec(sceneId,cur,ignoreLayout?{}:assembly3dLayoutMap(sceneId,cur));
 }
-function assembly3dSpecKey(spec){ return spec.sceneId+'|'+spec.body+'|'+spec.nodes.map(n=>n.id+'@'+n.x.toFixed(2)+','+(n.y||0).toFixed(2)+','+n.z.toFixed(2)+','+(n.yaw||0).toFixed(2)+','+n.parent+','+(n.dockTargetPort||'')+','+(n.hidden?'hidden':'shown')).join(','); }
+const assembly3dDead=i=>{ const fs=assembly3d&&assembly3d.cur&&assembly3d.cur.fs; return fs&&fs.gear?gearDead(fs,i):null; }; // OV-B6: broken parts look broken
+function assembly3dSpecKey(spec){ return gearLook(assembly3d&&assembly3d.cur)+'|'+spec.sceneId+'|'+spec.body+'|'+spec.nodes.map(n=>n.id+'@'+n.x.toFixed(2)+','+(n.y||0).toFixed(2)+','+n.z.toFixed(2)+','+(n.yaw||0).toFixed(2)+','+n.parent+','+(n.dockTargetPort||'')+','+(n.hidden?'hidden':'shown')).join(','); }
 function assembly3dCameraDefault(sceneId,count){
   return sceneId==='station'
     ? {yaw:.72,pitch:.42,dist:Math.max(26,18+Math.sqrt(Math.max(1,count))*7),targetY:0}
@@ -10772,8 +10773,8 @@ function assembly3dSolarWings(g,{L,R,mode,textures,trim,kind}){
     g.add(wing);
   }
 }
-function assembly3dModule(d,mode,textures){
-  const own=d.design&&modInScene(d,mode==='base'); if(own){ assembly3dAddCollars(own,d,mode,assembly3dMat('#25343e',.48,.48),assembly3dMat('#aebbc3',.56,.38)); return own; } // OV-B5: your own, as built
+function assembly3dModule(d,mode,textures,dead){
+  const own=d.design&&modInScene(d,mode==='base',dead); if(own){ assembly3dAddCollars(own,d,mode,assembly3dMat('#25343e',.48,.48),assembly3dMat('#aebbc3',.56,.38)); return own; } // OV-B5: your own, as built
   const id=d.id, g=new THREE.Group(), L=Math.max(2.2,(d.len||150)/48), R=Math.max(.62,(d.dia||80)/78);
   const hull=assembly3dMat(d.color||'#b8c0c7',.34,.5,{map:textures.panels,bumpMap:textures.panels,bumpScale:.025});
   const dark=assembly3dMat('#25343e',.48,.48), trim=assembly3dMat('#aebbc3',.56,.38);
@@ -11418,7 +11419,7 @@ function assembly3dBuildStation(scene,spec){
   const glow=new THREE.Mesh(new THREE.SphereGeometry(9.28,42,28),new THREE.MeshBasicMaterial({color:0x78bfff,transparent:true,opacity:.10,side:THREE.BackSide})); glow.position.copy(earth.position); scene.add(glow);
   const textures=assembly3dModuleTextures(scene), groups=[];
   for(const n of spec.nodes){
-    const d=stationModuleDef(n.id)||stationModuleDef('can_std'), g=assembly3dModule(d,'station',textures);
+    const d=stationModuleDef(n.id)||stationModuleDef('can_std'), g=assembly3dModule(d,'station',textures,assembly3dDead(n.index));
     g.position.set(n.x,n.y,n.z);
     g.rotation.y=n.yaw||0;
     g.visible=!n.hidden;
@@ -11468,7 +11469,7 @@ function assembly3dBuildBase(scene,spec){
       skid.receiveShadow=true; site.add(skid);
     }
     const groundMounted=(d.design||['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(n.id));
-    const g=assembly3dModule(d,'base',textures);
+    const g=assembly3dModule(d,'base',textures,assembly3dDead(n.index));
     const radius=Math.max(.62,(d.dia||80)/78);
     g.position.y=assembly3dSiteLift(n.id,radius); site.add(g);
     if(!groundMounted){
@@ -11815,8 +11816,8 @@ function startAssembly3D(sceneId,cur){
     }
     if(assembly3d.dom.parentNode!==host) host.appendChild(assembly3d.dom);
     assembly3d.hostId=a.hostId; host.style.display='block'; if(fallback) fallback.style.display='none';
-    const spec=assembly3dSceneSpec(sceneId,cur), signature=assembly3dSpecKey(spec);
-    assembly3d.cur=cur; assembly3d.spec=spec; let fresh=false;
+    assembly3d.cur=cur; const spec=assembly3dSceneSpec(sceneId,cur), signature=assembly3dSpecKey(spec);
+    assembly3d.spec=spec; let fresh=false;
     if(assembly3d.sceneId!==sceneId||assembly3d.signature!==signature){
       assembly3dDisposeScene(assembly3d.scene);
       assembly3d.hoverIndex=undefined;
@@ -11954,7 +11955,7 @@ function renderStation(){
    needs, and the recoveries when the stock runs short. Shared by the Station and Base benches. */
 function manifestHTML(facId){
   const mf=supplyManifest(facId, state.manifestMonths||MANIFEST_MONTHS_DEFAULT); if(!mf) return '';
-  const cells=mf.curve.map((v,i)=>{ const c=v<=0?'var(--bad)':v<=2?'var(--warn)':'var(--ok)'; return `<div title="${dayToDate(absDay()+(i+1)*DAYS_PER_MONTH)}: ${v.toFixed(1)} mo" style="flex:1;height:${Math.max(3,Math.round(v/FAC_SUPPLY_MONTHS*22))}px;background:${c};align-self:flex-end;border-radius:1px"></div>`; }).join('');
+  const cells=mf.curve.map((v,i)=>{ const c=v<=0?'var(--bad)':v<=2?'var(--warn)':'var(--ok)'; return `<div title="${dayToDate(absDay()+(i+1)*DAYS_PER_MONTH)}: ${v.toFixed(1)} mo" style="flex:1;height:${Math.max(3,Math.round(v/supplyMax(facId)*22))}px;background:${c};align-self:flex-end;border-radius:1px"></div>`; }).join('');
   const head=mf.shortfall!=null?`<span style="color:var(--bad)">Runs out ${dayToDate(mf.shortfall)}</span>`
     :mf.low!=null?`<span style="color:var(--warn)">Low (≤2 mo) by ${dayToDate(mf.low)}</span>`
     :`<span style="color:var(--ok)">Covered for ${mf.months} months</span>${mf.auto?` <span class="dim">· auto-reorder${mf.reorders?` ×${mf.reorders}`:''}</span>`:''}`;
@@ -13093,7 +13094,7 @@ function renderInfrastructure(){
       // CE4(b): standing resupply obligation
       const sup=facilitySupplyMonths(def.id), starved=facilityStarved(def.id), rsC=resupplyCost(def.id), canRs=canResupply(def.id).ok;
       const orbitalVisit=def.body==='earth', visitRs=orbitalVisit?canFlyStationVisit(def.id,'resupply'):null, rsReady=orbitalVisit?visitRs.ok:canRs;
-      const supFrac=Math.max(0,Math.min(1, facilitySupply(def.id)/FAC_SUPPLY_MONTHS));
+      const supFrac=Math.max(0,Math.min(1, facilitySupply(def.id)/supplyMax(def.id)));
       const supCol=starved?'var(--bad)':(sup<=2?'var(--warn,#d9a441)':'var(--ok)');
       const supLabel=starved?'OUT OF SUPPLY — crew on reserves':(sup<=2?`${sup} mo of provisions — resupply soon`:`${sup} mo of provisions`);
       return `<div class="card" style="background:var(--panel2);margin-bottom:12px;border-color:${starved?'var(--bad)':def.color}">
@@ -13116,15 +13117,15 @@ function renderInfrastructure(){
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn" style="flex:1" onclick="goOutpost('${def.id}')">Modules and crew</button>
-          <button class="btn" style="flex:1" onclick="${orbitalVisit?`flyStationVisit('${def.id}','resupply',false)`:`resupplyFacility('${def.id}')`}" ${rsReady?'':'disabled'}>${orbitalVisit&&pendingStationVisit(def.id,'resupply')?'📦 Resupply visit planned':(resupplyInTransit(def.id)?'📦 Resupply en route':(facilitySupply(def.id)>=FAC_SUPPLY_MONTHS?'Fully provisioned':`${orbitalVisit?'Fly resupply':'Resupply'} · ${fM(rsC)}`))}</button>
+          <button class="btn" style="flex:1" onclick="${orbitalVisit?`flyStationVisit('${def.id}','resupply',false)`:`resupplyFacility('${def.id}')`}" ${rsReady?'':'disabled'}>${orbitalVisit&&pendingStationVisit(def.id,'resupply')?'📦 Resupply visit planned':(resupplyInTransit(def.id)?'📦 Resupply en route':(facilitySupply(def.id)>=supplyMax(def.id)?'Fully provisioned':`${orbitalVisit?'Fly resupply':'Resupply'} · ${fM(rsC)}`))}</button>
           <button class="btn" style="flex:1" onclick="expandFacility('${def.id}')" ${canEx?'':'disabled'}>Expand → ${fs.modules+1} · ${fM(ec)} · ${em} mo</button>
         </div>
         ${canEx?'':affordWidgetHTML(ec)}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px">
-          <span class="dim" title="When on, this base automatically reorders resupply the moment its provisions fall to ${AUTO_RESUPPLY_THRESHOLD} months or below — same cost, market price and en-route gate as clicking Resupply yourself. It can spend during a fuel-price spike, so watch the log.">Auto-resupply</span>
+          <span class="dim" title="When on, this base automatically reorders resupply the moment its provisions fall to ${supplyOrderAt(def.id)} months or below — same cost, market price and en-route gate as clicking Resupply yourself. It can spend during a fuel-price spike, so watch the log.">Auto-resupply</span>
           <button class="btn ghost" style="font-size:12px;padding:4px 10px;${fs.autoResupply?'border-color:var(--ignite);color:var(--ignite)':''}" onclick="toggleAutoResupply('${def.id}')">${fs.autoResupply?'On ✓':'Off'}</button>
         </div>
-        ${facilitySupply(def.id)>=FAC_SUPPLY_MONTHS?'':'<div class="dim" style="font-size:11px;margin-top:4px">Resupply cost incl. propellant at market rate.</div>'}
+        ${facilitySupply(def.id)>=supplyMax(def.id)?'':'<div class="dim" style="font-size:11px;margin-top:4px">Resupply cost incl. propellant at market rate.</div>'}
       </div>`;
     }
     const chk=canFound(def.id), reqDone=!def.reqMission||state.completed[def.reqMission];
@@ -13133,8 +13134,8 @@ function renderInfrastructure(){
       <div class="mission-name" style="font-size:15px"><span style="color:${def.color}">${def.icon} ${def.name}</span> ${reqDone?'<span class="pill">foundable</span>':`<span class="pill lock">needs ${reqName}</span>`}</div>
       <div class="sub" style="margin:2px 0 8px">${def.blurb}</div>
       <div class="dim" style="font-size:12px;margin-bottom:8px">Found at ${bodyName}: ${fM(facilityFoundCost(def.id))}${hubDiscountFor(def.id)?' (staged from your Logistics Hub, −30%)':''} · ${def.foundMonths} mo. Then expand it module by module — it produces income and propellant, and makes missions to ${bodyName} cheaper and more reliable, forever.</div>
-      <button class="btn launch" onclick="foundFacility('${def.id}')" ${chk.ok?'':'disabled'}>${chk.ok?`Establish ${def.name} · ${fM(facilityFoundCost(def.id))}`:chk.why}</button>
-      ${(reqDone&&!chk.ok&&state.money<facilityFoundCost(def.id))?affordWidgetHTML(facilityFoundCost(def.id)):''}
+      ${reqDone?coreChoiceHTML(def):''}<button class="btn launch" onclick="foundFacility('${def.id}')" ${chk.ok?'':'disabled'}>${chk.ok?`Establish ${def.name} · ${fM(coreCost(def.id))}`:chk.why}</button>
+      ${(reqDone&&!chk.ok&&state.money<coreCost(def.id))?affordWidgetHTML(coreCost(def.id)):''}
     </div>`;
   });
   /* built first, then what could be founded; the rest folds away */

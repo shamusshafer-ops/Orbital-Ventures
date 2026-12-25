@@ -37,10 +37,10 @@ function cshopSet(d){ const S=craftShop; S.design=d; S.own=true; S.K.keep(S,d); 
 function cshopWhose(own){ const S=craftShop; if(!guardOrdinaryAction('Payload design')) return; S.own=own; craftKeep(S.m,own?S.design:null); cshopDraw(); cshopSay(own?'This one flies.':'The customer\'s own satellite flies. Your design stays here until you close the workshop.'); }
 function cshopUndo(back){ const S=craftShop, from=back?S.undo:S.redo, to=back?S.redo:S.undo; if(!from.length||!guardOrdinaryAction(S.K.act)) return; cshopDrop(); to.push(S.design); cshopSet(from.pop()); cshopSay(back?'Undone.':'Done again.'); }
 const cshopWith=(d,p)=>Object.assign(craftCopy(d),{parts:d.parts.filter(q=>q.uid!==p.uid).concat([p])});
-function cshopMat(mat){ if(partKnown(PART_MATERIALS[mat].research)) cshopKeep(Object.assign(craftCopy(craftShop.design),{mat:mat==='metal'?undefined:mat}),`${PART_MATERIALS[mat].name} it is.`); }
+function cshopMat(mat){ if(craftShop.at!=null) return cshopSay('The hull is up there already. What is in it and on it can change.'); if(partKnown(PART_MATERIALS[mat].research)) cshopKeep(Object.assign(craftCopy(craftShop.design),{mat:mat==='metal'?undefined:mat}),`${PART_MATERIALS[mat].name} it is.`); }
 function cshopTest(on){ cshopKeep(Object.assign(craftCopy(craftShop.design),{tested:!!on}),on?'Everything that folds is unfolded once on the ground first.':'No test on the ground.'); }
 function cshopBody(id){ // what no longer fits is taken off and named
-  const S=craftShop; if(S.design.body===id||!craftOpen(bodyOf(id))) return; cshopDrop(); const d=Object.assign(craftCopy(S.design),{body:id,parts:[]}), lost=[];
+  const S=craftShop; if(S.design.body===id||!craftOpen(bodyOf(id))) return; if(S.at!=null) return cshopSay('The hull is up there already. What is in it and on it can change.'); cshopDrop(); const d=Object.assign(craftCopy(S.design),{body:id,parts:[]}), lost=[];
   for(const p of S.design.parts){ const q=Object.assign({},p), [lo,hi]=craftSpan(d,p.def,p.on); q.y=Math.round(clampA(p.y,lo,hi)*100)/100; if(craftRefuses(d,q)){ const r=craftRoom(d,p.def,p.n); if(!r){ lost.push(partOf(p.def).name.toLowerCase()); continue; } Object.assign(q,r,{uid:p.uid}); } d.parts.push(q); } S.far=0; cshopKeep(d,`${bodyOf(id).name}.${lost.length?` Taken off, no room: ${lost.join(', ')}.`:''}`);
 }
 const cshopMany=def=>craftShop.K.many(def);
