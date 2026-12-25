@@ -139,7 +139,7 @@ function hangarBuildKey(e){ // true when the key was ours
   if((k==='Delete'||k==='Backspace')&&h.sel&&!h.hold){ hangarAct('one',h.sel); return true; } return false;
 }
 /* ---- panels ---- */
-function hangarPartCardHTML(d){ const e=d.engId&&ENGINES[d.engId], s=d.phys.propMass?`${d.phys.propMass} t`:e?`${fI(Math.round(e.thrustVac))} kN`:d.phys.dryMass?`${d.phys.dryMass} t`:''; return `<button type="button" class="hangar-card" data-part="${d.id}" title="${esc(d.blurb||'')}" onpointerdown="hangarCardDown(event,'${d.id}')" onclick="hangarCardKey(event,'${d.id}')">${esc(d.name)}<span>${s}</span></button>`; }
+function hangarPartCardHTML(d){ const e=d.engId&&ENGINES[d.engId], s=d.phys.propMass?`${d.phys.propMass} t`:e?`${fI(Math.round(e.thrustVac))} kN`:d.phys.dryMass?`${d.phys.dryMass} t`:''; return `<button type="button" class="hangar-card" data-part="${d.id}" title="${esc(d.blurb||'')}" onpointerdown="hangarCardDown(event,'${d.id}')" onclick="hangarCardKey(event,'${d.id}')">${partThumb(d)}${esc(d.name)}<span>${s}</span></button>`; }
 function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
   const sec=(t,f)=>{ const x=pick(f); return x?`<h3>${t}</h3>${x}`:''; };

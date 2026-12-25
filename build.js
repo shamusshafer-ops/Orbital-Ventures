@@ -77,30 +77,16 @@ function createBuildArtifacts(root = ROOT) {
   if (shell[afterIdx] === 13) afterIdx++; // CR in CRLF
   if (shell[afterIdx] === 10) afterIdx++; // LF
   const after = shell.slice(afterIdx);
-  // Launch-site models: a plain script, so it loads from file:// and is inlined in the release.
-  const kitFile = path.join(root, 'assets', 'cape-models.js'), hasKit = fs.existsSync(kitFile);
-  const kitScript = hasKit ? Buffer.concat([Buffer.from('<script>'), read(kitFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
-  // The Moon landing's cockpit and ground, the same way.
-  const landFile = path.join(root, 'assets', 'landing-art.js'), hasLand = fs.existsSync(landFile);
-  const landScript = hasLand ? Buffer.concat([Buffer.from('<script>'), read(landFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
-  // The lander workshop's parts.
-  const shopFile = path.join(root, 'assets', 'lander-kit.js'), hasShop = fs.existsSync(shopFile);
-  const shopScript = hasShop ? Buffer.concat([Buffer.from('<script>'), read(shopFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
-  // The parts for the outside of a rocket.
-  const outFile = path.join(root, 'assets', 'rocket-kit.js'), hasOut = fs.existsSync(outFile);
-  const outScript = hasOut ? Buffer.concat([Buffer.from('<script>'), read(outFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
-  // The parts for satellites and probes.
-  const craftFile = path.join(root, 'assets', 'craft-kit.js'), hasCraft = fs.existsSync(craftFile);
-  const craftScript = hasCraft ? Buffer.concat([Buffer.from('<script>'), read(craftFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
-  // The modules for stations and bases.
-  const stationFile = path.join(root, 'assets', 'station-kit.js'), hasStation = fs.existsSync(stationFile);
-  const stationScript = hasStation ? Buffer.concat([Buffer.from('<script>'), read(stationFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
+  // Blender art: plain scripts, so they load from file:// and are inlined in the release. In order: the launch site, the bench part
+  // pictures, the Moon landing's cockpit and ground, and the parts of the lander, rocket-outside, satellite and station workshops.
+  const kits = ['cape-models.js', 'part-art.js', 'landing-art.js', 'lander-kit.js', 'rocket-kit.js', 'craft-kit.js', 'station-kit.js'].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
+  const kitScript = Buffer.concat(kits.flatMap((f) => [Buffer.from('<script>'), read(path.join(root, 'assets', f)), Buffer.from('</script>\n')]));
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);
   // Phaser and Three.js go inside the release, so it needs no internet connection.
   const beforeRelease = inlineVendor(before, root);
-  const releaseHtml = Buffer.concat([beforeRelease, textureScript, kitScript, landScript, shopScript, outScript, craftScript, stationScript, scriptBlock, after]);
-  const devTags = Buffer.from((hasKit ? '<script src="assets/cape-models.js"></script>\n' : '') + (hasLand ? '<script src="assets/landing-art.js"></script>\n' : '') + (hasShop ? '<script src="assets/lander-kit.js"></script>\n' : '') + (hasOut ? '<script src="assets/rocket-kit.js"></script>\n' : '') + (hasCraft ? '<script src="assets/craft-kit.js"></script>\n' : '') + (hasStation ? '<script src="assets/station-kit.js"></script>\n' : '') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
+  const releaseHtml = Buffer.concat([beforeRelease, textureScript, kitScript, scriptBlock, after]);
+  const devTags = Buffer.from(kits.map((f) => `<script src="assets/${f}"></script>\n`).join('') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
   // Tier 0.1 (2026-08-04): the dev build doesn't carry the file://-safety constraint the release build
   // does (embeddedTextureScript's comment above explains why the release needs it) — index.html is run
   // from a folder that already has assets/ sitting right next to it, so map3dPhotoTexture/cape3dTexture's
