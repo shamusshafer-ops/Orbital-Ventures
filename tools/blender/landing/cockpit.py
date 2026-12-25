@@ -1,5 +1,6 @@
 """The lander's cockpit, seen by the pilot. blender -b --factory-startup -P cockpit.py -- <out folder> [scale] [samples]
-Everything is laid out in the pixels of a 2400 x 1080 picture. The window and each gauge are real holes, so the game shows through them."""
+The pilot stands at the left of two small triangular windows, as in Apollo; the other astronaut's shows to the right.
+Everything is laid out in the pixels of a 2400 x 1080 picture. The windows and each gauge are real holes, so the game shows through them."""
 import bpy, math, random, sys, os, json
 A = sys.argv[sys.argv.index('--')+1:]; OUT = A[0]; SCALE = float(A[1]) if len(A) > 1 else 1; SPP = int(A[2]) if len(A) > 2 else 200
 W, H, D = 2400, 1080, 1.3; random.seed(7)
@@ -69,7 +70,7 @@ def knob(x, y, z, r=.016):
     cyl(x, y, z+.002, r*1.25, .004, STEEL, seg=40); o = cyl(x, y, z+.012, r, .02, BLACK, seg=22, bev=.002); a = random.uniform(-2, 2); box(x+math.sin(a)*r*.55, y+math.cos(a)*r*.55, z+.0225, .0018, r*.8, .001, LABEL, (0, 0, -a), 0)
 def breaker(x, y, z, rot=(0, 0, 0)): cyl(x, y, z, .0058, .010, BLACK, rot, 18, .0012)
 # --- the main panel ---
-G = {'thrust': (300, 742, 500, 1034), 'ball': (546, 742, 838, 1034), 'tapes': (884, 742, 1124, 1034), 'down': (1170, 742, 1462, 1034), 'cross': (1508, 742, 1800, 1034), 'map': (1846, 742, 2100, 1034)}
+G = {'thrust': (300, 742, 500, 1034), 'ball': (546, 742, 838, 1034), 'tapes': (884, 742, 1124, 1034), 'cross': (1170, 742, 1462, 1034), 'computer': (1508, 742, 1860, 1034)}
 LAMPS = [(620+i*196, 674, 620+i*196+180, 710) for i in range(6)]
 ROUND = {'ball', 'cross'}; Z = -D
 hole = {k: circ((r[0]+r[2])/2, (r[1]+r[3])/2, 146) if k in ROUND else rrect(*r, 16) for k, r in G.items()}
@@ -81,7 +82,7 @@ for k, r in G.items():
     for x, y in ((X0, Y0), (X1, Y0), (X0, Y1), (X1, Y1)): screw(x+(.004 if k in ROUND else -.004)*(1 if x < flat(cx, 0)[0] else -1)*(1 if k not in ROUND else -1), y, Z+(.0135 if k not in ROUND else .003))
 for r_ in list(G.values())+LAMPS: x, y, _ = flat((r_[0]+r_[2])/2, (r_[1]+r_[3])/2); z = Z-.03 if r_ in G.values() else -1.268; box(x, y, z, (r_[2]-r_[0]+24)/1000, (r_[3]-r_[1]+(24 if z < Z else 8))/1000, .001, CLEAR, bev=0)
 # between the gauges: switches, and a row along the bottom edge
-for i, gx in enumerate((523, 861, 1147, 1485, 1823)):
+for i, gx in enumerate((523, 861, 1147, 1485, 1884, 1950, 2016, 2082)):
     for j, gy in enumerate((800, 880, 960)): x, y, _ = flat(gx, gy); (toggle if (i+j) % 4 else knob)(x, y, Z, *([] if (i+j) % 4 == 0 else [(i*j) % 3 != 1])) if (i+j) % 4 else knob(x, y, Z, .010)
 for i in range(44):
     x, y, _ = flat(300+i*42, 1066); toggle(x, y, Z, (i*7) % 5 != 0) if i % 9 != 4 else knob(x, y, Z, .011)
@@ -94,20 +95,37 @@ plate(rounded([(130, 664), (2270, 664), (2300, 722), (100, 722)], 14), lamp_hole
 for l in LAMPS: plate(rrect(l[0]-5, l[1]-5, l[2]+5, l[3]+5, 7), [rrect(*l, 5)], Z+.055, .006, STEEL, .0012)
 tube([px(118, 662, -1.24), px(500, 658, -1.24), px(1200, 656, -1.24), px(1900, 658, -1.24), px(2282, 662, -1.24)], .010, RUBBER)
 for x in (560, 1840): a, b, c = px(x, 692, -1.245); screw(a, b, c+.004, .007)
-# --- the window: a wide middle pane and two side panes ---
-mid = rounded([(560, 62), (1840, 62), (1930, 700), (470, 700)], 60); left = rounded([(110, 130), (500, 66), (410, 700), (60, 700)], 46); right = [(W-x, y) for x, y in reversed(left)]
-ZW = -1.72; plate([(-900, -700), (3300, -700), (3300, 1500), (-900, 1500)], [mid, left, right], ZW, .05, HULL, .006)
-for P in (mid, left, right):
-    plate(grow(P, 24), [grow(P, 3)], ZW+.022, .018, DARK, .004); plate(grow(P, 7), [grow(P, -4)], ZW+.030, .012, RUBBER, .005)
-    Q = grow(P, 15); L = [0]
+# --- the two windows ---
+def inset(P, d):
+    """the same outline, d pixels further out"""
+    N = len(P); area = sum(P[i-1][0]*P[i][1]-P[i][0]*P[i-1][1] for i in range(N)); sg = 1 if area > 0 else -1; out = []
+    for i in range(N):
+        a, b = P[i-1], P[(i+1) % N]; ux, uy = b[0]-a[0], b[1]-a[1]; q = math.hypot(ux, uy) or 1; out.append((P[i][0]+sg*uy/q*d, P[i][1]-sg*ux/q*d))
+    return out
+mine = rounded([(268, 78), (1296, 78), (1322, 652), (1240, 690), (1052, 690)], 58, 12); theirs = rounded([(1612, 128), (2330, 92), (1790, 640), (1650, 640)], 44, 12)
+ZW = -1.72; plate([(-900, -700), (3300, -700), (3300, 1500), (-900, 1500)], [inset(mine, 26), inset(theirs, 20)], ZW, .05, HULL, .006)
+for P, w in ((mine, 26), (theirs, 20)):
+    plate(inset(P, w+30), [inset(P, w-4)], ZW+.024, .020, DARK, .005); plate(inset(P, w+4), [inset(P, w*.45)], ZW-.020, .030, HULL, .006); plate(inset(P, w*.6), [P], ZW-.050, .020, RUBBER, .005)
+    Q = inset(P, w+13); L = [0]
     for i in range(len(Q)): L.append(L[-1]+math.dist(Q[i], Q[(i+1) % len(Q)]))
-    n = max(10, int(L[-1]/92))
+    n = max(10, int(L[-1]/84))
     for s in range(n):
-        t = L[-1]*s/n; i = next(i for i in range(len(Q)) if L[i+1] >= t); u = (t-L[i])/max(1e-6, L[i+1]-L[i]); a, b = Q[i], Q[(i+1) % len(Q)]; x, y, z = px(a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, ZW+.034); screw(x, y, z, .0062)
-# frames that stand in from the hull
-for x0, x1 in ((455, 533), (1867, 1945)):
-    s = 1 if x0 < 1200 else -1; a = px((x0+x1)/2-s*0, 380, -1.66); box(a[0], a[1], a[2], .030, .98, .05, HULL, (0, 0, math.radians(s*-7.6)), .006)
-box(*px(1200, 20, -1.60), 3.0, .055, .10, HULL, bev=.008)
+        t = L[-1]*s/n; i = next(i for i in range(len(Q)) if L[i+1] >= t); u = (t-L[i])/max(1e-6, L[i+1]-L[i]); a, b = Q[i], Q[(i+1) % len(Q)]; x, y, z = px(a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, ZW+.036); screw(x, y, z, .0062)
+# the wall between and beside them
+def slab(x0, y0, x1, y1, z, m, t=.02, bev=.005): a = px((x0+x1)/2, (y0+y1)/2, z); b, c = px(x0, y0, z), px(x1, y1, z); return box(a[0], a[1], a[2], c[0]-b[0], b[1]-c[1], t, m, bev=bev)
+slab(1405, -60, 1530, 720, -1.64, HULL, .07, .010); slab(1418, 330, 1517, 640, -1.592, PANEL, .02)
+for j in range(4):
+    for i in range(2): x, y, _ = px(1445+i*46, 372+j*66, -1.58); (toggle if (i+j) % 3 else knob)(x, y, -1.58) if (i+j) % 3 else knob(x, y, -1.58, .012)
+for y in (350, 620):
+    for x in (1428, 1507): a = px(x, y, -1.581); screw(*a, .005)
+CARD = mat('card', (.80, .78, .69), .85, wear=.12); INK = mat('ink', (.10, .10, .12), .8); a = px(1467, 200, -1.60); slab(1414, 92, 1521, 306, -1.60, CARD, .004, .001)              # the cue card
+for i, t in enumerate(('LANDING', '1000  28 DN', '300   26', '200   18', '100   10', '50     5', '20     3', 'CONTACT', 'ENGINE OFF')): a = px(1467, 114+i*22, -1.597); text(t, a[0], a[1], a[2], .0165 if i else .020, INK)
+for pts in ([(300, 360), (770, 640)], [(150, 520), (470, 700)]):                                                                                                   # ribs in the hull, below the sloping edge
+    a, b = px(*pts[0], -1.68), px(*pts[1], -1.68); box((a[0]+b[0])/2, (a[1]+b[1])/2, a[2], math.dist(a[:2], b[:2]), .035, .04, HULL, (0, 0, math.atan2(b[1]-a[1], b[0]-a[0])), .006)
+for k in range(3): P = [px(230+k*20+t*88, 420+k*20+t*48, -1.655) for t in range(6)]; tube(P, .006, WIRE[k])
+slab(470, 560, 690, 690, -1.60, PANEL, .03); [breaker(*px(496+i*34, 588+j*36, -1.578)) for i in range(6) for j in range(3)]; a = px(580, 676, -1.582); text('STAGE', a[0], a[1], a[2], .012)
+slab(1880, 600, 2230, 700, -1.62, HULL, .05, .01); box(*px(1200, 14, -1.60), 3.0, .050, .10, HULL, bev=.008)
+a, b = px(1475, 8, -1.45), px(1475, 60, -1.45); cyl(*b, .026, .07, BLACK, (math.radians(65), 0, 0), 28, .004); tube([a, px(1500, 20, -1.42), b], .006, RUBBER)                    # a lamp on a stalk
 # --- overhead, sides ---
 a = px(1200, -38, -1.42); box(a[0], a[1], a[2], 3.2, .10, .20, DARK, (math.radians(24), 0, 0), .01)
 for i in range(26):
@@ -131,7 +149,7 @@ for s, name in ((-1, 'THROTTLE'), (1, 'ATTITUDE')):
 # --- light: a dim cabin, moonlight up through the window, lamps over the panel ---
 def area(loc, rot, size, power, col): l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = size; l.energy = power; l.color = col; o = bpy.data.objects.new('a', l); o.location = loc; o.rotation_euler = rot; o.visible_camera = False; C.objects.link(o)
 area((0, .15, -2.4), (math.radians(180), 0, 0), (3.4, 1.6), 60, (.86, .92, 1)); area((0, .62, -.72), (math.radians(28), 0, 0), (2.2, .16), 15, (1, .88, .70)); area((-1.5, .7, -.2), (math.radians(35), math.radians(-38), 0), (.5, .5), 14, (1, .82, .62)); area((1.4, .2, .3), (0, math.radians(35), 0), (.8, .8), 7, (.66, .78, 1))
-for x, y in ((523, 724), (1147, 724), (1823, 724)): a = flat(x, y); l = bpy.data.lights.new('p', 'POINT'); l.energy = .12; l.color = (1, .72, .42); l.shadow_soft_size = .012; o = bpy.data.objects.new('p', l); o.location = (a[0], a[1], Z+.07); C.objects.link(o)
+for x, y in ((523, 724), (1147, 724), (1884, 724)): a = flat(x, y); l = bpy.data.lights.new('p', 'POINT'); l.energy = .12; l.color = (1, .72, .42); l.shadow_soft_size = .012; o = bpy.data.objects.new('p', l); o.location = (a[0], a[1], Z+.07); C.objects.link(o)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.03, .035, .045, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .5
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); C.objects.link(co); S.camera = co; cam.sensor_fit = 'HORIZONTAL'; cam.angle = 2*math.atan(1.2/D); cam.clip_start = .01
 R = S.render; R.engine = 'CYCLES'; R.resolution_x = W; R.resolution_y = H; R.resolution_percentage = int(100*SCALE); R.film_transparent = True; R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'; R.image_settings.color_depth = '8'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .75

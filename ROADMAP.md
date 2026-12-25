@@ -50,6 +50,7 @@
 - [x] **OV-F1 · Honest flights** — `35aa0ec`
 - [x] **OV-F2 · Engine cutoff and the cause of a failure** — `578d530`. Owner to judge after five flights whether the cutoff is still worth changing.
 - [x] **OV-F3 · Fly the landing** — `e4f5308`, `575e716`. Owner's verdict 2026-12-25, after flying the cockpit version: keep it.
+  - Extended 2026-12-25 at the owner's request: four landing places in turn, sharper ground at touchdown, an Apollo-style window and a view from outside. Owner's verdict open.
   - *Done when:* pilot and autopilot share one flight model, a reload cannot replay a bad landing, and payment happens once. *Drop if:* the owner always chooses the autopilot.
 
 <a id="phase-3"></a>

@@ -62,8 +62,8 @@ built-in font. To rebuild after editing a script:
 
 ## Moon landing art (2026-12-25)
 
-`landing-art.js` holds the cockpit, the lunar ground, its boulders and the lander's shadow. All of it is made from nothing by
-`tools/blender/landing/cockpit.py` and `moon.py` (Blender 5.3, Cycles) and packed by `pack.py`. No outside images or models.
+`landing-art.js` holds the cockpit, the lander, the lunar ground, its boulders and the lander's shadow. All of it is made from nothing by
+`tools/blender/landing/cockpit.py`, `lander.py` and `moon.py` (Blender 5.3, Cycles) and packed by `pack.py`. No outside images or models.
 
 ## Libraries (2026-12-25)
 

@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v101 — places to land
+
+`state.landing` is `{hand, flown, rims, auto}`. `flown` counts settled landings and picks the next place; `rims` replaces `rim` and holds the places whose bonus spot was landed on softly by hand. A landing's `env` and `state.lastDebrief.landing` gain `place`; without one it is Tranquility.
+
 ## v100 — OV-F3 landing from the cockpit
 
 An order in `launchTxn.decision.data.cmds` is `[step, throttle %, lean ahead, lean right]`; the fourth number is missing in v99 landings and reads as 0. `state.lastDebrief.landing` gains `z`, metres right of the centre line.

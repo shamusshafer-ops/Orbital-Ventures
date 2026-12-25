@@ -9376,3 +9376,21 @@ The owner found the first side view too crude to fly, and asked for held-key con
 **Evidence.** `test-piloted-landing.js` (65), `test-offline-build.js` (14); full suite 243 of 244 with the known skip; the autopilot soft in all 852 trials; in Edge a landing by real key presses, a crash, and one payment. With the network off: headquarters, the solar map, a launch and the landing, all in 3D.
 
 **Limits.** The ground still looks a little soft at touchdown. There is one approach and one pair of sites. The art is rebuilt by hand with `tools/blender/landing`, not by `build.js`.
+
+## Moon landing: four places and sharper ground — 2026-12-25
+
+**What changed.** Landings now go round four places in order: Sea of Tranquility, Descartes Highlands, Hadley Rille, South Pole. Each has its own ground, sun, safe plain and bonus spot (crater rim, ridge, valley edge, crest). Nothing is rolled: `state.landing.flown` picks the place, and the saved landing keeps it. The autopilot may go to a bonus spot only where the owner has landed on that one by hand; elsewhere it takes the plain.
+
+**The ground.** A new innermost square covers both spots at 25 cm a pixel, four times finer than before. Below that, soil drawn at its true size takes over, and loose stones with their own shadows appear for the last 55 m.
+
+**Bug fixed.** Closing the cockpit gives its graphics context back, and the browser reports that late. The game took it for a failure, so every landing after the first in a session used the flat side view. Only a loss in the open view counts now.
+
+**Limits.** The pay and the flying are the same at all four places; only the ground, the light and where the spots lie differ. The hills are looks only: height is still measured from the level of the landing spot. Real place names, invented ground.
+
+## Moon landing: an Apollo window and a view from outside — 2026-12-25
+
+**What changed.** The owner asked whether the wide windscreen was realistic. It was not: Apollo's lander had two triangular windows of about 2 square feet, each showing about 95° outboard, 15° inboard and 65° down. The pilot now stands at the left one, and part of the other shows to the right. The straight-down camera and the approach map, both invented, are gone. In their place are a scale etched on the glass, in degrees below straight ahead, and a guidance computer that gives the angle where the lander will come down and the distance to both spots.
+
+**Outside.** V, or the View button, switches to a chase camera at any time. Drag to look round. It shows a lander built in Blender (`tools/blender/landing/lander.py`), engine glow, thruster puffs, dust, shadows, and the pieces after a crash. The same instruments sit in a strip below.
+
+**Limits.** The site outlines and names on the glass are still an aid Apollo did not have. The window shows a little more to the right than Apollo's did (about 30°). The lander looks the same whatever the design flown.
