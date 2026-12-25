@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawBelief:{}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -3707,7 +3707,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3725,6 +3725,7 @@ function loadOrderSpec(s){
   if(s.livery) state.livery=Object.assign(defaultLivery(),plainRecord(s.livery));
   if(s.testLevel!=null) state.testLevel=s.testLevel;
   if(typeof s.rehearsal==='boolean') state.rehearsal=s.rehearsal;
+  state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
 }
 // Gate 1 quote authority. `calculateLaunchQuote` is deliberately pure: it
 // receives a frozen numeric snapshot and cannot read or mutate campaign state.
@@ -6371,8 +6372,9 @@ function computeVehicle(){
 // Freeze the physical launch stack into mission playback. The renderer must not infer flight
 // performance from a mission label: it receives the exact engines, propellant, structural mass,
 // payload and current research multipliers that were used to approve this vehicle at launch.
-function flightPhysicsSpec(m, vehicle){
-  const v=vehicle||computeVehicle(), thrustK=thrustMult(), ispK=ispMult();
+/* flown: how it was flown (OV-F2: cutoff, thrustK, ispK). Without it, the flight as commanded. */
+function flightPhysicsSpec(m, vehicle, flown){
+  const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
     const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st), dia=stageDia(st);
     return {engine:e.id,prop:st.prop,dry:masses.dry,wet:masses.wet,count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
@@ -6381,7 +6383,7 @@ function flightPhysicsSpec(m, vehicle){
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
   // Crewed flights fly a capsule, so they carry no payload fairing.
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
-  return {payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing};
+  return Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null);
 }
 // #37 Max-Q structural check: the real peak dynamic pressure (kPa) THIS vehicle experiences flying
 // THIS mission's ascent, from the same integrated trajectory the 3D flight uses (drag/thrust/gravity-
@@ -6437,7 +6439,8 @@ function flightReport(m, vehicle, sim, outcome, dockingCapability){
   const report={mission:m.name,target,payload,delivered,days,requiredDv,liftoff:v.liftoff||0,totalDv:v.totalDv||0,twr:v.twr||0,
     stages:(v.sm||[]).length,crew:m.crew||0,outcome:kind,failure:(outcome&&outcome.story)||'',subsystem:(outcome&&outcome.subsystem)||'',
     distanceKm: days>0 ? Math.round(days*86400*29.78) : (m.reqDv>=9000?40000:launchDayDownrangeKm(m,v)) };
-  if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v);
+  if(outcome&&outcome.flown&&days===0){ report.planKm=Math.max(1,Math.round(outcome.flown.planKm)); report.distanceKm=Math.max(1,Math.round(outcome.flown.km)); report.flown=outcome.flown; }
+  if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v,outcome.flown,outcome.fault&&outcome.fault.t);
   if(docking.operations.length) report.docking={phase:FLIGHT_PHASE_LABEL.docking,count:docking.operations.length,guidance:docking.guidance,
     operations:docking.presentation.map(plainRecord)};
   return report;
@@ -6762,8 +6765,8 @@ function nearMissText(nm){
   return ` ⚠ Close call — ${nm.label} held at ${Math.round(nm.rel*100)}%, ${pretty} point${pretty==='1'?'':'s'} from failing.`;
 }
 /* OV-F1: where a rocket that fails in the climb is lost. The flight on screen, the debrief and the last-flight card all read this. */
-function ascentLossPoint(m,v){
-  try{ const plan=cape3dTrajectoryPlan(flightPhysicsSpec(m,v),{isOrbital:missionReachesOrbit(m),reqDv:(m&&m.reqDv)||0}), q=cape3dAscentAt(plan,ASCENT_FAIL_FRAC);
+function ascentLossPoint(m,v,flown,t){
+  try{ const plan=cape3dTrajectoryPlan(flightPhysicsSpec(m,v,flown),{isOrbital:missionReachesOrbit(m),reqDv:(m&&m.reqDv)||0}), q=t!=null&&plan?cape3dTrajectorySample(plan,'ascent',t/plan.burnoutTime):cape3dAscentAt(plan,ASCENT_FAIL_FRAC);
     return q?{t:Math.round(q.t*10)/10,altitudeKm:q.altitudeKm,distanceKm:q.xKm,speedMps:Math.round(q.speedMps)}:null; }catch(e){ return null; }
 }
 const endedInClimb=o=>!!o&&o.failPhase==='ascent'&&/^(loss|abort|scrub)$/.test(o.kind); // a partial flew on
@@ -6776,7 +6779,11 @@ function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability){ /* Phase 
   out.shown=shown;
   if(out.nearMiss){ const s=known.subsystems.find(x=>x.key===out.nearMiss.key); if(s) out.nearMiss.rel=s.rel; }
   out=abortToOrbit(out,m);
-  if(endedInClimb(out)){ const at=ascentLossPoint(m,v); if(at) out.lost=at; }
+  /* OV-F2: what broke and how the flight went. The seed comes from the campaign's own stream without advancing it, so the odds and every later draw are untouched */
+  const rnd=sideDraws(((Number(state.randomState)||0)^((state.flights||0)*7919)^0x5bd1e995)>>>0);
+  const flown=drawFlown(m,v,out,rnd); if(flown) out.flown=flown;
+  const fault=out.kind!=='success'&&out.subsystem?drawFault(m,v,out,rnd,flown):null; if(fault) out.fault=fault;
+  if(endedInClimb(out)){ const at=ascentLossPoint(m,v,flown,fault&&fault.t); if(at) out.lost=at; }
   return out;
 }
 /* Phase 3 — Digital Computer: a flight computer that can re-plan the ascent saves some upper-stage and staging
@@ -8295,6 +8302,7 @@ function finalizeLaunch(ctx, ops){
     // "reward for risk" lever once reliability alone stops being the interesting choice.
     const firstOfDesign=!!ctx.maiden; // OV-C1.4: frozen at liftoff with the exact hardware flown
     if(firstOfDesign) payout*=(1+FIRST_DESIGN_PAYOUT_BONUS);
+    if(outcome.flown&&outcome.flown.hit) payout*=(1+AIM_BONUS); // OV-F2: it came down where the ship was waiting
     const rep=Math.max(0,Math.round(((routine?2:m.rep)+opsRep+(firstOfDesign?FIRST_DESIGN_REP_BONUS:0))*doctrineMult('rep'))); // CE3(a): Statecraft lifts reputation gain
     addSupport(routine?supportDelta('routineSuccess'):clampA(2+(m.rep||5)*0.05,2,10), 'routineSuccess'); // #8: a win lifts public mood, scaled by how big a win
     if(m.tanker){
@@ -8311,7 +8319,7 @@ function finalizeLaunch(ctx, ops){
       const scoopTxt = (!routine && state.scooped[m.id]) ? ' (scooped — reduced first-time payout)' : '';
       const firstTxt = firstOfDesign ? ` This vehicle's maiden flight — a +${Math.round(FIRST_DESIGN_PAYOUT_BONUS*100)}% prestige premium and +${FIRST_DESIGN_REP_BONUS} rep for flying it new.` : '';
       const crewResult=crewed?(m.stationVisit&&stationSettlement&&stationSettlement.transfer&&stationSettlement.transfer.status==='applied'?' Crew transfer complete.':` Crew of ${m.crew} home safe.`):'';
-      log('ok',`${m.name}: SUCCESS.${crewResult} +${fM(payout)}, +${rep} rep, +${sciGain} sci. (reliability ${(rel*100|0)}%)${qTxt}${scoopTxt}${firstTxt}${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
+      log('ok',`${m.name}: SUCCESS.${crewResult} +${fM(payout)}, +${rep} rep, +${sciGain} sci. (reliability ${(rel*100|0)}%)${qTxt}${scoopTxt}${firstTxt}${outcome.flown&&outcome.flown.hit?' '+aimText(outcome.flown):''}${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
     }
     const launchedDepotUse=ctx.depotUse==null?(state.depotUse||0):ctx.depotUse;
     if(m.profile && launchedDepotUse>0){ state.depot=Math.max(0,state.depot-launchedDepotUse);
@@ -8502,7 +8510,7 @@ function finalizeLaunch(ctx, ops){
     recovering: resolution.vehicleDisposition==='recovered' && snapStages.length>1 && failPhase!=='ascent',
     hasCapsule: resolution.crewCapsuleFitted!=null?resolution.crewCapsuleFitted:!!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
-    reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,v), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
+    reqDv: m.reqDv||9400, failT:endedInClimb(outcome)&&outcome.fault?outcome.fault.t:null, physics:flightPhysicsSpec(m,v,outcome.flown), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
     docking:plainRecord(ctx.docking||null),rendezvous:plainRecord(ctx.docking&&ctx.docking.presentation||[]),
     // #38: reuse the earlier roll if a live decision (weather/live-call/rescue) already opened this
     // overlay — resumeFlightForDecision's Object.assign would otherwise clobber A.spec.night mid-flight,
@@ -8730,6 +8738,7 @@ const INV_TEST_MULT=0.5, INV_TEST_FLIGHTS=3, INV_TEST_FLIGHTS_AUTO=5, INV_TRIM=0
 const INV_PROGRAMS={
   inspect: {icon:'🔍', label:'Inspect the hardware', months:1, costFrac:0.15, floor:0.2},
   test:    {icon:'🧪', label:'Integrated testing',   months:1, costFrac:0.35, floor:0.4},
+  fix:     {icon:'🔧', label:'Fix one part',         months:1.5, costFrac:0.35, floor:0.4}, // OV-F2: for a player who has read the evidence
   redesign:{icon:'🛠', label:'Redesign',             months:3, costFrac:0.70, floor:0.8},
 };
 let _hazardTruth=false; /* true only while resolveFlight rolls an outcome */
@@ -8781,13 +8790,14 @@ function openInvestigation(ctx,outcome){
   const est=flawEstimate(sub);
   const flaw=state.flaws[sub]?true:campaignRandom()<FLAW_PRIOR;
   if(flaw) state.flaws[sub]=true;
+  state.flawPart=state.flawPart||{}; if(flaw&&!state.flawPart[sub]&&outcome.fault) state.flawPart[sub]=outcome.fault.part; /* never shown: the readings are */
   /* an earlier open investigation of the same subsystem folds into this one */
   state.investigations.forEach(x=>{ if(x.sub===sub&&x.status==='open'&&!x.program){ x.status='closed'; x.closedWhy='superseded'; } });
   const known=state.flawBelief[sub]===1; /* already confirmed by an inspection */
   state.flawBelief[sub]=known?1:est;
   state.invSeq=(state.invSeq||0)+1;
   const inv={id:'inv'+state.invSeq, missionId:ctx.m.id, mName:ctx.m.name, sub, abs:absDay(), kind:outcome.kind, flight:ctx.transactionId||null,
-    basis:round2(Math.max(0.5,ctx.flightExpense||0)), est:known?1:est, finding:known?'flaw':null, status:'open', program:null, closedWhy:null};
+    basis:round2(Math.max(0.5,ctx.flightExpense||0)), est:known?1:est, finding:known?'flaw':null, status:'open', program:null, closedWhy:null, reads:outcome.fault?plainRecord(outcome.fault.reads):null, sound:[]};
   state.investigations.push(inv);
   if(state.investigations.length>INV_KEEP) state.investigations=state.investigations.slice(-INV_KEEP);
   log('bad',`Investigation opened — ${ctx.m.name}: ${(SUBSYS_LABEL[sub]||sub).toLowerCase()}. ${known?'A known design flaw struck again.':`Design flaw or one-off? Estimate ${Math.round(est*100)}% flaw.`}`);
@@ -8804,6 +8814,17 @@ function invProgramQuote(inv,kind){
   if(kind==='redesign'&&SUBSYS_SPECIALISTS[inv.sub]&&!(bestSpecialistSkill(inv.sub)>0)){ months+=1; cost=round2(cost*1.3); note=`no ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} specialist: +1 mo, +30%`; }
   return {kind, icon:p.icon, label:p.label, months, cost, note};
 }
+/* OV-F2: repair the part the readings point to. Half the price of a redesign, and it does nothing if the guess is wrong */
+function partFixQuote(inv,part){ const def=inv&&FAULTS[inv.sub]; return inv&&inv.status==='open'&&!inv.program&&inv.reads&&def&&def.parts[part]&&!(inv.sound||[]).includes(part)?Object.assign(invProgramQuote(inv,'fix'),{part}):null; }
+function completePartFix(inv,name,flaw){
+  const sub=inv.sub, part=inv.program.part, label=FAULTS[sub].parts[part], was=state.flawPart&&state.flawPart[sub];
+  if(flaw&&(!was||was===part)){ delete state.flaws[sub]; delete state.flawPart[sub]; delete state.flawBelief[sub];
+    inv.finding='flaw'; inv.fixed=part; inv.status='closed'; inv.closedWhy='redesigned'; recordInvestigation(inv,'ok',`the ${label} had a design flaw, now fixed`); log('ok',`🔧 ${inv.mName}: the ${label} did have a design flaw. It is fixed.`); return; }
+  const left=Object.keys(FAULTS[sub].parts).length-(inv.sound=inv.sound||[]).length; inv.sound.push(part);
+  if(!flaw&&left<=1){ delete state.flawBelief[sub]; inv.finding='oneoff'; inv.est=0; inv.status='closed'; inv.closedWhy='oneoff'; recordInvestigation(inv,'ok',`every suspect part of the ${name} was sound`); log('ok',`🔧 ${inv.mName}: the ${label} was sound too. The ${name} failure was a one-off.`); return; }
+  if(inv.finding!=='flaw'){ const e=inv.est*(left-1)/left; inv.est=Math.round(e/(e+1-inv.est)*1000)/1000; state.flawBelief[sub]=inv.est; }
+  log('note',`🔧 ${inv.mName}: the ${label} was sound. ${inv.finding==='flaw'?'The flaw is in another part.':'It was another part, or a one-off.'}`);
+}
 function investigationActions(inv){
   if(!inv||inv.status!=='open'||inv.program) return [];
   const out=[];
@@ -8812,12 +8833,12 @@ function investigationActions(inv){
   out.push(invProgramQuote(inv,'redesign'));
   return out;
 }
-function startInvestigationProgram(id,kind){
+function startInvestigationProgram(id,kind,part){
   if(!guardOrdinaryAction('Failure investigation')) return false;
-  const inv=investigationById(id), q=inv&&investigationActions(inv).find(x=>x.kind===kind);
+  const inv=investigationById(id), q=inv&&(kind==='fix'?partFixQuote(inv,part):investigationActions(inv).find(x=>x.kind===kind));
   if(!q||state.money<q.cost) return false;
   state.money=round2(state.money-q.cost); bookCash(-q.cost,'tests',`Investigation: ${inv.mName}`); recordInquiry(inv,q.cost);
-  inv.program={kind, cost:q.cost, startAbs:absDay(), doneAbs:absDay()+Math.round(q.months*DAYS_PER_MONTH)};
+  inv.program={kind, part:q.part||null, cost:q.cost, startAbs:absDay(), doneAbs:absDay()+Math.round(q.months*DAYS_PER_MONTH)};
   log('note',`${q.icon} ${q.label} — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName}): ${fM(q.cost)}, results ${dayToDate(inv.program.doneAbs)}.`);
   render(); return true;
 }
@@ -8840,8 +8861,9 @@ function completeInvestigationProgram(inv){
     state.subsysTest=state.subsysTest||{}; state.subsysTest[sub]={mult:INV_TEST_MULT, flights:nFl};
     inv.status='closed'; inv.closedWhy='tested'; recordInvestigation(inv,'ok',`${name} tested for the next ${nFl} flights${inv.finding==='flaw'?', the flaw still there':''}`);
     log('ok',`🧪 Integrated testing done — ${name} failures halved on the next ${nFl} flights that fly it.${inv.finding==='flaw'?' The flaw itself is still there.':''}`);
+  } else if(kind==='fix'){ completePartFix(inv,name,flaw); inv.program=null;
   } else if(kind==='redesign'){
-    if(state.flaws) delete state.flaws[sub]; if(state.flawBelief) delete state.flawBelief[sub];
+    if(state.flawPart) delete state.flawPart[sub]; if(state.flaws) delete state.flaws[sub]; if(state.flawBelief) delete state.flawBelief[sub];
     state.subsysTrim=state.subsysTrim||{}; state.subsysTrim[sub]=Math.max(INV_TRIM_FLOOR, round2((state.subsysTrim[sub]||1)*INV_TRIM));
     inv.finding=flaw?'flaw':(inv.finding||'oneoff'); inv.status='closed'; inv.closedWhy='redesigned'; recordInvestigation(inv,'ok',`${name} redesigned, ${flaw?'flaw removed':'no flaw found'}`);
     log('ok',`🛠 Redesign complete — ${inv.mName}: ${flaw?`the ${name} design flaw is gone`:`no flaw found, but the ${name} is sturdier`}; ${name} failures permanently ×${state.subsysTrim[sub]}.`);
@@ -8881,7 +8903,7 @@ function recordFlightDebrief(ctx, outcome, before, revenue, testLevel, ops, inv)
   const nm=outcome.nearMiss;
   state.lastDebrief={v:1, abs:absDay(), missionId:m.id, name:m.name, kind, success:kind==='success',
     subsystem:outcome.subsystem||null, phase:outcome.failPhase||(outcome.subsystem?livePhaseOf(outcome.subsystem):null),
-    rel:Math.round(((outcome.shown||outcome).rel||0)*1000)/1000, lost:endedInClimb(outcome)&&kind!=='scrub'&&outcome.lost||null, story:outcome.story?String(outcome.story).slice(0,240):null,
+    rel:Math.round(((outcome.shown||outcome).rel||0)*1000)/1000, lost:endedInClimb(outcome)&&kind!=='scrub'&&outcome.lost||null, flown:/^(success|partial)$/.test(kind)&&outcome.flown||null, story:outcome.story?String(outcome.story).slice(0,240):null,
     nearMiss:nm?{key:nm.key, label:nm.label, margin:Math.round((nm.margin||0)*1000)/1000}:null,
     first:!ctx.routine&&kind==='success', crewed:!!ctx.crewed, testLevel:testLevel||0, rehearsed:!!ctx.rehearsed,
     /* an in-flight anomaly call: an operations story, not a hardware one — the card offers ops remedies */

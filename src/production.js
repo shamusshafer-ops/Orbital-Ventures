@@ -53,7 +53,7 @@ function placeRun(m,count,meta,paid){
     state.money-=cost; if(used){ consumeEngineStock(s.engines.draw); consumePartStock(s.parts.draw); }
     state.recentBuilds=(state.recentBuilds||[]).filter(r=>r&&r.at>cutoff).concat([Object.assign({},load)]); // #7 s5: cadence load is incurred when the order is placed
     const order=makeOrderRecord(Object.assign({id,familyId:fam?fam.id:null,name:`${fam?fam.name:'Vehicle'} — ${spare?'spare':m.name}`,missionId:spare?'':m.id,missionName:spare?'':m.name,
-      spec:Object.assign(queueSpecSnapshot(m),{fitted}),units,monthsTotal:mo,monthsLeft:mo,cost,status:'queued',started:false,
+      spec:Object.assign(queueSpecSnapshot(m),{fitted,cutoff:null}),units,monthsTotal:mo,monthsLeft:mo,cost,status:'queued',started:false,
       serial:fitted.refit?null:(state.hullSeq=(state.hullSeq||0)+1),config:hardwareConfig(state,m),refit:fitted.refit,stock,run:run?{id:run,n:i+1,of:count}:null,load,siteFactor:siteFactor(m)},meta));
     if(i) order.requestId=null;
     state.buildQueue=buildQueueList().concat([order]); out.push(order); out.quotes.push(quote); if(paid) paid(order);

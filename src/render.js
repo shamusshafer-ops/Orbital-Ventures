@@ -3780,79 +3780,7 @@ function cape3dRoads(materials){
   for(const r of cape3dRoadPlan()) if(!(materials.kit&&r[3]==='crawler')) cape3dRoadSegment(g,r[0],r[1],r[2],r[3]==='crawler'?materials.crawlerway:materials.road);
   return g;
 }
-const cape3dTrajectoryCache=new Map(), cape3dTrajectoryObjectCache=typeof WeakMap!=='undefined'?new WeakMap():null;
 const cape3dParametricCache=new Map();
-function cape3dTrajectoryPlan(physics, options){
-  if(!physics||!physics.stages||!physics.stages.length) return null;
-  const opts=options||{}, variant=(opts.isOrbital?'o':'s')+':' +(Number(opts.reqDv)||0), objectHit=cape3dTrajectoryObjectCache&&cape3dTrajectoryObjectCache.get(physics);
-  if(objectHit&&objectHit[variant]) return objectHit[variant];
-  const key=JSON.stringify([physics,variant]);
-  if(cape3dTrajectoryCache.has(key)) return cape3dTrajectoryCache.get(key);
-  const stages=physics.stages.map(s=>Object.assign({},s)), booster=physics.boosters?Object.assign({},physics.boosters):null, reqDv=Number(opts.reqDv)||0;
-  let mass=Number(physics.liftoff)||((Number(physics.payload)||0)+stages.reduce((n,s)=>n+(Number(s.wet)||0),0)+(booster?(Number(booster.wet)||0):0));
-  let stageIndex=0, coreProp=Math.max(0,Number(stages[0].prop)||0), boosterProp=booster?Math.max(0,Number(booster.prop)||0):0, boosterAttached=!!booster;
-  const coreBurnEstimate=stages.reduce((n,s)=>{ const thrust=(Number(s.thrustSL)+Number(s.thrustVac))*.5, isp=(Number(s.ispSL)+Number(s.ispVac))*.5; return n+(thrust>0?(Number(s.prop)||0)/(thrust/(Math.max(1,isp)*G0)):0); },0);
-  // The shipped performance model treats boosters as a serial-equivalent "stage 0": combined
-  // liftoff thrust during a booster-Isp boost segment, then the untouched core stack flies on.
-  // Include that segment in the gravity-turn clock so long-burn default boosters do not compress
-  // the whole turn into the later core burn.
-  const boostBurnEstimate=booster?(()=>{ const core=stages[0]||{}, thrust=(Number(core.thrustSL)+Number(core.thrustVac)+Number(booster.thrustSL)+Number(booster.thrustVac))*.5, isp=(Number(booster.ispSL)+Number(booster.ispVac))*.5; return thrust>0?(Number(booster.prop)||0)/(thrust/(Math.max(1,isp)*G0)):0; })():0;
-  const burnEstimate=coreBurnEstimate+boostBurnEstimate;
-  const maxTurnDeg=reqDv>=9000?82:(reqDv>=6000?72:(reqDv>=2900?62:(reqDv>=1900?48:34))), maxTurn=maxTurnDeg*Math.PI/180;
-  const points=[{t:0,xKm:0,altitudeKm:0,vx:0,vy:0,speedMps:0,qKpa:0}], dt=.2, earthR=6371000, cd=.34;
-  const stageEvents=[]; // E4.7 visual staging: {t, kind:'booster'|'stage', index, altitudeKm, xKm, vx, vy} at each real drop
-  let t=0,x=0,y=0,vx=0,vy=0,burnoutTime=null,airborne=false,maxAltitude=0,maxSpeed=0,maxQKpa=0;
-  while(t<2400){
-    const stage=stages[stageIndex]||null, powered=!!stage, rho=1.225*Math.exp(-Math.max(0,y)/8500), vacuumMix=Math.max(0,Math.min(1,1-rho/1.225));
-    let thrust=0, propBurn=0;
-    if(stage&&boosterAttached&&boosterProp>0){
-      // Serial-equivalent booster phase: core + strap-on thrust is paid from the boost segment at
-      // booster Isp, leaving coreProp untouched until BOOSTER SEP. This mirrors stackPerformance's
-      // existing contract and, critically, makes every fitted booster leave before stage 1.
-      const isp=(Number(booster.ispSL)||0)+(Number(booster.ispVac)-Number(booster.ispSL))*vacuumMix;
-      const coreThrust=(Number(stage.thrustSL)||0)+(Number(stage.thrustVac)-Number(stage.thrustSL))*vacuumMix;
-      const boostThrust=(Number(booster.thrustSL)||0)+(Number(booster.thrustVac)-Number(booster.thrustSL))*vacuumMix, combinedThrust=coreThrust+boostThrust, mdot=combinedThrust/(Math.max(1,isp)*G0), burn=Math.min(boosterProp,mdot*dt);
-      if(mdot>0){ thrust+=combinedThrust*(burn/(mdot*dt)); propBurn+=burn; boosterProp-=burn; }
-    } else if(stage){
-      const isp=(Number(stage.ispSL)||0)+(Number(stage.ispVac)-Number(stage.ispSL))*vacuumMix, stageThrust=(Number(stage.thrustSL)||0)+(Number(stage.thrustVac)-Number(stage.thrustSL))*vacuumMix, mdot=stageThrust/(Math.max(1,isp)*G0), burn=Math.min(coreProp,mdot*dt);
-      if(mdot>0){ thrust+=stageThrust*(burn/(mdot*dt)); propBurn+=burn; coreProp-=burn; }
-    }
-    const burnP=Math.max(0,Math.min(1,t/Math.max(1,burnEstimate))), turnP=Math.max(0,Math.min(1,(burnP-.16)/.84)), turnEase=turnP*turnP*(3-2*turnP), tilt=maxTurn*turnEase;
-    const speed=Math.hypot(vx,vy), dia=stage?Math.max(.25,Number(stage.diameterM)||1):1, area=Math.PI*dia*dia*.25, dragKn=.5*rho*speed*speed*cd*area/1000, dragAx=speed>.1?dragKn/mass*(vx/speed):0, dragAy=speed>.1?dragKn/mass*(vy/speed):0;
-    // #37 Max-Q: real dynamic pressure q = ½·ρ·v² (Pa→kPa), the same ρ and speed the drag term
-    // above uses — so it reflects THIS vehicle's actual mass/thrust/diameter/gravity-turn profile,
-    // not a cosmetic reqDv approximation. Tracked as a running peak for the structural-load check.
-    const qKpa=0.5*rho*speed*speed/1000; if(burnoutTime==null&&qKpa>maxQKpa) maxQKpa=qKpa; // OV-F1: the climb only. The empty rocket falling back says nothing about the load it flew through
-    const gravity=G0*Math.pow(earthR/(earthR+Math.max(0,y)),2), ax=(thrust/mass)*Math.sin(tilt)-dragAx, ay=(thrust/mass)*Math.cos(tilt)-gravity-dragAy;
-    vx+=ax*dt; vy+=ay*dt;
-    if(y<=0&&vy<0&&powered){ y=0; vy=0; } else y+=vy*dt;
-    x=Math.max(0,x+vx*dt); mass=Math.max(.01,mass-propBurn); t+=dt;
-    if(y>1) airborne=true;
-    if(boosterAttached&&boosterProp<=1e-7){ mass=Math.max(.01,mass-(Number(booster.dry)||0)); boosterAttached=false; stageEvents.push({t,kind:'booster',index:-1,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
-    if(stage&&coreProp<=1e-7){
-      if(stageIndex<stages.length-1){ mass=Math.max(.01,mass-(Number(stage.dry)||0)); stageEvents.push({t,kind:'stage',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
-      stageIndex++; coreProp=stageIndex<stages.length?Math.max(0,Number(stages[stageIndex].prop)||0):0;
-      if(stageIndex>=stages.length) burnoutTime=t;
-    }
-    const nowSpeed=Math.hypot(vx,vy); maxAltitude=Math.max(maxAltitude,y); maxSpeed=Math.max(maxSpeed,nowSpeed);
-    points.push({t,xKm:x/1000,altitudeKm:Math.max(0,y)/1000,vx,vy,speedMps:nowSpeed,qKpa});
-    if(burnoutTime!=null&&opts.isOrbital&&t>=burnoutTime+.4) break;
-    if(burnoutTime!=null&&airborne&&y<=0&&vy<=0) break;
-    if(!airborne&&burnoutTime!=null&&t>burnoutTime+2) break;
-  }
-  if(burnoutTime==null) burnoutTime=t;
-  const last=points[points.length-1], plan={points,stageEvents,burnoutTime,impactTime:last.t,maxAltitudeKm:maxAltitude/1000,rangeKm:last.xKm,maxSpeedMps:maxSpeed,maxQKpa,airborne,fairing:physics.fairing||null};
-  cape3dTrajectoryCache.set(key,plan); if(cape3dTrajectoryCache.size>12) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value);
-  if(cape3dTrajectoryObjectCache){ const variants=objectHit||{}; variants[variant]=plan; cape3dTrajectoryObjectCache.set(physics,variants); }
-  return plan;
-}
-function cape3dTrajectorySample(plan, phase, progress){
-  if(!plan||!plan.points||!plan.points.length) return null;
-  const p=Math.max(0,Math.min(1,progress||0)), end=phase==='ascent'?plan.burnoutTime:plan.impactTime, start=phase==='suborbital'?plan.burnoutTime:0, time=start+(end-start)*p, pts=plan.points;
-  let lo=0,hi=pts.length-1; while(lo<hi){ const mid=(lo+hi)>>1; if(pts[mid].t<time) lo=mid+1; else hi=mid; }
-  const b=pts[lo], a=pts[Math.max(0,lo-1)], f=b.t===a.t?0:(time-a.t)/(b.t-a.t), lerp=(u,v)=>u+(v-u)*f;
-  return {t:time,xKm:lerp(a.xKm,b.xKm),altitudeKm:Math.max(0,lerp(a.altitudeKm,b.altitudeKm)),vx:lerp(a.vx,b.vx),vy:lerp(a.vy,b.vy),speedMps:lerp(a.speedMps,b.speedMps),qKpa:lerp(Number(a.qKpa)||0,Number(b.qKpa)||0)};
-}
 function cape3dTrajectoryGuideSamples(plan,maxSamples){
   if(!plan||!Array.isArray(plan.points)||!plan.points.length) return {points:[],events:[]};
   const cap=Math.max(8,Number(maxSamples)||180), stride=Math.max(1,Math.ceil(plan.points.length/cap)), points=[];
@@ -3960,7 +3888,7 @@ function cape3dAscentAt(plan,p){ return plan?cape3dTrajectorySample(plan,'ascent
 function cape3dLaunchProfile(snapshot){
   const phase=snapshot&&snapshot.phase||'pad', p=Math.max(0,Math.min(1,(snapshot&&snapshot.phaseProgress)||0)), ignition=Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0));
   const ascent=phase==='ascent', suborbital=phase==='suborbital', orbital=!!(snapshot&&(snapshot.isOrbital||snapshot.isCislunar)), reqDv=(snapshot&&snapshot.reqDv)||0;
-  const lostP=snapshot&&snapshot.effects&&snapshot.effects.ascentFailure?Math.min(p,ASCENT_FAIL_FRAC):p; // a lost rocket stops climbing
+  const lostP=snapshot&&snapshot.effects&&snapshot.effects.ascentFailure?Math.min(p,snapshot.effects.failFrac||ASCENT_FAIL_FRAC):p; // a lost rocket stops climbing
   const physics=snapshot&&snapshot.vehicle&&snapshot.vehicle.physics, trajectory=cape3dTrajectoryPlan(physics,{isOrbital:orbital,reqDv}), sample=trajectory&&(phase==='pad'?trajectory.points[0]:(ascent?cape3dAscentAt(trajectory,lostP):cape3dTrajectorySample(trajectory,phase,p)));
   if(sample&&(phase==='pad'||ascent||suborbital)){
     const failed=!!(snapshot&&snapshot.effects&&snapshot.effects.ascentFailure), vacuum=Math.max(0,Math.min(1,sample.altitudeKm/85)), lowAtmos=Math.max(0,1-sample.altitudeKm/18), pitch=sample.speedMps>1?-Math.atan2(Math.max(0,sample.vx),sample.vy):0;
@@ -7658,7 +7586,7 @@ function investigationHTML(inv, extra){
   const pct=x=>Math.round((x||0)*100)+'%';
   const running=inv.program&&!inv.program.done;
   let state_;
-  if(running){ const q=INV_PROGRAMS[inv.program.kind]; state_=`${q.icon} ${q.label} under way — results ${dayToDate(inv.program.doneAbs)}`; }
+  if(running){ const q=INV_PROGRAMS[inv.program.kind]; state_=`${q.icon} ${q.label}${inv.program.part?`: ${FAULTS[inv.sub].parts[inv.program.part]}`:''} under way — results ${dayToDate(inv.program.doneAbs)}`; }
   else if(inv.finding==='flaw') state_=`<span style="color:var(--bad)">Design flaw confirmed</span> — ${subL} failures ${FLAW_MULT}× as likely until redesigned`;
   else state_=`Design flaw or one-off? <b>${pct(inv.est)}</b> flaw${inv.est>=FLAW_REPEAT_EST?' (it has failed before)':''}`;
   let risk='';
@@ -7670,11 +7598,15 @@ function investigationHTML(inv, extra){
   const chips=acts.map(q=>{ const afford=state.money>=q.cost;
     return `<button class="btn inv-act" style="flex:1;padding:3px 4px;font-size:11px;line-height:1.25" onclick="startInvestigationProgram('${inv.id}','${q.kind}')" ${afford?'':'disabled'} title="${esc(tip(q.kind)+(q.note?' ('+q.note+')':'')+(afford?'':' Not enough cash.'))}">${q.icon} ${INV_SHORT[q.kind]}<br><span class="dim" style="font-size:10px">${fM(q.cost)} · ${q.months<1?Math.round(q.months*30)+' d':q.months+' mo'}</span></button>`; }).join('');
   const legend=acts.length?`<div class="dim" style="font-size:10px;margin-top:3px">${acts.map(q=>q.kind==='inspect'?'inspect: flaw or one-off?':q.kind==='test'?`test: ½ failures × ${invTestFlights()} flights`:`redesign: fixes it${q.note?', +1 mo w/o specialist':''}`).join(' · ')} · <a href="#" class="inv-accept" onclick="acceptInvestigationRisk('${inv.id}');return false" style="color:var(--dim)">accept the risk</a></div>`:'';
+  /* OV-F2: the readings, and what each part would have done to them. The player matches them */
+  const def=inv.reads&&!running&&inv.status==='open'?FAULTS[inv.sub]:null, evidence=def?`<div class="inv-evidence" style="margin-top:6px"><b>What the readings showed</b>${inv.reads.map(r=>`<div>${esc(r[0])}: <b>${esc(r[1])}</b></div>`).join('')}
+    <div class="muted" style="margin:4px 0 2px">One reading in four misleads. Match them to a part:</div>${Object.keys(def.parts).map(k=>{ const q=partFixQuote(inv,k), says=Object.keys(def.reads).map(n=>def.reads[n][k]).join(' · ');
+      return `<div style="display:flex;gap:6px;align-items:center;margin-top:3px"><span style="flex:1"><b>${esc(def.parts[k][0].toUpperCase()+def.parts[k].slice(1))}</b><br><span class="muted">${esc(says)}</span></span>${q?`<button class="btn" type="button" style="font-size:11px;padding:3px 6px" onclick="startInvestigationProgram('${inv.id}','fix','${k}')" ${state.money>=q.cost?'':'disabled'}>🔧 Fix it<br>${fM(q.cost)} · ${q.months} mo</button>`:'<span class="muted">sound</span>'}</div>`; }).join('')}</div>`:'';
   const also=(extra||[]).length?`<div style="font-size:11px;margin-top:4px">Also: ${extra.map(x=>`<a href="#" onclick="${esc(x.action)};return false" title="${esc(x.detail)}" style="color:var(--readout)">${esc(x.label)}</a>`).join(' · ')}</div>`:'';
   return `<div class="investigation" data-inv="${inv.id}" style="border:1px solid var(--warn);border-radius:4px;padding:5px 8px;margin-bottom:8px;text-align:left;font-size:12px">
     <div style="font:11px var(--mono);letter-spacing:.06em;color:var(--warn)">INVESTIGATION · ${esc(sub.toUpperCase())}</div>
     <div style="margin-top:2px">${state_}<span class="dim" style="font-size:11px">${risk}</span></div>
-    ${chips?`<div style="display:flex;gap:4px;margin-top:4px">${chips}</div>`:''}${legend}${also}</div>`;
+    ${chips?`<div style="display:flex;gap:4px;margin-top:4px">${chips}</div>`:''}${legend}${evidence}${also}</div>`;
 }
 function investigationsHTML(){
   const open=(state.investigations||[]).filter(x=>x.status==='open'); if(!open.length) return '';
@@ -7702,6 +7634,7 @@ function lastFlightCardHTML(atHQ){
   const why=failed&&d.story?`<div style="font-size:12px;margin-top:4px;color:var(--ink)">${esc(d.story)}</div>`
     :(d.success&&d.nearMiss&&d.nearMiss.margin<0.05?`<div style="font-size:12px;margin-top:4px;color:var(--warn)">Close call — the ${esc(String(d.nearMiss.label||'').toLowerCase())} came within ${Math.max(1,Math.round(d.nearMiss.margin*100))}% of failing.</div>`:'');
   const lostAt=d.lost?`<div style="font-size:12px;margin-top:2px">Lost at ${lossPointText(d.lost)}.</div>`:'';
+  const flownLine=d.flown?`<div style="font-size:12px;margin-top:2px">${flownText(d.flown)} ${aimText(d.flown)}</div>`:'';
   const inv=d.invId?investigationById(d.invId):null;
   const moves=state.launchTxn || (inv&&inv.status==='open') || (plan&&plan.show!=='retry') ? [] : debriefNextMoves(d); /* Phase 2: with an investigation open, its block is the one remedy flow */
   if(d.success&&!plan&&!state.launchTxn&&state.flights===1&&d.missionId===OB_MISSION&&curMission()){
@@ -7709,7 +7642,8 @@ function lastFlightCardHTML(atHQ){
     moves.splice(3);
   }
   const invLine=inv&&inv.status==='closed'?(()=>{ const sl=(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase();
-    const t=inv.closedWhy==='oneoff'?`🔍 Inspection: the ${sl} failure was a one-off — nothing to fix.`
+    const t=inv.closedWhy==='oneoff'?`🔍 The ${sl} failure was a one-off — nothing to fix.`
+      :inv.fixed?`🔧 Fixed: the ${FAULTS[inv.sub].parts[inv.fixed]} had a design flaw. It is gone.`
       :inv.closedWhy==='redesigned'?`🛠 Redesigned: ${inv.finding==='flaw'?'the flaw is gone':'no flaw found'}; ${sl} failures ×${(state.subsysTrim&&state.subsysTrim[inv.sub])||INV_TRIM} for good.`
       :inv.closedWhy==='tested'?`🧪 Tested: ${sl} failures halved for the next flights that fly it.${inv.finding==='flaw'?' The flaw remains.':''}`
       :inv.closedWhy==='accepted'?`Risk accepted — ${Math.round(((state.flawBelief&&state.flawBelief[inv.sub])||0)*100)}% flaw estimate still priced into the odds.`:'';
@@ -7719,13 +7653,13 @@ function lastFlightCardHTML(atHQ){
   if(inv&&inv.status==='open'){ /* Phase 2: compact while its investigation is open — the investigation carries the detail */
     return `<div id="lastFlightCard" class="last-flight compact" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:12px" title="${esc((d.story||'')+' · flew at '+Math.round((d.rel||0)*100)+'% reliability')}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${col}">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</b><button class="btn ghost" style="padding:0 5px;font-size:11px;align-self:flex-start" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
-      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${lostAt}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}</div>`;
+      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${lostAt}${flownLine}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}</div>`;
   }
   return `<div id="lastFlightCard" class="last-flight" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:8px 10px;margin-bottom:8px;text-align:left">
     <div style="display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);letter-spacing:.08em;color:var(--dim)">LAST FLIGHT · ${dayToDate(d.abs)}<button class="btn ghost" style="padding:0 6px;font-size:11px" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
     <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% shown odds${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
-    ${why}${lostAt}${invLine}${lastFlightComebackHTML(d)}${followUp}
+    ${why}${lostAt}${flownLine}${invLine}${lastFlightComebackHTML(d)}${followUp}
     ${moves.length&&!busy&&!guided?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
 }
@@ -7816,7 +7750,7 @@ function renderBenchLaunch(){
   const sizePlan=!chk.ok&&!readyView&&AUTOSIZE_BLOCK_RE.test(chk.why||'')?autoSizePlan(m):null;
   const primaryHTML=readyView
     ? `<button class="launch" style="width:100%" onclick="launchFromHangar('${readyRec.id}','${readyRec.hullId}','${readyView.action.id}')" ${actionButtonAttrs(readyView.action)}>${readyView.check.ok?readyView.label:'Hull grounded'}</button>
-       <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(rocketName(readyRec.hullId))} is built and waiting in the hangar</div>${beforeFlyingHTML(m,readyRec)}
+       <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(rocketName(readyRec.hullId))} is built and waiting in the hangar</div>${beforeFlyingHTML(m,readyRec)}${withOrderSpec(readyRec,()=>cutoffPanelHTML(readyRec))}
        ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
     : `<button class="launch" ${sizePlan?'data-waiting ':''}style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>

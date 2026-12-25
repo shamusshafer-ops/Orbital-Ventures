@@ -73,7 +73,7 @@ const OPS_HULLS_MAX=4;
 function opsHullHTML(rec){
   const view=readyHullActionView(rec);
   if(!view) return `<div class="card page-lead"><b>${esc(rec.name)} · ${esc(rocketName(rec.hullId))}</b><p class="muted">It has no job. Give it one it can fly, or scrap it in Production.</p>${jobPickerHTML(rec)}</div>`;
-  const body=withOrderSpec(rec,()=>{ const g=launchGoNoGo(view); return goNoGoHTML(g,missionNetHTML(view.mission,view.vehicle,view.simulation,g.economics),`goNoGo-${rec.hullId}`); });
+  const body=withOrderSpec(rec,()=>{ const g=launchGoNoGo(view); return goNoGoHTML(g,missionNetHTML(view.mission,view.vehicle,view.simulation,g.economics),`goNoGo-${rec.hullId}`)+cutoffPanelHTML(rec); });
   return `<article class="card page-lead" data-hull="${esc(rec.hullId)}"><b>${esc(view.mission.name)} · ${esc(rocketName(rec.hullId))}</b>${beforeFlyingHTML(view.mission,rec)}
     ${body}
     <div class="page-actions"><button class="btn launch" type="button" onclick="launchFromHangar('${rec.id}','${rec.hullId}','${view.action.id}')" ${actionButtonAttrs(view.action)}>${view.check.ok?view.label:'Cannot fly yet'}</button>

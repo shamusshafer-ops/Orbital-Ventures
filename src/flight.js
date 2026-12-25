@@ -531,7 +531,7 @@ let flight3dSession=null;
 function flight3dPhaseAt(spec,t,timing){
   const d=timing||{}, pad=Math.max(0,d.padDur||0), ascent=Math.max(1,d.ascentDur||7200), cruise=Math.max(1,d.cruiseDur||4800), local=Math.max(0,t||0);
   if(pad>0&&local<pad) return 'pad';
-  const afterPad=local-pad; if(afterPad<ascent) return 'ascent';
+  const afterPad=local-pad; if(afterPad<ascent||(spec&&spec.success===false&&spec.failPhase==='ascent')) return 'ascent'; // a rocket lost in the climb goes no further
   if(spec&&spec.mode==='depart') return 'depart';
   if(afterPad<ascent+cruise) return (spec&&spec.isCislunar)?'transfer':((spec&&spec.isOrbital)?'orbit':'suborbital');
   if(spec&&spec.dock) return 'dock'; // terminal docking owns the tail, including crewed station visits
@@ -549,9 +549,10 @@ function flight3dPresentationSnapshot(spec,timing,t){
   else if(phase==='orbit'||phase==='transfer'||phase==='suborbital') phaseP=(local-pad-ascent)/cruise;
   else if(phase==='reentry') phaseP=(local-pad-ascent-cruise)/Math.max(1,reentry);
   else if(['depart','dock','complete'].includes(phase)) phaseP=1;
+  const failFrac=spec&&spec.success===false&&spec.failPhase==='ascent'?flightFailFrac(spec):ASCENT_FAIL_FRAC;
   const stages=((spec&&spec.stages)||[]).map(s=>({prop:s.prop||0,count:s.count||1,dia:s.dia||0,eng:s.eng||''}));
   const boosters=spec&&spec.boosters?{count:spec.boosters.count||0,prop:spec.boosters.prop||0,dia:spec.boosters.dia||0,solid:!!spec.boosters.solid,eng:spec.boosters.eng||''}:null;
-  const ascentFailure=phase==='ascent'&&!!(spec&&spec.success===false&&spec.failPhase==='ascent')&&phaseP>=ASCENT_FAIL_FRAC;
+  const ascentFailure=phase==='ascent'&&!!(spec&&spec.success===false&&spec.failPhase==='ascent')&&phaseP>=failFrac;
   const crewEscaped=ascentFailure&&!!(spec&&spec.crewEscaped); // BACKLOG #40: threads the escape-tower-save signal into the failure visual
   // E4.7: a deep (in-space) failure — a strand/loss that happens after reaching orbit or cislunar
   // cruise (life-support/propulsion loss, etc.). Mirrors ascentFailure but for the orbit/transfer
@@ -561,7 +562,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   // — the outcome was already resolved by the sim long before this animation opened.
   const DEEP_FAIL_FRAC=.42;
   const deepFailure=(phase==='orbit'||phase==='transfer')&&!!(spec&&spec.success===false&&spec.failPhase==='deep')&&phaseP>=DEEP_FAIL_FRAC;
-  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-ASCENT_FAIL_FRAC)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
+  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,failFrac,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-failFrac)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
 }
 function flight3dAvailable(){ return FLIGHT3D&&typeof cape3dAvailable==='function'&&cape3dAvailable()&&typeof startCape3D==='function'; }
 function flight3dRestoreCape(s){
@@ -624,7 +625,8 @@ function flightReportCard(spec, final){
   let host=$('flightReportCard');
   if(!host&&document.createElement){ host=document.createElement('aside'); host.id='flightReportCard'; host.className='flight-report-card'; wrap.appendChild(host); }
   if(!host) return false; const r=spec.report||{}, failed=final&&!spec.success;
-  const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],...(failed&&r.lost?[['ENDED AT','T+'+Math.round(r.lost.t)+' s'],['HEIGHT',kmText(r.lost.altitudeKm)],['DISTANCE',kmText(r.lost.distanceKm)]]:[[final&&!failed?'DISTANCE':'PLANNED DISTANCE',r.distanceKm?r.distanceKm.toLocaleString()+' km':'—']])];
+  const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],...(failed&&r.lost?[['ENDED AT','T+'+Math.round(r.lost.t)+' s'],['HEIGHT',kmText(r.lost.altitudeKm)],['DISTANCE',kmText(r.lost.distanceKm)]]:[[final&&(!failed||r.flown)?'DISTANCE':'PLANNED DISTANCE',(x=>x?x.toLocaleString()+' km':'—')(final||!r.planKm?r.distanceKm:r.planKm)]])];
+  if(final&&r.flown&&!r.lost){ rows.splice(-1,0,['PLANNED',r.planKm.toLocaleString()+' km']); if(r.flown.aim) rows.push(['RECOVERY SHIP',r.flown.aim+' km'+(r.flown.hit?' ✓':'')]); }
   if(r.docking&&r.docking.count) rows.push(['DOCKING',r.docking.count+' operation'+(r.docking.count===1?'':'s')+' · '+r.docking.guidance]);
   if(final&&failed) rows.push(['FAILURE',r.subsystem||'mission anomaly']);
   host.classList.toggle('failure',failed); host.innerHTML='<div class="fr-title">'+(final?'FLIGHT DEBRIEF':'FLIGHT CARD')+'</div>'+rows.map(x=>'<div class="fr-row"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>').join(''); host.classList.remove('hidden'); return true;
@@ -744,7 +746,7 @@ function setupFlightState(spec, done, ctx, cv, viewCanvas, seedP){
   const departMode = spec.mode==='depart';
   let totalDur;
   if(departMode) totalDur=ascentDur+DEPART_CARD_MS;
-  else if(!spec.success && spec.failPhase==='ascent') totalDur=ascentDur*0.55+2000;
+  else if(!spec.success && spec.failPhase==='ascent') totalDur=ascentDur*(flightFailFrac(spec)+.05)+2000;
   else if(!spec.success && spec.failPhase==='deep') totalDur=ascentDur+cruiseDur*0.42+2000;
   // #73 Slice 3: a successful module delivery (spec.dock) appends a rendezvous+dock card after the cruise,
   // in place of the usual 1200ms settle tail (reentryDur is 0 here — module deliveries are uncrewed).
@@ -1032,7 +1034,7 @@ function drawFlightDebrief(){
   ctx.fillStyle=themeRgba('bg',.94); ctx.fillRect(x,y,pw,ph); ctx.strokeStyle=themeRgba('bad',.55); ctx.strokeRect(x,y,pw,ph);
   ctx.fillStyle=A.spec.success?themeColor('ok'):themeColor('bad'); ctx.font='bold 16px ui-monospace,monospace'; ctx.fillText('FLIGHT DEBRIEF · '+String(r.outcome||'complete').toUpperCase(),x+18,y+18);
   ctx.fillStyle=themeColor('ink'); ctx.font='13px ui-monospace,monospace'; ctx.fillText(A.spec.title,x+18,y+46);
-  const rows=[['FLIGHT DURATION',r.days?r.days+' d':'launch-day'],r.lost?['ENDED AT',lossPointText(r.lost)]:['PLANNED DISTANCE',r.distanceKm?(r.distanceKm.toLocaleString()+' km'):'—'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['FAILURE',r.subsystem||'mission anomaly']];
+  const rows=[['FLIGHT DURATION',r.days?r.days+' d':'launch-day'],r.lost?['ENDED AT',lossPointText(r.lost)]:[r.flown?'DISTANCE':'PLANNED DISTANCE',r.distanceKm?(r.distanceKm.toLocaleString()+' km'):'—'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['FAILURE',r.subsystem||'mission anomaly']];
   rows.forEach((row,i)=>{const ry=y+76+i*25;ctx.fillStyle=themeColor('dim');ctx.font='11px ui-monospace,monospace';ctx.fillText(row[0],x+18,ry);ctx.fillStyle=themeColor('ink');ctx.font='12px ui-monospace,monospace';ctx.fillText(String(row[1]),x+190,ry);});
   ctx.fillStyle=themeRgba('ink',.82);ctx.font='11px ui-monospace,monospace'; const story=String(r.failure||'The mission did not meet its planned outcome.');
   ctx.fillText(story.slice(0,82),x+18,y+190); if(story.length>82) ctx.fillText(story.slice(82,164),x+18,y+207); drawFlightContinueBtn(ctx,W,H);
@@ -1185,7 +1187,7 @@ function openFlightForDecision(ctx, decision){
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
     recovering:false, hasCapsule: !!(state.research.crew_capsule || ctx.crewed),
-    isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000), reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,ctx.v),
+    isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000), reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,ctx.v,ctx.outcome&&ctx.outcome.flown),
     // 2026-11-14: the planned (pre-outcome) card, so the overlay shows payload/liftoff/Δv/TWR while a
     // decision holds the launch instead of a column of dashes. Replaced by the real report on resume.
     report:(()=>{ try{ return flightReport(m,ctx.v,ctx.sim||null,null,ctx.docking); }catch(e){ return {}; } })(),
@@ -1218,7 +1220,7 @@ function resumeFlightForDecision(finalSpec, finish){
   const departMode=A.spec.mode==='depart';
   let totalDur;
   if(departMode) totalDur=A.ascentDur+DEPART_CARD_MS;
-  else if(!A.spec.success && A.spec.failPhase==='ascent') totalDur=A.ascentDur*0.55+2000;
+  else if(!A.spec.success && A.spec.failPhase==='ascent') totalDur=A.ascentDur*(flightFailFrac(A.spec)+.05)+2000;
   else if(!A.spec.success && A.spec.failPhase==='deep') totalDur=A.ascentDur+A.cruiseDur*0.42+2000;
   // #73 Slice 3: keep the dock-card tail when a delivery hit an in-flight decision (reserve/rescue) and is
   // resumed here — spec.dock rode in via the Object.assign above, so totalDur must include it as setupFlightState does.
@@ -2459,7 +2461,7 @@ function drawAscent(t,canFail){
   for(let i=1;i<n;i++){ const thr=clampA(i/(n+0.25)+((R.sep&&R.sep[i])||0),0.12,0.95); seps.push(thr); if(p>thr) dropped++; }
   const remaining=shape.segs.slice(dropped);
   A.rocketX=x; A.rocketY=baseY; A.pitch=pitch; A.throttle=throttle; A.altFrac=altFrac; A.dropped=dropped; // expose for native Phaser particle FX
-  const exploding=canFail&&p>=ASCENT_FAIL_FRAC;
+  const exploding=canFail&&p>=flightFailFrac(s);
   A.exploding=exploding; A.ascentP=p; // expose for the Phaser FX layer (camera shake)
   // Slice 2: publish ascent atmospherics for the native FX layer (clouds / vapor cone / scattering / star fade)
   A.ascentPhase=true; A.qNorm=qNorm; A.altN=altN; A.horizonY=horizonY;

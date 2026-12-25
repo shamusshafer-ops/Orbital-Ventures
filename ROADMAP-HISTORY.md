@@ -9318,3 +9318,24 @@ What the game shows during and after a flight is now what that rocket did. Found
 **Limits.** An ascent failure still always happens halfway through the climb as shown, and nothing points to its cause; that is OV-F2. The gauges in orbit and beyond are still drawn, not simulated. A flight lost in deep space still shows its planned distance, labelled as planned.
 
 **Evidence.** `test-honest-flights.js` (26), `test-maxq-fairing.js` (20); a success and a loss in Edge, with 3D and without. The losses and successes on screen were forced with the developer switch.
+
+## OV-F2 · Engine cutoff and the cause of a failure (2026-12-25, SAVE_VERSION 98)
+
+The player now sets one thing before launch that changes the flight, and a failure leaves something to reason from.
+
+- **Engine cutoff.** On a finished rocket, for the five early jobs below orbit. The slider runs from the earliest cutoff that still makes the job's speed to dry tanks, and shows the planned distance, height and likely spread. Solid motors cannot be shut down.
+- **A reason to use it.** A recovery ship waits at a fixed distance (60, 200, 560, 1,300 and 2,500 km). Landing within 10% pays 15% more. Missing costs nothing. The order belongs to one rocket and never carries over.
+- **The landing varies.** The timer is off by up to 0.25 s (0.08 s with Digital Computer) and the engine by up to 1.5% thrust. A rocket that climbs hard is harder to aim.
+- **The debrief accounts for it**: the plan, then the timer, the engine and any guidance fault, each with the distance it moved the landing.
+- **A failure has a part and a time**, drawn at liftoff and saved. Losses now come at many points in the climb; structures near Max-Q, separation at staging.
+- **Readings.** An investigation shows three readings and what each of three parts would have done to them. One in four misleads. Matching them finds the part 87% of the time; chance is 33%.
+- **Fix one part**: at most half the price and time of a redesign. The right part ends the flaw. A wrong one is ruled out.
+- **The flight step left the renderer** for `src/ascent.js`.
+
+**Balance.** The odds and every campaign draw are unchanged. Nine bot careers: 57 failures in 240 flights before, 55 in 251 after. Four were identical; the other five were identical too with the bonus set to 0. The bot never sets a cutoff or repairs a part, so neither is measured in long play.
+
+**Limits.** The cutoff does not change the odds. If a flaw exists, every failure of that system is put down to the flawed part. Orbital flights have no cutoff. In-flight anomaly calls do not know about the readings.
+
+**Evidence.** `test-engine-cutoff.js` (53); full suite 241 of 242 with the known skip; in Edge a cutoff set by slider, a success and a loss (outcomes forced with the developer switch), and the same flight after a mid-flight reload and after Skip without 3D.
+
+**For the owner.** The drop test is yours: after five flights, is the cutoff still worth changing?

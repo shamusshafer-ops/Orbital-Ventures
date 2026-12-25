@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v98 — OV-F2 engine cutoff and the cause of a failure
+
+A finished rocket's `spec.cutoff` is null (run dry) or seconds after liftoff; `state.cutoff` holds it while that rocket's spec is loaded. A flight's `outcome` gains `flown` (the command, the timer and engine errors, any fault, and the distance each one moved the landing; launch-day flights below orbit only) and, on a failure, `fault` (`part`, `reads`, `t`). `state.lastDebrief.flown` repeats `flown`. `state.flawPart` names the flawed part per system and is never shown. An investigation gains `reads`, `sound` (parts already checked) and `fixed`. Older saves have none of these: their investigations offer no single-part repair.
+
 ## v97 — OV-F1 honest flights
 
 `state.lastDebrief.lost` is null or `{t, altitudeKm, distanceKm, speedMps}`, where a rocket was lost in the climb. A flight's `outcome` gains `shown` (`rel` and `phases`: the odds the player was given, without any hidden flaw) and, if it ended in the climb, the same `lost`. Older flights have neither: they show the odds they rolled at, and no place.
