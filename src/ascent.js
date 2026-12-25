@@ -49,10 +49,11 @@ function cape3dTrajectoryPlan(physics, options){
     x=Math.max(0,x+vx*dt); mass=Math.max(.01,mass-propBurn); t+=dt;
     if(y>1) airborne=true;
     if(boosterAttached&&boosterProp<=1e-7){ mass=Math.max(.01,mass-(Number(booster.dry)||0)); boosterAttached=false; stageEvents.push({t,kind:'booster',index:-1,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
+    if(stage&&stage.drop&&!stage.dropped&&coreProp<=stage.prop-stage.drop.prop+1e-7){ stage.dropped=true; mass=Math.max(.01,mass-stage.drop.dry); stageEvents.push({t,kind:'tank',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); } // OV-B2b
     const cut=!!(stage&&cutoffT&&stageIndex===stages.length-1&&coreProp>1e-7&&t>=cutoffT-1e-6);
     if(cut) unusedDv=Number(stage.ispVac)*G0*Math.log(mass/Math.max(.01,mass-coreProp));
     if(stage&&(cut||coreProp<=1e-7)){
-      if(stageIndex<stages.length-1){ mass=Math.max(.01,mass-(Number(stage.dry)||0)); stageEvents.push({t,kind:'stage',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
+      if(stageIndex<stages.length-1){ mass=Math.max(.01,mass-(Number(stage.dry)||0)+(stage.dropped?stage.drop.dry:0)); stageEvents.push({t,kind:'stage',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
       stageIndex++; coreProp=stageIndex<stages.length?Math.max(0,Number(stages[stageIndex].prop)||0):0;
       if(stageIndex>=stages.length) burnoutTime=t;
     }

@@ -2347,7 +2347,7 @@ function cape3dLaunchCameraProfile(q){
   let az=-.62-.18*tower+.44*insertion, el=.24+.13*tower-.10*insertion, distMul=1.42-.34*tower+.22*insertion, targetLift=.40-.10*tower;
   const events=(q&&q.trajectory&&q.trajectory.stageEvents||[]).slice(); { const tf=q&&q.trajectory&&q.phase==='ascent'?cape3dFairingJettisonTime(q.trajectory):null; if(tf!=null) events.push({t:tf,kind:'fairing',index:-1}); }
   let nearest=null; for(const ev of events){ const dt=Math.abs((Number(q.t)||0)-ev.t); if(dt<=2.2&&(!nearest||dt<nearest.dt)) nearest={dt,ev}; }
-  if(nearest){ const focus=1-nearest.dt/2.2; shot=nearest.ev.kind==='booster'?'BOOSTER SEPARATION':(nearest.ev.kind==='fairing'?'FAIRING SEPARATION':'STAGE SEPARATION'); az-=.22*focus; el+=.08*focus; distMul*=1-.27*focus; }
+  if(nearest){ const focus=1-nearest.dt/2.2; shot=nearest.ev.kind==='booster'?'BOOSTER SEPARATION':nearest.ev.kind==='tank'?'TANK SEPARATION':(nearest.ev.kind==='fairing'?'FAIRING SEPARATION':'STAGE SEPARATION'); az-=.22*focus; el+=.08*focus; distMul*=1-.27*focus; }
   return {shot,az,el,distMul:Math.max(.72,Math.min(1.55,distMul)),targetLift};
 }
 // FIXED 2026-07-20: the camera/flame target used to assume stage 0's original span (baseY 0 to
@@ -2483,7 +2483,7 @@ function cape3dFlightVehicleSpec(source){
   const boosters=boosterCount?{count:boosterCount,prop:Math.max(0,Number(b.prop)||0),dia:Math.max(0,Number(b.dia)||0),solid:!!b.solid,eng:String(b.eng||'')}:null;
   const crewed=!!((outer.vehicle?outer.crewed:raw.crewed)), fRaw=raw.fairing!=null?raw.fairing:(raw.physics&&raw.physics.fairing);
   const fairing=crewed?null:(['standard','none','heavy'].includes(fRaw)?fRaw:'standard');
-  const outside=raw.outside&&Array.isArray(raw.outside.parts)?{parts:raw.outside.parts}:null; // OV-B2: null keeps the fins it always had
+  const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   return {stages,outside,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
@@ -2492,7 +2492,7 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1).map(p=>Object.assign({},p,{st:0}))}:null,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
@@ -3728,7 +3728,7 @@ function cape3dVehicleMesh(source){
   // Sounding rockets carry the engine inside a tapering tail (A-4, Viking, Aerobee): a boat-tail shrouds
   // most of the bell so only the nozzle exit shows, instead of a full-length bell hanging in the open.
   else bottomGroup.add(cape3dMesh(new THREE.CylinderGeometry(baseR,Math.max(bellR*1.02,baseR*.62),6.4,24),darkMat,0,-3.2,0));
-  if(vehicleSpec.outside) outDraw(st=>stageGroups[st].group,vehicleSpec.outside.parts,outHullsHere,outMats(liv)); // OV-B2: they leave with their stage
+  if(vehicleSpec.outside) outDraw((st,drop)=>{ const s=stageGroups[st]; if(!drop) return s.group; if(!s.drops) s.group.add(s.drops=new THREE.Group()); return s.drops; },vehicleSpec.outside.parts,outHullsHere,outMats(liv,vehicleSpec.outside.mat)); // OV-B2: they leave with their stage
   if(profile.kind==='sounding'&&!vehicleSpec.outside){
     // Thin swept trapezoids match the cruciform tail fins used by Terrier/Orion and Black
     // Brant-class sounding vehicles. Orbital boosters omit them and steer by thrust vectoring.
@@ -3824,7 +3824,7 @@ function flightSeparationBeat(snapshot){
     let best=null;
     for(const ev of evs){ const dt=q.t-ev.t; if(dt>=0&&dt<=SEP_BEAT_WINDOW&&(!best||ev.t>best.ev.t)) best={ev,dt}; }
     if(!best) return null;
-    const label=best.ev.kind==='booster'?'BOOSTER SEP':(best.ev.kind==='fairing'?'FAIRING SEP':'STAGE '+(best.ev.index+1)+' SEP');
+    const label=best.ev.kind==='booster'?'BOOSTER SEP':best.ev.kind==='tank'?'TANK SEP':(best.ev.kind==='fairing'?'FAIRING SEP':'STAGE '+(best.ev.index+1)+' SEP');
     return {label, fade:Math.max(0,1-best.dt/SEP_BEAT_WINDOW)};
   }catch(e){ return null; }
 }
@@ -4836,8 +4836,8 @@ function cape3dUpdateLaunchPresentation(snapshot){
     for(const st of states){
       const key=st.kind+':'+st.index;
       if(!st.separated || already[key]) continue;
-      const part = st.kind==='booster' ? rocket.userData.boosterGroup : (rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index]&&rocket.userData.stageGroups[st.index].group);
-      if(!part || part.parent!==rocket) continue;
+      const sgOf=rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index], part = st.kind==='booster' ? rocket.userData.boosterGroup : st.kind==='tank' ? sgOf&&sgOf.drops : (rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index]&&rocket.userData.stageGroups[st.index].group);
+      if(!part || part.parent!==(st.kind==='tank'?sgOf.group:rocket)) continue;
       already[key]=true;
       root.attach(part); // preserves world transform (incl. the rocket's current pitch) across the reparent — no visual jump
       { const sg=st.kind==='booster'?null:rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index], sepAt=sg?(rocket.updateMatrixWorld(true),rocket.localToWorld(new THREE.Vector3(0,sg.topY,0))):part.position.clone(); cape3dSpawnSepPuff(root, sepAt); } // E4.7 polish: pyro/ullage burst at the interstage (not the stage's base)
@@ -4867,7 +4867,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
       // Gradual separation: a gentle retro/lateral push (spring-pusher/ullage) that EASES in over
       // ~1.4s via smoothstep, so the piece visibly drifts back-and-down away from the still-climbing
       // stack instead of the split reading as instantaneous. Cosmetic, on top of the ballistic path.
-      const es=Math.min(1,fallTime/1.4), ease=es*es*(3-2*es), push=(sep.kind==='booster'?26:34)*ease;
+      const es=Math.min(1,fallTime/1.4), ease=es*es*(3-2*es), push=(sep.kind==='booster'?26:sep.kind==='tank'?12:34)*ease; if(sep.kind==='tank') for(const o of part.children) o.position.set(Math.cos(o.userData.away)*push*1.4,0,Math.sin(o.userData.away)*push*1.4); // they fall outwards
       if(recovering&&d.key==='stage:0'){
         const rp=cape3dRecoveryProfile(fallTime,sep.vx,sep.vy); part.position.set(sep.x+rp.dx-push*.35, sep.y+rp.dy-push, sep.z);
         part.rotation.z=sep.rotZ+rp.flip; part.rotation.x=0; cape3dRecoveryBurnFx(part,rp.burn,plumeClockR,rocket.userData.stageGroups&&rocket.userData.stageGroups[0]); part.userData.recoveryBurn=rp.burn;
@@ -13532,6 +13532,7 @@ function renderTechTree(){
       ${avail&&!dim?`<text x="${p.x+NW-7}" y="${p.y+13}" fill="var(--ignite)" font-size="10" text-anchor="end">●</text>`:''}
       ${state.researchGoal===r.id?`<text x="${p.x+7}" y="${p.y+13}" font-size="11">📌</text>`:''}
       ${r.option?`<text class="rk-star" x="${p.x+NW-7}" y="${p.y+NH-5}" style="fill:var(--ignite)" font-size="10" text-anchor="end">★</text>`:''}
+      ${techParts(r.id).length||techPartGains(r.id).length?`<text class="tech-built" x="${p.x+NW-7-(r.option?13:0)}" y="${p.y+NH-5}" fill="${c.text}" font-size="9" text-anchor="end" opacity=".85">⚙${techParts(r.id).length||''}</text>`:''}
       <text x="${p.x+11}" y="${p.y+17}" fill="${c.text}" font-size="10" font-family="ui-sans-serif,system-ui" font-weight="600">${name}</text>
       <text x="${p.x+11}" y="${p.y+32}" fill="${c.text}" font-size="9" font-family="ui-monospace,monospace" opacity="0.8">${sub}</text>
     </g>`;
@@ -13617,6 +13618,7 @@ function techModifierText(r){
   if(e.sciYield) bits.push(`<b>+${Math.round(e.sciYield*100)}%</b> mission science yield`);
   if(e.unlock) bits.push(`Unlocks — <b>${UNLOCK_LABELS[e.unlock]||e.unlock}</b>`);
   if(isLeveledTech(r.id)){ const d=TECH_LEVELS[r.id]; const per=Object.entries(d.per||{}).map(([k,v])=>`+${Math.round(v*100)}% ${k}`).join(', '); bits.push(`Leveled technology — keep investing: <b>${per} per level</b>, up to L${d.max}`); }
+  if(techParts(r.id).length) bits.push(`New parts — <b>${esc(techPartNames(r.id))}</b>`); techPartGains(r.id).forEach(t=>bits.push(esc(t)));
   if(!bits.length) bits.push('Capability/maturity prerequisite — gates later technologies and missions.');
   return bits;
 }
@@ -13694,6 +13696,7 @@ function renderResearchDetail(){
     ${r.gate?`<div class="rk-gate" style="margin:6px 0;padding:4px 8px;border-left:3px solid var(--line);font-size:12px"><b>Unlocks:</b> ${esc(r.gate)}</div>`:''}
     <div class="tt-mods adv-only" style="margin:8px 0 10px">${techModifierText(r).map(m=>`<div class="tt-mod">▸ ${m}</div>`).join('')}</div>
     <div class="sub" style="margin:8px 0 10px">${r.desc}</div>
+    ${techPartsHTML(r.id)}
     <div class="metrics" style="margin-bottom:10px">
       <div class="metric"><div class="k">Cost</div><div class="v">${fM(rdCostOf(r))}</div></div>
       <div class="metric"><div class="k">Duration</div><div class="v">${r.months} mo</div></div>

@@ -23,18 +23,18 @@ const LANDER_CABINS={
 const LANDER_LEG_DROP=2.3;
 /* w, h: the hull it covers. out: how far its weight sits from the hull. power: kWh stored. gen, use: kWh a day. o2, co2, water: days for the crew. */
 const LANDER_PARTS={
-  leg_std:  {group:'Legs',name:'Leg',mass:.06,cost:.08,on:['base'],w:1.7,h:1.5,out:1,reach:1.98,holds:5,about:'Holds 5 t.'},
-  leg_small:{group:'Legs',name:'Small leg',mass:.015,cost:.03,on:['base'],w:.85,h:1.5,out:.7,reach:1.25,holds:2.2,about:'Holds 2.2 t. For a small robot.'},
-  leg_heavy:{group:'Legs',name:'Heavy leg',mass:.13,cost:.12,on:['base'],w:1.7,h:1.5,out:1,reach:1.9,holds:9,about:'Holds 9 t. Survives a faster touchdown.'},
-  leg_wide: {group:'Legs',name:'Wide leg',mass:.11,cost:.3,on:['base'],w:1.7,h:1.5,out:1.5,reach:3.0,holds:5,research:'composite_isogrid_structures',about:'Reaches 1 m farther out, for slopes. Holds 5 t.'},
-  leg_long: {group:'Legs',name:'Long-stroke leg',mass:.09,cost:.45,on:['base'],w:1.7,h:1.5,out:1,reach:2.05,holds:5,cushion:1.3,research:'precision_edl',about:'Holds 5 t and takes a touchdown 30% faster.'},
-  leg_light:{group:'Legs',name:'Light leg',mass:.03,cost:.25,on:['base'],w:1.7,h:1.5,out:.7,reach:1.1,holds:3.5,research:'advanced_composite_structures',about:'Half the weight. Holds 3.5 t, on a narrower stance.'},
+  leg_std:  {of:'frame',group:'Legs',name:'Leg',mass:.06,cost:.08,on:['base'],w:1.7,h:1.5,out:1,reach:1.98,holds:5,about:'Holds 5 t.'},
+  leg_small:{of:'frame',group:'Legs',name:'Small leg',mass:.015,cost:.03,on:['base'],w:.85,h:1.5,out:.7,reach:1.25,holds:2.2,about:'Holds 2.2 t. For a small robot.'},
+  leg_heavy:{of:'frame',group:'Legs',name:'Heavy leg',mass:.13,cost:.12,on:['base'],w:1.7,h:1.5,out:1,reach:1.9,holds:9,about:'Holds 9 t. Survives a faster touchdown.'},
+  leg_wide: {of:'frame',group:'Legs',name:'Wide leg',mass:.11,cost:.3,on:['base'],w:1.7,h:1.5,out:1.5,reach:3.0,holds:5,research:'composite_isogrid_structures',about:'Reaches 1 m farther out, for slopes. Holds 5 t.'},
+  leg_long: {of:'frame',group:'Legs',name:'Long-stroke leg',mass:.09,cost:.45,on:['base'],w:1.7,h:1.5,out:1,reach:2.05,holds:5,cushion:1.3,research:'precision_edl',about:'Holds 5 t and takes a touchdown 30% faster.'},
+  leg_light:{of:'frame',group:'Legs',name:'Light leg',mass:.03,cost:.25,on:['base'],w:1.7,h:1.5,out:.7,reach:1.1,holds:3.5,research:'advanced_composite_structures',about:'Half the weight. Holds 3.5 t, on a narrower stance.'},
   rcs_quad: {group:'Thrusters',name:'Thruster block',mass:.045,cost:.12,on:['base','cabin'],w:.8,h:.7,out:.72,jet:1,about:'Turns the lander. The farther out from the middle, the better.'},
   rcs_pod:  {group:'Thrusters',name:'Thruster pod',mass:.02,cost:.06,on:['base','cabin'],w:.45,h:.55,out:.13,jet:.45,about:'Small and flush. Under half the push of a block.'},
   rcs_hot:  {group:'Thrusters',name:'Strong thruster block',mass:.06,cost:.4,on:['base','cabin'],w:.95,h:.95,out:.78,jet:1.7,research:'chamber_pressure',about:'70% more push than a block, for a heavy lander.'},
-  tank_side:{group:'Fuel',name:'Round tank',mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more fuel, to hover for longer.'},
-  tank_long:{group:'Fuel',name:'Long tank',mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more fuel in a narrow space.'},
-  tank_big: {group:'Fuel',name:'Big tank',mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more fuel. Fit them in pairs, or it pulls to one side.'},
+  tank_side:{of:'frame',group:'Fuel',name:'Round tank',mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more fuel, to hover for longer.'},
+  tank_long:{of:'frame',group:'Fuel',name:'Long tank',mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more fuel in a narrow space.'},
+  tank_big: {of:'frame',group:'Fuel',name:'Big tank',mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more fuel. Fit them in pairs, or it pulls to one side.'},
   battery:  {group:'Power',name:'Battery',mass:.12,cost:.05,on:['base','cabin'],w:.68,h:.5,out:.16,power:36,about:'Stores 36 kWh.'},
   battery_li:{group:'Power',name:'Lithium battery',mass:.07,cost:.4,on:['base','cabin'],w:.5,h:.4,out:.11,power:50,research:'flight_automation',about:'Stores 50 kWh. Smaller and lighter.'},
   fuel_cell:{group:'Power',name:'Fuel cell',mass:.16,cost:.3,on:['base'],w:.9,h:1,out:.2,power:75,research:'eclss_partial',about:'Stores 75 kWh as hydrogen and oxygen.'},
@@ -42,30 +42,30 @@ const LANDER_PARTS={
   solar_big:{group:'Power',name:'Solar mast',mass:.08,cost:.9,on:['deck'],w:.55,h:1,out:0,gen:42,research:'high_power_sep',about:'Makes 42 kWh a day, from the roof.'},
   rtg:      {group:'Power',name:'Nuclear battery',mass:.045,cost:2.2,on:['base','cabin'],w:.6,h:.7,out:.3,gen:9,research:'reactor_materials',about:'Makes 9 kWh a day for years, sun or no sun.'},
   reactor:  {group:'Power',name:'Small reactor',mass:.42,cost:7,on:['base'],w:1.2,h:1.3,out:.45,gen:240,max:1,research:'surface_fission_power',about:'Makes 240 kWh a day. More than anything here can use.'},
-  o2_bottle:{group:'Life support',name:'Oxygen bottles',for:'crew',mass:.028,cost:.04,on:['base','cabin'],w:.65,h:.9,out:.17,o2:3,about:'Oxygen for 3 more days.'},
+  o2_bottle:{of:'frame',group:'Life support',name:'Oxygen bottles',for:'crew',mass:.028,cost:.04,on:['base','cabin'],w:.65,h:.9,out:.17,o2:3,about:'Oxygen for 3 more days.'},
   o2_cryo:  {group:'Life support',name:'Liquid oxygen',for:'crew',mass:.045,cost:.35,on:['base','cabin'],w:.72,h:.75,out:.36,o2:9,research:'cryo_upper',about:'Oxygen for 9 more days. A third of the weight per day.'},
   o2_maker: {group:'Life support',name:'Oxygen maker',for:'crew',mass:.11,cost:1.4,on:['base','cabin'],w:.75,h:.95,out:.2,use:7,max:1,endless:['o2'],research:'eclss_closed',about:'Splits water into oxygen for as long as the water lasts. The water goes 20% sooner. Uses 7 kWh a day.'},
   co2_box:  {group:'Life support',name:'CO₂ canisters',for:'crew',mass:.018,cost:.03,on:['base','cabin'],w:.52,h:.42,out:.12,co2:3,about:'Clean the air for 3 more days, then they are used up.'},
   scrubber: {group:'Life support',name:'CO₂ scrubber',for:'crew',mass:.055,cost:.5,on:['base','cabin'],w:.72,h:.75,out:.17,use:3,max:1,endless:['co2'],research:'eclss_partial',about:'Cleans the air for as long as it has power. Uses 3 kWh a day.'},
-  water_tank:{group:'Life support',name:'Water tank',for:'crew',mass:.045,cost:.02,on:['base','cabin'],w:.8,h:.65,out:.2,water:3,about:'Water for 3 more days, to drink and to cool the suits.'},
+  water_tank:{of:'frame',group:'Life support',name:'Water tank',for:'crew',mass:.045,cost:.02,on:['base','cabin'],w:.8,h:.65,out:.2,water:3,about:'Water for 3 more days, to drink and to cool the suits.'},
   recycler: {group:'Life support',name:'Water recycler',for:'crew',mass:.08,cost:.7,on:['base','cabin'],w:.82,h:.66,out:.2,use:4,max:1,recycles:true,research:'eclss_partial',about:'Uses the water again. Better life support research recovers more of it. Uses 4 kWh a day.'},
   garden:   {group:'Life support',name:'Algae garden',for:'crew',mass:.2,cost:3,on:['base'],w:1.75,h:1.05,out:.48,use:10,max:1,endless:['o2','co2'],research:'closed_ecology',about:'Turns CO₂ back into oxygen, without end. Uses 10 kWh a day.'},
-  airlock:  {group:'Life support',name:'Airlock',for:'crew',mass:.17,cost:.8,on:['base'],w:1.05,h:1.55,out:.5,max:1,work:.05,research:'orbital_eva',about:'The cabin keeps its air when they go out: oxygen lasts 40% longer, and there is more time to work.'},
+  airlock:  {of:'frame',group:'Life support',name:'Airlock',for:'crew',mass:.17,cost:.8,on:['base'],w:1.05,h:1.55,out:.5,max:1,work:.05,research:'orbital_eva',about:'The cabin keeps its air when they go out: oxygen lasts 40% longer, and there is more time to work.'},
   room:     {group:'Life support',name:'Inflatable room',for:'crew',mass:.24,cost:2.4,on:['base'],w:1.5,h:1.5,out:.8,max:1,use:3,roomy:true,research:'long_duration_hab',about:'Somewhere to sleep. Any closed cabin can then be lived in for 14 days.'},
   shelter:  {group:'Life support',name:'Storm shelter',for:'crew',mass:.16,cost:.6,on:['base'],w:1.5,h:1.15,out:.22,max:1,water:2,research:'radiation_countermeasures',about:'Water walls against a solar storm. Life support trouble is 15% less likely, and it adds 2 days of water.'},
-  radar:    {group:'Instruments',name:'Landing radar',mass:.02,cost:.1,on:['base'],w:.55,h:.4,out:.2,max:1,about:'Measures the height above the ground. Without one, height readings are 12 m out.'},
-  camera:   {group:'Instruments',name:'Terrain camera',mass:.03,cost:.4,on:['base','cabin'],w:.4,h:.4,out:.25,use:.5,max:1,research:'autonomous_navigation',about:'Finds a clear spot among rocks, so landing there can be soft.'},
-  lidar:    {group:'Instruments',name:'Laser scanner',mass:.015,cost:1.3,on:['base','cabin'],w:.35,h:.35,out:.15,use:.5,max:1,research:'autonomous_operations',about:'Radar, terrain camera and lamp in one small box.'},
-  dish:     {group:'Instruments',name:'Dish',mass:.02,cost:.05,on:['deck','cabin'],w:.6,h:.6,out:.1,max:1,about:'Pictures home. Without one the flight earns 8% less.'},
-  lamp:     {group:'Instruments',name:'Lamp',mass:.005,cost:.01,on:['base','cabin'],w:.3,h:.3,out:.15,max:1,about:'For the South Pole, where the ground is dark.'},
-  ladder:   {group:'Surface work',name:'Ladder',for:'crew',mass:.02,cost:.01,on:['base'],w:.8,h:.3,out:.35,max:1,about:'The way down. Without one, nobody walks on the Moon.'},
-  arm:      {group:'Surface work',name:'Sampling arm',for:'robot',mass:.02,cost:.1,on:['base'],w:.35,h:.35,out:.4,max:1,use:.5,digs:true,about:'Scoops up the soil. Without an arm or a drill there is nothing to bring home.'},
-  science:  {group:'Surface work',name:'Experiments',mass:.08,cost:.3,on:['base'],w:.75,h:.6,out:.24,use:2.5,work:.04,max:3,about:'4% more pay each, up to three. Uses 2.5 kWh a day.'},
-  seismo:   {group:'Surface work',name:'Seismometer',mass:.03,cost:.2,on:['base','cabin'],w:.6,h:.45,out:.15,work:.03,max:1,about:'Listens for moonquakes. 3% more pay, on its own power.'},
+  radar:    {of:'wire',group:'Instruments',name:'Landing radar',mass:.02,cost:.1,on:['base'],w:.55,h:.4,out:.2,max:1,about:'Measures the height above the ground. Without one, height readings are 12 m out.'},
+  camera:   {of:'wire',group:'Instruments',name:'Terrain camera',mass:.03,cost:.4,on:['base','cabin'],w:.4,h:.4,out:.25,use:.5,max:1,research:'autonomous_navigation',about:'Finds a clear spot among rocks, so landing there can be soft.'},
+  lidar:    {of:'wire',group:'Instruments',name:'Laser scanner',mass:.015,cost:1.3,on:['base','cabin'],w:.35,h:.35,out:.15,use:.5,max:1,research:'autonomous_operations',about:'Radar, terrain camera and lamp in one small box.'},
+  dish:     {of:'wire',group:'Instruments',name:'Dish',mass:.02,cost:.05,on:['deck','cabin'],w:.6,h:.6,out:.1,max:1,about:'Pictures home. Without one the flight earns 8% less.'},
+  lamp:     {of:'wire',group:'Instruments',name:'Lamp',mass:.005,cost:.01,on:['base','cabin'],w:.3,h:.3,out:.15,max:1,about:'For the South Pole, where the ground is dark.'},
+  ladder:   {of:'frame',group:'Surface work',name:'Ladder',for:'crew',mass:.02,cost:.01,on:['base'],w:.8,h:.3,out:.35,max:1,about:'The way down. Without one, nobody walks on the Moon.'},
+  arm:      {of:'frame',group:'Surface work',name:'Sampling arm',for:'robot',mass:.02,cost:.1,on:['base'],w:.35,h:.35,out:.4,max:1,use:.5,digs:true,about:'Scoops up the soil. Without an arm or a drill there is nothing to bring home.'},
+  science:  {of:'wire',group:'Surface work',name:'Experiments',mass:.08,cost:.3,on:['base'],w:.75,h:.6,out:.24,use:2.5,work:.04,max:3,about:'4% more pay each, up to three. Uses 2.5 kWh a day.'},
+  seismo:   {of:'wire',group:'Surface work',name:'Seismometer',mass:.03,cost:.2,on:['base','cabin'],w:.6,h:.45,out:.15,work:.03,max:1,about:'Listens for moonquakes. 3% more pay, on its own power.'},
   reflector:{group:'Surface work',name:'Laser mirror',mass:.015,cost:.1,on:['base','cabin'],w:.55,h:.55,out:.08,work:.02,max:1,about:'Measures the distance to Earth. 2% more pay.'},
-  spectro:  {group:'Surface work',name:'Spectrometer',mass:.015,cost:.4,on:['base','cabin','deck'],w:.42,h:.45,out:.15,use:1,work:.06,max:1,research:'planetary_science',about:'Reads what the rocks are made of. 6% more pay. Uses 1 kWh a day.'},
+  spectro:  {of:'wire',group:'Surface work',name:'Spectrometer',mass:.015,cost:.4,on:['base','cabin','deck'],w:.42,h:.45,out:.15,use:1,work:.06,max:1,research:'planetary_science',about:'Reads what the rocks are made of. 6% more pay. Uses 1 kWh a day.'},
   drill:    {group:'Surface work',name:'Drill',mass:.11,cost:.5,on:['base'],w:.45,h:1.3,out:.2,use:4.5,work:.06,max:1,digs:true,research:'sample_return_science',about:'6% more pay. Uses 4.5 kWh a day.'},
-  minirover:{group:'Surface work',name:'Little rover',for:'robot',mass:.03,cost:.9,on:['base'],w:.75,h:.55,out:.18,use:1,work:.12,max:1,research:'autonomous_navigation',about:'Fetches better samples from farther off. 12% more pay. Uses 1 kWh a day.'},
+  minirover:{of:'wire',group:'Surface work',name:'Little rover',for:'robot',mass:.03,cost:.9,on:['base'],w:.75,h:.55,out:.18,use:1,work:.12,max:1,research:'autonomous_navigation',about:'Fetches better samples from farther off. 12% more pay. Uses 1 kWh a day.'},
   telescope:{group:'Surface work',name:'Telescope',mass:.12,cost:1.4,on:['deck'],w:.55,h:1,out:0,use:3,work:.08,max:1,research:'exoplanet_survey',about:'A clear sky with no air. 8% more pay. Uses 3 kWh a day.'},
   rover:    {group:'Surface work',name:'Folded rover',for:'crew',mass:.24,cost:1.2,on:['base'],w:1.55,h:.95,out:.2,use:4,work:.10,max:1,research:'planetary_science',about:'10% more pay. Heavy, on one side. Uses 4 kWh a day.'},
   buggy:    {group:'Surface work',name:'Crew buggy',for:'crew',mass:.34,cost:2.4,on:['base'],w:1.75,h:1.05,out:.24,use:7,work:.17,max:1,research:'advanced_composite_structures',about:'Drives the crew for miles. 17% more pay. Uses 7 kWh a day.'},
@@ -90,13 +90,13 @@ const landerOpen=d=>!d.research||!!state.research[d.research];
 /* Every single part: [{p, d, a, x, y, z, r}], x ahead, y up, z right. (x, z) is where its weight sits. */
 function landerSpread(design){
   const B=LANDER_BASES[design.base], K=LANDER_CABINS[design.cabin], out=[];
-  for(const p of design.parts){ const d=LANDER_PARTS[p.def]; if(!d) continue; for(const a of hullTurns(p.a,p.n)){ const t=a*Math.PI/180, r=p.on==='deck'?p.y:(p.on==='cabin'?K:B).r(a), q=p.on==='deck'?r:r+d.out; out.push({p,d,a,r,x:q*Math.cos(t),z:q*Math.sin(t),y:p.on==='deck'?K.top+.4:p.y}); } }
+  for(const p of design.parts){ const d=landerPart(design,p.def); if(!d) continue; for(const a of hullTurns(p.a,p.n)){ const t=a*Math.PI/180, r=p.on==='deck'?p.y:(p.on==='cabin'?K:B).r(a), q=p.on==='deck'?r:r+d.out; out.push({p,d,a,r,x:q*Math.cos(t),z:q*Math.sin(t),y:p.on==='deck'?K.top+.4:p.y}); } }
   return out;
 }
 /* Two parts may not share the same piece of hull. The ladder runs down a leg, so it may. */
 function landerClash(design,p,skip){
   const mine=landerSpread(Object.assign({},design,{parts:[p]})), rest=landerSpread(design).filter(q=>q.p.uid!==(skip||p.uid));
-  for(let i=0;i<mine.length;i++) for(const q of rest.concat(mine.slice(i+1))){ const m=mine[i]; if(q.p.on!==p.on||m.d===LANDER_PARTS.ladder||q.d===LANDER_PARTS.ladder) continue;
+  for(let i=0;i<mine.length;i++) for(const q of rest.concat(mine.slice(i+1))){ const m=mine[i]; if(q.p.on!==p.on||m.p.def==='ladder'||q.p.def==='ladder') continue;
     if(p.on==='deck'){ const f=x=>[x.r*Math.cos(x.a*Math.PI/180),x.r*Math.sin(x.a*Math.PI/180)], [ax,az]=f(m), [bx,bz]=f(q); if(Math.hypot(ax-bx,az-bz)<(m.d.w+q.d.w)/2) return q.d.name; continue; }
     if(hullMeet({a:m.a,y:m.y,r:m.r,w:m.d.w,h:m.d.h},{a:q.a,y:q.y,r:q.r,w:q.d.w,h:q.d.h})) return q.d.name; }
   return null;
@@ -111,8 +111,12 @@ function landerRefuses(design,p){
 }
 
 /* --- weight and cost, over the stock lander --- */
-const landerSum=(design,k)=>design.parts.reduce((n,p)=>n+((LANDER_PARTS[p.def]||{})[k]||0)*p.n,0);
-const landerKit=(design,k)=>landerSum(design,k==='dry'?'mass':k)+(k==='fuel'?0:LANDER_BASES[design.base][k]+LANDER_CABINS[design.cabin][k]);
+const landerPart=(design,id)=>partMade(LANDER_PARTS,id,design.mat); // as it can be built today (part-tech.js)
+const landerSum=(design,k)=>design.parts.reduce((n,p)=>n+((landerPart(design,p.def)||{})[k]||0)*p.n,0);
+/* The structure under the parts, base and cabin walls: [t, $M]. Its material is the design's too. */
+const LANDER_SHELL={crew:[1,.7],robot:[.2,.25]};
+const landerShell=(design,k)=>{ const M=PART_MATERIALS[partMat(design.mat)], [t,c]=LANDER_SHELL[landerRobot(design)?'robot':'crew']; return k==='dry'?t*(M.mass-1):k==='cost'?c*(partPrice(design.mat)-1):0; };
+const landerKit=(design,k)=>landerSum(design,k==='dry'?'mass':k)+landerShell(design,k)+(k==='fuel'?0:LANDER_BASES[design.base][k]+LANDER_CABINS[design.cabin][k]);
 function landerExtra(m,design){ const L=landerOf(m,design), S=landerStockOf(L); return L?{dry:landerKit(L,'dry')-landerKit(S,'dry'),fuel:landerSum(L,'fuel'),cost:landerKit(L,'cost')-landerKit(S,'cost')}:{dry:0,fuel:0,cost:0}; }
 
 /* --- what the design does --- */
@@ -122,9 +126,9 @@ function landerHull(P){ // the ground the feet enclose
 /* How long everything lasts, in days. `lasts` holds oxygen, CO2 cleaning, water and power; a robot needs only power. `real` is the stay it gets. */
 const LANDER_SUPPLIES={o2:'Oxygen',co2:'Clean air',water:'Water',power:'Power'};
 function landerStay(design){
-  const K=LANDER_CABINS[design.cabin], robot=landerRobot(design), D=design.parts.map(p=>[LANDER_PARTS[p.def]||{},p.n]), sum=k=>D.reduce((n,[d,c])=>n+(d[k]||0)*c,0), any=f=>D.some(([d])=>f(d)), endless=k=>any(d=>d.endless&&d.endless.includes(k)), round=x=>x===Infinity?x:Math.round(x*10)/10;
-  const roomy=!!K.roomy||any(d=>d.roomy)&&K.stay>1, most=robot?K.stay:roomy?14:K.stay, stay=clampA(design.stay||(robot?ROBOT_DAYS:LANDER_DAYS),1,most), use=K.use+sum('use'), stored=sum('power'), gen=sum('gen'), lasts={};
-  if(!robot){ const back=any(d=>d.recycles)?Math.min(.95,.6+lsRecoveryBonus()):0; lasts.o2=endless('o2')?Infinity:round((K.stores+sum('o2'))*(any(d=>d===LANDER_PARTS.airlock)?1.4:1)); lasts.co2=endless('co2')?Infinity:round(K.stores+sum('co2')); lasts.water=round((K.stores+sum('water'))/(1-back)*(any(d=>d===LANDER_PARTS.o2_maker)?.8:1)); if(any(d=>d===LANDER_PARTS.o2_maker)&&!any(d=>d===LANDER_PARTS.garden)) lasts.o2=lasts.water; }
+  const K=LANDER_CABINS[design.cabin], robot=landerRobot(design), D=design.parts.map(p=>[landerPart(design,p.def)||{},p.n]), sum=k=>D.reduce((n,[d,c])=>n+(d[k]||0)*c,0), any=f=>D.some(([d])=>f(d)), endless=k=>any(d=>d.endless&&d.endless.includes(k)), round=x=>x===Infinity?x:Math.round(x*10)/10;
+  const roomy=!!K.roomy||any(d=>d.roomy)&&K.stay>1, most=robot?K.stay:roomy?14:K.stay, stay=clampA(design.stay||(robot?ROBOT_DAYS:LANDER_DAYS),1,most), use=K.use*(.6+.4*PART_ELECTRONICS[partWire()].use)+sum('use'), stored=sum('power'), gen=sum('gen'), lasts={};
+  if(!robot){ const back=any(d=>d.recycles)?Math.min(.95,.6+lsRecoveryBonus()):0; lasts.o2=endless('o2')?Infinity:round((K.stores+sum('o2'))*(any(d=>d.id==='airlock')?1.4:1)); lasts.co2=endless('co2')?Infinity:round(K.stores+sum('co2')); lasts.water=round((K.stores+sum('water'))/(1-back)*(any(d=>d.id==='o2_maker')?.8:1)); if(any(d=>d.id==='o2_maker')&&!any(d=>d.id==='garden')) lasts.o2=lasts.water; }
   lasts.power=!stored&&!gen?0:gen>=use?Infinity:round(stored/(use-gen)); const first=Object.keys(lasts).reduce((a,k)=>lasts[k]<lasts[a]?k:a), short=lasts[first];
   return {robot,stay,most,roomy,lasts,first,real:Math.min(stay,short),spare:short/stay,use,stored,gen,sources:D.reduce((n,[d,c])=>n+(d.power||d.gen?c:0),0)};
 }

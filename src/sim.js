@@ -3678,12 +3678,12 @@ function addHullEvent(h,outcome,missionId,transactionId){ if(h){ h.history=Array
 function makeHull(spec,source,m=curMission(),number,config){ /* `number`: a serial reserved when the rocket was ordered */
   const n=number||(state.hullSeq=(state.hullSeq||0)+1), fam=familyForSpec(spec,m,config);
   const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:fam?fam.id:null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery),history:[]});
-  addHullEvent(h,source||'rollout'); hullList().push(h); return h;
+  h.back=spec&&spec.outside?outReturn(spec.outside):null; addHullEvent(h,source||'rollout'); hullList().push(h); return h;
 }
 function assignHullToHangar(rec){
   const m=missionWithArch(rec.missionId)||null, r=state.reorganization;
   let h=rec.refit?hullById(rec.refit):null; /* OV-C4.4: only the recovered rocket this order was priced on */
-  if(h&&h.status==='recovered'){ h.status='hangar'; addHullEvent(h,'refurbished',rec.missionId); }
+  if(h&&h.status==='recovered'){ h.status='hangar'; h.back=rec.spec&&rec.spec.outside?outReturn(rec.spec.outside):null; addHullEvent(h,'refurbished',rec.missionId); }
   else h=makeHull(rec.spec,'rollout',m,rec.serial,rec.config);
   rec.hullId=h.id; recordBuild(h,rec.spec,m,rec.id,r&&r.mission&&r.mission.orderId===rec.id?0:orderWorth(rec),rec.config); return h;
 }
@@ -3695,7 +3695,7 @@ function recoveryDispositionText(hullId,crewed,crewCanEscape){
   if(crewed) return crewCanEscape?'the launch-escape system protects the crew, but this launch vehicle will be expended':'no launch-escape system is fitted; the crew cannot separate safely and the launch vehicle will be lost';
   return 'this launch vehicle has no fitted recovery system and will be expended';
 }
-function settleHullFlight(id,m,outcome,transactionId,disposition){ const h=hullById(id); if(!h) return; const survived=/^(success|partial|scrub)$/.test(outcome||''); const recoverable=survived&&h.recoveryFitted; h.status=disposition==='docked'&&survived?'docked':(disposition==='orbit'&&survived?'in-orbit':(recoverable?'recovered':(survived?'expended':'lost'))); addHullEvent(h,h.status,m&&m.id,transactionId); }
+function settleHullFlight(id,m,outcome,transactionId,disposition){ const h=hullById(id); if(!h) return; const survived=/^(success|partial|scrub)$/.test(outcome||''); const fell=survived&&h.recoveryFitted&&!!(h.back&&h.back.topple), recoverable=survived&&h.recoveryFitted&&!fell; if(recoverable&&h.back) h.spared=round2((h.spared||0)+h.back.care); if(fell) log('bad',`${h.serial} came down and fell over: its landing legs were too few or uneven. The booster is lost.`); h.status=disposition==='docked'&&survived?'docked':(disposition==='orbit'&&survived?'in-orbit':(recoverable?'recovered':(survived?'expended':'lost'))); addHullEvent(h,h.status,m&&m.id,transactionId); }
 // snapshot the full bench design (incl. boosters/recovery/family/docking fitment) so a queued order builds
 // the design as it was when ordered, even if the bench changes afterward. Also carries
 // testLevel/rehearsal — irrelevant to the original build-ahead-of-time use, but load-bearing
@@ -4896,6 +4896,7 @@ function completeResearch(){
   else if(r.effect.reliability){log('note',`R&D complete: ${r.name}. Launch reliability improved.`);}
   else if(r.effect.isp||r.effect.thrust){log('note',`R&D complete: ${r.name}. Engine performance improved${r.effect.isp?` (+${Math.round(r.effect.isp*100)}% Isp)`:''}${r.effect.thrust?`${r.effect.isp?',':''} (+${Math.round(r.effect.thrust*100)}% thrust)`:''}.`);}
   else { log('note',`R&D complete: ${r.name}.`); }
+  if(techParts(r.id).length) log('note',`New parts for your builders: ${techPartNames(r.id)}.`); techPartGains(r.id).forEach(t=>log('note',t));
   _lastUnlockedTech=r.id; // #31 Slice 2: flag for tech-tree glow on next renderTechTree()
   queueResearchNotice(r.id); // additive: queue a small completion pop-up (surfaced from stepTime; log above is unchanged)
   tryStartQueuedResearch(); // I5: auto-start the queued "next" pick if it's already affordable/eligible right now
@@ -5319,7 +5320,7 @@ function tankStruct(prop, dia){const s=curSigma();return s/(1-s)*prop*geoStructM
 function stageMasses(st,i){ // i: which stage of the rocket, for what is fixed to its outside (OV-B2)
   const e=ENGINES[st.eng], o=i>=0&&state.outside?outStage(i):null, prop=st.prop+(o?o.prop:0);
   const dry=Math.max(e.mass*st.count, e.mass*st.count + tankStruct(st.prop, stageDia(st))+(o?o.dry:0));
-  return {dry, wet:dry+prop, eng:e, prop};
+  return Object.assign({dry, wet:dry+prop, eng:e, prop},o&&o.drop?{drop:o.drop}:null); // OV-B2b: tanks that fall away before the stage is spent
 }
 // Parallel strap-on boosters (a "stage 0"): `count` identical liquid units, each with its
 // own engine + `prop` tonnes of propellant. Default count:0 = no boosters (today's behaviour).
@@ -5564,7 +5565,7 @@ function stackPerformance(stages, payload){
     for(let j=i+1;j<stages.length;j++) above+=sm[j].wet;
     const m0=above+sm[i].wet, mf=above+sm[i].dry, e=sm[i].eng;
     const isp=((i===0)?(e.ispSL+e.ispVac)/2:e.ispVac)*ispMult(); // first stage flies through atmosphere; #2b research scales Isp
-    const ideal=(mf>0 && m0>mf)? isp*G0*Math.log(m0/mf):0;
+    const d=sm[i].drop, ideal=(mf>0 && m0>mf)? isp*G0*(d?Math.log(m0/(m0-d.prop))+Math.log((m0-d.prop-d.dry)/(mf-d.dry)):Math.log(m0/mf)):0;
     // per-stage ignition TWR (SL thrust for stage 1, vac for uppers)
     const th=((i===0)?e.thrustSL:e.thrustVac)*stages[i].count*thrustMult();
     const ignTwr=m0>0? th/(m0*G0):0;
@@ -6381,7 +6382,7 @@ function flightPhysicsSpec(m, vehicle, flown){
   const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
     const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st,i), dia=stageDia(st);
-    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
+    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
   });
   const bm=boosterMasses(), boosters=bm?{count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:clampA(.38+.18*Math.cbrt(Math.max(.1,bm.propEach)),.32,6),thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
@@ -6473,7 +6474,7 @@ function recoveryActive(m){ return recoveryAvailable() && !!state.recovery; } //
 /* OV-C4.4: the lower price needs a real recovered rocket. An order holds its own; the bench shows the one the next order would get. */
 function recoveryRefly(m){ const f=orderFit(); return f?!!f.reflown:recoveryActive(m)&&!!refitCandidate(m); }
 // #7 slice 4: wear is the rocket's own: none on its first refit, one more for each flight after that
-function hullWear(h){ return h?Math.min(REFLY_WEAR_MAX,Math.max(0,(h.flights||0)-1)):0; }
+function hullWear(h){ return h?Math.min(REFLY_WEAR_MAX,Math.max(0,(h.flights||0)-1-(h.spared||0))):0; } // OV-B2b: parts for the return spare it some
 function refurbWear(){ const f=orderFit(); return f?f.wear||0:hullWear(refitCandidate(curMission())); }
 function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_MULT + REFLY_WEAR_COST_PER*refurbWear()); }
 function refurbRelPenalty(){ return Math.min(REFLY_WEAR_REL_CAP, REFLY_WEAR_REL_PER*refurbWear()); }

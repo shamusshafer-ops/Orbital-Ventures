@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v106 — what parts are made of
+
+`state.outside`, `state.lander` and `state.robot` may carry `mat`: `alloy`, `composite` or `carbon`. Absent is plain metal. A hull record gains `back`, what its parts for the return do (`{fitted, high, care, topple}`, or null), and `spared`, the flights of wear they have saved so far.
+
 ## v105 — the outside of the rocket
 
 `state.outside` and `spec.outside` are null for the rocket as it always was, or `{parts:[{uid, def, st, a, y, n, k}]}`: stage (0 is the bottom), angle in degrees, height as a share of that stage's tank, copies round the hull, and size (1 fits the stage). An empty list is a rocket with everything taken off, old fins included. Saved designs and vehicle families carry it with their stages.

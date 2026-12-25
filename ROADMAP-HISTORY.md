@@ -9463,3 +9463,17 @@ The owner asked for more parts and options for landers with and without a crew, 
 - **Watch it climb** plays one try with nothing at stake. It rolls the odds shown, never a hidden flaw, on a borrowed random run.
 - A rocket left as it came flies, weighs and costs what it did. Two bot careers to 1956 are identical to the commit before.
 - The small rockets were always drawn with four fins. Those now count as real parts the moment anything is changed.
+
+## 2026-12-25 — OV-B2b: research and parts
+
+The owner's rule: improvement is about materials getting tougher and lighter, and electronics more powerful, thriftier and smaller; costs trend one way or another.
+
+- **Materials are a choice for each design,** rocket or lander: plain metal, welded alloy, composite, carbon fibre. Carbon is 55% lighter and 70% stronger, at 5.5 times the price when new. Computer-aided, additive and automated manufacturing bring the extra down to 35%.
+- **It is a choice** because an automatic change would raise prices behind the player's back, and an untouched rocket must stay as it was. *Design it for me* takes the best known.
+- **Electronics improve by themselves:** valves, transistors, integrated circuits, microprocessors. Lighter, less power, surer readings. Dearer once, with the first transistors, then cheaper for good.
+- **Each material has its own look,** in the hangar, the lander workshop, the flight and the landing: riveted paint, brushed aluminium, wound fibre, black weave. Drawn in the shader by `partSkin`, with no picture files.
+- **Nine later parts:** drop tank, shifting fin, self-steering jets, guidance box, cold-atom compass, landing leg, air brake, strain gauges, heat tiles. Every era from 0 to 6 now opens at least one.
+- **Drop tanks** leave in the climb, in the sums and on screen, when their fuel is gone.
+- **Parts for the return** spare a recovered booster up to 85% of a flight's wear. Too few or uneven landing legs and it falls over and is lost; the hangar says so first.
+- **The Research screen** shows the parts a project opens, with pictures, for rocket and lander, and marks those projects in the tree.
+- The nose fin moved from the flight computer to Flight Instrumentation & Qualification.
