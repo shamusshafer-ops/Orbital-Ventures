@@ -9361,3 +9361,18 @@ The Lunar Landing now stops one kilometre up and asks who flies it.
 **Evidence.** `test-piloted-landing.js` (44); full suite 242 of 243 with the known skip; in Edge a landing flown with a reload in the middle and paid once, the start of a practice run, and a crash. The flights were set up directly at the Moon, not played from a new company.
 
 **For the owner.** The drop test is yours: do you ever choose to fly it?
+
+## OV-F3 · From the pilot's seat, and offline (2026-12-25, SAVE_VERSION 100)
+
+The owner found the first side view too crude to fly, and asked for held-key controls and then a real cockpit. Commit `575e716`.
+
+- **The view.** A cockpit modelled and lit in Blender, with real openings for the windows and gauges. Behind it is a 3D Moon: three nested squares of ground, boulders, dust and the lander's own shadow.
+- **Instruments.** Thrust and fuel, attitude, height and sink rate, a straight-down camera, drift, an approach map and six lamps. The glass shows both sites and where the lander is heading.
+- **Controls.** Hold W A S D to lean, Shift or Space for full thrust, Q and E or the wheel for a throttle that stays put. H holds steady, X cuts, P pauses. Letting go levels the lander.
+- **The model** gains a sideways axis, shared by pilot and autopilot. The rim is now 110 m to the right, so reaching it takes steering. The lander turns at 20 degrees a second, up from 10.
+- **Offline.** Phaser 3.90.0 and three.js 0.185.1 are in `vendor/` and written into the release, which now fetches nothing. The file is about 31 MB.
+- **Fallback.** Without WebGL the side view remains, and the lander keeps its own sideways line.
+
+**Evidence.** `test-piloted-landing.js` (65), `test-offline-build.js` (14); full suite 243 of 244 with the known skip; the autopilot soft in all 852 trials; in Edge a landing by real key presses, a crash, and one payment. With the network off: headquarters, the solar map, a launch and the landing, all in 3D.
+
+**Limits.** The ground still looks a little soft at touchdown. There is one approach and one pair of sites. The art is rebuilt by hand with `tools/blender/landing`, not by `build.js`.
