@@ -8571,6 +8571,7 @@ function autoAdvanceMission(){
   // nudge player toward the next available, uncompleted mission they can actually fly
   const next=MISSIONS.find(m=>!state.completed[m.id] && state.rep>=m.minRep && missionTechMet(m));
   if(next) state.activeMission=next.id;
+  else if(!missionById(state.activeMission)) state.activeMission=((state.contractOffers||[])[0]||MISSIONS.filter(m=>state.completed[m.id]).pop()||MISSIONS[0]).id; // the job is gone and nothing new is open yet: never leave the bench without one
 }
 
 /* ---------- actions ---------- */
