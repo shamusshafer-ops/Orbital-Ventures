@@ -9300,3 +9300,21 @@ The owner asked for the hangar to replace the bench view on the main screen, and
 **Limits.** The flat drawing's per-stage labels are gone from the picture; the stage list below still has them. Scrolling over the hall zooms, so scroll the page from beside it.
 
 **Evidence.** `test-hangar.js` (30), `test-hangar-build.js` (43), `test-vehicle-dimensions.js` (13, rewritten); a scripted walk in Edge, including a browser without 3D.
+
+## OV-F1 · Honest flights (2026-12-25, SAVE_VERSION 97)
+
+What the game shows during and after a flight is now what that rocket did. Found in the design and engineering review of `9ca6e7b`.
+
+- **A lost flight ends where it was lost.** The debrief gives the time, height and distance, and the last-flight card repeats them. It used to give the planned distance: 86 km for a rocket lost 61 m downrange. The readings on screen also kept climbing after the explosion; they stop now.
+- **Max-Q is the climb only.** It counted the empty rocket falling back, so a full V-2 read 1,248 kPa, "Severe". Its climb peaks at 80 kPa. Orbital rockets climb at about 25 to 45 kPa.
+- **The load scale was reset** (`MAXQ_REF` 60, by doublings). The 2 t starter, a big engine on a small tank, now reads High, and the bench says more propellant or fewer engines ease it. An open-topped rocket no longer looks safer than a covered one on a gentle climb.
+- **The debrief and the log give the odds as shown.** They gave the true odds, which told the player for free whether a hidden flaw existed. Amber launch calls also use the shown odds. The roll still uses the truth.
+- **Without 3D, every gauge of the climb and the arc reads the simulated flight.** Old replays without vehicle data keep the drawn curves.
+- **One order button.** "Queue this build" is gone where "Commit build" places the same order. Launch-window jobs keep both, because there they differ.
+- The next-step card names the rocket by its serial.
+
+**Balance.** Odds without a hidden flaw are identical on four designs. What fails has shifted: on the starter, structures 9% to 14% and engines 19% to 16%. With a flaw, the odds move by up to 3 points. Nine bot careers: 52 failures in 258 flights before, 58 in 267 after. One career accounts for the rise (17 against 9), mostly engine failures; this bot setup never repairs a flaw.
+
+**Limits.** An ascent failure still always happens halfway through the climb as shown, and nothing points to its cause; that is OV-F2. The gauges in orbit and beyond are still drawn, not simulated. A flight lost in deep space still shows its planned distance, labelled as planned.
+
+**Evidence.** `test-honest-flights.js` (26), `test-maxq-fairing.js` (20); a success and a loss in Edge, with 3D and without. The losses and successes on screen were forced with the developer switch.

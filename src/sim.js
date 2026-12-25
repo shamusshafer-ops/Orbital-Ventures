@@ -4073,7 +4073,7 @@ function benchQueueHTML(m){
   }
   const buildLabel=`Queue ${m.name} build — ${fM(quote.buildCost)} now`;
   const buildAction=makeActionDescriptor({id:`queue:${m.id}:${(state.orderSeq||0)+1}`,label:buildLabel,role:'secondary',enabled:cq.ok,disabledReason:cq.ok?'':cq.why,subjectType:'mission',subjectId:m.id,quote});
-  html += cq.ok
+  if(!quote.trackedBuild) html += cq.ok /* OV-F1: otherwise Commit build is this same order */
     ? `<button class="btn ghost" style="width:100%;margin-top:6px" onclick="queueBuild(false,'${buildAction.id}')" ${actionButtonAttrs(buildAction)}>⊕ Queue this build — ${fM(quote.buildCost)} now · ${fmtTimeLeft(orderMonths(m,quote))}${slots>1?` · ${slots} bay slots`:''}</button>`
     : `<button class="btn ghost" style="width:100%;margin-top:6px" ${actionButtonAttrs(buildAction)}>Queue build — ${esc(cq.why)}</button>`;
   const spare=ready.length?null:spareFor(m); if(spare) html+=`<div class="flag ok" style="margin-top:6px">✓ ${esc(orderSerial(spare))} has no job and can fly this one. <button class="link-btn" type="button" onclick="setTab('production')">Give it this job</button></div>`;
@@ -6396,17 +6396,18 @@ function vehicleMaxQ(m, vehicle){
   }catch(e){ return 0; }
 }
 // #37: the shared structural-load read used by BOTH the outcome model (structures fragility weight)
-// and the bench readout, so they can never disagree. Combines the real peak Max-Q (game-scaled; the
-// integrator runs ~10x real-world kPa, so MAXQ_REF is the in-game baseline a typical early vehicle
-// produces, not 30-40 kPa) with the fairing's tolerance: a no-fairing vehicle is more sensitive to a
-// high-Q ascent, an extended fairing less so. Crewed flights carry a capsule (no fairing choice), so
-// they use neutral sensitivity. weightMult ∈ [0.6, 2.4] scales the structures failure SHARE only.
-const MAXQ_REF=420;
+// and the bench readout, so they can never disagree. Combines the real peak Max-Q of
+// the powered climb with the fairing's tolerance: a no-fairing vehicle is more sensitive to a high-Q
+// ascent, an extended fairing less so. OV-F1: orbital rockets climb at about 25-45 kPa, a full V-2
+// near 80 and the 2 t starter (a big engine on a small tank) at 400, so stress goes by doublings of
+// MAXQ_REF. Crewed flights carry a capsule (no fairing choice), so they use neutral sensitivity.
+// weightMult ∈ [0.6, 2.4] scales the structures failure SHARE only.
+const MAXQ_REF=60, MAXQ_STEP=0.25;
 function structuralLoadAssessment(m, v, crewed){
   const maxQ=vehicleMaxQ(m, v), qRatio=maxQ>0?maxQ/MAXQ_REF:1;
   const fairing=(curParts&&curParts().fairing)||'standard';
   const sens = crewed ? 1.0 : ({none:1.6, standard:1.0, heavy:0.65})[fairing] || 1.0;
-  const qStress=(qRatio-1)*sens, weightMult=clampA(1+qStress, 0.6, 2.4);
+  const load=MAXQ_STEP*Math.log2(qRatio), qStress=load>0?load*sens:load/sens, weightMult=clampA(1+qStress, 0.6, 2.4);
   const band = qStress>=0.7?'Severe' : qStress>=0.3?'High' : qStress>=-0.15?'Nominal' : 'Low';
   return {maxQ, qRatio, sens, qStress, weightMult, band, fairing};
 }
@@ -6436,6 +6437,7 @@ function flightReport(m, vehicle, sim, outcome, dockingCapability){
   const report={mission:m.name,target,payload,delivered,days,requiredDv,liftoff:v.liftoff||0,totalDv:v.totalDv||0,twr:v.twr||0,
     stages:(v.sm||[]).length,crew:m.crew||0,outcome:kind,failure:(outcome&&outcome.story)||'',subsystem:(outcome&&outcome.subsystem)||'',
     distanceKm: days>0 ? Math.round(days*86400*29.78) : (m.reqDv>=9000?40000:launchDayDownrangeKm(m,v)) };
+  if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v);
   if(docking.operations.length) report.docking={phase:FLIGHT_PHASE_LABEL.docking,count:docking.operations.length,guidance:docking.guidance,
     operations:docking.presentation.map(plainRecord)};
   return report;
@@ -6759,9 +6761,23 @@ function nearMissText(nm){
   const pretty = pts<1 ? pts.toFixed(1) : Math.round(pts).toString();
   return ` ⚠ Close call — ${nm.label} held at ${Math.round(nm.rel*100)}%, ${pretty} point${pretty==='1'?'':'s'} from failing.`;
 }
+/* OV-F1: where a rocket that fails in the climb is lost. The flight on screen, the debrief and the last-flight card all read this. */
+function ascentLossPoint(m,v){
+  try{ const plan=cape3dTrajectoryPlan(flightPhysicsSpec(m,v),{isOrbital:missionReachesOrbit(m),reqDv:(m&&m.reqDv)||0}), q=cape3dAscentAt(plan,ASCENT_FAIL_FRAC);
+    return q?{t:Math.round(q.t*10)/10,altitudeKm:q.altitudeKm,distanceKm:q.xKm,speedMps:Math.round(q.speedMps)}:null; }catch(e){ return null; }
+}
+const endedInClimb=o=>!!o&&o.failPhase==='ascent'&&/^(loss|abort|scrub)$/.test(o.kind); // a partial flew on
+const lossPointText=p=>`T+${Math.round(p.t)} s, ${kmText(p.altitudeKm)} up, ${kmText(p.distanceKm)} downrange`;
+const kmText=x=>x<1?`${Math.round(x*1000)} m`:x<100?`${x.toFixed(1)} km`:`${Math.round(x).toLocaleString()} km`;
 function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability){ /* Phase 2: the roll uses the hidden truth; everything else shows belief */
   let out; _hazardTruth=true; try{ out=resolveFlightCore(m,v,sim,crewed,relPenalty,dockingCapability); } finally{ _hazardTruth=false; }
-  return abortToOrbit(out,m);
+  /* OV-F1: the odds the player was shown. The true ones would say whether a hidden flaw exists, which an inspection charges for */
+  const known=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability), shown={rel:known.R,phases:flightPhaseBreakdown(known)};
+  out.shown=shown;
+  if(out.nearMiss){ const s=known.subsystems.find(x=>x.key===out.nearMiss.key); if(s) out.nearMiss.rel=s.rel; }
+  out=abortToOrbit(out,m);
+  if(endedInClimb(out)){ const at=ascentLossPoint(m,v); if(at) out.lost=at; }
+  return out;
 }
 /* Phase 3 — Digital Computer: a flight computer that can re-plan the ascent saves some upper-stage and staging
    losses on orbital missions as a partial (wrong orbit, payload alive). Separate roll; never touches a success. */
@@ -6845,10 +6861,10 @@ function devSynthLiveFlag(outcome){
 function liveCallFlag(outcome, routine){
   if(_devForceLiveCall){ _devForceLiveCall=false; return devSynthLiveFlag(outcome); } // dev menu: single-shot forced live call
   // the weakest loss-severity early-phase subsystem in the amber band, or null
-  if(!outcome || !outcome.phases || (outcome.rel||0)<LIVE_CALL_R_FLOOR) return null;
+  const seen=outcome&&(outcome.shown||outcome); if(!seen || !seen.phases || (seen.rel||0)<LIVE_CALL_R_FLOOR) return null;
   const subHi=routine?LIVE_CALL_SUB_HI_ROUTINE:LIVE_CALL_SUB_HI;
   let worst=null;
-  for(const ph of outcome.phases){
+  for(const ph of seen.phases){
     if(!LIVE_CALL_PHASES[ph.phase]) continue;
     for(const s of ph.subsystems){
       if(s.severity==='partial') continue;          // a partial-severity flag can't lose the vehicle — nothing to abort for
@@ -6882,11 +6898,11 @@ function devSynthDeepFlag(outcome){
 }
 function deepCallFlag(outcome, sim, routine){
   if(_devForceReserve){ _devForceReserve=false; return devSynthDeepFlag(outcome); } // dev menu: single-shot forced reserve call
-  if(!outcome || !outcome.phases || (outcome.rel||0)<LIVE_CALL_R_FLOOR) return null;
+  const seen=outcome&&(outcome.shown||outcome); if(!seen || !seen.phases || (seen.rel||0)<LIVE_CALL_R_FLOOR) return null;
   if(deepReserveMargin(sim) < RESERVE_MARGIN_MIN) return null; // no reserve to burn → no call
   const subHi=routine?LIVE_CALL_SUB_HI_ROUTINE:LIVE_CALL_SUB_HI; // E1.2 slice A: same wider-net-on-a-reflight idiom as liveCallFlag
   let worst=null;
-  for(const ph of outcome.phases){
+  for(const ph of seen.phases){
     if(ph.phase!=='deep') continue;
     for(const s of ph.subsystems){
       if(s.rel>subHi) continue;                           // not drifting — holding fine
@@ -8087,7 +8103,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   // One-flight bench settings are consumed here at launch, since finalize (which normally resets them) is deferred.
   if(missionDays>=DEFER_CRUISE_DAYS){
     const rec=registerFlight(m,crewed,missionDays); rec.deferred=true; rec.ctx=ctx; rec.crewId=ctx.crewId||null;
-    rec.marginSnapshot={ rel:(outcome&&outcome.rel!=null)?outcome.rel:null, tightDv:(sim&&sim.legs)?(()=>{let mn=Infinity;for(const l of sim.legs){if(l&&l.cap!=null&&l.dv!=null){const s=l.cap-l.dv;if(s<mn)mn=s;}}return isFinite(mn)?Math.round(mn):null;})():null }; // 1.4: cruise telemetry — reliability + tightest Δv margin, snapshotted at launch
+    rec.marginSnapshot={ rel:(outcome&&outcome.rel!=null)?(outcome.shown||outcome).rel:null, tightDv:(sim&&sim.legs)?(()=>{let mn=Infinity;for(const l of sim.legs){if(l&&l.cap!=null&&l.dv!=null){const s=l.cap-l.dv;if(s<mn)mn=s;}}return isFinite(mn)?Math.round(mn):null;})():null }; // 1.4: cruise telemetry — reliability + tightest Δv margin, snapshotted at launch
     state.testLevel=0; state.rehearsal=false; state.depotUse=0; state.assembleOrbit=false;
     if(ctx.crewId) state.assignedAstronaut=null; // 1.2b: crew is committed to this flight — free the live slot so another concurrent mission can crew up
     if(tx){ tx.phase='cruise'; tx.nextAction='await-arrival'; tx.applied.cruise=true; rec.txn=plainRecord(tx); state.launchTxn=null; checkpointLaunchSave(); }
@@ -8236,7 +8252,7 @@ function finalizeLaunch(ctx, ops){
   let flightRevenue=0, flightNote=''; const settledDay=absDay();
   const success=outcome.kind==='success';
   noteEarlyLesson(success, outcome.kind); /* P1: a green company's failure makes the next attempt likelier */
-  const rel=outcome.rel;
+  const rel=(outcome.shown||outcome).rel; /* OV-F1: the odds as shown, never the hidden flaw */
   let pendingCelebration=null, failPhase=outcome.failPhase, stationSettlement=null, orbitSettlement=null;
   // E1.5: the per-phase / per-subsystem causal chain for a failed flight, threaded into the failure
   // log lines below as the 4th (detail) arg so hovering the log entry reveals WHY it failed (not just
@@ -8245,7 +8261,7 @@ function finalizeLaunch(ctx, ops){
   // subsystem only when one is supplied, so on a clean success (subsystem null) it renders as a plain
   // per-phase reliability breakdown with nothing flagged — exactly the "what were my odds, and where"
   // detail that makes reliability investment legible. Transient/UI-only, never persisted.
-  const phaseDetail = outcome.phases ? phaseBreakdownLines(outcome.phases, outcome.subsystem).join('\n') : null;
+  const phaseDetail = outcome.phases ? phaseBreakdownLines((outcome.shown||outcome).phases, outcome.subsystem).join('\n') : null;
   if(success){
     if(m.stationVisit) stationSettlement=settleStationVisit(m,ctx);
     if(m.orbitDeployment) orbitSettlement=settleOrbitAssetDeployment(m,ctx);
@@ -8865,7 +8881,7 @@ function recordFlightDebrief(ctx, outcome, before, revenue, testLevel, ops, inv)
   const nm=outcome.nearMiss;
   state.lastDebrief={v:1, abs:absDay(), missionId:m.id, name:m.name, kind, success:kind==='success',
     subsystem:outcome.subsystem||null, phase:outcome.failPhase||(outcome.subsystem?livePhaseOf(outcome.subsystem):null),
-    rel:Math.round((outcome.rel||0)*1000)/1000, story:outcome.story?String(outcome.story).slice(0,240):null,
+    rel:Math.round(((outcome.shown||outcome).rel||0)*1000)/1000, lost:endedInClimb(outcome)&&kind!=='scrub'&&outcome.lost||null, story:outcome.story?String(outcome.story).slice(0,240):null,
     nearMiss:nm?{key:nm.key, label:nm.label, margin:Math.round((nm.margin||0)*1000)/1000}:null,
     first:!ctx.routine&&kind==='success', crewed:!!ctx.crewed, testLevel:testLevel||0, rehearsed:!!ctx.rehearsed,
     /* an in-flight anomaly call: an operations story, not a hardware one — the card offers ops remedies */

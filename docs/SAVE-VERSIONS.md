@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v97 — OV-F1 honest flights
+
+`state.lastDebrief.lost` is null or `{t, altitudeKm, distanceKm, speedMps}`, where a rocket was lost in the climb. A flight's `outcome` gains `shown` (`rel` and `phases`: the odds the player was given, without any hidden flaw) and, if it ended in the climb, the same `lost`. Older flights have neither: they show the odds they rolled at, and no place.
+
 ## v96 — OV-C6.4 front pages and the year in review
 
 Entries in `state.frontPages` can carry `key` (a flight's id), `day` (when it ended), `facts` (a list of [label, text], written once) and `about` ([kind, id], for pages about a rival). `state.annals` gains one entry of type `review` a year, dated 31 December, whose `note` lists each objective as Met, Missed or Not counted. Older pages and years have none of these and show less.

@@ -540,6 +540,7 @@ function flight3dPhaseAt(spec,t,timing){
   if(spec&&spec.success!==false&&!spec.isOrbital&&!spec.isCislunar) return 'suborbital';
   return d.reentryDur>0?'reentry':'complete';
 }
+const ASCENT_FAIL_FRAC=.5; // how far through the climb an ascent failure shows; the readings stop there (OV-F1)
 function flight3dPresentationSnapshot(spec,timing,t){
   const d=timing||{}, phase=flight3dPhaseAt(spec,t,d), pad=Math.max(0,d.padDur||0), ascent=Math.max(1,d.ascentDur||7200), cruise=Math.max(1,d.cruiseDur||4800), reentry=Math.max(0,d.reentryDur||0), total=Math.max(1,d.totalDur||pad+ascent+cruise+reentry), local=Math.max(0,t||0);
   let phaseP=0;
@@ -550,7 +551,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   else if(['depart','dock','complete'].includes(phase)) phaseP=1;
   const stages=((spec&&spec.stages)||[]).map(s=>({prop:s.prop||0,count:s.count||1,dia:s.dia||0,eng:s.eng||''}));
   const boosters=spec&&spec.boosters?{count:spec.boosters.count||0,prop:spec.boosters.prop||0,dia:spec.boosters.dia||0,solid:!!spec.boosters.solid,eng:spec.boosters.eng||''}:null;
-  const ascentFailure=phase==='ascent'&&!!(spec&&spec.success===false&&spec.failPhase==='ascent')&&phaseP>=.5;
+  const ascentFailure=phase==='ascent'&&!!(spec&&spec.success===false&&spec.failPhase==='ascent')&&phaseP>=ASCENT_FAIL_FRAC;
   const crewEscaped=ascentFailure&&!!(spec&&spec.crewEscaped); // BACKLOG #40: threads the escape-tower-save signal into the failure visual
   // E4.7: a deep (in-space) failure — a strand/loss that happens after reaching orbit or cislunar
   // cruise (life-support/propulsion loss, etc.). Mirrors ascentFailure but for the orbit/transfer
@@ -560,7 +561,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   // — the outcome was already resolved by the sim long before this animation opened.
   const DEEP_FAIL_FRAC=.42;
   const deepFailure=(phase==='orbit'||phase==='transfer')&&!!(spec&&spec.success===false&&spec.failPhase==='deep')&&phaseP>=DEEP_FAIL_FRAC;
-  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-.5)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
+  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-ASCENT_FAIL_FRAC)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
 }
 function flight3dAvailable(){ return FLIGHT3D&&typeof cape3dAvailable==='function'&&cape3dAvailable()&&typeof startCape3D==='function'; }
 function flight3dRestoreCape(s){
@@ -623,7 +624,7 @@ function flightReportCard(spec, final){
   let host=$('flightReportCard');
   if(!host&&document.createElement){ host=document.createElement('aside'); host.id='flightReportCard'; host.className='flight-report-card'; wrap.appendChild(host); }
   if(!host) return false; const r=spec.report||{}, failed=final&&!spec.success;
-  const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],['DISTANCE',r.distanceKm?r.distanceKm.toLocaleString()+' km':'—']];
+  const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],...(failed&&r.lost?[['ENDED AT','T+'+Math.round(r.lost.t)+' s'],['HEIGHT',kmText(r.lost.altitudeKm)],['DISTANCE',kmText(r.lost.distanceKm)]]:[[final&&!failed?'DISTANCE':'PLANNED DISTANCE',r.distanceKm?r.distanceKm.toLocaleString()+' km':'—']])];
   if(r.docking&&r.docking.count) rows.push(['DOCKING',r.docking.count+' operation'+(r.docking.count===1?'':'s')+' · '+r.docking.guidance]);
   if(final&&failed) rows.push(['FAILURE',r.subsystem||'mission anomaly']);
   host.classList.toggle('failure',failed); host.innerHTML='<div class="fr-title">'+(final?'FLIGHT DEBRIEF':'FLIGHT CARD')+'</div>'+rows.map(x=>'<div class="fr-row"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>').join(''); host.classList.remove('hidden'); return true;
@@ -965,7 +966,7 @@ function drawPostFlight(){
     ['VEL', (fd.orbVel||7700).toLocaleString()+' m/s'],
     ['INC', '28.5°'],
   ];
-  if(fd.drangeKm) rows.push(['DRANGE', (fd.orbDrange||fd.drangeKm)+' km']);
+  if(fd.drangeKm) rows.push(['DRANGE', Math.round(fd.orbDrange||fd.drangeKm)+' km']);
   if(fd.stages) rows.push(['STAGES', (fd.dropped!==undefined?fd.dropped+1:fd.stages)+'/'+fd.stages+' used']);
   if(fd.maxQ) rows.push(['MAX-Q', fd.maxQ+' kPa']);
   if(report.payload!=null) rows.push(['PAYLOAD', report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg']);
@@ -1015,7 +1016,7 @@ function drawPostFlight(){
     ctx.fillStyle='rgba(200,210,220,0.3)'; ctx.font='6px ui-monospace,monospace';
     ctx.fillText('MECO ALT: '+fd.curAlt+' km',mmX+3,mmH+mmY-22);
     ctx.fillText('MECO VEL: '+fd.finalVel+' m/s',mmX+3,mmH+mmY-14);
-    ctx.fillText('DRANGE: '+(fd.orbDrange||fd.drangeKm)+' km',mmX+3,mmH+mmY-6);
+    ctx.fillText('DRANGE: '+Math.round(fd.orbDrange||fd.drangeKm)+' km',mmX+3,mmH+mmY-6);
   } else {
     ctx.font='7px ui-monospace,monospace'; ctx.fillStyle='rgba(200,210,220,0.35)'; ctx.textAlign='left';
     ctx.fillText('ORBITAL MAP',mmX+3,mmY+6);
@@ -1031,7 +1032,7 @@ function drawFlightDebrief(){
   ctx.fillStyle=themeRgba('bg',.94); ctx.fillRect(x,y,pw,ph); ctx.strokeStyle=themeRgba('bad',.55); ctx.strokeRect(x,y,pw,ph);
   ctx.fillStyle=A.spec.success?themeColor('ok'):themeColor('bad'); ctx.font='bold 16px ui-monospace,monospace'; ctx.fillText('FLIGHT DEBRIEF · '+String(r.outcome||'complete').toUpperCase(),x+18,y+18);
   ctx.fillStyle=themeColor('ink'); ctx.font='13px ui-monospace,monospace'; ctx.fillText(A.spec.title,x+18,y+46);
-  const rows=[['FLIGHT DURATION',r.days?r.days+' d':'launch-day'],['DISTANCE TRAVELLED',r.distanceKm?(r.distanceKm.toLocaleString()+' km'):'—'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['FAILURE',r.subsystem||'mission anomaly']];
+  const rows=[['FLIGHT DURATION',r.days?r.days+' d':'launch-day'],r.lost?['ENDED AT',lossPointText(r.lost)]:['PLANNED DISTANCE',r.distanceKm?(r.distanceKm.toLocaleString()+' km'):'—'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['FAILURE',r.subsystem||'mission anomaly']];
   rows.forEach((row,i)=>{const ry=y+76+i*25;ctx.fillStyle=themeColor('dim');ctx.font='11px ui-monospace,monospace';ctx.fillText(row[0],x+18,ry);ctx.fillStyle=themeColor('ink');ctx.font='12px ui-monospace,monospace';ctx.fillText(String(row[1]),x+190,ry);});
   ctx.fillStyle=themeRgba('ink',.82);ctx.font='11px ui-monospace,monospace'; const story=String(r.failure||'The mission did not meet its planned outcome.');
   ctx.fillText(story.slice(0,82),x+18,y+190); if(story.length>82) ctx.fillText(story.slice(82,164),x+18,y+207); drawFlightContinueBtn(ctx,W,H);
@@ -2226,7 +2227,7 @@ function drawOrbitalMiniMap(ctx,W,H,op,alt,pe,ap,fd){
   if(fd && fd.stages){
     ctx.fillStyle='rgba(200,210,220,0.3)'; ctx.font='6px ui-monospace,monospace';
     ctx.fillText('ASC: '+fd.curAlt+'km '+fd.finalVel+'m/s',mx+2,my+mh-14);
-    ctx.fillText('STG: '+(fd.dropped+1)+'/'+fd.stages+' DR: '+fd.drangeKm+'km',mx+2,my+mh-6);
+    ctx.fillText('STG: '+(fd.dropped+1)+'/'+fd.stages+' DR: '+Math.round(fd.drangeKm)+'km',mx+2,my+mh-6);
   }
   ctx.restore();
 }
@@ -2273,6 +2274,11 @@ function puffCloud(ctx,cx,cy,w,h,alpha,seed,flatBase){
   }
   ctx.restore();
 }
+/* What an accelerometer on board reads: the change of velocity with gravity added back, in g. */
+function flightFeltG(plan,t){
+  const at=x=>cape3dTrajectorySample(plan,'ascent',clampA(x/plan.burnoutTime,0,1)), a=at(Math.max(0,t-.4)), b=at(Math.min(plan.burnoutTime,t+.01)), dt=b.t-a.t;
+  if(!(dt>.05)) return 1; const r=6371/(6371+b.altitudeKm); return Math.hypot((b.vx-a.vx)/dt,(b.vy-a.vy)/dt+G0*r*r)/G0;
+}
 function drawAscent(t,canFail){
   const A=animState,s=A.spec,ctx=A.ctx,W=A.cv.width,H=A.cv.height;
   const R=s.rng||{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[]};
@@ -2281,14 +2287,16 @@ function drawAscent(t,canFail){
   const maxA=orb?185:clampA(s.reqDv*0.045,40,150);
   const maxV=orb?7800:clampA(s.reqDv*0.85,700,4000);
   const altFrac=Math.pow(p,1.5);
-  const curAlt=altFrac*maxA;
-  const curVel=Math.pow(p,1.3)*maxV;
-  const qNorm = p<0.15 ? p/0.15 : p<0.35 ? 1 : p<0.55 ? 1-(p-0.35)/0.2 : 0;
-  const maxQ = 35 + s.reqDv*0.003;
-  const throttle = (p>0.12 && p<0.40) ? clampA(1 - qNorm*0.25, 0.65, 1.0) : 1.0;
-  const accel = (1 + p*2.5) * throttle;
+  /* OV-F1: with the vehicle's own physics on hand, every gauge reads the simulated flight. The curves below only serve old replays. */
+  let real=null; try{ if(s.physics&&A.presentation3d&&A.presentation3d.phase==='ascent'){ real=cape3dLaunchProfile(A.presentation3d); if(!real||!real.trajectory) real=null; } }catch(e){ real=null; }
+  const curAlt=real?real.altitudeKm:altFrac*maxA;
+  const curVel=real?real.speedMps:Math.pow(p,1.3)*maxV;
+  const qNorm = real ? (real.maxQKpa>0?clampA(real.qKpa/real.maxQKpa,0,1):0) : p<0.15 ? p/0.15 : p<0.35 ? 1 : p<0.55 ? 1-(p-0.35)/0.2 : 0;
+  const maxQ = real ? real.maxQKpa : 35 + s.reqDv*0.003;
+  const throttle = real ? (real.plume>.02?1:0) : (p>0.12 && p<0.40) ? clampA(1 - qNorm*0.25, 0.65, 1.0) : 1.0;
+  const accel = real ? flightFeltG(real.trajectory,real.t) : (1 + p*2.5) * throttle;
   const g=ctx.createLinearGradient(0,0,0,H);
-  const skyP=smooth(clampA(p/0.7,0,1));
+  const skyP=smooth(clampA(real?curAlt/60:p/0.7,0,1));
   if(s.night){
     // #38: night launch — already near-black with the same three-stop structure the day gradient
     // uses (so downstream code that reads no sky state stays untouched), just without the dusk-blue
@@ -2313,14 +2321,14 @@ function drawAscent(t,canFail){
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   if(s.night){
     ctx.globalAlpha=clampA(0.55+p*0.3,0,0.9); drawStars(ctx,W,H,t); ctx.globalAlpha=1;
-  } else if(p>0.15){
-    const starAlpha=clampA((p-0.15)/0.4,0,0.85);
+  } else if(real?curAlt>20:p>0.15){
+    const starAlpha=clampA(real?(curAlt-20)/45:(p-0.15)/0.4,0,0.85);
     ctx.globalAlpha=starAlpha; drawStars(ctx,W,H,t); ctx.globalAlpha=1;
   }
   /* === Side-tracking liftoff camera: ground + horizon + clouds.
      The horizon is present from liftoff and grows more curved with altitude;
      the ground recedes but the horizon stays in frame the whole ascent. === */
-  const altN = clampA(curAlt/(orb?120:Math.max(50,maxA*0.9)),0,1);   // 0 on the pad, ~1 high up
+  const altN = clampA(curAlt/(real||orb?120:Math.max(50,maxA*0.9)),0,1);   // 0 on the pad, ~1 high up
   // Horizon drops in frame (we look down on more of the Earth) and curves harder as we climb.
   const horizonY = H*0.50 + smooth(altN)*(H*0.30);
   const curveR   = 1000 + 30000*Math.pow(1-altN,1.6);                // huge R = flat; small R = strong curve
@@ -2451,7 +2459,7 @@ function drawAscent(t,canFail){
   for(let i=1;i<n;i++){ const thr=clampA(i/(n+0.25)+((R.sep&&R.sep[i])||0),0.12,0.95); seps.push(thr); if(p>thr) dropped++; }
   const remaining=shape.segs.slice(dropped);
   A.rocketX=x; A.rocketY=baseY; A.pitch=pitch; A.throttle=throttle; A.altFrac=altFrac; A.dropped=dropped; // expose for native Phaser particle FX
-  const exploding=canFail&&p>=0.5;
+  const exploding=canFail&&p>=ASCENT_FAIL_FRAC;
   A.exploding=exploding; A.ascentP=p; // expose for the Phaser FX layer (camera shake)
   // Slice 2: publish ascent atmospherics for the native FX layer (clouds / vapor cone / scattering / star fade)
   A.ascentPhase=true; A.qNorm=qNorm; A.altN=altN; A.horizonY=horizonY;
@@ -2606,23 +2614,23 @@ function drawAscent(t,canFail){
     ctx.fillStyle=themeRgba('readout',burnA*0.3);
     ctx.beginPath(); ctx.arc(x,baseY,3,0,7); ctx.fill();
   }
-  const tPlus=Math.round(p*(orb?520:180));
+  const tPlus=Math.round(real?real.t:p*(orb?520:180));
   const tMin=Math.floor(tPlus/60), tSec=(tPlus%60).toString().padStart(2,'0');
-  const pitchDeg=pitch*180/Math.PI;
-  const vVert=Math.round(curVel*Math.cos(Math.min(pitch,1.2)));
-  const vHoriz=Math.round(curVel*Math.sin(Math.min(pitch,1.2)));
-  const drangeKm=Math.round(downrange/W*800);
+  const pitchDeg=pitch*180/Math.PI, heading=real?-real.pitch:Math.min(pitch,1.2);
+  const vVert=Math.round(curVel*Math.cos(heading));
+  const vHoriz=Math.round(curVel*Math.sin(heading));
+  const drangeKm=real?real.downrangeKm:Math.round(downrange/W*800), stagesGone=real?(real.trajectory.stageEvents||[]).filter(e=>e.kind==='stage'&&e.t<=real.t).length:dropped;
   const telData=[
     {label:'T+', value:`${tMin}:${tSec}`, color:themeColor('readout')},
-    {label:'ALT', value:Math.round(curAlt)+' km'},
+    {label:'ALT', value:real?kmText(curAlt):Math.round(curAlt)+' km'},
     {label:'SPEED', value:Math.round(curVel).toLocaleString()+' m/s'},
     {label:'Vx', value:vHoriz.toLocaleString()+' m/s', color:themeColor('readout')},
     {label:'Vy', value:vVert.toLocaleString()+' m/s', color:themeColor('readout')},
     {label:'ACC', value:accel.toFixed(1)+' g'},
     {label:'Q', value:Math.round(qNorm*maxQ)+' kPa', color:qNorm>0.8?themeColor('bad'):(qNorm>0.5?themeColor('ignite'):themeColor('ink'))},
-    {label:'DRANGE', value:drangeKm+' km'},
+    {label:'DRANGE', value:real?kmText(drangeKm):drangeKm+' km'},
     {label:'THROT', value:Math.round(throttle*100)+'%', color:throttle<0.9?themeColor('ignite'):themeColor('ink')},
-    {label:'STAGE', value:(Math.min(dropped+1,n))+'/'+n}
+    {label:'STAGE', value:(Math.min(stagesGone+1,n))+'/'+n}
   ];
   drawTelemetry(telData);
   drawMiniMap(ctx,W,H,p,orb,maxA,orb?2000:Math.max(300,drangeKm*1.2),pitch);
@@ -2649,9 +2657,9 @@ function drawAscent(t,canFail){
   drawPhaseBar(phaseTxt, phaseColor, p);
 
   A.flightData={
-    maxAlt:maxA, curAlt:Math.round(curAlt), finalVel:Math.round(curVel),
-    vx:vHoriz, vy:vVert, drangeKm, pitch, maxQ:Math.round(qNorm*maxQ),
-    stages:n, dropped, orb, tPlus,
+    maxAlt:real?Math.round(real.trajectory.maxAltitudeKm):maxA, curAlt:real?curAlt:Math.round(curAlt), finalVel:Math.round(curVel),
+    vx:vHoriz, vy:vVert, drangeKm, pitch, maxQ:real?Math.round(maxQ):Math.round(qNorm*maxQ),
+    stages:n, dropped:stagesGone, orb, tPlus,
     accel:parseFloat(accel.toFixed(1)), throttle:Math.round(throttle*100)
   };
 }
@@ -2925,7 +2933,7 @@ function drawOrbit(ct){
     {label:'AP', value:ap+' km'},
     {label:'PERIOD', value:period+' min'},
     {label:'INC', value:'28.5°'},
-    {label:'DRANGE', value:(fd.drangeKm||0)+Math.round(op*400)+' km'}
+    {label:'DRANGE', value:Math.round((fd.drangeKm||0)+op*400)+' km'}
   ];
   drawTelemetry(telData);
   drawOrbitalMiniMap(ctx,W,H,op,alt,pe,ap,fd);
@@ -2939,7 +2947,7 @@ function drawOrbit(ct){
   ctx.fillText(s.title, W-18, rpY+20);
   if(s.crewed){ ctx.fillStyle=themeColor('ignite'); ctx.font='10px ui-monospace,monospace'; ctx.fillText('▲ CREWED FLIGHT', W-18, rpY+38); }
   ctx.textAlign='left'; ctx.restore();
-  A.flightData=Object.assign(fd,{orbAlt:alt,pe,ap,period,orbVel:vel,orbDrange:(fd.drangeKm||0)+Math.round(op*400)});
+  A.flightData=Object.assign(fd,{orbAlt:alt,pe,ap,period,orbVel:vel,orbDrange:Math.round((fd.drangeKm||0)+op*400)});
   const ds=A._deorbitState||{};
   const phase = (failP!=null&&op>=failP) ? 'CONTACT LOST' :
     (ds.entryInterface ? 'ENTRY INTERFACE' :
@@ -3145,6 +3153,7 @@ function splashRingsAndSpray(ctx,W,H,x,waterY,rt){
 // local keyframe lerp (drawSplashdown is self-contained; mirrors the one inside drawReentry)
 function kfLocal(x,pts){ for(let i=0;i<pts.length-1;i++){ const a=pts[i],b=pts[i+1]; if(x<=b[0]){ const f=clampA((x-a[0])/((b[0]-a[0])||1),0,1); return a[1]+(b[1]-a[1])*f; } } return pts[pts.length-1][1]; }
 
+const flightClimbing=q=>{ const pts=q.trajectory.points; let top=0; for(let i=1;i<pts.length;i++) if(pts[i].altitudeKm>pts[top].altitudeKm) top=i; return q.t<pts[top].t; };
 function drawSuborbital(ct){
   const A=animState,s=A.spec,ctx=A.ctx,W=A.cv.width,H=A.cv.height,R=s.rng||{apogee:1,bow:0};
   const time=ct+A.ascentDur;
@@ -3192,12 +3201,13 @@ function drawSuborbital(ct){
   const apogeeKm=Math.round((100+ s.reqDv*0.04)*(R.apogee||1)*Math.sin(Math.max(op,0.0001)*Math.PI)+ (op>0.5? s.reqDv*0.02:0));
   const drange=Math.round((curX-x0)/(x1-x0)*600);
   const vel=Math.round(Math.max(0, s.reqDv*0.8*(1-Math.abs(op-0.5)*1.5)));
+  let real=null; try{ if(s.physics&&A.presentation3d&&A.presentation3d.phase==='suborbital'){ real=cape3dLaunchProfile(A.presentation3d); if(!real||!real.trajectory) real=null; } }catch(e){ real=null; } // OV-F1
   const telData=[
-    {label:'T+', value:Math.floor(op*300/60)+'m '+Math.round(op*300%60)+'s', color:themeColor('readout')},
-    {label:'ALT', value:Math.max(0,apogeeKm)+' km'},
-    {label:'VEL', value:vel.toLocaleString()+' m/s'},
-    {label:'DRANGE', value:drange+' km'},
-    {label:'STATUS', value:op<0.45?'COAST':op<0.5?'APOGEE':op<0.85?'DESCENT':'RECOVERY', color:op>0.85?themeColor('ok'):themeColor('ink')}
+    {label:'T+', value:real?Math.floor(real.t/60)+'m '+Math.floor(real.t%60)+'s':Math.floor(op*300/60)+'m '+Math.round(op*300%60)+'s', color:themeColor('readout')},
+    {label:'ALT', value:real?kmText(real.altitudeKm):Math.max(0,apogeeKm)+' km'},
+    {label:'VEL', value:(real?Math.round(real.speedMps):vel).toLocaleString()+' m/s'},
+    {label:'DRANGE', value:real?kmText(real.downrangeKm):drange+' km'},
+    {label:'STATUS', value:real?(op>0.97?'RECOVERY':flightClimbing(real)?'COAST':'DESCENT'):op<0.45?'COAST':op<0.5?'APOGEE':op<0.85?'DESCENT':'RECOVERY', color:op>0.85?themeColor('ok'):themeColor('ink')}
   ];
   drawTelemetry(telData);
   const phase=op<0.45?'COAST TO APOGEE':(op<0.52?'APOGEE · WEIGHTLESSNESS':(op<0.85?'REENTRY':(op<0.95?'CHUTE DEPLOY':'RECOVERED ✓')));

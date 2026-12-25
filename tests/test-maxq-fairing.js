@@ -17,7 +17,7 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   check('plan exposes a maxQKpa field', typeof plan.maxQKpa==='number');
   check('maxQKpa is positive for a real ascent', plan.maxQKpa>0);
   check('every trajectory point carries a qKpa dynamic-pressure field', plan.points.every(p=>typeof p.qKpa==='number'));
-  check('the plan maxQKpa equals the peak of the per-point qKpa', Math.abs(plan.maxQKpa - Math.max(...plan.points.map(p=>p.qKpa)))<1e-9);
+  check('the plan maxQKpa equals the peak of the per-point qKpa while the engines burn', Math.abs(plan.maxQKpa - Math.max(...plan.points.filter(p=>p.t<=plan.burnoutTime).map(p=>p.qKpa)))<1e-9);
 }
 
 // ---------- 2. vehicleMaxQ reflects the actual design, not a reqDv formula ----------
@@ -48,9 +48,12 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
 
 // ---------- 4. gentle vehicle sits near Nominal; band tracks stress ----------
 {
-  newGame('engineer'); // small default single-stage suborbital
+  newGame('engineer'); state.stages[0].prop=8.7; // a V-2 with its real propellant load
   const sl=structuralLoadAssessment(curMission(), computeVehicle(), false);
   check('a modest early vehicle sits around Nominal/Low, not Severe', sl.band==='Nominal'||sl.band==='Low');
+  state.stages[0].prop=2; const hot=structuralLoadAssessment(curMission(), computeVehicle(), false);
+  check('a big engine on a small tank climbs harder than a full one', hot.maxQ>sl.maxQ*3 && hot.band==='High');
+  check('the bench says what eases a hard climb', /more propellant or fewer engines/.test(structuralLoadFlag(curMission(), computeVehicle())));
 }
 
 // ---------- 5. crewed flights use neutral sensitivity (no fairing choice — they carry a capsule) ----------

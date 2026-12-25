@@ -1153,7 +1153,7 @@ function postFlightPlan(d){
   if(d.success) return null;
   const odds=`Current attempt ${fM(need)} · ${Math.round(q.successProbability*100)}% estimated success.`;
   if(!view.check.ok) return plan('blocked','Review flight requirements',view.check.why,"setTab('bench');coachPulse('#goNoGo')");
-  if(ready) return plan('fly',`Review ${ready.hullId}`,odds,`goToHull('${ready.hullId}')`);
+  if(ready) return plan('fly',`Review ${rocketName(ready.hullId)}`,odds,`goToHull('${ready.hullId}')`);
   let evidence='';
   if(inv?.status==='open'){
     const known=inv.finding==='flaw';
@@ -3822,7 +3822,7 @@ function cape3dTrajectoryPlan(physics, options){
     // #37 Max-Q: real dynamic pressure q = ½·ρ·v² (Pa→kPa), the same ρ and speed the drag term
     // above uses — so it reflects THIS vehicle's actual mass/thrust/diameter/gravity-turn profile,
     // not a cosmetic reqDv approximation. Tracked as a running peak for the structural-load check.
-    const qKpa=0.5*rho*speed*speed/1000; if(qKpa>maxQKpa) maxQKpa=qKpa;
+    const qKpa=0.5*rho*speed*speed/1000; if(burnoutTime==null&&qKpa>maxQKpa) maxQKpa=qKpa; // OV-F1: the climb only. The empty rocket falling back says nothing about the load it flew through
     const gravity=G0*Math.pow(earthR/(earthR+Math.max(0,y)),2), ax=(thrust/mass)*Math.sin(tilt)-dragAx, ay=(thrust/mass)*Math.cos(tilt)-gravity-dragAy;
     vx+=ax*dt; vy+=ay*dt;
     if(y<=0&&vy<0&&powered){ y=0; vy=0; } else y+=vy*dt;
@@ -3955,10 +3955,13 @@ function cape3dParametricSample(plan, phase, progress){
   const gamma=lerp(a.gamma,b.gamma), v=lerp(a.v,b.v);
   return {altitudeKm:lerp(a.altitudeKm,b.altitudeKm),downrangeKm:lerp(a.downrangeKm,b.downrangeKm),pitch:-gamma,speedMps:plan.maxSpeedMps*v,apogeeKm:plan.apogeeKm,splash:false,splashProgress:0,coast:false};
 }
+/* The flight as shown at a point of the climb's playback, which runs slower where more happens. */
+function cape3dAscentAt(plan,p){ return plan?cape3dTrajectorySample(plan,'ascent',plan.burnoutTime>0?cape3dWarpAscentTime(plan,p)/plan.burnoutTime:p):null; }
 function cape3dLaunchProfile(snapshot){
   const phase=snapshot&&snapshot.phase||'pad', p=Math.max(0,Math.min(1,(snapshot&&snapshot.phaseProgress)||0)), ignition=Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0));
   const ascent=phase==='ascent', suborbital=phase==='suborbital', orbital=!!(snapshot&&(snapshot.isOrbital||snapshot.isCislunar)), reqDv=(snapshot&&snapshot.reqDv)||0;
-  const physics=snapshot&&snapshot.vehicle&&snapshot.vehicle.physics, trajectory=cape3dTrajectoryPlan(physics,{isOrbital:orbital,reqDv}), sample=trajectory&&(phase==='pad'?trajectory.points[0]:cape3dTrajectorySample(trajectory,phase,ascent&&trajectory.burnoutTime>0?cape3dWarpAscentTime(trajectory,p)/trajectory.burnoutTime:p));
+  const lostP=snapshot&&snapshot.effects&&snapshot.effects.ascentFailure?Math.min(p,ASCENT_FAIL_FRAC):p; // a lost rocket stops climbing
+  const physics=snapshot&&snapshot.vehicle&&snapshot.vehicle.physics, trajectory=cape3dTrajectoryPlan(physics,{isOrbital:orbital,reqDv}), sample=trajectory&&(phase==='pad'?trajectory.points[0]:(ascent?cape3dAscentAt(trajectory,lostP):cape3dTrajectorySample(trajectory,phase,p)));
   if(sample&&(phase==='pad'||ascent||suborbital)){
     const failed=!!(snapshot&&snapshot.effects&&snapshot.effects.ascentFailure), vacuum=Math.max(0,Math.min(1,sample.altitudeKm/85)), lowAtmos=Math.max(0,1-sample.altitudeKm/18), pitch=sample.speedMps>1?-Math.atan2(Math.max(0,sample.vx),sample.vy):0;
     // Cape geometry is authored in metres. Keeping the flight in that same unit makes a
@@ -3971,7 +3974,7 @@ function cape3dLaunchProfile(snapshot){
   const failed=!!(snapshot&&snapshot.effects&&snapshot.effects.ascentFailure), plan=cape3dParametricPlan(reqDv,orbital);
   const failureProgress=Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.failureProgress)||0));
   if(ascent||suborbital){
-    const s=cape3dParametricSample(plan,phase,p), altitudeKm=Math.max(0,s.altitudeKm);
+    const s=cape3dParametricSample(plan,phase,ascent?lostP:p), altitudeKm=Math.max(0,s.altitudeKm);
     // Vacuum shading and smoke are altitude-driven truth: smoke is a dense-atmosphere effect that
     // dies above ~13 km; vacuum saturates near the Kármán line. The engine is off through the
     // ballistic coast — only a brief shutdown fade right at burnout.
@@ -7698,6 +7701,7 @@ function lastFlightCardHTML(atHQ){
   const gains=[!plan&&d.revenue>0?`<span style="color:var(--ok)">+${fM(d.revenue)}</span>`:'', d.rep?`<span style="color:${d.rep>0?'var(--readout)':'var(--bad)'}">${d.rep>0?'+':''}${d.rep} rep</span>`:'', d.sci>0?`+${Math.round(d.sci)} ⚛`:''].filter(Boolean).join(' · ');
   const why=failed&&d.story?`<div style="font-size:12px;margin-top:4px;color:var(--ink)">${esc(d.story)}</div>`
     :(d.success&&d.nearMiss&&d.nearMiss.margin<0.05?`<div style="font-size:12px;margin-top:4px;color:var(--warn)">Close call — the ${esc(String(d.nearMiss.label||'').toLowerCase())} came within ${Math.max(1,Math.round(d.nearMiss.margin*100))}% of failing.</div>`:'');
+  const lostAt=d.lost?`<div style="font-size:12px;margin-top:2px">Lost at ${lossPointText(d.lost)}.</div>`:'';
   const inv=d.invId?investigationById(d.invId):null;
   const moves=state.launchTxn || (inv&&inv.status==='open') || (plan&&plan.show!=='retry') ? [] : debriefNextMoves(d); /* Phase 2: with an investigation open, its block is the one remedy flow */
   if(d.success&&!plan&&!state.launchTxn&&state.flights===1&&d.missionId===OB_MISSION&&curMission()){
@@ -7715,13 +7719,13 @@ function lastFlightCardHTML(atHQ){
   if(inv&&inv.status==='open'){ /* Phase 2: compact while its investigation is open — the investigation carries the detail */
     return `<div id="lastFlightCard" class="last-flight compact" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:12px" title="${esc((d.story||'')+' · flew at '+Math.round((d.rel||0)*100)+'% reliability')}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${col}">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</b><button class="btn ghost" style="padding:0 5px;font-size:11px;align-self:flex-start" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
-      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}</div>`;
+      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${lostAt}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}</div>`;
   }
   return `<div id="lastFlightCard" class="last-flight" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:8px 10px;margin-bottom:8px;text-align:left">
     <div style="display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);letter-spacing:.08em;color:var(--dim)">LAST FLIGHT · ${dayToDate(d.abs)}<button class="btn ghost" style="padding:0 6px;font-size:11px" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
-    <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% reliability${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
-    ${why}${invLine}${lastFlightComebackHTML(d)}${followUp}
+    <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% shown odds${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
+    ${why}${lostAt}${invLine}${lastFlightComebackHTML(d)}${followUp}
     ${moves.length&&!busy&&!guided?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
 }
@@ -7858,8 +7862,7 @@ function renderBenchTabs(){
   panels.forEach(p=>{ const k=p.getAttribute('data-benchtab'); p.classList.toggle('active', k===benchTab && !!hasContent[k]); });
 }
 // #37: bench readout line for the Max-Q structural check, driven by the same structuralLoadAssessment
-// the outcome model uses. Presented as a qualitative band (not a raw kPa number — the integrator's
-// game-scaled q would contradict the ~35 kPa cosmetic flight readout) plus the fairing interaction,
+// the outcome model uses. Presented as a qualitative band plus the fairing interaction,
 // so the player can see WHY a fairing choice matters for THIS design before a failure teaches them.
 function structuralLoadFlag(m, v){
   const crewed=!!(m&&m.crew>0), sl=structuralLoadAssessment(m, v, crewed);
@@ -7870,6 +7873,7 @@ function structuralLoadFlag(m, v){
     else if(sl.fairing==='none') note=' — no fairing, but this ascent is gentle enough to carry it';
     else if(sl.fairing==='heavy' && sl.qStress>0.2) note=' — the extended fairing is absorbing the load';
   } else if(sl.qStress>0.4) note=' — an aggressive, high-Q ascent for a crewed vehicle';
+  if(!note&&sl.qStress>=0.3) note=' — a very hard climb: more propellant or fewer engines ease it';
   const dim=(sl.band==='Nominal'||sl.band==='Low')?' style="opacity:.85"':'';
   return `<div class="${cls}"${dim}>🛡 Structural load: ${sl.band}${note}</div>`;
 }
