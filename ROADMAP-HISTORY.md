@@ -9426,3 +9426,28 @@ The owner left the call to Claude. **Kept as it is, and not to be extended.** Ac
 **Careers with it.** Bot careers to 1948, 16 seeds each. A player who inspects after failures: 19.3% of flights fall short before, 22.2% after; median cash $55.5M and $55.0M; no bankruptcies either way. A player who ignores failures: 21.7% and 26.1%; $67.5M and $39.5M; bankruptcies none and one. On four other seeds run to 1955, both kinds of player, bankruptcies in eight careers were one at 1.6, one at 2.5, two at 3 and two at 4. Over all 40 careers that is one before and three after, so a bad start is somewhat more dangerous; the numbers are too small to say how much.
 
 **For the owner.** Do you ever fly anyway, and dread the countdown? If not, drop it with OV-C6.8, and decide whether flaws go back to 1.6.
+
+## OV-B1 · The lander workshop, first version — 2026-12-25 (SAVE_VERSION 104)
+
+The Moon lander is built part by part and the craft that was built is the one that lands. Engineering opens the workshop from **Lander** above the rocket, or from the lander's own card. Three bases, two cabins and 19 parts, all modelled in Blender (`tools/blender/landing/lander_kit.py`, packed by `pack_kit.py`). 10 of them need research.
+
+- **Rules and numbers** are in `src/lander.js`; the screen is `src/lander-shop.js`. `state.lander` is null for the stock lander, whose costs, weights and landings are unchanged.
+- **What a design changes:** weight on every earlier leg, cost, how far it can lean, how fast it may touch down, how quickly it turns each way, sideways drift when it is lopsided, height readings without a radar, whether the bell strikes the ground, pay for surface work and the power for it, and the odds for propulsion and life support. No ladder means nobody walks, and the flight is a partial.
+- **Warned first:** the workshop lists each fault, flies the autopilot at all four places as you build, and offers a free test flight. It uses the mission's own sums. A first draft had its own estimate, 14 t at touchdown where the flight brings 23 t; a test now compares the two.
+- **Nothing is rolled** in the workshop, so campaigns without a design play as before.
+- The direct route lands the whole ship, so it has no lander to build.
+
+Tests: `tests/test-lander-build.js`.
+
+## OV-B1b · Life support and robot landers — 2026-12-25 (still SAVE_VERSION 104)
+
+The owner asked for more parts and options for landers with and without a crew, life support in the planning, and research that gives better, lighter ways to do it.
+
+- **28 more parts, 2 bases, 2 cabins and 2 robot bodies**, all from Blender. Parts are now in tabs.
+- **Life support:** a design has a number of days on the surface. `landerStay` gives how long oxygen, clean air, water and power each last. The first to run out ends the stay, and the report names it. Thin supplies raise the odds of life support trouble; plenty lowers them. The bars are in the workshop and on the bench's Crew and Lander cards. **Pack for the stay** fits what is missing.
+- **Research:** bottles, canisters and tanks need none. Later come liquid oxygen, the scrubber, the recycler (which recovers more with better life support research), the oxygen maker and the algae garden.
+- **Work takes time:** two days are not enough for every experiment, so a longer stay is what makes a heavy load worth carrying.
+- **Robot landers:** Lunar Sample Return has a second route, *Your own robot lander*, for 52 M instead of 14 M. It is landed by its autopilot or by radio with 2.6 s of delay. The old route is still the default and unchanged.
+- **`alone:true` on a leg** leaves the transfer stage in orbit. The robot route uses it and, approved by the owner, so do the crewed Moon routes with a lander. Before, the lander pushed the transfer stage down and up. In a test search the cheapest rocket for a crewed landing fell from about 99 M to 50 M, and a landing no longer needs fuel made on the Moon. Legs and thrusters were rescaled for the lighter lander (7 to 15 t at touchdown). Mars and Titan landings were corrected the same way.
+- **Pay cut to match**, leaning harder as the owner asked. Cheapest build plus launch found by search, with all research: Moon 76 to 43 M, Mars 54 to 43 M, Titan 190 to 77 M. New pay: Moon 160 to 105 M, Mars 560 to 400 M, Titan 1,300 to 950 M. Each earns less than it did with all research. Without fuel made there and other late research, Moon and Mars landings used to lose money (367 M and 601 M to fly) and now earn it (47 M and 98 M).
+- Closing the workshop used to destroy its graphics context, so a second visit was blank. One renderer now serves every visit.

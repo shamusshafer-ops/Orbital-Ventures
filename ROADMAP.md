@@ -18,6 +18,13 @@
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 4 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
+**In hand: building (OV-B).** The owner asked on 2026-12-25 for much deeper building, tied to research, with real consequences. Their answers: parts go anywhere on a hull, with snapping and symmetry; faults have certain, explained causes and the bench warns first; start with the lander; in the end one builder with an automatic design in place of the sliders.
+- [ ] **OV-B1 · The lander workshop.** Built 2026-12-25. The owner tried it ("very well done") and asked for more.
+- [ ] **OV-B1b · Life support and robot landers.** Built 2026-12-25; the owner is to try it. The owner also approved correcting the crewed Moon, Mars and Titan landings, where the lander had to push the orbiting transfer stage, with pay cut to match ("a lean towards harder is ok").
+- [ ] **OV-B2 · Rocket surface parts.** Fins, side tanks, struts, separation motors and fairings, placed the same way.
+- [ ] **OV-B3 · Payloads and satellites.** Jobs ask for abilities, not a weight.
+- [ ] **OV-B4 · One builder.** Automatic design and saved designs replace the sliders.
+
 **Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules

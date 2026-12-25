@@ -18,13 +18,15 @@ const LAND_BONUS=.15, LAND_REP=5, LAND_ABORT_PAY=.35, LAND_JOURNAL='ov_landing';
 const landZone=(x,z,place)=>{ const P=landPlace(place); return LAND_KINDS.find(k=>x>=P[k].from&&x<=P[k].to&&(z==null||Math.abs(z-P[k].z)<=P[k].r))||'rocks'; };
 
 /* The lander as it reaches the last kilometre, from this flight's own legs. Null when there is nothing to fly. */
-function landingEnvOf(ctx){
+function landingEnvOf(ctx){ const env=landingEnvFrom(ctx,state.launchTxn&&state.launchTxn.spec||{}); return env&&(env.build||landingFly(env,[[0,'auto','plain']]).done.grade==='soft')?env:null; }
+/* The same sum for a flight and for the lander workshop. */
+function landingEnvFrom(ctx,spec){
   const legs=ctx&&ctx.sim&&ctx.sim.legs||[], at=legs.findIndex(l=>/^Powered Descent/.test(l.name||'')), leg=legs[at], last=legs[legs.length-1]; if(!leg||!leg.pass) return null;
-  const spec=state.launchTxn&&state.launchTxn.spec||{}, own=leg.by!=='transfer', mod=own?spec.descent||state.descent:spec.transfer||state.transfer, e=ENGINES[mod&&mod.eng]; if(!e) return null;
+  const own=leg.by!=='transfer', mod=own?spec.descent||state.descent:spec.transfer||state.transfer, e=ENGINES[mod&&mod.eng]; if(!e) return null;
   /* a lander goes down alone; the transfer stage waits in orbit */
-  const ve=e.ispVac*G0, start=own?leg.mass-Math.max(0,last.mass-(ctx.sim.crewMass||0)):leg.mass, spare=Math.max(0,(own?leg.cap-leg.dv:last.cap-last.dv)||0); if(!(start>0)) return null;
+  const ve=e.ispVac*G0, start=own&&!leg.alone?leg.mass-Math.max(0,last.mass-(ctx.sim.crewMass||0)):leg.mass, spare=Math.max(0,(own?leg.cap-leg.dv:last.cap-last.dv)||0); if(!(start>0)) return null;
   const m0=start*Math.exp(-Math.max(0,leg.dv-LAND_GATE_DV)/ve), env={thrust:e.thrustVac,ve,floor:e.solid?1:LAND_FLOOR,m0,prop:m0*(1-Math.exp(-(LAND_GATE_DV+spare)/ve)),delay:ctx.m.crew>0?0:LAND_EARTH_DELAY,crew:ctx.m.crew||0,engine:e.name};
-  return landingFly(env,[[0,'auto','plain']]).done.grade==='soft'?env:null;
+  const own_=own&&landerOf(ctx.m,spec.descent?spec[ctx.m.crew?'lander':'robot']||null:undefined); if(own_){ env.build=Object.assign(landerFacts(own_,m0-env.prop),{design:landerCopy(own_)}); } return env; // OV-B1: what was built is what flies, sound or not
 }
 function landingStart(env){ return {n:0,i:0,x:-1150,y:1000,z:0,vx:40,vy:-30,vz:0,tilt:0,want:0,roll:0,wantR:0,thr:0,prop:env.prop,auto:'plain',done:null}; }
 const landMass=(env,s)=>env.m0-env.prop+s.prop;
@@ -36,9 +38,10 @@ function landUp(s){ const f=Math.tan(s.tilt*Math.PI/180), q=Math.tan((s.roll||0)
 const landLean=s=>Math.acos(Math.min(1,landUp(s)[1]))*180/Math.PI;
 /* The autopilot: slow to a walk over the site, then sink. It gives the same two orders a pilot does. */
 function landingAutopilot(env,s){
-  const site=landPlace(env.place)[s.auto], dx=site.x-s.x, dz=site.z-s.z, d=Math.hypot(dx,dz), near=d<12&&Math.hypot(s.vx,s.vz)<.6||s.y<6, go=Math.min(40,Math.sqrt(2*.5*d),d*.1)/Math.max(d,1e-9), room=near?s.y:Math.max(0,s.y-25);
-  const vy=near||s.y>25?-Math.min(30,(near?1:0)+Math.sqrt(2*.45*room),(near?1:0)+room*.25):.5, k=d<60?.4:.7;
-  const ax=clampA((dx*go-s.vx)*k,-1.8,1.8), az=clampA((dz*go-s.vz)*k,-1.8,1.8), ay=Math.max(.3,MOON_G+(vy-s.vy)*1.1), lim=s.y<8?5:d<60?15:40, lean=a=>clampA(Math.atan2(a,ay)*180/Math.PI,-lim,lim);
+  const y=s.y+(env.build&&env.build.blind||0); // without a radar it believes a wrong height
+  const site=landPlace(env.place)[s.auto], dx=site.x-s.x, dz=site.z-s.z, d=Math.hypot(dx,dz), near=d<12&&Math.hypot(s.vx,s.vz)<.6||y<6, go=Math.min(40,Math.sqrt(2*.5*d),d*.1)/Math.max(d,1e-9), room=near?y:Math.max(0,y-25);
+  const vy=near||y>25?-Math.min(30,(near?1:0)+Math.sqrt(2*.45*room),(near?1:0)+room*.25):.5, k=d<60?.4:.7;
+  const ax=clampA((dx*go-s.vx)*k,-1.8,1.8), az=clampA((dz*go-s.vz)*k,-1.8,1.8), ay=Math.max(.3,MOON_G+(vy-s.vy)*1.1), lim=y<8?5:d<60?15:40, lean=a=>clampA(Math.atan2(a,ay)*180/Math.PI,-lim,lim);
   s.want=lean(ax); s.wantR=lean(az); const thr=ay/Math.max(.5,landUp(s)[1])*landMass(env,s)/env.thrust;
   s.thr=thr>=env.floor?Math.min(1,thr):s.vy<vy?env.floor:0;
 }
@@ -47,12 +50,12 @@ function landingStep(env,s,cmds){
   if(s.done) return s; const late=Math.round((env.delay||0)/LAND_DT);
   while(s.i<cmds.length&&cmds[s.i][0]+(cmds[s.i][1]==='auto'?0:late)<=s.n){ const c=cmds[s.i++]; if(c[1]==='auto') s.auto=c[2]; else if(c[1]==='abort'){ if(landCanAbort(s)){ s.done={grade:'abort',t:s.n*LAND_DT,x:s.x}; return s; } } else { s.auto=null; s.thr=c[1]/100; s.want=c[2]; s.wantR=c[3]||0; } }
   if(s.auto) landingAutopilot(env,s);
-  const turn=LAND_TILT_RATE*LAND_DT; for(const [k,w] of [['tilt','want'],['roll','wantR']]) s[k]+=clampA(clampA(s[w],-LAND_TILT_MAX,LAND_TILT_MAX)-s[k],-turn,turn);
+  const own=env.build; for(const [k,w,i] of [['tilt','want',0],['roll','wantR',1]]){ const turn=(own?own.turn[i]:LAND_TILT_RATE)*LAND_DT; s[k]+=clampA(clampA(s[w],-LAND_TILT_MAX,LAND_TILT_MAX)-s[k],-turn,turn); }
   let thr=s.thr>0?clampA(s.thr,env.floor,1):0, burn=env.thrust*thr/env.ve*LAND_DT; if(burn>s.prop){ thr*=burn>0?s.prop/burn:0; burn=s.prop; } s.firing=thr;
-  const a=env.thrust*thr/landMass(env,s), [fx,up,fz]=landUp(s); s.prop-=burn;
+  const a=env.thrust*thr/landMass(env,s), [fx,up,fz]=landUp(own?{tilt:s.tilt+own.bias[0],roll:(s.roll||0)+own.bias[1]}:s); s.prop-=burn; // lopsided weight tilts the push
   s.vx+=a*fx*LAND_DT; s.vy+=(a*up-MOON_G)*LAND_DT; s.vz+=a*fz*LAND_DT; s.x+=s.vx*LAND_DT; s.z+=s.vz*LAND_DT; s.y+=s.vy*LAND_DT; s.n++;
-  if(s.y<=0){ s.y=0; const v=Math.max(0,-s.vy), h=Math.hypot(s.vx,s.vz), tilt=landLean(s), zone=landZone(s.x,s.z,env.place); let grade=v<=3&&h<=1.5&&tilt<=8?'soft':v<=6&&h<=3&&tilt<=18?'hard':'crash'; if(grade==='soft'&&zone==='rocks') grade='hard';
-    s.done={grade,zone,place:env.place||'tranquility',v,h,tilt,x:s.x,z:s.z,t:s.n*LAND_DT,left:landSeconds(env,s),byHand:!s.auto,dry:s.prop<=1e-9}; }
+  if(s.y<=0){ s.y=0; const v=Math.max(0,-s.vy), h=Math.hypot(s.vx,s.vz), tilt=landLean(s), zone=landZone(s.x,s.z,env.place); let grade=v<=3&&h<=1.5&&tilt<=8?'soft':v<=6&&h<=3&&tilt<=18?'hard':'crash'; if(grade==='soft'&&zone==='rocks') grade='hard'; const t=own&&landerTouch(own,env.place||'tranquility',zone,v,h,tilt); if(t) grade=t.grade;
+    s.done={grade,zone,place:env.place||'tranquility',v,h,tilt,x:s.x,z:s.z,t:s.n*LAND_DT,left:landSeconds(env,s),byHand:!s.auto,dry:s.prop<=1e-9}; if(t) Object.assign(s.done,{why:t.why,work:t.work,own:t.own,flag:t.flag}); if(own&&own.robot) s.done.robot=true; }
   return s;
 }
 /* Fly a list of commands: to touchdown, or as far as step `to`. */
@@ -60,14 +63,16 @@ function landingFly(env,cmds,to){ const s=landingStart(env), end=to==null?20000:
 
 /* --- what a landing means for the flight --- */
 function landingText(d){
-  if(!d) return ''; if(d.grade==='abort') return `The landing was called off ${Math.round(d.t)} s into the last descent. The crew climbed back to orbit and came home.`;
-  const who=d.byHand?'by hand':'on the autopilot', P=landPlace(d.place), where=(d.zone==='rocks'?'among the rocks':d.zone==='rim'?'on the '+P.prize:'on the plain')+', '+P.name, speed=`${d.v.toFixed(1)} m/s down, ${d.h.toFixed(1)} m/s across`;
-  if(d.grade==='soft') return `Landed ${who} ${where}: ${speed}, with ${Math.round(d.left)} s of hover left.`;
-  const why=d.dry?'the tanks ran dry':d.zone==='rocks'&&d.v<=3&&d.h<=1.5&&d.tilt<=8?'the ground was rough':d.v>3?'it came down too fast':d.h>1.5?'it was still moving sideways':'it was tilted too far';
-  return d.grade==='hard'?`A hard landing ${who} ${where}: ${why} (${speed}). The crew got home, but the work on the surface was cut short.`:`The lander crashed ${where}, flown ${who}: ${why} (${speed}).`;
+  if(!d) return ''; if(d.grade==='abort') return `The landing was called off ${Math.round(d.t)} s into the last descent. ${d.robot?'The lander climbed back to orbit with nothing to bring home':'The crew climbed back to orbit and came home'}.`;
+  const who=d.byHand?d.robot?'by radio':'by hand':'on the autopilot', P=landPlace(d.place), where=(d.zone==='rocks'?'among the rocks':d.zone==='rim'?'on the '+P.prize:'on the plain')+', '+P.name, speed=`${d.v.toFixed(1)} m/s down, ${d.h.toFixed(1)} m/s across`;
+  if(d.grade==='soft') return `Landed ${who} ${where}: ${speed}, with ${Math.round(d.left)} s of hover left.${(d.own||[]).map(t=>' '+t).join('')}`;
+  const why=d.why?d.why:d.dry?'the tanks ran dry':d.zone==='rocks'&&d.v<=3&&d.h<=1.5&&d.tilt<=8?'the ground was rough':d.v>3?'it came down too fast':d.h>1.5?'it was still moving sideways':'it was tilted too far';
+  return d.grade==='hard'?`A hard landing ${who} ${where}: ${why} (${speed}). ${d.robot?'It still lifted off again':'The crew got home'}, but the work on the surface was cut short.${(d.own||[]).map(t=>' '+t).join('')}`:`The lander crashed ${where}, flown ${who}: ${why} (${speed}).`;
 }
 function landingOps(prior,d){
-  const o=Object.assign({},prior||{}), text=landingText(d), pay=o.payoutMult==null?1:o.payoutMult; o.landing=Object.assign({},d); o.log=[prior&&prior.log,text].filter(Boolean).join(' ');
+  const o=Object.assign({},prior||{}), text=landingText(d); let pay=o.payoutMult==null?1:o.payoutMult; o.landing=Object.assign({},d); o.log=[prior&&prior.log,text].filter(Boolean).join(' ');
+  if(d.work!=null&&d.grade!=='crash'&&d.grade!=='abort'){ o.payoutMult=pay=pay*(d.work||1); if(!d.work){ o.story=text; o.outcomeOverride='partial'; } } // OV-B1: what the lander could do down there
+  if(d.flag) o.repDelta=(o.repDelta||0)+d.flag;
   if(d.grade==='soft'){ if(d.zone==='rim'){ o.payoutMult=pay*(1+LAND_BONUS); o.repDelta=(o.repDelta||0)+LAND_REP; } }
   else { o.story=text; o.outcomeOverride=d.grade==='crash'?'loss':'partial'; if(d.grade==='abort') o.payoutMult=pay*LAND_ABORT_PAY; }
   return o;
@@ -84,7 +89,7 @@ function landingJournal(key){ try{ const j=JSON.parse(localStorage.getItem(LAND_
 function writeLanding(){ const L=_landing; if(!L||L.practice||!L.data) return; L.data.cmds=L.cmds; L.data.n=L.s.n; try{ localStorage.setItem(LAND_JOURNAL,JSON.stringify({key:L.key,n:L.s.n,cmds:L.cmds})); }catch(e){} }
 /* Called once by finalizeLaunch. True: the landing has the flight, and settles it later. */
 function holdForLanding(ctx,ops,outcome){
-  if(!ctx.m||ctx.m.id!=='luna_landing'||outcome.kind!=='success'||ops.landing||!state.launchTxn) return false;
+  if(!ctx.m||ctx.m.id!=='luna_landing'&&!landerFlown(ctx.m)||outcome.kind!=='success'||ops.landing||!state.launchTxn) return false;
   const env=landingEnvOf(ctx); if(!env) return false; const p=landingPrefs(); env.place=landingPlaceNow();
   if(p.auto){ settleLanding(ctx,ops,landingFly(env,[[0,'auto',p.auto==='rim'&&landingProven(env.place)?'rim':'plain']]).done,null); return true; }
   const d=ensureLaunchTransactionDecision('landing',ctx,{env,ops:plainRecord(ops),started:false,cmds:[],n:0},['fly','auto','rim']); if(!d) return false;
@@ -110,7 +115,7 @@ function landingBegin(practice){
   const L=_landing; if(!L||!practice&&L.data.started) return false; L.practice=!!practice; L.cmds=[]; L.s=landingStart(L.env); L.resumed=false; L.run=true; L.hand=false; landingLetGo();
   if(!practice){ L.data.started=true; writeLanding(); checkpointLaunchSave(); } showLanding(); landingLoop(); return true;
 }
-function landingBack(){ const L=_landing; if(!L||!L.practice) return false; L.practice=false; L.run=false; L.cmds=[]; L.s=landingStart(L.env); showLanding(); return true; }
+function landingBack(){ const L=_landing; if(!L||!L.practice) return false; if(L.shop){ L.run=false; _landing=null; closeLandView(); hideModal(); return showLanderShop(); } L.practice=false; L.run=false; L.cmds=[]; L.s=landingStart(L.env); showLanding(); return true; }
 function landingPause(){ const L=_landing; if(!L||L.s.done) return false; L.run=!L.run; L.resumed=false; landingLetGo(); showLanding(); if(L.run) landingLoop(); return true; }
 function landingFinish(){ const L=_landing; if(!L||L.practice||!L.s.done) return false; return settleLanding(L.ctx,L.ops,L.s.done,'fly'); }
 /* An order from the pilot, kept before it is flown */
@@ -170,7 +175,7 @@ function showLanding(){
   if(landViewReady()){ showLandingDeep(asking,bonus); return; }
   if(asking){ activeModal=null; showModal(`<div class="mission-tag">${esc(m.name)}</div><h2>${landPlace(L.env.place).name}</h2>
     <p>The lander is 1,000 m up with ${Math.round(landSeconds(L.env,s))} s of hover aboard. The plain below is safe. The ${landPlace(L.env.place).prize}, ${landPlace(L.env.place).rim.x-landPlace(L.env.place).plain.x} m farther on, is worth ${bonus}, but there are rocks on both sides of it.</p>
-    <p class="muted">Flying by hand risks the crew. The autopilot flies the same lander and will take over whenever you ask.</p>
+    <p class="muted">${L.env.crew?'Flying by hand risks the crew.':'Your orders take 2.6 s to reach it.'} The autopilot flies the same lander and will take over whenever you ask.</p>
     <div class="land-ask"><button class="btn launch" type="button" data-first onclick="landingBegin(false)">Fly it by hand</button><button class="btn" type="button" onclick="landingBegin(true)">Practise first. Nothing counts</button>
     <button class="btn" type="button" onclick="landingAuto('plain')">Autopilot, to the plain</button>${landingProven(L.env.place)?`<button class="btn" type="button" onclick="landingAuto('rim')">Autopilot, to the ${landPlace(L.env.place).prize}</button>`:`<p class="muted">Land on the ${landPlace(L.env.place).prize} by hand once and the autopilot can do it for you.</p>`}
     <button class="btn ghost" type="button" onclick="landingAlways()">Always use the autopilot</button></div>`); return; }

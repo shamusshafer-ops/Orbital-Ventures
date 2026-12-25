@@ -69,3 +69,7 @@ built-in font. To rebuild after editing a script:
 
 `vendor/phaser.min.js` is Phaser 3.90.0 and `vendor/three.min.js` is three.js 0.185.1, both MIT. Each file opens with its licence.
 Three.js was converted from `three.module.js` with `esbuild --bundle --format=iife --global-name=__OV_THREE__ --minify`.
+
+## Lander parts (2026-12-25)
+
+`assets/lander-kit.js` was modelled for this game in Blender with `tools/blender/landing/lander_kit.py`.

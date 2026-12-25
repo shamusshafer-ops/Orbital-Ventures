@@ -49,3 +49,7 @@ Corrected mass accounting can reduce the margins of designs that previously
 omitted power hardware or benefited from early propellant loss. Review marginal
 designs on the bench before committing another mission. Saved vehicle designs
 keep their existing fields; the inventory is derived for each calculation.
+
+## A stage that waits in orbit (2026-12-25)
+
+A profile leg with `alone:true` is flown without the transfer stage: its dry mass and fuel stay in orbit and do not count in that leg's `mass` or `cap`. Every Moon, Mars and Titan route with a lander uses it.

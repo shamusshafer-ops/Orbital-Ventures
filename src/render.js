@@ -6106,6 +6106,7 @@ function renderCrew(){
       <div class="metric"><div class="k">Consumables</div><div class="v">${ls.consumables.toFixed(2)} t</div></div>
       <div class="metric"><div class="k">Life-support payload</div><div class="v" style="color:var(--ignite)">${ls.total.toFixed(2)} t</div></div>
     </div>
+    ${landerFlown(m)?`<h3>On the Moon</h3>${landerLifeHTML(landerOf(m)||LANDER_STOCK)}`:''}
     ${recNote}
     <div class="eq">consumables = ${m.crew} crew × ${m.days} d × 5 kg × (1 − ${(ls.recovery*100)|0}% recovery) = ${(ls.consumables*1000).toFixed(0)} kg<br>
       ${state.research.launch_escape?'<span style="color:var(--ok)">abort tower fitted — crew survive a launch failure</span>':'<span style="color:var(--bad)">no escape system — a launch failure means loss of crew</span>'}</div>`;
@@ -6210,12 +6211,14 @@ function moduleOptions(sel, allowTransferOnly){
 function renderLander(){
   const m=curMission();
   const card=$('landerCard');
+  { const b=$('hangarLanderBtn'); if(b) b.hidden=!(landerFlown(m)||m.id==='sample_return'&&state.research.lunar_lander); }
   if(!(m.profile && m.modules.includes('lander'))){ card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
   const d=state.descent, a=state.ascent;
   const dDry=inSpaceDry(d), dWet=inSpaceWet(d), aDry=inSpaceDry(a), aWet=inSpaceWet(a);
   card.innerHTML=`<h2>Lunar Lander — two stages, Apollo LM model</h2>
     <div class="sub" style="margin-bottom:8px">The descent stage carries everything down and is left on the surface. The ascent stage carries the crew back up on its own, separate tank.</div>
+    ${landerFlown(m)?`<div class="row" style="align-items:center;gap:12px"><button class="btn launch" type="button" style="width:auto" onclick="showLanderShop()">Build the lander</button><span class="muted">${state[m.crew?'lander':'robot']?`Your own design, ${landerOf(m).parts.reduce((n,p)=>n+p.n,0)} parts.`:'The stock lander.'} Legs, thrusters, power and what it carries.</span></div>${landerLifeHTML(landerOf(m)||LANDER_STOCK)}`:''}
     <div class="stage-head"><span class="label">DESCENT STAGE</span></div>
     <div class="row"><label>Engine</label><select onchange="setDescentEng(this.value)" style="flex:1">${moduleOptions(d.eng)}</select></div>
     <div class="row"><label>Propellant</label>
@@ -6379,7 +6382,7 @@ function renderArchitecture(){
   const committed = fork ? committedLunarArch() : null;
   const opts=list.map(a=>{
     const sel=a.id===aid;
-    const locked = fork && !lunarArchUnlocked(a);
+    const locked = fork ? !lunarArchUnlocked(a) : !!(a.reqResearch&&!state.research[a.reqResearch]);
     const isCommitted = fork && committed===a.id;
     const tag = locked ? `🔒 needs ${a.needs}` : (fork ? (isCommitted?'committed — flying this way':(committed?`switch · ${fM(lunarSwitchCost())}`:'commit (free)')) : (sel?'flying this way':'choose'));
     const click = locked ? '' : ` onclick="setArchitecture('${id}','${a.id}')"`;

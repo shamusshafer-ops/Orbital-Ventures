@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v104 — the lander you build
+
+`state.lander` and `spec.lander` are null for the stock lander, or `{base, cabin, stay, parts:[{uid, def, on, a, y, n}]}`; `stay` is days on the surface, 2 if absent. `state.robot` and `spec.robot` are the same for Lunar Sample Return's robot lander (4 days if absent), flown when `state.architectures.sample_return` is `lander`. A landing's `env` gains `build`: what the design does (`landerFacts`) and the design itself. A touchdown gains `why`, `work` and `own`.
+
 ## v103 — The Knock
 
 `state.knocks` lists every warning: `{who, day, sub, inv, hull, mission, answer, found}`. An investigation whose risk was accepted gains `sense`, the number that settles whether an engineer speaks up, and `knock`, `'said'` or `'none'` once settled.

@@ -1507,13 +1507,13 @@ const MISSIONS = [
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
     blurb:'Capture into lunar orbit, hold, then burn home. Your transfer stage must do all three deep-space burns on one tank.<span class="hist"><span class="context-label">CONTEXT</span>↳ Apollo 10 rehearsed the full profile bar the landing in May 1969.</span>'},
-  {id:'luna_landing', name:'Lunar Landing',         crew:2, days:10, payout:160.0, rep:260, minRep:420, reqResearch:null, archFork:'luna_landing', // CE3(c): gated by the committed lunar architecture (LOR/Direct/EOR), not a single tech
+  {id:'luna_landing', name:'Lunar Landing',         crew:2, days:10, payout:105.0, rep:260, minRep:420, reqResearch:null, archFork:'luna_landing', // CE3(c): gated by the committed lunar architecture (LOR/Direct/EOR), not a single tech
     modules:['lv','transfer','lander','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
              {name:'Trans-Lunar Injection', dv:3120, by:'transfer'},
              {name:'Lunar Orbit Insertion', dv:900, by:'transfer'},
-             {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent']},
-             {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent']},
+             {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent'], alone:true},
+             {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent'], alone:true},
              {name:'Trans-Earth Injection', dv:900, by:'transfer'}],
     blurb:'Two crew descend to the surface and lift off again to rejoin the transfer stage for the trip home. The descent stage stays on the Moon; the ascent stage is left in lunar orbit.<span class="hist"><span class="context-label">CONTEXT</span>↳ Apollo 11, July 1969: the LM\'s descent stage became the launch pad for its own ascent stage.</span>'},
   {id:'mars_flyby',   name:'Mars Flyby',            crew:2, days:730, payout:220.0, rep:200, minRep:480, reqResearch:'mars_traj', window:true,
@@ -1530,13 +1530,13 @@ const MISSIONS = [
   // cushions descent (reused at 1000, same as mars_orbit's implied surface leg) but gives no lift
   // on the way back up, unlike the Moon's symmetric descent/ascent. window:true like every other
   // Mars mission — it launches on the same 26-month synodic cadence.
-  {id:'mars_landing', name:'Mars Landing',          crew:2, days:950, payout:560.0, rep:460, minRep:820, reqResearch:'precision_edl', window:true,
+  {id:'mars_landing', name:'Mars Landing',          crew:2, days:950, payout:400.0, rep:460, minRep:820, reqResearch:'precision_edl', window:true,
     modules:['lv','transfer','lander','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
              {name:'Trans-Mars Injection', dv:3600, by:'transfer'},
              {name:'Mars Orbit Insertion', dv:1400, by:'transfer'},
-             {name:'Powered Descent', dv:1000, by:'descent', dropAfter:['descent']},
-             {name:'Ascent to Mars Orbit', dv:4100, by:'ascent', dropAfter:['ascent']},
+             {name:'Powered Descent', dv:1000, by:'descent', dropAfter:['descent'], alone:true},
+             {name:'Ascent to Mars Orbit', dv:4100, by:'ascent', dropAfter:['ascent'], alone:true},
              {name:'Trans-Earth Injection', dv:1400, by:'transfer'}],
     blurb:'Two crew descend to the surface and lift off again to rejoin the transfer stage for the trip home — Mars\'s thin atmosphere cushions the way down, but there\'s no help getting back up. The ascent stage alone is a harder burn than the entire trip to Earth orbit.<span class="hist"><span class="context-label">CONTEXT</span>↳ Every serious Mars architecture since the 1990s (Mars Direct, NASA\'s Design Reference Architecture) treats the ascent vehicle as the single hardest problem in the mission.</span>'},
   {id:'belt_survey',  name:'Belt Survey',           crew:0, days:780, payout:280.0, rep:220, minRep:620, reqResearch:'nuclear_thermal',
@@ -1563,13 +1563,13 @@ const MISSIONS = [
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Saturn Injection', dv:7000, by:'transfer'},{name:'Saturn System Capture', dv:1100, by:'transfer'}],
     blurb:'Survey the rings and the largest moons from orbit — eight years aloft on a single nuclear-electric tank, four times the burn of the whole trip to Jupiter and back.<span class="hist"><span class="context-label">CONTEXT</span>↳ Cassini orbited Saturn for 13 years before its final plunge into the planet in 2017.</span>'},
-  {id:'titan_landing', name:'Titan Landing',         crew:2, days:3100, payout:1300.0, rep:780, minRep:1650, reqResearch:'nuclear_electric',
+  {id:'titan_landing', name:'Titan Landing',         crew:2, days:3100, payout:950.0, rep:780, minRep:1650, reqResearch:'nuclear_electric',
     modules:['lv','transfer','lander','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
              {name:'Trans-Saturn Injection', dv:7000, by:'transfer'},
              {name:'Saturn System Capture', dv:1100, by:'transfer'},
-             {name:'Titan Descent (aerobrake)', dv:400, by:'descent', dropAfter:['descent']},
-             {name:'Ascent from Titan', dv:1500, by:'ascent', dropAfter:['ascent']},
+             {name:'Titan Descent (aerobrake)', dv:400, by:'descent', dropAfter:['descent'], alone:true},
+             {name:'Ascent from Titan', dv:1500, by:'ascent', dropAfter:['ascent'], alone:true},
              {name:'Trans-Earth Injection', dv:1100, by:'transfer'}],
     blurb:'A thick nitrogen atmosphere and a seventh of Earth\'s gravity make Titan the gentlest landing — and the gentlest departure — of any world beyond the Moon. Descend through orange haze onto a methane shoreline, then leave it again on a fraction of what Mars demands.<span class="hist"><span class="context-label">CONTEXT</span>↳ Huygens returned the only images ever taken from Titan\'s surface, in January 2005 — a 2.5-hour parachute descent through a genuine atmosphere.</span>'},
   {id:'tanker_leo',   name:'Tanker Run (LEO Depot)', crew:0, days:0, payout:0, rep:6, minRep:38, reqResearch:'orbital_depot', reqDv:9400,
@@ -2057,8 +2057,8 @@ const MISSION_ARCH = {
      profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
               {name:'Trans-Lunar Injection', dv:3120, by:'transfer'},
               {name:'Lunar Orbit Insertion', dv:900, by:'transfer'},
-              {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent']},
-              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent']},
+              {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent'], alone:true},
+              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent'], alone:true},
               {name:'Trans-Earth Injection', dv:900, by:'transfer'}]},
     {id:'direct', name:'Direct Ascent', relMod:0.02, reqResearch:'heavy_lift_infrastructure', needs:'heavy-lift ground infrastructure',
      blurb:'No separate lander — the transfer stage carries the whole crew stack down to the surface and back. Far fewer separations (steadier reliability), but it must haul all the return propellant down and up: a brutal mass penalty demanding an enormous launcher.',
@@ -2075,10 +2075,21 @@ const MISSION_ARCH = {
      profile:[{name:'Ascent to LEO (assembled)', dv:9400, by:'lv'},
               {name:'Trans-Lunar Injection', dv:3120, by:'transfer'},
               {name:'Lunar Orbit Insertion', dv:900, by:'transfer'},
-              {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent']},
-              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent']},
+              {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent'], alone:true},
+              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent'], alone:true},
               {name:'Trans-Earth Injection', dv:900, by:'transfer'}]},
   ],
+  /* OV-B1b: the first is how it always flew; the second lands a robot you build. */
+  sample_return: [
+    {id:'orbit', name:'Bought-in sampler', relMod:0, blurb:'A partner\'s small lander does the work below. Your rocket goes to lunar orbit and brings the capsule home.'},
+    {id:'lander', name:'Your own robot lander', relMod:0, payout:52, needs:'a lunar lander', reqResearch:'lunar_lander', blurb:'Build a robot lander, set it down on the Moon by radio and fly the sample home. Pays more, and more again for what it does down there.',
+     modules:['lv','transfer','lander'],
+     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
+              {name:'Trans-Lunar Injection', dv:3120, by:'transfer'},
+              {name:'Lunar Orbit Insertion', dv:900, by:'transfer'},
+              {name:'Powered Descent', dv:1730, by:'descent', dropAfter:['descent'], alone:true},
+              {name:'Ascent to Lunar Orbit', dv:1730, by:'ascent', dropAfter:['ascent'], alone:true},
+              {name:'Trans-Earth Injection', dv:900, by:'transfer'}]}],
 };
 function missionArchList(id){ return MISSION_ARCH[id]||null; }
 // ---------- CE3 slice (c): the lunar architecture fork — a committed, mutually-exclusive choice ----------
@@ -2146,13 +2157,14 @@ function missionWithArch(id){
   if(!base) return base;
   const arch=missionArchOf(base.id);
   if(!arch) return withTrip(base); /* OV-C5.6: a Mars mission flies the trip that was chosen */
-  return Object.assign({}, base, {profile:arch.profile||base.profile, modules:arch.modules||base.modules, days:arch.days!=null?arch.days:base.days, _arch:arch});
+  return Object.assign({}, base, {profile:arch.profile||base.profile, modules:arch.modules||base.modules, days:arch.days!=null?arch.days:base.days, payout:arch.payout||base.payout, _arch:arch});
 }
 function curMission(){ return missionWithArch(state.activeMission); }
 function setArchitecture(missionId, archId){
   if(!guardOrdinaryAction('Mission architecture')) return false;
   if(!missionArchList(missionId)) return;
   if(missionId==='luna_landing'){ commitLunarArch(archId); return; } // CE3(c): the lunar fork is a committed choice, not a free toggle
+  const want=missionArchList(missionId).find(a=>a.id===archId); if(!want||want.reqResearch&&!state.research[want.reqResearch]) return;
   state.architectures=state.architectures||{}; state.architectures[missionId]=archId; render();
 }
 
