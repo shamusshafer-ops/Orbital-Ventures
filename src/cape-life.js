@@ -8,7 +8,7 @@ function capeVehicleOf(rec){
   const s=rec&&rec.spec; if(!s||!Array.isArray(s.stages)||!s.stages.length||rec.kind==='station-module') return null;
   const m=rec.missionId&&missionById(rec.missionId)||null, b=s.boosters, t=!!(m&&m.profile&&(m.modules||[]).includes('transfer')&&s.transfer), crewed=!!(m&&m.crew>0), eng=b&&ENGINES[b.eng];
   return {stages:s.stages.map(q=>({prop:q.prop,count:q.count,dia:q.dia,eng:q.eng})),boosters:b&&b.count>0&&eng?{count:b.count,prop:b.prop,eng:b.eng,solid:!!eng.solid}:null,
-    transferProp:t?s.transfer.prop:0,transferEng:t?s.transfer.eng:'',crewed,fairing:crewed?null:((s.parts&&s.parts.fairing)||'standard'),livery:Object.assign(defaultLivery(),plainRecord(s.livery))};
+    transferProp:t?s.transfer.prop:0,transferEng:t?s.transfer.eng:'',crewed,fairing:crewed?null:((s.parts&&s.parts.fairing)||'standard'),livery:Object.assign(defaultLivery(),plainRecord(s.livery)),outside:s.outside||null};
 }
 /* The finished rocket for the chosen job, or else the one that has waited longest. */
 function capeReadyRocket(){ const l=hangarList().filter(r=>capeVehicleOf(r)); return l.find(r=>r.missionId&&r.missionId===state.activeMission)||l[0]||null; }

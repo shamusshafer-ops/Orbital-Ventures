@@ -62,7 +62,7 @@ function hangarPlan(year,heights){
     latest:fittings.reduce((a,f)=>!a||f.from>a.from?f:a,null)};
 }
 function hangarNow(room){ // room: metres the roof must clear when something is held up
-  const build=benchBuild(), layout=hangarLayout(build,hangarDress()), built=(Array.isArray(state.hangar)?state.hangar:[]).map(r=>r&&r.spec).filter(s=>s&&Array.isArray(s.stages)&&s.stages.length);
+  const build=benchBuild(), layout=outDress(hangarLayout(build,hangarDress())), built=(Array.isArray(state.hangar)?state.hangar:[]).map(r=>r&&r.spec).filter(s=>s&&Array.isArray(s.stages)&&s.stages.length);
   return {build,layout,height:layout.height,plan:hangarPlan(hangarYear(),[layout.height,room||0,...built.map(hangarRocketHeight)])};
 }
 
@@ -195,7 +195,7 @@ function buildHangarScene(now,clear){
 }
 /* ---- camera ---- */
 // The part of the window the side panels cover, so the rocket stands in the middle of what is left.
-function hangarInsets(){ const h=hangar, w=id=>{ const e=$(id); return e&&!e.hidden?e.offsetWidth+14:0; }; return h.mode==='build'?{l:w('hangarParts'),r:h.full?w('hangarInfo'):0}:{l:0,r:0}; }
+function hangarInsets(){ const h=hangar, w=id=>{ const e=$(id); return e&&!e.hidden?e.offsetWidth+14:0; }; return h.mode==='build'?{l:w('hangarParts'),r:h.full||outTab()?w('hangarInfo'):0}:{l:0,r:0}; }
 function hangarViews(c,aspect){
   const t=Math.tan(25*Math.PI/180), fit=(h,w)=>Math.max(h/2/t,w/2/t/Math.max(.5,aspect||1.6));
   return {hall:{yaw:.34,pitch:.1,dist:fit(c.H*1.02,c.W*1.05)+c.R,ty:c.H*.46}, rocket:{yaw:.36,pitch:.05,dist:fit((c.T+c.base)*1.16,c.R*4)+c.R,ty:(c.T+c.base)*.52}, engines:{yaw:.5,pitch:.02,dist:c.R*3.4+3,ty:c.base+c.R*.5}};
@@ -257,7 +257,7 @@ function hangarSync(msg){
   return true;
 }
 function hangarHallId(year){ const p=hangarPlan(year,[]); return [p.index,p.h,...p.fittings.map(f=>f.id)].join(); }
-function hangarRocketKey(now){ return JSON.stringify([now.build.parts.map(p=>[p.uid,p.defId,p.sym,p._engOverride,p._propOverride,p._countOverride,p._diaOverride]),now.build.links,hangarDress(),curLivery(),state.company]); }
+function hangarRocketKey(now){ return JSON.stringify([now.build.parts.map(p=>[p.uid,p.defId,p.sym,p._engOverride,p._propOverride,p._countOverride,p._diaOverride]),now.build.links,state.outside,outTab(),hangarDress(),curLivery(),state.company]); }
 function hangarLabels(now){ const m=curMission(); $('hangarTitle').textContent=(curLivery().name||'').trim()||(m?m.name:'Your rocket'); $('hangarWhere').textContent=`${now.plan.name}, ${state.year}`; $('hangarNote').innerHTML=hangarCaptionHTML(now); }
 function hangarFull(on){ // the same hall, moved between the bench page and the whole window
   const h=hangar, v=$('hangarView'); if(!h||h.full===!!on) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } h.full=!!on; if(on) closeOtherPopouts(null);

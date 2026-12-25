@@ -991,8 +991,8 @@ let _benchBlueprint = false;     // schematic/blueprint view toggle
 const BENCH_UNDO_CAP = 40;
 function benchClone(b){ return b ? JSON.parse(JSON.stringify(b)) : b; }
 let _benchSpares = [];           // OV-H2: assemblies standing loose on the hangar floor. This visit only: never saved
-function benchSnapshot(){ const s=benchClone(benchBuild()); Object.defineProperty(s,'_spares',{value:benchClone(_benchSpares)}); return s; } // hidden from JSON, so it cannot reach a save
-function benchRestore(s){ _benchBuild=s; if(s._spares) _benchSpares=s._spares; _benchSelNode=null; }
+function benchSnapshot(){ const s=benchClone(benchBuild()); Object.defineProperty(s,'_spares',{value:benchClone(_benchSpares)}); Object.defineProperty(s,'_outside',{value:benchClone(state.outside)||null}); return s; } // hidden from JSON, so it cannot reach a save
+function benchRestore(s){ _benchBuild=s; if(s._spares) _benchSpares=s._spares; if(s._outside!==undefined) state.outside=s._outside; _benchSelNode=null; }
 // One edit from the hangar: a whole new graph, checked and committed exactly like a bench edit.
 function benchReplace(build, spares){ if(!benchGuard()) return false; benchPushUndo(); _benchBuild=build; if(spares) _benchSpares=spares; _benchSelNode=null; benchCommit(); return true; }
 function benchUndo(){

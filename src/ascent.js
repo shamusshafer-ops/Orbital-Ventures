@@ -135,9 +135,9 @@ const FAULTS={
   life_support:{parts:{oxygen:'oxygen supply',scrubber:'air scrubber',seal:'cabin seal'},reads:{'Cabin pressure':{oxygen:'normal',scrubber:'a little high',seal:'fell'},'Carbon dioxide':{oxygen:'normal, then low',scrubber:'climbed',seal:'normal'},'Oxygen flow':{oxygen:'stopped',scrubber:'normal',seal:'rose to keep up'}}}};
 const sideDraws=seed=>()=>mulberryValue(seed=(seed+MULBERRY_INCREMENT)>>>0); // a private run of the campaign's generator
 function drawFault(m,v,out,rnd,flown){
-  const def=FAULTS[out.subsystem]; if(!def) return null;
+  const def=FAULTS[out.subsystem]; if(!def) return null; const trust=outTrust(m,out.subsystem,FAULT_READ_TRUE);
   const keys=Object.keys(def.parts), known=state.flaws&&state.flaws[out.subsystem]&&state.flawPart&&state.flawPart[out.subsystem], pick=keys[Math.floor(rnd()*3)], part=def.parts[known]?known:pick, others=keys.filter(k=>k!==part);
-  const reads=Object.keys(def.reads).map(n=>{ const a=rnd(), b=rnd(); return [n,def.reads[n][a<FAULT_READ_TRUE?part:others[b<.5?0:1]]]; }), u=rnd(), w=rnd(), fault={part,reads,t:null};
+  const reads=Object.keys(def.reads).map(n=>{ const a=rnd(), b=rnd(); return [n,def.reads[n][a<trust?part:others[b<.5?0:1]]]; }), u=rnd(), w=rnd(), fault={part,reads,t:null};
   if(!endedInClimb(out)) return fault;
   const plan=flightPlanFor(m,v,flown), B=plan&&plan.burnoutTime||0; if(!(B>0)) return fault; const ev=plan.stageEvents, boost=ev.find(x=>x.kind==='booster'), seps=ev.filter(x=>x.kind==='stage');
   let t=B*(.08+.86*u);

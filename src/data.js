@@ -2317,12 +2317,12 @@ function fullBenchSnapshot(){
   return JSON.parse(JSON.stringify({
     stages:state.stages, boosters:state.boosters, transfer:state.transfer, descent:state.descent, ascent:state.ascent,
     eclss:state.eclss, powerSource:state.powerSource, recovery:state.recovery, engineOut:!!state.engineOut,
-    livery:curLivery(), parts:curParts()
+    livery:curLivery(), parts:curParts(), outside:state.outside||null
   }));
 }
 function applyFullSnapshot(s){
   if(!s) return;
-  if(s.stages) state.stages=JSON.parse(JSON.stringify(s.stages));
+  if(s.stages){ state.stages=JSON.parse(JSON.stringify(s.stages)); state.outside=s.outside?plainRecord(s.outside):null; } // OV-B2: the parts belong to those stages
   if(s.boosters) state.boosters=JSON.parse(JSON.stringify(s.boosters));
   if(s.transfer) state.transfer=JSON.parse(JSON.stringify(s.transfer));
   if(s.descent) state.descent=JSON.parse(JSON.stringify(s.descent));

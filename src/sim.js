@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, outside:null, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -1899,7 +1899,7 @@ function dockingVehicleSnapshot(launchSpec,kind){
   return plainRecord({kind:kind||'pod',crewed:kind==='capsule'||!!src.crewed,
     stages:Array.isArray(src.stages)?src.stages.map(s=>({prop:s.prop||0,count:s.count||1,dia:s.dia||1,eng:s.eng||''})):[],
     boosters:src.boosters||{count:0},transferProp:src.transferProp||(src.transfer&&src.transfer.prop)||0,
-    transferEng:src.transferEng||(src.transfer&&src.transfer.eng)||'',livery:src.livery||null});
+    transferEng:src.transferEng||(src.transfer&&src.transfer.eng)||'',livery:src.livery||null,...(src.outside?{outside:src.outside}:null)});
 }
 function dockingFacilitySnapshot(facId){
   const fd=facilityById(facId), fs=facilityState(facId); if(!fd||!fs) return null;
@@ -3707,7 +3707,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3726,7 +3726,7 @@ function loadOrderSpec(s){
   if(s.testLevel!=null) state.testLevel=s.testLevel;
   if(typeof s.rehearsal==='boolean') state.rehearsal=s.rehearsal;
   state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
-  if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; // OV-B1
+  if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; if('outside' in s) state.outside=s.outside?plainRecord(s.outside):null; // OV-B1, OV-B2
   state.rider=s.rider||0; // OV-C6.5: tonnes of probe aboard this one rocket
 }
 // Gate 1 quote authority. `calculateLaunchQuote` is deliberately pure: it
@@ -5316,10 +5316,10 @@ function bodyPlan(bodyId){
 
 /* ---------- physics ---------- */
 function tankStruct(prop, dia){const s=curSigma();return s/(1-s)*prop*geoStructMult(dia);} // BC3: diameter scales tank structure
-function stageMasses(st){
-  const e=ENGINES[st.eng];
-  const dry=e.mass*st.count + tankStruct(st.prop, stageDia(st));
-  return {dry, wet:dry+st.prop, eng:e};
+function stageMasses(st,i){ // i: which stage of the rocket, for what is fixed to its outside (OV-B2)
+  const e=ENGINES[st.eng], o=i>=0&&state.outside?outStage(i):null, prop=st.prop+(o?o.prop:0);
+  const dry=Math.max(e.mass*st.count, e.mass*st.count + tankStruct(st.prop, stageDia(st))+(o?o.dry:0));
+  return {dry, wet:dry+prop, eng:e, prop};
 }
 // Parallel strap-on boosters (a "stage 0"): `count` identical liquid units, each with its
 // own engine + `prop` tonnes of propellant. Default count:0 = no boosters (today's behaviour).
@@ -6236,6 +6236,7 @@ function buildCostBreakdown(m){
       cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
     }
   }
+  cost+=outCost(); // OV-B2
   rows.push({label:'Base hardware (engines + props + modules)', kind:'base', factor:null, delta:cost, running:cost});
 
   function mult(label, factor){
@@ -6318,7 +6319,7 @@ function buildCostBreakdownHTML(m){
 // E3.7 (2026-11-14): stage-1 aero drag applied on top of stackPerformance() — never inside it, which the
 // E3.0 slider/graph equivalence harness locks. aeroLossFrac() (parts.js) is the fraction of stage-1 Δv lost.
 function withAeroDrag(perf, m){
-  const f=(typeof aeroLossFrac==='function')?aeroLossFrac(m):0;
+  const f=outDrag((typeof aeroLossFrac==='function')?aeroLossFrac(m):0);
   if(!(f>0) || !perf || !perf.stageDv || !perf.stageDv.length) return Object.assign({}, perf, {dragLoss:0});
   const dragLoss=perf.stageDv[0]*f;
   const stageDv=perf.stageDv.slice(); stageDv[0]=Math.max(0, stageDv[0]-dragLoss);
@@ -6344,7 +6345,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed); // BC2: avionics + fairing hardware cost
+  buildCost+=partsBuildCost(crewed)+outCost(); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
@@ -6379,8 +6380,8 @@ function computeVehicle(){
 function flightPhysicsSpec(m, vehicle, flown){
   const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
-    const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st), dia=stageDia(st);
-    return {engine:e.id,prop:st.prop,dry:masses.dry,wet:masses.wet,count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
+    const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st,i), dia=stageDia(st);
+    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
   });
   const bm=boosterMasses(), boosters=bm?{count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:clampA(.38+.18*Math.cbrt(Math.max(.1,bm.propEach)),.32,6),thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
@@ -6596,11 +6597,12 @@ function staticFixFor(m){ const b=state.staticFixBonus||0; return b&&(!state.sta
 /* OV-C5.4: the team ceiling is what a rocket of standard parts can reach. Safer or riskier parts move it by their share of the danger, or an
    unstaffed company would pay for better guidance and get nothing. */
 function teamRelLimit(m,v,sim,crewed,dockingCapability){
-  const c=teamRelCeiling(); if(c>=1||!partsHazardActive()) return c;
-  let w=0,k=0; for(const f of subsystemFragilities(m,v,sim,crewed,dockingCapability)){ w+=f.weight; k+=f.weight*partsHazardMult(f.key,m); }
+  const c=teamRelCeiling(); if(c>=1||!partsHazardActive()&&!state.outside) return c;
+  let w=0,k=0; for(const f of subsystemFragilities(m,v,sim,crewed,dockingCapability)){ w+=f.weight/outHaz(f.key,m); k+=f.weight*partsHazardMult(f.key,m); } // f.weight already carries what is fixed outside
   return w>0?Math.min(TEAM_REL_CEIL_FULL,Math.pow(c,k/w)):c;
 }
 function effectiveReliability(m,v,sim,crewed,dockingCapability,noTeamLimit){
+  if(outDoom(m)) return .01; // OV-B2: a fault the hangar has already named. It will not get there
   let rel=v.reliability;
   if(sim) rel=Math.max(0.30, rel*Math.pow(0.985, sim.inSpaceLegs));
   rel*=radRelPenalty(m,crewed); // radiation degrades reliability on long deep missions (bought down by shielding)
@@ -6680,7 +6682,8 @@ function subsystemFragilities(m,v,sim,crewed,dockingCapability){
 function subsystemReport(m,v,sim,crewed,relMult=1,dockingCapability){
   const R=effectiveReliability(m,v,sim,crewed,dockingCapability)*(relMult||1); // #20: weather/ops penalties scale R for one flight
   const frs=subsystemFragilities(m,v,sim,crewed,dockingCapability);
-  const W=frs.reduce((a,f)=>a+f.weight,0)||1;
+  const W=frs.reduce((a,f)=>a+f.weight,0)||1, doom=outDoom(m), doomed=doom&&(frs.find(f=>f.key===doom.sub)||frs[0]).key;
+  if(doom) return {R, subsystems:frs.map(f=>Object.assign({},f,f.key===doomed?{rel:0,p:1}:{rel:1,p:0}))};
   return {R, subsystems:frs.map(f=>{ const rel=Math.pow(R, f.weight/W); return Object.assign({}, f, {rel, p:1-rel}); })};
 }
 const SUBSYS_PRIORITY=['propulsion','boosters','structures','separation','avionics','deep_propulsion','docking','life_support'];
@@ -6781,7 +6784,7 @@ function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability){ /* Phase 
   const known=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability), shown={rel:known.R,phases:flightPhaseBreakdown(known)};
   out.shown=shown;
   if(out.nearMiss){ const s=known.subsystems.find(x=>x.key===out.nearMiss.key); if(s) out.nearMiss.rel=s.rel; }
-  out=abortToOrbit(out,m);
+  out=outTell(out,m); if(!out.certain) out=abortToOrbit(out,m);
   /* OV-F2: what broke and how the flight went. The seed comes from the campaign's own stream without advancing it, so the odds and every later draw are untouched */
   const rnd=sideDraws(((Number(state.randomState)||0)^((state.flights||0)*7919)^0x5bd1e995)>>>0);
   const flown=drawFlown(m,v,out,rnd); if(flown) out.flown=flown;
@@ -8164,7 +8167,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
   const rnd=()=>Math.random();
   return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null, comeback:comebackMark(state.launchTxn&&state.launchTxn.id),
     mode:'depart', transitDays, etaAbs, destName:m.name,
-    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(),
+    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside,
     boosters: boosterSpec(),
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
@@ -8479,7 +8482,7 @@ function finalizeLaunch(ctx, ops){
   }
   /* Phase 2: any flight that fell short with a named subsystem opens an investigation (no modal — it lives on the
      Last Flight card): known fact = what failed and when; unknown = a design flaw that will recur, or a one-off */
-  const _inv=(outcome.kind!=='success'&&outcome.subsystem)?openInvestigation(ctx,outcome):null;
+  const _inv=(outcome.kind!=='success'&&outcome.subsystem&&!outcome.certain)?openInvestigation(ctx,outcome):null;
   applyTeamHistory(ctx.team||(state.launchTxn&&state.launchTxn.team), m); _flightTeamLive=null; /* Phase 5 */
   // Report the actual debit after stock credits. Keep the hardware basis for
   // investigation costs separate from the cash ledger.
@@ -8508,7 +8511,7 @@ function finalizeLaunch(ctx, ops){
   const resolution=tx&&tx.resolution||resolvedLaunchDisposition(null,ctx,outcome);
   const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId),
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
-    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(),
+    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside,
     boosters: snapBoost,
     transferProp: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.prop)||state.transfer.prop):0,
     transferEng: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.eng)||state.transfer.eng):'',
@@ -8748,7 +8751,7 @@ const INV_PROGRAMS={
   redesign:{icon:'🛠', label:'Redesign',             months:3, costFrac:0.70, floor:0.8},
 };
 let _hazardTruth=false; /* true only while resolveFlight rolls an outcome */
-function hazardModsActive(){ const st=state; if(st.lander||st.robot||teamConsoleActive()||researchHazardActive()||partsHazardActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
+function hazardModsActive(){ const st=state; if(st.outside||st.lander||st.robot||teamConsoleActive()||researchHazardActive()||partsHazardActive()) return true; return !!(st.flaws&&Object.keys(st.flaws).length||st.flawBelief&&Object.keys(st.flawBelief).length||st.subsysTrim&&Object.keys(st.subsysTrim).length||st.subsysTest&&Object.keys(st.subsysTest).length); }
 /* Eval follow-up #4 (2026-11-26): eleven "Improvement" nodes outside the Testing track used to add a flat +2–3% to process
    reliability, which is capped by the end of Early Orbital — measured, they changed nothing on most flights. Each now cuts
    the failure hazard of ONE subsystem (effect.hazard {sub, mult, when}), applied after the cap through the same Σw·k/Σw
@@ -8770,7 +8773,7 @@ function researchHazardMult(sub,m){ let k=1; for(const r of HAZARD_NODES){ const
 function researchHazardActive(){ return HAZARD_NODES.some(r=>state.research[r.id]); }
 function subsysHazardMult(sub, truth, m){
   let k=1; const st=state;
-  k*=landerHazardMult(sub,m); /* OV-B1 */ k*=partsHazardMult(sub,m); /* eval #5: tank material, avionics, fairing */
+  k*=landerHazardMult(sub,m)*outHaz(sub,m); /* OV-B1, OV-B2 */ k*=partsHazardMult(sub,m); /* eval #5: tank material, avionics, fairing */
   k*=researchHazardMult(sub,m); /* eval #4: known, so it counts in the planner's belief and in the roll alike */
   if(truth){ if(st.flaws&&st.flaws[sub]) k*=FLAW_MULT; }
   else { const b=st.flawBelief&&st.flawBelief[sub]||0; if(b>0) k*=1+b*(FLAW_MULT-1); }

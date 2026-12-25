@@ -60,7 +60,7 @@ function failureBehind(m,fam){ const w=m&&flightBefore({name:m.name,fam:fam||nul
 /* --- the picture --- */
 /* The rocket as it flew, with the whole of the part that failed marked. The game knows the part, not which engine or which tank. */
 function rocketFigureSVG(config,paint,sub,tone,label){
-  const v={stages:config.stages,boosters:config.boosters?Object.assign({},config.boosters,{solid:!!(ENGINES[config.boosters.eng]||{}).solid}):null,transferProp:config.transfer?config.transfer.prop:0,transferEng:config.transfer?config.transfer.eng:'',crewed:config.crewed}, s=buildVehicleShape(v), liv=Object.assign(defaultLivery(),plainRecord(paint));
+  const v={stages:config.stages,outside:config.outside||null,boosters:config.boosters?Object.assign({},config.boosters,{solid:!!(ENGINES[config.boosters.eng]||{}).solid}):null,transferProp:config.transfer?config.transfer.prop:0,transferEng:config.transfer?config.transfer.eng:'',crewed:config.crewed}, s=buildVehicleShape(v), liv=Object.assign(defaultLivery(),plainRecord(paint));
   const W=170, H=230, k=Math.min(180/(s.totalH+22),110/s.maxW), cx=W/2, marks=[], n=x=>x.toFixed(1), mark=(x,y,w,h)=>marks.push(`<rect x="${n(x-4)}" y="${n(y-4)}" width="${n(w+8)}" height="${n(h+8)}" rx="4" fill="${tone}" fill-opacity=".22" stroke="${tone}" stroke-width="2"/>`); let y=H-18, out='';
   const bells=(x,w,at,c)=>{ let o=''; const q=Math.min(c||1,5), bw=w/q; for(let i=0;i<q;i++){ const a=x-w/2+bw*(i+.5); o+=`<path d="M${n(a-bw*.2)} ${n(at)}L${n(a+bw*.2)} ${n(at)}L${n(a+bw*.42)} ${n(at+8)}L${n(a-bw*.42)} ${n(at+8)}Z" fill="#59656e"/>`; } return o; };
   s.segs.forEach((g,i)=>{ const w=g.w*k, h=g.h*k, x=cx-w/2, top=y-h, tr=g.kind==='transfer';

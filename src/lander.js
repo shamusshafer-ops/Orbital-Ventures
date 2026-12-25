@@ -90,7 +90,7 @@ const landerOpen=d=>!d.research||!!state.research[d.research];
 /* Every single part: [{p, d, a, x, y, z, r}], x ahead, y up, z right. (x, z) is where its weight sits. */
 function landerSpread(design){
   const B=LANDER_BASES[design.base], K=LANDER_CABINS[design.cabin], out=[];
-  for(const p of design.parts){ const d=LANDER_PARTS[p.def]; if(!d) continue; for(let i=0;i<p.n;i++){ const a=(p.a+360*i/p.n)%360, t=a*Math.PI/180, r=p.on==='deck'?p.y:(p.on==='cabin'?K:B).r(a), q=p.on==='deck'?r:r+d.out; out.push({p,d,a,r,x:q*Math.cos(t),z:q*Math.sin(t),y:p.on==='deck'?K.top+.4:p.y}); } }
+  for(const p of design.parts){ const d=LANDER_PARTS[p.def]; if(!d) continue; for(const a of hullTurns(p.a,p.n)){ const t=a*Math.PI/180, r=p.on==='deck'?p.y:(p.on==='cabin'?K:B).r(a), q=p.on==='deck'?r:r+d.out; out.push({p,d,a,r,x:q*Math.cos(t),z:q*Math.sin(t),y:p.on==='deck'?K.top+.4:p.y}); } }
   return out;
 }
 /* Two parts may not share the same piece of hull. The ladder runs down a leg, so it may. */
@@ -98,7 +98,7 @@ function landerClash(design,p,skip){
   const mine=landerSpread(Object.assign({},design,{parts:[p]})), rest=landerSpread(design).filter(q=>q.p.uid!==(skip||p.uid));
   for(let i=0;i<mine.length;i++) for(const q of rest.concat(mine.slice(i+1))){ const m=mine[i]; if(q.p.on!==p.on||m.d===LANDER_PARTS.ladder||q.d===LANDER_PARTS.ladder) continue;
     if(p.on==='deck'){ const f=x=>[x.r*Math.cos(x.a*Math.PI/180),x.r*Math.sin(x.a*Math.PI/180)], [ax,az]=f(m), [bx,bz]=f(q); if(Math.hypot(ax-bx,az-bz)<(m.d.w+q.d.w)/2) return q.d.name; continue; }
-    const gap=Math.abs(((m.a-q.a)%360+540)%360-180)*Math.PI/180*(m.r+q.r)/2; if(gap<(m.d.w+q.d.w)/2*.92&&Math.abs(m.y-q.y)<(m.d.h+q.d.h)/2*.92) return q.d.name; }
+    if(hullMeet({a:m.a,y:m.y,r:m.r,w:m.d.w,h:m.d.h},{a:q.a,y:q.y,r:q.r,w:q.d.w,h:q.d.h})) return q.d.name; }
   return null;
 }
 function landerSpan(design,def,on){ const h=LANDER_PARTS[def].h/2; if(on==='deck') return [LANDER_CABINS[design.cabin].deckFrom||0,LANDER_CABINS[design.cabin].deck]; if(LANDER_PARTS[def].reach) return [1.75,2.75]; const [a,b]=on==='cabin'?LANDER_CABINS[design.cabin].span:[1.45,3.05]; return a+h>b-h?[(a+b)/2,(a+b)/2]:[a+h,b-h]; }

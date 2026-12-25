@@ -7,7 +7,7 @@ function hangarBuilding(){ return !!(hangar&&hangar.mode==='build'&&hangar.ctx);
 function hangarSay(t){ const el=$('hangarSay'); if(el) el.textContent=t||''; }
 function hangarSubName(sub){ const n=sub.parts.length, l=hangarLayout(sub), t=l.items.find(i=>i.uid===sub.root), name=t?t.name:'part'; return n>1?`${name} and ${n-1} more`:name; }
 function hangarSetMode(mode){
-  const h=hangar; if(!h||!h.renderer||!h.ctx) return; if(h.end) h.end(); hangarLetGo(); h.mode=mode; h.sel=null; h.at=null; const on=mode==='build';
+  const h=hangar; if(!h||!h.renderer||!h.ctx) return; if(h.end) h.end(); hangarLetGo(); h.outHold=null; h.outSel=null; h.mode=mode; h.sel=null; h.at=null; const on=mode==='build';
   $('hangarParts').hidden=!on; if(!on) $('hangarInfo').hidden=true; $('hangarNote').hidden=on; $('hangarBuildBtn').textContent=on?'Look around':'Build';
   $('hangarHint').textContent=on?'drag a part to lift it · drag anywhere else to look around · scroll to zoom':'drag to look around · scroll to move closer or back · Shift-drag to go up or down';
   hangarRebuild(); hangarLabels(hangarNow()); hangarSay(''); hangarSize(); hangarLook(on?'rocket':'hall');
@@ -21,7 +21,7 @@ function hangarRebuild(room){
 function hangarFreeGroup(g){ if(!g) return; g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); if(g.parent) g.parent.remove(g); }
 // Redraw only the rocket. Its payload stays where it is while the stack below changes, then settles on the stand.
 function hangarShowRocket(build,settle){
-  const h=hangar, l=hangarLayout(build,hangarDress()); hangarFreeGroup(h.rig); h.rig=hangarRocketGroup(l,h.paint); h.scene.add(h.rig); h.layout=l;
+  const h=hangar, l=outDress(hangarLayout(build,hangarDress())); hangarFreeGroup(h.rig); h.outG=null; h.rig=hangarRocketGroup(l,h.paint); h.scene.add(h.rig); h.layout=l;
   if(settle){ const c=h.ctx; c.T=l.height; c.R=l.R; c.base=Math.max(.9,Math.min(9,l.height*.075)); hangarDrawStand(c,h.stand); h.rootWant=c.base+l.rootY; if(!Number.isFinite(h.rootW)) h.rootW=h.rootWant; }
   h.rig.position.y=h.rootW-l.rootY; hangarShell3d(); hangarAsk();
 }
@@ -37,9 +37,9 @@ function hangarFloor(){
 function hangarRay(e){ const h=hangar, r=h.renderer.domElement.getBoundingClientRect(), ray=h.ray||(h.ray=new THREE.Raycaster()); ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),h.camera); return ray; }
 function hangarPick(e){
   const h=hangar; if(!h.rig) return null; const hit=hangarRay(e).intersectObjects([h.rig,h.floor].filter(Boolean),true)[0]; if(!hit) return null;
-  let uid=null; for(let o=hit.object;o;o=o.parent){ if(uid==null&&o.userData.uid) uid=o.userData.uid; if(o.userData.spare!=null) return {spare:o.userData.spare}; } return uid?{uid}:null;
+  let uid=null; for(let o=hit.object;o;o=o.parent){ if(o.userData.out) return {out:o.userData.out}; if(uid==null&&o.userData.uid) uid=o.userData.uid; if(o.userData.spare!=null) return {spare:o.userData.spare}; } return uid?{uid}:null;
 }
-function hangarHover(e){ const h=hangar; if(!hangarBuilding()||h.hold) return; const p=hangarPick(e), uid=p&&p.uid||null; h.renderer.domElement.style.cursor=p?'grab':''; if(uid!==h.hover){ h.hover=uid; hangarShell3d(); hangarAsk(); } }
+function hangarHover(e){ const h=hangar; if(!hangarBuilding()||h.hold) return; if(outTab()) return outHover(e); const p=hangarPick(e), uid=p&&p.uid||null; h.renderer.domElement.style.cursor=p?'grab':''; if(uid!==h.hover){ h.hover=uid; hangarShell3d(); hangarAsk(); } }
 function hangarSelect(uid){ const h=hangar; if(!hangarBuilding()) return; h.sel=h.sel===uid?null:uid; hangarShell3d(); hangarPanels(); hangarAsk(); }
 // A soft glow round the part under the pointer, or the one chosen.
 function hangarShell3d(){
@@ -112,7 +112,7 @@ function hangarCardDown(e,id){ const h=hangar; if(!hangarBuilding()||e.button||h
 function hangarCardKey(e,id){ if(e.detail!==0||!hangarBuilding()||hangar.hold||!partAvailable(partDef(id))) return; hangarKeyHold(hangarNewSub(id),benchBuild(),{card:id}); } // Enter or Space: choose a ring with Tab
 function hangarKeyHold(sub,work,from){ if(!hangarHold(sub,work,Object.assign({sticky:true,keys:true},from))) return; hangar.hold.sticky=true; $('hangarView').classList.add('sticky'); hangarTrack(); const t=hangar.hold.targets[0]; if(t&&t.el) t.el.focus({preventScroll:true}); }
 function hangarGrab(e){ // pointerdown on the canvas: true when it lifts something
-  const h=hangar; if(!hangarBuilding()||e.button||e.shiftKey) return false; if(h.hold) return true; const p=hangarPick(e); if(!p) return false; const b=benchBuild();
+  const h=hangar; if(!hangarBuilding()) return false; if(outTab()) return outGrab(e); if(e.button||e.shiftKey) return false; if(h.hold) return true; const p=hangarPick(e); if(!p) return false; if(p.out){ hangarTab('out'); h.outSel=p.out; outRedraw(); return true; } const b=benchBuild();
   if(p.spare!=null){ hangarHold(_benchSpares[p.spare],b,{spare:p.spare},e); hangarTrack(); return true; }
   const took=takeSub(b,p.uid); if(!took){ hangarSelect(p.uid); return false; } // the payload stays: it is the mission's
   if(hangarHold(took.sub,took.build,{uid:p.uid},e)) hangarTrack(); return true;
@@ -126,13 +126,13 @@ function hangarAct(what,uid,n){
   else if(what==='count'){ benchSetEngineCount(uid,n); hangarAfter(''); }
   else if(what==='sym'){ benchSetSymmetry(uid,n); hangarAfter(''); }
   else if(what==='fuel'){ const c=benchClone(b), p=buildPart(c,uid); p._propOverride=Math.max(.5,Math.min(1000,Math.round(n*10)/10)); if(benchReplace(c)) hangarAfter(''); }
-  else if(what==='undo'){ benchUndo(); hangarAfter('Undone. '); } else if(what==='redo'){ benchRedo(); hangarAfter('Done again. '); }
+  else if(what==='undo'){ outDrop(); benchUndo(); hangarAfter('Undone. '); } else if(what==='redo'){ outDrop(); benchRedo(); hangarAfter('Done again. '); }
   else if(what==='clear'){ benchReset(); hangarAfter('Cleared. Undo brings it back. '); }
   else if(what==='takeSpare') hangarKeyHold(_benchSpares[n],b,{spare:n}); else if(what==='binSpare') hangarDone(benchClone(b),_benchSpares.filter((_,i)=>i!==n),'Put away. ');
 }
 function hangarAfter(t){ hangarRefresh(); hangarSay(t+hangarNext()); }
 function hangarBuildKey(e){ // true when the key was ours
-  const h=hangar; if(!hangarBuilding()) return false; const k=e.key;
+  const h=hangar; if(!hangarBuilding()) return false; const k=e.key; if(outTab()&&outKey(e)) return true;
   if((e.ctrlKey||e.metaKey)&&!e.altKey){ const z=k.toLowerCase(); if(z==='z'||z==='y'){ hangarAct(z==='y'||e.shiftKey?'redo':'undo'); return true; } return false; }
   if(k==='Escape'){ if(h.hold){ if(h.end) h.end(); hangarCancel(); } else if(h.sel) hangarSelect(h.sel); else return false; return true; }
   if((k==='Delete'||k==='Backspace')&&h.sel&&!h.hold){ hangarAct('one',h.sel); return true; } return false;
@@ -142,7 +142,8 @@ function hangarPartCardHTML(d){ const e=d.engId&&ENGINES[d.engId], s=d.phys.prop
 function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
   const sec=(t,f)=>{ const x=pick(f); return x?`<h3>${t}</h3>${x}`:''; };
-  return `<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`
+  if(outTab()) return outPartsHTML();
+  return outTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`
     +sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
 }
 function hangarFiguresHTML(candidate){
@@ -150,7 +151,7 @@ function hangarFiguresHTML(candidate){
   if(why) return `<div class="flag warn">Not ready to fly: ${esc(why)}.</div><p class="dim">Your last working rocket is kept until this one can fly.</p>`;
   const read=()=>{ const v=computeVehicle(); return {v,l:benchLimit(m,v,m&&m.profile?simulateMission(m):null)}; }, now=read(), then=candidate?whatIf({stages:ir.stages.map(s=>Object.assign({},s)),boosters:ir.boosters||{eng:null,count:0,prop:0},build:candidate},read):now;
   const row=(k,f)=>{ const a=f(now), c=f(then); return `<div class="metric"><div class="k">${k}</div><div class="v">${c}</div>${candidate&&a!==c?`<div class="dim">now ${a}</div>`:''}</div>`; };
-  return benchLimitHTML(then.l)+`<div class="metrics">${row('Δv',x=>fI(x.v.totalDv)+' m/s')}${row('Liftoff',x=>x.v.liftoff.toFixed(1)+' t')}${row('Thrust to weight',x=>x.v.twr.toFixed(2))}${row('Build cost',x=>fM(x.v.buildCost))}</div>`;
+  return benchLimitHTML(then.l)+(candidate||outTab()?'':outWarnHTML(m))+`<div class="metrics">${row('Δv',x=>fI(x.v.totalDv)+' m/s')}${row('Liftoff',x=>x.v.liftoff.toFixed(1)+' t')}${row('Thrust to weight',x=>x.v.twr.toFixed(2))}${row('Build cost',x=>fM(x.v.buildCost))}</div>`;
 }
 function hangarFigures(candidate){ const el=$('hangarFigures'); if(el) el.innerHTML=hangarFiguresHTML(candidate); }
 function hangarSelHTML(b){
@@ -162,6 +163,7 @@ function hangarSelHTML(b){
 }
 function hangarFuelOf(x){ const v=.5*Math.pow(2000,x/1000); return v<20?Math.round(v*10)/10:Math.round(v); } // finer steps for small tanks
 function hangarInfoHTML(){ // full screen shows everything; in the page the bench's own cards carry the figures and the stack
+  if(outTab()) return outInfoHTML();
   const h=hangar, b=benchBuild(), list=h.layout.items.slice().sort((x,y)=>(y.y+y.h)-(x.y+x.h)); return (h.full||h.hold?`<div id="hangarFigures">${hangarFiguresHTML()}</div>`:'')+(h.sel&&!h.hold?`<div>${hangarSelHTML(b)}</div>`:'')
     +(h.full?`<div><h3>Your rocket, top to bottom</h3>${list.map(t=>`<button type="button" class="hangar-card${t.uid===h.sel?' on':''}" aria-pressed="${t.uid===h.sel}" data-stack="${t.uid}" onclick="hangarSelect('${t.uid}')">${esc(t.name)}<span>${t.kind==='tank'?t.prop+' t':t.count>1?'×'+t.count:t.n>1?'×'+t.n:''}</span></button>`).join('')}</div>`:'')
     +(_benchSpares.length&&!h.hold?`<div><h3>On the floor</h3>${_benchSpares.map((s,i)=>`<div class="hangar-row"><span>${esc(hangarSubName(s))}</span><button class="btn ghost" type="button" onclick="hangarAct('takeSpare','',${i})">Pick up</button><button class="btn ghost" type="button" onclick="hangarAct('binSpare','',${i})">Put away</button></div>`).join('')}</div>`:'');

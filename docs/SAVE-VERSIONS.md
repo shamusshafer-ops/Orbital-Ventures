@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v105 — the outside of the rocket
+
+`state.outside` and `spec.outside` are null for the rocket as it always was, or `{parts:[{uid, def, st, a, y, n, k}]}`: stage (0 is the bottom), angle in degrees, height as a share of that stage's tank, copies round the hull, and size (1 fits the stage). An empty list is a rocket with everything taken off, old fins included. Saved designs and vehicle families carry it with their stages.
+
 ## v104 — the lander you build
 
 `state.lander` and `spec.lander` are null for the stock lander, or `{base, cabin, stay, parts:[{uid, def, on, a, y, n}]}`; `stay` is days on the surface, 2 if absent. `state.robot` and `spec.robot` are the same for Lunar Sample Return's robot lander (4 days if absent), flown when `state.architectures.sample_return` is `lander`. A landing's `env` gains `build`: what the design does (`landerFacts`) and the design itself. A touchdown gains `why`, `work` and `own`.

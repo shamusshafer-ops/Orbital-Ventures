@@ -2483,7 +2483,8 @@ function cape3dFlightVehicleSpec(source){
   const boosters=boosterCount?{count:boosterCount,prop:Math.max(0,Number(b.prop)||0),dia:Math.max(0,Number(b.dia)||0),solid:!!b.solid,eng:String(b.eng||'')}:null;
   const crewed=!!((outer.vehicle?outer.crewed:raw.crewed)), fRaw=raw.fairing!=null?raw.fairing:(raw.physics&&raw.physics.fairing);
   const fairing=crewed?null:(['standard','none','heavy'].includes(fRaw)?fRaw:'standard');
-  return {stages,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  const outside=raw.outside&&Array.isArray(raw.outside.parts)?{parts:raw.outside.parts}:null; // OV-B2: null keeps the fins it always had
+  return {stages,outside,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2491,15 +2492,15 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1).map(p=>Object.assign({},p,{st:0}))}:null,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,paint:[v.livery.body,v.livery.accent,v.livery.nose,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,outside:v.outside,paint:[v.livery.body,v.livery.accent,v.livery.nose,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -3573,7 +3574,7 @@ function cape3dVehicleMesh(source){
   // where it always has, but can later be reparented as a unit when that stage's real separation
   // time passes. Any trailing "transfer" segment (spec.transferProp>0) never gets a stageEvent — it
   // rides to orbit attached, correctly, since it doesn't separate during Cape ascent.
-  const stageGroups=[]; let y=0;
+  const stageGroups=[], outHullsHere=[]; let y=0;
   for(let i=0;i<segs.length;i++){
     const s=segs[i], h=s.h*scale, r=Math.max(2.4,s.w*scale*.5), sg=new THREE.Group(); sg.name='cape3d_stage_'+i;
     const engineId=(vehicleSpec.stages[i]&&vehicleSpec.stages[i].eng)||s.engine||'', style=cape3dHullStyle(engineId), sounding=profile.kind==='sounding';
@@ -3589,6 +3590,7 @@ function cape3dVehicleMesh(source){
         for(const yy of [y+bodyH,y+h]){ const rr=yy===y+h?nextR:r, ring=cape3dMesh(new THREE.TorusGeometry(rr*.99,.3,6,28),detailMat,0,yy,0,false); ring.rotation.x=Math.PI*.5; sg.add(ring); }
       } else sg.add(cape3dMesh(new THREE.CylinderGeometry(nextR*1.01,r*1.01,adapterH,32),corrMat(r),0,y+bodyH+adapterH*.5,0));
     }
+    if(i<vehicleSpec.stages.length) outHullsHere.push({y0:y,H:bodyH,D:r*2,first:i===0});
     // The preview's livery bands/interstages are real 3D pieces here, not a separate generic rocket.
     cape3dCylinder(sg,r*1.012,Math.max(1.2,h*.035),bandMat,0,y+bodyH*.86,0);
     for(let ringI=0;ringI<profile.ringCount;ringI++){ const bandY=(ringI+1)/(profile.ringCount+1), ring=cape3dMesh(new THREE.TorusGeometry(r*1.012,.28,8,24),detailMat,0,y+bodyH*bandY,0,false); ring.rotation.x=Math.PI*.5; sg.add(ring); }
@@ -3726,7 +3728,8 @@ function cape3dVehicleMesh(source){
   // Sounding rockets carry the engine inside a tapering tail (A-4, Viking, Aerobee): a boat-tail shrouds
   // most of the bell so only the nozzle exit shows, instead of a full-length bell hanging in the open.
   else bottomGroup.add(cape3dMesh(new THREE.CylinderGeometry(baseR,Math.max(bellR*1.02,baseR*.62),6.4,24),darkMat,0,-3.2,0));
-  if(profile.kind==='sounding'){
+  if(vehicleSpec.outside) outDraw(st=>stageGroups[st].group,vehicleSpec.outside.parts,outHullsHere,outMats(liv)); // OV-B2: they leave with their stage
+  if(profile.kind==='sounding'&&!vehicleSpec.outside){
     // Thin swept trapezoids match the cruciform tail fins used by Terrier/Orion and Black
     // Brant-class sounding vehicles. Orbital boosters omit them and steer by thrust vectoring.
     const fin=rocketTailFinProfile(baseR,segs[0].h*scale);

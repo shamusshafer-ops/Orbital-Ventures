@@ -9451,3 +9451,15 @@ The owner asked for more parts and options for landers with and without a crew, 
 - **`alone:true` on a leg** leaves the transfer stage in orbit. The robot route uses it and, approved by the owner, so do the crewed Moon routes with a lander. Before, the lander pushed the transfer stage down and up. In a test search the cheapest rocket for a crewed landing fell from about 99 M to 50 M, and a landing no longer needs fuel made on the Moon. Legs and thrusters were rescaled for the lighter lander (7 to 15 t at touchdown). Mars and Titan landings were corrected the same way.
 - **Pay cut to match**, leaning harder as the owner asked. Cheapest build plus launch found by search, with all research: Moon 76 to 43 M, Mars 54 to 43 M, Titan 190 to 77 M. New pay: Moon 160 to 105 M, Mars 560 to 400 M, Titan 1,300 to 950 M. Each earns less than it did with all research. Without fuel made there and other late research, Moon and Mars landings used to lose money (367 M and 601 M to fly) and now earn it (47 M and 98 M).
 - Closing the workshop used to destroy its graphics context, so a second visit was blank. One renderer now serves every visit.
+
+## 2026-12-25 — OV-B2: the outside of the rocket
+
+- **In the hangar, under *Outside*.** Pick a part, point at the rocket, click. Any height and angle, 1 to 8 copies, 50 to 160% size, with snapping. Drag to move, arrows to nudge, undo as on the bench. 22 parts in Fins, Steering, Tanks, Strength, Staging and Watching, most opened by research; the fairing choice is under Nose.
+- **Balance:** the air turns the nose over, fins hold it straight and engines swivel. A V-2 without fins turns over; a large rocket holds itself with its engines alone. One side tank pulls the rocket over unless it is small.
+- **Fins** have a greatest air pressure. **Side tanks** feed their stage and pull on their mounts, more so on large stages, so they need braces.
+- **Staging:** springs, braking motors and settling motors make it safer in even sets. On one side only, or firing onto a tank, they make it much worse.
+- **Watching:** a recorder or camera makes the readings after a failure surer.
+- **Certain faults** fail every time, are said first, and are named in the debrief. The rest is odds. Faults outside also move the ceiling an unstaffed team sets, or they would have been hidden by it.
+- **Watch it climb** plays one try with nothing at stake. It rolls the odds shown, never a hidden flaw, on a borrowed random run.
+- A rocket left as it came flies, weighs and costs what it did. Two bot careers to 1956 are identical to the commit before.
+- The small rockets were always drawn with four fins. Those now count as real parts the moment anything is changed.

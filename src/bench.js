@@ -86,7 +86,7 @@ function benchBriefHTML(m,v,sim,ready,plan){ /* ready: a finished hull, whose de
   const pay=v.payload>=1?`${v.payload.toFixed(1)} t`:`${Math.round(v.payload*1000)} kg`;
   const head=`<div class="bench-job"><b>${esc(m.name)}</b><span class="dim">${m.crew?`${m.crew} crew`:`${pay} payload`} · pays ${fM(missionPayoutNow(m))}</span></div>`;
   const change=ready?'':`${benchFamilyLineHTML(m)}${benchEditHTML(m,v)}${benchLessonHTML(m,v)}${plan?(benchOwnProblem(m)?benchOwnHTML(m,plan):benchResizeHTML(plan)):''}`;
-  return `<section id="benchBrief" aria-label="This job">${head}${benchLimitHTML(benchLimit(m,v,sim))}${change}</section>`;
+  return `<section id="benchBrief" aria-label="This job">${head}${benchLimitHTML(benchLimit(m,v,sim))}${outWarnHTML(m)}${change}</section>`;
 }
 function missionPayoutNow(m){ const j=jobView(m); return j?j.payout:m.payout; }
 
