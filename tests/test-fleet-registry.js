@@ -6,7 +6,7 @@
 // of how a facility got there. Appended after harness.js + build/game.js.
 let pass=0, fail=0;
 function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
-function seedFac(id, over){ state.facilities=state.facilities||{}; state.facilities[id]=Object.assign({built:true, modules:2, since:state.year, supply:6, starvedMonths:0, autoResupply:false, maintenanceEnabled:true, condition:80, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+12}, over||{}); }
+function seedFac(id, over){ state.facilities=state.facilities||{}; state.facilities[id]=Object.assign({built:true, modules:2, since:state.year, supply:6, starvedMonths:0, autoResupply:false, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+12}, over||{}); }
 
 newGame('engineer');
 
@@ -55,21 +55,21 @@ newGame('engineer');
 // ---------- 5. Facility status line surfaces the MOST at-risk failure mode ----------
 {
   // healthy
-  state.facilities={}; seedFac('leo_station', {condition:80, supply:6});
+  state.facilities={}; seedFac('leo_station', {supply:6});
   let fac=assetRegistryGroups().find(g=>g.key==='facilities').items[0];
   check('facility healthy: status shows modules/condition/income, no warning', /mod/.test(fac.status) && !/⚠/.test(fac.status));
 
   // low supply dominates (the fastest killer)
-  seedFac('leo_station', {condition:80, supply:1});
+  seedFac('leo_station', {supply:1});
   fac=assetRegistryGroups().find(g=>g.key==='facilities').items[0];
   check('facility low-supply: status warns about supply first', /⚠/.test(fac.status) && /supply/.test(fac.status));
 
-  // low condition warns when supply is fine
-  seedFac('leo_station', {condition:20, supply:6});
+  // a broken part warns when supply is fine (OV-B5)
+  seedFac('leo_station', {supply:6}); gearList('leo_station').find(g=>g.part==='m_water').c.left=0;
   fac=assetRegistryGroups().find(g=>g.key==='facilities').items[0];
-  check('facility low-condition: status warns about condition', /⚠/.test(fac.status) && /condition/.test(fac.status));
+  check('facility with a broken part: status says so', /⚠/.test(fac.status) && /1 broken part/.test(fac.status));
 
-  check('facility detail: rich field set (location/condition/supply/income)', ['Location','Condition','Supply remaining','Income'].every(k=>k in fac.detail));
+  check('facility detail: rich field set (location/worn out/supply/income)', ['Location','Worn out','Supply remaining','Income'].every(k=>k in fac.detail));
 }
 
 // ---------- 6. Depot + telescope ----------
@@ -134,7 +134,7 @@ newGame('engineer');
   const a=astroPool.list[0], b=astroPool.list[1], c=astroPool.list[2];
   state.staff=[{id:a.id,morale:70,xp:0,dose:5},{id:b.id,morale:70,xp:0},{id:c.id,morale:70,xp:0}];
   state.activeFlights=[{id:'fltZ', deferred:true, mission:'mars_orbit', name:'Mars Orbit', crew:1, crewId:a.id, launchAbs:absDay()-10, arriveAbs:absDay()+90, marginSnapshot:{}}];
-  state.facilities={leo_station:{built:true,modules:2,condition:80,supply:6,crewIds:[b.id],crewManaged:true,rotationDueAbs:absMonth()+12,maintenanceEnabled:true,starvedMonths:0}};
+  state.facilities={leo_station:{built:true,modules:2,supply:6,crewIds:[b.id],crewManaged:true,rotationDueAbs:absMonth()+12,starvedMonths:0}};
 
   const crew=assetRegistryGroups().find(g=>g.key==='crew');
   check('crew: group present with all three astronauts', !!crew && crew.items.length===3);

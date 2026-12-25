@@ -90,15 +90,15 @@ function craftKeep(m,d){ const k=craftKey(m); if(!k) return; state.crafts=Object
 const craftSpec=m=>{ const k=craftKey(m); return k?{key:k,design:craftOf(m)}:null; }; // frozen with an order
 
 /* --- where things are --- */
-const craftPart=(d,id)=>partMade(CRAFT_PARTS,id,d.mat), craftOpen=t=>partKnown(t.research);
+const craftPart=(d,id)=>partMade(CRAFT_PARTS[id]?CRAFT_PARTS:MOD_PARTS,id,d.mat), craftOpen=t=>partKnown(t.research);
 const craftSum=(d,k)=>d.parts.reduce((n,p)=>n+((craftPart(d,p.def)||{})[k]||0)*p.n,0);
-const craftHas=(d,k)=>d.parts.filter(p=>p.n>0&&CRAFT_PARTS[p.def][k]);
-function craftSpread(d){ const B=CRAFT_BODIES[d.body], out=[]; for(const p of d.parts) for(const a of hullTurns(p.a,p.n)) out.push({p,d:CRAFT_PARTS[p.def],a,r:p.on==='top'?p.y:B.r(a),y:p.y}); return out; }
-function craftSpan(d,def,on){ const B=CRAFT_BODIES[d.body], P=CRAFT_PARTS[def]; if(on==='top') return [0,Math.max(0,B.top-P.w*.25)]; const [a,b]=B.span, h=P.h/2; return a+h>b-h?[(a+b)/2,(a+b)/2]:[a+h,b-h]; }
+const craftHas=(d,k)=>d.parts.filter(p=>p.n>0&&partOf(p.def)[k]);
+function craftSpread(d){ const B=bodyOf(d.body), out=[]; for(const p of d.parts) if(p.on!=='in') for(const a of hullTurns(p.a,p.n)) out.push({p,d:partOf(p.def),a,r:p.on==='top'?p.y:B.r(a),y:p.y}); return out; }
+function craftSpan(d,def,on){ const B=bodyOf(d.body), P=partOf(def); if(on==='in') return [0,0]; if(P.foot) return [P.h/2,P.h/2]; if(on==='top') return [0,Math.max(0,B.top-P.w*.25)]; const [a,b]=B.span, h=P.h/2; return a+h>b-h?[(a+b)/2,(a+b)/2]:[a+h,b-h]; }
 function craftRefuses(d,p){
-  const D=CRAFT_PARTS[p.def], B=CRAFT_BODIES[d.body]; if(!D) return 'There is no such part.'; if(!craftOpen(D)) return partNeeds(D); if(!D.on.includes(p.on)) return `${D.name}: goes on the ${D.on.join(' or the ')}.`;
-  if(p.on==='top'?D.w>B.wide*2.1:D.h>B.h*1.06||D.w>B.wide*1.75) return `Too big for this body: ${D.name.toLowerCase()}.`; const [lo,hi]=craftSpan(d,p.def,p.on); if(p.y<lo-.01||p.y>hi+.01) return 'There is no body there.';
-  const others=d.parts.filter(q=>q.uid!==p.uid), n=others.reduce((s,q)=>s+q.n,0)+p.n; if(n>B.room) return `A ${B.name.toLowerCase()} carries ${B.room} parts at most.`; if(D.max&&others.filter(q=>q.def===p.def).reduce((s,q)=>s+q.n,0)+p.n>D.max) return `${D.max} at most: ${D.name.toLowerCase()}.`;
+  const D=partOf(p.def), B=bodyOf(d.body); if(!D) return 'There is no such part.'; if(!craftOpen(D)) return partNeeds(D); if(!D.on.includes(p.on)) return `${D.name}: goes on the ${D.on.join(' or the ')}.`;
+  if(B.racks!==undefined){ const no=modRefuses(d,p,D,B); if(no||p.on==='in') return no; } if(p.on==='top'?D.w>B.wide*2.1:D.h>B.h*1.06||D.w>B.wide*1.75) return `Too big for this body: ${D.name.toLowerCase()}.`; const [lo,hi]=craftSpan(d,p.def,p.on); if(p.y<lo-.01||p.y>hi+.01) return 'There is no body there.';
+  const others=d.parts.filter(q=>q.uid!==p.uid), n=others.filter(q=>q.on!=='in').reduce((s,q)=>s+q.n,0)+p.n; if(n>B.room) return `A ${B.name.toLowerCase()} carries ${B.room} parts ${B.racks!==undefined?'outside ':''}at most.`; if(D.max&&others.filter(q=>q.def===p.def).reduce((s,q)=>s+q.n,0)+p.n>D.max) return `${D.max} at most: ${D.name.toLowerCase()}.`;
   const mine=craftSpread(Object.assign({},d,{parts:[p]})), rest=craftSpread(Object.assign({},d,{parts:others}));
   for(let i=0;i<mine.length;i++) for(const q of rest.concat(mine.slice(i+1))){ const m=mine[i]; if(q.p.on!==p.on) continue; if(p.on==='top'){ const f=x=>[x.r*Math.cos(x.a*Math.PI/180),x.r*Math.sin(x.a*Math.PI/180)], [x,z]=f(m), [u,v]=f(q); if(Math.hypot(x-u,z-v)<(m.d.w+q.d.w)/2*.94) return `In the way: ${q.d.name.toLowerCase()}.`; } else if(hullMeet({a:m.a,y:m.y,r:m.r,w:m.d.w,h:m.d.h},{a:q.a,y:q.y,r:q.r,w:q.d.w,h:q.d.h})) return `In the way: ${q.d.name.toLowerCase()}.`; }
   return null;
@@ -163,9 +163,9 @@ function craftWarnings(d,job,cover){
 /* --- design it for me --- */
 const craftUid=d=>{ let i=1; while(d.parts.some(p=>p.uid==='p'+i)) i++; return 'p'+i; };
 function craftRoom(d,def,n){
-  const D=CRAFT_PARTS[def]; let best=null, score=Infinity; for(const on of D.on){ const [lo,hi]=craftSpan(d,def,on), ys=on==='top'?[0,hi/2,hi]:[(lo+hi)/2,hi,lo]; for(const y of ys) for(let a=0;a<360/n;a+=15){ const p={uid:'new',def,on,a,y:Math.round(y*100)/100,n}; if(craftRefuses(d,p)) continue; const lean=n>1||on==='top'?p.y*.1:hullLean(craftSpread(d).filter(q=>q.p.on==='side').map(q=>q.a).concat([a])), s=lean+(on===D.on[0]?0:.05)+a/9000; if(s<score-1e-9){ score=s; best=p; } } } return best;
+  const D=partOf(def), B=bodyOf(d.body); if(D.on[0]==='in'){ const p={uid:'new',def,on:'in',a:0,y:0,n}; return craftRefuses(d,p)?null:p; } let best=null, score=Infinity; for(const on of D.on){ const [lo,hi]=craftSpan(d,def,on), ys=on==='top'?[0,hi/2,hi]:B.racks!==undefined?[0,.25,.5,.75,1].map(k=>lo+(hi-lo)*k):[(lo+hi)/2,hi,lo]; for(const y of ys) for(let a=0;a<360/n;a+=15){ const p={uid:'new',def,on,a,y:Math.round(y*100)/100,n}; if(craftRefuses(d,p)) continue; const lean=n>1||on==='top'?p.y*.1:hullLean(craftSpread(d).filter(q=>q.p.on==='side').map(q=>q.a).concat([a])), s=lean+(on===D.on[0]?0:.05)+a/9000; if(s<score-1e-9){ score=s; best=p; } } } return best;
 }
-function craftPut(d,def,n){ if(!craftOpen(CRAFT_PARTS[def])) return false; const p=craftRoom(d,def,n||1); if(!p) return false; d.parts.push(Object.assign(p,{uid:craftUid(d)})); return true; }
+function craftPut(d,def,n){ if(!craftOpen(partOf(def))) return false; const p=craftRoom(d,def,n||1); if(!p) return false; d.parts.push(Object.assign(p,{uid:craftUid(d)})); return true; }
 /* The cheapest sound craft for this job from what research allows. */
 function craftDesign(job,cover){
   const open=k=>Object.keys(CRAFT_PARTS).filter(id=>CRAFT_PARTS[id][k]&&craftOpen(CRAFT_PARTS[id])), tries=[], mat=partBestMat();

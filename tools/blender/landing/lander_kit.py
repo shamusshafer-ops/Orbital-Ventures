@@ -162,8 +162,10 @@ except Exception as e: print('CPU', e)
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.type = 'ORTHO'; R.film_transparent = True; R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'; R.resolution_x = 220; R.resolution_y = 170
 for at, e in (((.6, -.8, 1.1), 4), ((-.4, -1, .2), 1.4)): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; lo = bpy.data.objects.new('s', l); lo.rotation_euler = V(at).to_track_quat('Z', 'Y').to_euler(); C.objects.link(lo)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .66, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+ONLY = A[1].split(',') if len(A) > 1 else None                             # names after the folder: draw only their pictures again
 for name, obs in PARTS.items():
-    for n, os_ in PARTS.items(): [setattr(o, 'hide_render', n != name) for o in os_]
+    if ONLY and name not in ONLY: continue
+    [C.objects.unlink(o) for os_ in PARTS.values() for o in os_ if o.name in C.objects]; [C.objects.link(o) for o in obs]   # only this one stands in the scene
     P = [o.matrix_world @ V(c) for o in obs for c in o.bound_box]; lo_, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; mid_ = V([(a+b)/2 for a, b in zip(lo_, hi)]); d = V((1.1, -1.5, .75)).normalized(); cam.location = mid_+d*30; cam.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     rt, up_ = cam.rotation_euler.to_matrix() @ V((1, 0, 0)), cam.rotation_euler.to_matrix() @ V((0, 1, 0)); cd.ortho_scale = max(max(abs((p-mid_).dot(rt)) for p in P)*2.15, max(abs((p-mid_).dot(up_)) for p in P)*2.15*220/170); R.filepath = os.path.join(OUT, 'thumb-%s.png' % name); bpy.ops.render.render(write_still=True)
 print('KIT DONE')

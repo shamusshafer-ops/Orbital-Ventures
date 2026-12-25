@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v108 — OV-B5 modules you design, and named parts that wear
+
+`ownModules` (`{own_N: {design, stats, prod, gear, ...}}`, frozen as built), `modSeq`, `modDraft` (the unsaved design).
+On each facility: `gear` (`[{id, parts: [[{left, told}]]}]`, alongside `moduleList`), `spares`, `sparesDue`, `keepSpares`, `selfMend`, `mends`,
+`thin` (months of bad air), `empty` (`{abs, why}`, nobody aboard), `boats`, `boatsUsed`. `condition` and `maintenanceEnabled` are gone.
+
 ## v107 — OV-B3 satellites and probes you build
 
 `state.crafts` (one design for each job, by `craftKey`), `state.craftNow` (the design frozen with the loaded rocket), `state.craftUp` (what is working up there), `state.probes` (how often each world was visited), `craftSeq`, `probeSeq`; an order's `spec.craft` is `{key, design}` or null.

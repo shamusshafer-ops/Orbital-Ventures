@@ -9506,3 +9506,16 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Undo** now covers the in-space stages and power source, and loading a saved design is one undo step.
 - **Saved designs** say whether they do the job on the bench, with price and odds.
 - **Checked:** `tests/test-one-builder.js` (94); against the career bot's random search it found a rocket for every job tried that the bot could, and for several where the bot found none, almost always cheaper; careers to 1956 on seeds 1 and 2 unchanged. The save format is unchanged.
+
+## OV-B5 · Stations and bases you build (2026-12-25)
+
+- **Owner's answers:** design each module; named parts fail, in place of one condition number; the crew leaves first if it can; orbit and surface bases from the start.
+- **The module workshop** (`src/module-shop.js`) is the satellites' own, with `S.K` saying what differs. 8 hulls and 32 parts in Blender (`station_kit.py`). Racks inside go in the next free place, "See inside" makes the wall clear and moves near racks aside. Doors on a can stay clear for docking. Seven purposes for "design it for me".
+- **A saved design joins the ready-made modules** in the catalogue: flown, contracted or docked like any other, with its own weight on the rocket and its own shape under the nose cover and on the outpost. Once ordered or built it is frozen; changing it makes a new design. `modIs(id, kind)` asks what a module does, so your laboratory counts as a laboratory for synergies, tiers and customers.
+- **One judge** (`stationFacts` in `src/module.js`): power, battery through the dark, cooling (panels need a pump), clean air, steadiness, how fit the crew is, lifeboat seats.
+- **Wear:** every module, ready-made ones too, has named parts with their own remaining months, seeded by the outpost and part, never by campaign dice. Heat, radiation and no bumper plates wear them faster. Warned 3 months ahead. The crew replaces them with a crate of spares; parts outside need an airlock or arm. Three crates are kept in stock by default, bought as used.
+- **Danger:** no clean air for everyone means two months of bottled air (more with bottles), told each month. Then the crew leaves in the lifeboat or a docked capsule. Whoever has no seat dies, is remembered, and costs 10 reputation each. The station then stands empty and earns nothing until a repair crew is sent.
+- **Balance:** sunlight falls with distance, so solar wings and the ready-made truss make half on the Moon and almost nothing past Jupiter. A 3-module Moon or Mars base earns about 9% less than before for it. Orbital ready-made stations with nothing broken are unchanged.
+- **Limits:** the founding core stays ready-made; modules cannot be undocked; a broken part does not look broken yet.
+- Kit scripts now build meshes without `bpy.ops` and photograph one part at a time: 37 seconds, from 7½ minutes.
+- Save version 108. Careers to 1956 on seeds 1 and 2 are unchanged. A bot with a station ends about as before.

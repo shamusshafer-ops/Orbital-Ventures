@@ -14,7 +14,7 @@ function setupStation(){
 
 // ---------- lazy operations state ----------
 const fs=setupStation();
-check('stationOps: legacy facility gets full condition', stationCondition(fs)===100);
+check('stationOps: a sound station does all its work', stationFacts(fs).work===1);
 check('stationOps: legacy facility is not crew-managed', stationOps(fs).crewManaged===false);
 check('legacy station science remains available', facilityProduction(facilityById('leo_station'),fs).sci>0);
 
@@ -31,18 +31,16 @@ check('rotateStationCrew: keeps station crew size stable', stationCrewIds(fs).le
 check('rotateStationCrew: replacement is assigned', stationCrewIds(fs).includes('a02'));
 check('rotateStationCrew: resets the next due date', fs.rotationDueAbs>absMonth());
 
-// ---------- maintenance condition affects output and repair restores it ----------
-fs.condition=40;
+// ---------- named parts wear, cut the output, and are mended ----------
+gearKeep('leo_station'); fs.selfMend=false;
+const cool=gearList('leo_station').filter(g=>g.part==='m_cool'), maintained=facilityProduction(facilityById('leo_station'),fs).sci;
+cool.forEach(g=>{ g.c.left=0; });
 const degraded=facilityProduction(facilityById('leo_station'),fs).sci;
-fs.condition=100;
-const maintained=facilityProduction(facilityById('leo_station'),fs).sci;
-fs.condition=40;
-check('maintenance: degraded condition reduces science output', degraded<maintained);
-const repairCost=stationMaintenanceCost('leo_station');
-state.money=500;
-repairStation('leo_station');
-check('maintenance: repair restores condition', stationCondition(fs)===100);
-check('maintenance: repair charges the quoted cost', Math.abs((500-state.money)-repairCost)<0.01);
+check('wear: a station with no cooling does less', degraded<maintained);
+fs.spares=4;
+for(const g of cool) mendNow('leo_station',g.i,g.k,g.j);
+check('wear: spares put it right', Math.abs(facilityProduction(facilityById('leo_station'),fs).sci-maintained)<1e-9);
+check('wear: each part takes one crate', fs.spares===4-cool.length);
 
 // ---------- recurring resupply contract ----------
 fs.supply=6;

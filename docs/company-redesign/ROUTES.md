@@ -85,6 +85,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showKnock` | An engineer asks the player not to fly (OV-C6.7) | Any Fly button, before a launch from the hangar |
 | `showLanderShop` | The lander workshop: build the Moon lander part by part (OV-B1) | Engineering, on the Lunar Lander card |
 | `showCraftShop` | The satellite workshop: build the satellite or probe for this job (OV-B3) | Engineering, on the satellite card; the hangar's Satellite button |
+| `showModShop` | The module workshop: design a module for a station or a base (OV-B5) | A station's or base's page, "Design a module"; on a design's card, "Change it" |
 | `showFlightsModal` | Missions in flight, recall | Operations |
 | `showChronicle` | The 1990, 2060 and 2100 ceremonies, and retirement. The everyday record is the Company History page | Company History |
 | `showFailure`, `showFailureModal` | A failure beside the attempt after it: the part, what is known and what changed. From the last flight and from a finished rocket | Operations |

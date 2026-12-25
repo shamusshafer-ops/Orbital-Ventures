@@ -1,14 +1,14 @@
 // Tier 2 C8 (2026-08-04) — outer-system facility bodies (Callisto, Titan) + per-body environmental
 // hazard. The load-bearing requirement: the hazard mechanic touches two LIVE economy paths that every
-// pre-existing facility already depends on (resupplyCostFull, the condition-decay line in
+// pre-existing facility already depends on (resupplyCostFull, the wear in
 // tickStationOperations), so the first job of this suite is proving LEO/lunar/Mars are numerically
 // untouched. Everything else is secondary to that.
 let pass=0, fail=0;
 function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
 
-function mkFac(fid, cond){
+function mkFac(fid){
   state.facilities[fid]={built:true, modules:3, since:1970, supply:FAC_SUPPLY_MONTHS, starvedMonths:0,
-    autoResupply:false, maintenanceEnabled:true, condition:cond==null?80:cond, crewIds:[], crewManaged:false,
+    autoResupply:false, crewIds:[], crewManaged:false,
     rotationDueAbs:0, moduleList:['can_std','lab_mod','power_truss']};
 }
 
@@ -26,16 +26,19 @@ newGame('engineer');
   check('an unlisted body has neutral multipliers', hazardDecayMult('europa')===1 && hazardResupplyMult('europa')===1);
 }
 
+function wearInMonth(fid){ mkFac(fid); const part=()=>gearList(fid).find(g=>g.part==='m_scrub').left, was=part(); gearTick(fid); return was-part(); }
+
 // ---------- pre-C8 facility economics are numerically identical ----------
 // These are the exact figures produced by the pre-C8 build for a 3-module can_std/lab_mod/power_truss
-// facility at condition 80 (captured by running the same fixture against the stashed build before the
+// facility (captured by running the same fixture against the stashed build before the
 // mechanic landed). If the hazard mechanic ever stops being inert for these bodies, this fails.
 // Income re-pinned 2026-11-18 for decision-loop Phase 4b (Lab 0.2→0.3, Power Truss 0.25→0.45 income); fuel/rep/sci unchanged.
+// Moon and Mars re-pinned for OV-B5: half the sunlight, so the truss no longer leaves a big surplus of power there.
 {
   const EXPECTED={
     leo_station:  {income:1.6, fuel:0,   rep:1.3,  sci:6.66,  resupply:2.85}, // sci was 5.33 before eval #6: this fixture is an Orbital Laboratory (x1.25)
-    lunar_base:   {income:3.19, fuel:0.4, rep:2.6,  sci:10.01, resupply:6.27},
-    mars_base:    {income:5.83, fuel:0.6, rep:4.08, sci:17.37, resupply:11.97},
+    lunar_base:   {income:2.9, fuel:0.4, rep:2.6,  sci:9.24,  resupply:6.27},
+    mars_base:    {income:5.3, fuel:0.6, rep:4.08, sci:16.03, resupply:11.97},
   };
   for(const [fid, exp] of Object.entries(EXPECTED)){
     mkFac(fid);
@@ -46,12 +49,8 @@ newGame('engineer');
     check(`${fid} production unchanged (sci)`,    pr.sci===exp.sci);
     check(`${fid} resupply cost unchanged`, Math.abs(resupplyCostFull(fid)-exp.resupply)<1e-9);
   }
-  // condition decay: pre-C8 a 3-module base at 80 decayed to 79.09 in one month
-  for(const fid of Object.keys(EXPECTED)) mkFac(fid, 80);
-  tickStationOperations();
-  for(const fid of Object.keys(EXPECTED)){
-    check(`${fid} condition decay unchanged (80 -> 79.09)`, Math.abs(stationCondition(facilityState(fid))-79.09)<1e-9);
-  }
+  // a part inside wears a month in a month near home (OV-B5: named parts, in place of one condition number)
+  for(const fid of Object.keys(EXPECTED)) check(`${fid}: a month of wear in a month`, Math.abs(wearInMonth(fid)-1)<.02);
 }
 
 // ---------- the new facilities exist and are correctly defined ----------
@@ -91,16 +90,13 @@ newGame('engineer');
 // ---------- hazard actually bites at the new bodies ----------
 {
   newGame('engineer'); state.money=1e6;
-  for(const fid of ['mars_base','callisto_base','titan_base']) mkFac(fid, 80);
+  for(const fid of ['mars_base','callisto_base','titan_base']) mkFac(fid);
 
   check('Callisto resupply costs more than Mars', resupplyCostFull('callisto_base')>resupplyCostFull('mars_base'));
   check('Titan resupply costs more than Mars', resupplyCostFull('titan_base')>resupplyCostFull('mars_base'));
   check('Callisto resupply transit is far longer than Mars', logiTransitDays('callisto')>logiTransitDays('mars')*3);
 
-  tickStationOperations();
-  const marsC=stationCondition(facilityState('mars_base'));
-  const callC=stationCondition(facilityState('callisto_base'));
-  const titC =stationCondition(facilityState('titan_base'));
+  const marsC=-wearInMonth('mars_base'), callC=-wearInMonth('callisto_base'), titC=-wearInMonth('titan_base');
   check('Callisto wears faster than Mars', callC<marsC);
   check('Titan wears faster than Mars', titC<marsC);
   check('Callisto (hazard 0.55) wears faster than Titan (hazard 0.40)', callC<titC);
@@ -109,7 +105,7 @@ newGame('engineer');
 // ---------- the new bases are viable, not accidentally ruinous ----------
 {
   newGame('engineer'); state.money=1e6;
-  for(const fid of ['callisto_base','titan_base']) mkFac(fid);
+  for(const fid of ['callisto_base','titan_base']){ mkFac(fid); facilityState(fid).moduleList[2]='reactor_pad'; } // no sunlight to speak of out there
   for(const fid of ['callisto_base','titan_base']){
     const def=facilityById(fid), pr=facilityProduction(def, facilityState(fid));
     const monthlyResupply=resupplyCostFull(fid)/FAC_SUPPLY_MONTHS;

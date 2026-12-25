@@ -1,0 +1,124 @@
+"""The modules and their parts for stations and bases (OV-B5). blender -b --factory-startup -P station_kit.py -- <out folder>
+Needs lander.py, lander_kit.py and craft_kit.py beside it. Real metres. A hull stands on z = 0 round the z axis.
+A side part has x pointing out of the hull and z up, from the middle of where it is fixed. A rack stands on z = 0, its back at x = 0 against the wall, its front facing -x, into the room."""
+import os, sys, math
+CRAFT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'craft_kit.py')).read()
+exec(CRAFT[:CRAFT.index('# --- bodies ---')])
+# The same shapes as lander.py's, made without bpy.ops, which slows down with every object there is.
+from mathutils import Euler
+def fresh(vs, fs, m, bev, smooth): me = bpy.data.meshes.new('m'); me.from_pydata([tuple(v) for v in vs], [], fs); me.update(); o = bpy.data.objects.new('m', me); C.objects.link(o); return keep(o, m, bev, smooth)
+def box(c, s, m, rot=(0, 0, 0), bev=.02):
+    q = Euler(rot).to_matrix(); vs = [V(c)+q @ V((x*s[0]/2, y*s[1]/2, z*s[2]/2)) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+    return fresh(vs, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], m, bev, False)
+def rod(a, b, r, m, n=10, r2=None):
+    a, b = V(a), V(b); q = (b-a).to_track_quat('Z', 'Y'); r2 = r if r2 is None else r2; ring_ = lambda p, k: [p+q @ V((k*math.cos(2*math.pi*i/n), k*math.sin(2*math.pi*i/n), 0)) for i in range(n)]
+    return fresh(ring_(a, r)+ring_(b, r2), [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)]+[tuple(range(n))[::-1], tuple(range(n, 2*n))], m, 0, True)
+def ball(c, r, m, s=(1, 1, 1), n=20):
+    k = n//2; vs = [V(c)+V((0, 0, -r*s[2]))]+[V(c)+V((r*s[0]*math.sin(math.pi*j/k)*math.cos(2*math.pi*i/n), r*s[1]*math.sin(math.pi*j/k)*math.sin(2*math.pi*i/n), -r*s[2]*math.cos(math.pi*j/k))) for j in range(1, k) for i in range(n)]+[V(c)+V((0, 0, r*s[2]))]; at = lambda j, i: 1+(j-1)*n+i % n; top = len(vs)-1
+    return fresh(vs, [(0, at(1, i+1), at(1, i)) for i in range(n)]+[(at(j, i), at(j, i+1), at(j+1, i+1), at(j+1, i)) for j in range(1, k-1) for i in range(n)]+[(top, at(k-1, i), at(k-1, i+1)) for i in range(n)], m, 0, True)
+def paint(n, c, r, m): a = bpy.data.materials.new(n); a.use_nodes = True; b = a.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = c+(1,); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = m; M[n] = a; MATS.append((n, c, r, m))
+paint('green', (.10, .34, .08), .8, 0); paint('blue', (.10, .24, .48), .55, 0); paint('red', (.55, .07, .04), .5, .1); paint('light', (.80, .86, .92), .3, 0); paint('soil', (.33, .27, .22), .95, 0)
+def polar(r, a, z=0): return V((r*math.cos(R_(a)), r*math.sin(R_(a)), z))
+def door(r, a, z, k=1): # a round door on the side of a can
+    d = polar(1, a); lathe([(.0, 0), (.50*k, 0), (.50*k, .05), (0, .05)], polar(r-.02, a, z), d, 'grey', 28); lathe([(.50*k, -.05), (.66*k, -.05), (.66*k, .12), (.58*k, .16), (.50*k, .12), (.50*k, -.05)], polar(r, a, z), d, 'silver', 32); rod(polar(r+.05, a, z)+V((0, 0, -.2*k)), polar(r+.05, a, z)+V((0, 0, .2*k)), .025, 'amber', 8)
+def cap(z, up, r): # the round door at an end
+    lathe([(0, 0), (.62*r, 0), (.62*r, .16), (.70*r, .22), (.62*r, .28), (.52*r, .24), (.52*r, .08), (0, .08)], (0, 0, z), (0, 0, up), 'silver', 32)
+def plates(r, z0, z1, n, rows, m='light', gap=.05): # bowed plates, always white: the hull under them takes the colour of what it is made of; they that stand off the wall
+    for j in range(rows):
+        a0, a1 = z0+(z1-z0)*j/rows+gap/2, z0+(z1-z0)*(j+1)/rows-gap/2
+        for i in range(n):
+            t0, t1 = 360*i/n+gap*18/r, 360*(i+1)/n-gap*18/r; ks = [t0+(t1-t0)*k/4 for k in range(5)]; vs = [polar(q, t, z) for q in (r, r+.035) for z in (a0, a1) for t in ks]
+            f = lambda q, z, k: q*10+z*5+k; fs = [(f(1, 0, k), f(1, 0, k+1), f(1, 1, k+1), f(1, 1, k)) for k in range(4)]+[(f(0, 0, k), f(0, 0, k+1), f(1, 0, k+1), f(1, 0, k)) for k in range(4)]+[(f(0, 1, k+1), f(0, 1, k), f(1, 1, k), f(1, 1, k+1)) for k in range(4)]+[(f(0, 0, 0), f(1, 0, 0), f(1, 1, 0), f(0, 1, 0)), (f(1, 0, 4), f(0, 0, 4), f(0, 1, 4), f(1, 1, 4))]
+            raw(vs, fs, m)
+def rails(r, z0, z1, at=(45, 135, 225, 315)): # yellow handrails
+    for a in at:
+        for t in (-11, 11):
+            p = polar(r+.09, a+t); rod(p+V((0, 0, z0)), p+V((0, 0, z1)), .018, 'amber', 6); [rod(polar(r, a+t, z), polar(r+.09, a+t, z), .014, 'silver', 6) for z in (z0+.04, z1-.04)]
+# --- hulls ---
+part('hull_short'); lathe([(0, .12), (.72, .12), (1.02, .34), (1.05, .45), (1.05, 3.05), (1.02, 3.16), (.72, 3.38), (0, 3.38)], (0, 0, 0), (0, 0, 1), 'silver', 40); plates(1.055, .5, 3.0, 8, 2); cap(.12, -1, .8); cap(3.38, 1, .8); [ring(1.05, z, .05, 'grey', 40) for z in (.44, 3.06)]
+part('hull_long'); lathe([(0, .2), (1.1, .2), (1.95, .72), (2.03, .9), (2.03, 6.1), (1.95, 6.28), (1.1, 6.8), (0, 6.8)], (0, 0, 0), (0, 0, 1), 'silver', 56); plates(2.045, .95, 6.05, 12, 4); cap(.2, -1, 1.15); cap(6.8, 1, 1.15); [ring(2.04, z, .07, 'grey', 56) for z in (.88, 6.12)]; [door(2.05, a, 3.5) for a in (0, 90, 180, 270)]; rails(2.07, 1.2, 5.8)
+for a in range(0, 360, 30): rod(polar(1.2, a+15, .27), polar(1.93, a+15, .71), .02, 'grey', 6); rod(polar(1.2, a+15, 6.73), polar(1.93, a+15, 6.29), .02, 'grey', 6)
+part('hull_wide'); lathe([(0, .25), (1.6, .25), (2.9, .8), (3.12, 1.05), (3.12, 6.95), (2.9, 7.2), (1.6, 7.75), (0, 7.75)], (0, 0, 0), (0, 0, 1), 'light', 72); cap(.25, -1, 1.3); cap(7.75, 1, 1.3); [ring(3.13, z, .1, 'grey', 72) for z in (1.05, 3.0, 5.0, 6.95)]; [door(3.13, a, 4.0) for a in (0, 90, 180, 270)]; rails(3.13, 1.4, 6.6)
+for i in range(24): p = polar(3.135, 15*i+7.5); [box(p+V((0, 0, z)), (.03, .5, 1.5), 'foil' if (i//3) % 2 else 'black', (0, 0, R_(15*i+7.5)), .005) for z in (2.0, 6.0)]
+part('hull_soft'); prof = [(0, .3), (1.0, .3), (1.05, .72)]+[(1.05+2.0*math.sin(math.pi*t/16)**.55, .75+4.9*t/16) for t in range(17)]+[(1.05, 5.68), (1.0, 6.1), (0, 6.1)]; lathe(prof, (0, 0, 0), (0, 0, 1), 'light', 72); cap(.3, -1, 1.1); cap(6.1, 1, 1.1)
+for t in range(1, 16, 2): r_ = 1.05+2.0*math.sin(math.pi*t/16)**.55; ring(r_, .75+4.9*t/16, .06, 'silver', 72)
+for a in range(0, 360, 20): pts = [polar(1.07+2.0*math.sin(math.pi*t/16)**.55, a+10, .75+4.9*t/16) for t in range(17)]; [rod(pts[i], pts[i+1], .022, 'grey', 5) for i in range(16)]
+[door(3.05, a, 3.2) for a in (0, 90, 180, 270)]
+part('hull_soft_fold'); lathe([(0, .3), (1.0, .3), (1.3, .75), (1.36, 1.0), (1.36, 5.4), (1.3, 5.65), (1.0, 6.1), (0, 6.1)], (0, 0, 0), (0, 0, 1), 'white', 48); cap(.3, -1, 1.1); cap(6.1, 1, 1.1); [ring(1.37, .9+.52*i, .08, 'grey', 48) for i in range(9)]
+part('hull_node'); lathe([(0, .2), (1.1, .2), (1.92, .72), (2.02, .9), (2.02, 3.7), (1.92, 3.88), (1.1, 4.4), (0, 4.4)], (0, 0, 0), (0, 0, 1), 'silver', 56); plates(2.035, .92, 1.42, 12, 1); plates(2.035, 3.18, 3.68, 12, 1); cap(.2, -1, 1.15); cap(4.4, 1, 1.15); [door(2.06, a, 2.3, 1.25) for a in (0, 90, 180, 270)]; rails(2.06, 1.5, 3.1)
+part('hull_truss'); Q = [(s*.66, t*.66) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+for k in range(4):
+    a_, b_ = Q[k], Q[(k+1) % 4]; rod(a_+(.05,), a_+(8.95,), .05, 'silver', 8)
+    for j in range(7):
+        z = .06+j*1.48; rod(a_+(z,), b_+(z,), .032, 'silver', 6)
+        if j < 6: rod((a_ if j % 2 else b_)+(z,), (b_ if j % 2 else a_)+(z+1.48,), .022, 'white', 6)
+for z in (.05, 8.95): box((0, 0, z), (1.36, 1.36, .08), 'grey', bev=.01); lathe([(0, 0), (.4, 0), (.4, .06), (0, .06)], (0, 0, z), (0, 0, 1 if z > 1 else -1), 'silver', 24)
+box((0, 0, 4.5), (.6, .6, 8.3), 'foil', bev=.04)
+for z in (1.5, 3.0, 6.0, 7.5): box((.33, 0, z), (.12, .5, .7), 'white', bev=.02); box((-.33, 0, z), (.12, .5, .7), 'grey', bev=.02)
+part('hull_dome'); lathe([(0, .0), (4.0, .0), (4.0, 1.55)]+[(4.0*math.cos(R_(6*i)), 1.55+1.8*math.sin(R_(6*i))) for i in range(1, 16)], (0, 0, 0), (0, 0, 1), 'light', 72); ring(4.0, .08, .2, 'grey', 72); ring(4.0, 1.58, .14, 'silver', 72)
+for a in range(0, 360, 30): pts = [polar(4.02*math.cos(R_(9*i)), a, 1.56+1.82*math.sin(R_(9*i))) for i in range(10)]; [rod(pts[i], pts[i+1], .035, 'silver', 6) for i in range(9)]; rod(polar(4.02, a, .1), polar(4.02, a, 1.55), .04, 'silver', 6)
+for a in range(15, 360, 60): d = polar(1, a, .75).normalized(); lathe([(0, 0), (.3, 0), (.3, .05), (0, .05)], polar(3.62, a, 2.32), d, 'glass', 22); lathe([(.3, -.02), (.38, -.02), (.38, .08), (.3, .08)], polar(3.62, a, 2.32), d, 'silver', 22)
+lathe([(0, 0), (.5, 0), (.42, .16), (0, .2)], (0, 0, 3.33), (0, 0, 1), 'grey', 24)
+part('hull_hut'); box((0, 0, 1.68), (4.8, 4.8, 2.7), 'light', bev=.12); box((0, 0, 3.08), (4.3, 4.3, .14), 'grey', bev=.03); box((0, 0, .32), (4.6, 4.6, .12), 'grey', bev=.03)
+for s in (-1, 1):
+    for t in (-1, 1): rod((s*1.9, t*1.9, 0), (s*1.9, t*1.9, .4), .1, 'silver', 12); lathe([(0, 0), (.3, 0), (.26, .06), (0, .08)], (s*1.9, t*1.9, 0), (0, 0, 1), 'silver', 20); rod((s*2.33, t*2.33, .5), (s*2.33, t*2.33, 2.9), .07, 'silver', 8)
+    for y in (-1.5, 1.5): box((s*2.405, y, 1.95), (.03, .7, .5), 'glass', bev=.01); box((s*2.4, y, 1.95), (.03, .84, .64), 'silver', bev=.01); box((y, s*2.405, 1.95), (.7, .03, .5), 'glass', bev=.01); box((y, s*2.4, 1.95), (.84, .03, .64), 'silver', bev=.01)
+    for z in (.9, 2.6): box((s*2.41, 0, z), (.02, 4.3, .05), 'grey', bev=0); box((0, s*2.41, z), (4.3, .02, .05), 'grey', bev=0)
+# --- racks ---
+RACKS = set()
+def rack(name, face='light'): RACKS.add(name); part(name); box((-.27, 0, .8), (.54, .62, 1.6), 'grey', bev=.03); box((-.545, 0, .8), (.02, .56, 1.5), face, bev=.004)
+F = lambda y, z, w, h, m, d=.02, bev=.004: box((-.555-d/2, y, z), (d, w, h), m, bev=bev)
+rack('m_bunk', 'blue'); F(0, .8, .46, 1.36, 'light'); F(0, .75, .40, 1.05, 'blue', .06, .025); F(0, 1.36, .30, .16, 'white', .08, .035); [rod((-.65, -.2, z), (-.65, .2, z), .012, 'amber', 6) for z in (.5, .95)]
+rack('m_galley'); [F(y, z, .24, .28, 'white', .03) for y in (-.13, .13) for z in (1.35, 1.03)]; F(0, .62, .5, .3, 'black', .03); box((-.72, 0, .42), (.34, .54, .03), 'light', bev=.008); [F(y, .2, .24, .24, 'silver', .02) for y in (-.13, .13)]; lathe([(0, 0), (.05, 0), (.06, .1), (.05, .1), (.045, .02), (0, .02)], (-.76, .12, .435), (0, 0, 1), 'red', 14)
+rack('m_gym', 'black'); lathe([(.12, -.03), (.2, -.03), (.2, .03), (.12, .03), (.12, -.03)], (-.72, 0, .45), (0, 1, 0), 'silver', 26); box((-.72, 0, .98), (.14, .2, .05), 'red', bev=.02); rod((-.62, 0, .3), (-.72, 0, .95), .025, 'silver'); rod((-.62, -.24, 1.25), (-.62, .24, 1.25), .02, 'amber'); [rod((-.56, s*.24, 1.25), (-.62, s*.24, 1.25), .02, 'silver') for s in (-1, 1)]; [rod((-.72, s*.05, .45), (-.72, s*.17, .45+s*.1), .018, 'silver') for s in (-1, 1)]
+rack('m_shelter', 'foil'); [box((-.57, -.15+.3*i, .28+.35*j), (.09, .27, .31), 'light' if (i+j) % 2 else 'white', bev=.035) for i in range(2) for j in range(4)]
+rack('m_scrub'); [lathe([(0, 0), (.1, 0), (.1, .5), (0, .5)], (-.6, y, .25), (0, 0, 1), 'silver', 18) for y in (-.14, .14)]; F(0, 1.15, .46, .5, 'black'); [F(0, .97+.09*i, .4, .03, 'grey', .035, 0) for i in range(5)]; rod((-.6, -.14, .75), (-.6, -.14, .92), .025, 'amber'); rod((-.6, .14, .75), (-.6, .14, .92), .025, 'blue')
+rack('m_scrub2', 'white'); F(0, 1.2, .48, .44, 'light', .03); F(0, 1.2, .3, .2, 'glass', .045); [lathe([(0, 0), (.07, 0), (.07, .55), (0, .55)], (-.6, y, .22), (0, 0, 1), 'light' if y else 'green', 16) for y in (-.18, 0, .18)]; F(0, .86, .48, .05, 'green', .03)
+rack('m_oxygen', 'white'); ball((-.6, 0, .45), .2, 'light', n=22); lathe([(.2, -.02), (.22, 0), (.2, .02)], (-.6, 0, .45), (0, 0, 1), 'blue', 26); F(0, 1.08, .46, .5, 'silver', .03); [F(-.15+.1*i, 1.08, .03, .42, 'blue', .045, 0) for i in range(4)]
+rack('m_bottles', 'grey'); [lathe([(0, 0), (.08, .02), (.08, .5), (.04, .58), (.03, .64), (0, .64)], (-.6, y, z), (0, 0, 1), 'blue' if y else 'light', 16) for y in (-.18, 0, .18) for z in (.12, .85)]; [rod((-.68, -.28, z), (-.68, .28, z), .012, 'amber', 6) for z in (.4, 1.12)]
+rack('m_water', 'white'); [lathe([(0, 0), (.12, .02), (.12, .4), (0, .42)], (-.6, y, z), (0, 0, 1), 'blue', 20) for y, z in ((-.14, .15), (.14, .15), (-.14, .68))]; F(.14, .9, .22, .4, 'black'); F(.14, .98, .16, .12, 'glass', .035); [rod((-.62, -.02+.05*i, 1.2), (-.62, -.02+.05*i, 1.48), .012, 'silver', 6) for i in range(4)]
+rack('m_garden', 'black')
+for z in (.12, .62, 1.12): box((-.62, 0, z), (.2, .56, .06), 'white', bev=.01); box((-.62, 0, z+.42), (.18, .5, .02), 'light', bev=0); [ball((-.62+(.05 if i % 2 else -.04), -.21+.085*i, z+.11+.03*(i % 3)), .07, 'green', (1, 1, .9), 8) for i in range(6)]
+rack('m_lab'); F(0, 1.32, .5, .3, 'black'); F(-.1, 1.32, .24, .2, 'glass', .035); F(.15, 1.32, .12, .2, 'blue', .035); [F(y, .95, .23, .3, 'white', .03) for y in (-.13, .13)]; [F(y, .95, .12, .12, 'glass', .045) for y in (-.13, .13)]; box((-.7, 0, .72), (.3, .54, .03), 'silver', bev=.006); rod((-.72, .1, .73), (-.72, .1, .84), .03, 'black'); rod((-.72, .1, .84), (-.66, .1, .95), .02, 'white'); [F(y, .35, .23, .5, 'grey', .02) for y in (-.13, .13)]
+rack('m_factory', 'black'); F(0, 1.05, .5, .66, 'silver', .05, .02); lathe([(0, 0), (.15, 0), (.15, .03), (0, .03)], (-.6, 0, 1.1), (-1, 0, 0), 'glass', 26); lathe([(.15, 0), (.2, 0), (.2, .05), (.15, .05)], (-.6, 0, 1.1), (-1, 0, 0), 'amber', 26); [F(-.18+.12*i, .52, .09, .06, 'red' if i == 0 else 'green' if i == 1 else 'light', .03) for i in range(4)]; F(0, .25, .5, .3, 'grey', .03)
+rack('m_bench', 'light'); box((-.74, 0, .82), (.4, .58, .05), 'grey', bev=.01); [rod((-.575, -.2+.08*i, 1.08), (-.575, -.2+.08*i, 1.08+.1+.04*(i % 3)), .014, 'silver' if i % 2 else 'red', 6) for i in range(6)]; box((-.76, .15, .9), (.12, .16, .1), 'silver', bev=.01); [F(0, .15+.2*i, .5, .17, 'red', .03) for i in range(3)]
+rack('m_stores', 'grey'); [box((-.6, -.14+.28*i, .22+.38*j), (.14, .25, .33), 'white' if (i*3+j) % 3 else 'amber', bev=.015) for i in range(2) for j in range(4)]; [rod((-.68, s*.14-.06, 1.2-.38*j), (-.68, s*.14+.06, 1.2-.38*j), .009, 'black', 5) for s in (-1, 1) for j in range(3)]
+rack('m_batt', 'black'); [box((-.6, 0, .28+.35*j), (.12, .52, .28), 'silver', bev=.012) for j in range(4)]; [rod((-.67, y, .28+.35*j), (-.69, y, .28+.35*j), .03, 'red' if y > 0 else 'black', 10) for y in (-.16, .16) for j in range(4)]
+rack('m_batt2', 'white'); [box((-.59, -.19+.127*i, .85), (.08, .1, 1.1), 'blue', bev=.012) for i in range(4)]; F(0, .18, .5, .12, 'black', .03); F(.16, .18, .06, .05, 'green', .045)
+rack('m_cool', 'grey'); lathe([(0, 0), (.17, 0), (.17, .14), (.1, .2), (0, .2)], (-.56, 0, .55), (-1, 0, 0), 'silver', 24); [rod((-.62, y, .2), (-.62, y, 1.4), .035, 'white', 12) for y in (-.22, .22)]; rod((-.62, -.22, 1.05), (-.62, .22, 1.05), .03, 'white', 12); rod((-.62, -.22, .25), (-.62, .22, .25), .03, 'white', 12); [lathe([(.05, -.012), (.075, 0), (.05, .012)], (-.69, y, 1.25), (1, 0, 0), 'red', 16) for y in (-.22, .22)]
+# --- wings and coolers: they lie flat, reaching out along x, turned a little to the Sun ---
+def blade(x0, L, w, nx, ny, m='cell', back='silver'): box((x0+L/2, 0, 0), (L, w, .02), back, bev=.004); [box((x0+L*(i+.5)/nx, -w/2+w*(j+.5)/ny, s*.0125), (L/nx*.93, w/ny*.93, .004), m, bev=0) for i in range(nx) for j in range(ny) for s in (-1, 1)]
+def mount(h=.5): box((.04, 0, 0), (.08, .5, h), 'grey', bev=.015); rod((.05, 0, 0), (.3, 0, 0), .075, 'silver', 14); lathe([(0, -.08), (.12, -.08), (.12, .08), (0, .08)], (.26, 0, 0), (1, 0, 0), 'black', 20)
+part('m_wing'); mount(); [blade(.42+k*1.22, 1.18, 1.3, 6, 6) for k in range(3)]; [rod((.40+k*1.22, -.62, 0), (.40+k*1.22, .62, 0), .02, 'black', 8) for k in range(4)]
+part('m_wing_fold'); mount(); [panel((.31+.05*k, 0, 0), .66, 1.5, nx=3, nz=6) for k in range(3)]
+part('m_wing2'); mount(.7); rod((.3, 0, 0), (5.7, 0, 0), .035, 'silver', 10); [(box((3.05, s*.5, 0), (5.1, .82, .012), 'amber', bev=0), [box((.5+.3*i+.13, s*.5+(j-1)*.27, t*.008), (.26, .25, .004), 'cell', bev=0) for i in range(17) for j in range(3) for t in (-1, 1)]) for s in (-1, 1)]; [box((x, 0, 0), (.08, 1.86, .06), 'silver', bev=.01) for x in (.46, 5.66)]
+part('m_wing2_fold'); mount(.7); [box((.42, 0, s*.5), (.2, .8, .9), 'silver', bev=.02) for s in (-1, 1)]; [box((.53, 0, s*.5), (.02, .72, .82), 'amber', bev=.004) for s in (-1, 1)]; rod((.42, 0, -1.05), (.42, 0, 1.05), .05, 'grey')
+part('m_wing3'); mount(.6); [blade(.55, 5.3, .78, 30, 4, 'blue' if 0 else 'cell', 'light') if 0 else (box((3.2, s*.5, 0), (5.3, .8, .01), 'light', bev=0), [box((.62+.175*i+.08, s*.5+(j-1.5)*.19, t*.007), (.155, .175, .004), 'blue', bev=0) for i in range(30) for j in range(4) for t in (-1, 1)]) for s in (-1, 1)]; [rod((.5, y, 0), (5.88, y, 0), .025, 'white', 8) for y in (-.94, .94)]; [rod((x, -.96, 0), (x, .96, 0), .06, 'silver', 12) for x in (.5, 5.88)]
+part('m_wing3_fold'); mount(.6); rod((.42, 0, -.95), (.42, 0, .95), .17, 'light', 20); [lathe([(0, -.03), (.2, -.03), (.2, .03), (0, .03)], (.42, 0, z), (0, 0, 1), 'silver', 20) for z in (-.95, .95)]
+part('m_panel'); box((.06, 0, 0), (.03, 1.15, 1.55), 'white', bev=.008); [rod((.085, -.5+.125*i, -.72), (.085, -.5+.125*i, .72), .012, 'silver', 6) for i in range(9)]; [rod((0, s*.4, t*.6), (.06, s*.4, t*.6), .03, 'grey', 8) for s in (-1, 1) for t in (-1, 1)]; rod((.085, -.52, -.72), (.085, .52, -.72), .025, 'silver', 8)
+part('m_panel2'); mount(.6)
+for k in range(5): box((.42+.42+k*.86, 0, 0), (.82, 1.7, .03), 'white', bev=.006); [rod((.44+k*.86, -.75+.25*i, .02), (1.24+k*.86, -.75+.25*i, .02), .011, 'silver', 5) for i in range(7)]; rod((.42+k*.86, -.86, 0), (.42+k*.86, .86, 0), .02, 'black', 8)
+[rod((.35, s*.8, 0), (4.7, s*.8, 0), .025, 'grey', 8) for s in (-1, 1)]
+part('m_panel2_fold'); mount(.6); [box((.32+.04*k, 0, 0), (.028, .9, 2.0), 'white' if k % 2 else 'silver', bev=.004) for k in range(5)]
+# --- the rest outside ---
+part('m_reactor'); lathe([(0, 0), (.75, 0), (.75, .1), (0, .1)], (1.35, 0, -1.2), (0, 0, 1), 'grey', 28); lathe([(0, 0), (.42, 0), (.5, .1), (.5, .95), (.36, 1.15), (0, 1.2)], (1.35, 0, -1.1), (0, 0, 1), 'silver', 28); [ring(.5, z, .05, 'amber', 28, (1.35, 0)) for z in (-.8, -.4)]; rod((1.35, 0, .1), (1.35, 0, .75), .1, 'black', 14)
+for i in range(8): t = R_(45*i+22.5); p = V((1.35+.62*math.cos(t), .62*math.sin(t), .55)); box(p, (.95, .03, 1.1), 'white', (0, 0, t), .008); rod(V((1.35, 0, .2)), V((1.35+1.05*math.cos(t), 1.05*math.sin(t), .02)), .018, 'silver', 6)
+rod((0, 0, -.9), (.9, 0, -.95), .06, 'black'); rod((0, .2, -1.0), (.9, .15, -1.05), .04, 'amber')
+part('m_gyros'); box((.05, 0, 0), (.1, 1.05, 1.05), 'grey', bev=.02); [(lathe([(0, 0), (.22, 0), (.25, .05), (.25, .24), (.18, .32), (0, .34)], (.1, s*.26, t*.26), (1, 0, 0), 'silver', 26), lathe([(0, 0), (.06, 0), (.05, .05), (0, .05)], (.44, s*.26, t*.26), (1, 0, 0), 'black', 14)) for s in (-1, 1) for t in (-1, 1)]
+part('m_bumper'); [box((.12, -.42+.42*i, -.5+.5*j), (.025, .4, .48), 'silver' if (i+j) % 2 else 'grey', bev=.006) for i in range(3) for j in range(3)]; [rod((0, s*.5, t*.6), (.12, s*.5, t*.6), .02, 'silver', 6) for s in (-1, 1) for t in (-1, 1)]
+part('m_soil'); random.seed(4); [ball((.18+.14*(1-j)+random.uniform(-.03, .03), -.55+.37*i+(.18 if j % 2 else 0)*(1 if i < 3 else -1), -.27+.23*j), .22, 'soil', (.95, 1.0, .62), 12) for j in range(3) for i in range(4)]
+part('m_dock'); lathe([(0, 0), (.72, 0), (.72, .1), (.6, .2), (.6, .5), (0, .5)], (0, 0, 0), (1, 0, 0), 'white', 32); lathe([(.4, .5), (.66, .5), (.66, .58), (.4, .62)], (0, 0, 0), (1, 0, 0), 'silver', 32); lathe([(0, 0), (.4, 0), (.4, .03), (0, .03)], (.5, 0, 0), (1, 0, 0), 'black', 28)
+for i in range(3): t = R_(120*i+90); c = V((.62, .48*math.cos(t), .48*math.sin(t))); box(c+V((.05, 0, 0)), (.16, .2, .05), 'amber', (t+math.pi/2, 0, 0), .01)
+part('m_lock'); lathe([(0, 0), (.8, 0), (.8, .25), (.72, .4), (.72, 1.45), (.6, 1.62), (0, 1.62)], (0, 0, 0), (1, 0, 0), 'white', 36); [ring for ring in ()]; lathe([(.72, 0), (.77, .04), (.72, .08)], (.85, 0, 0), (1, 0, 0), 'silver', 36); lathe([(0, 0), (.42, 0), (.42, .05), (0, .05)], (1.62, 0, 0), (1, 0, 0), 'grey', 26); rod((1.7, -.25, 0), (1.7, .25, 0), .025, 'amber'); [rod((.4, .8*math.cos(R_(a)), .8*math.sin(R_(a))), (1.4, .8*math.cos(R_(a)), .8*math.sin(R_(a))), .018, 'amber', 6) for a in (30, 60, 120, 150, 210, 330)]
+part('m_arm'); lathe([(0, 0), (.32, 0), (.28, .2), (0, .22)], (0, 0, 0), (1, 0, 0), 'grey', 24); P0, P1, P2, P3 = V((.3, 0, 0)), V((1.3, 0, 1.4)), V((3.1, .1, 1.0)), V((3.5, .1, .5)); rod((.1, 0, 0), P0, .12, 'silver', 14); [rod(a, b, r, 'white', 14) for a, b, r in ((P0, P1, .1), (P1, P2, .085), (P2, P3, .07))]; [ball(p, .15, 'silver', n=16) for p in (P0, P1, P2)]; [box((3.55, .1+s*.09, .36), (.06, .04, .26), 'black', bev=.008) for s in (-1, 1)]; box((1.9, .05, 1.36), (.5, .12, .06), 'red', (0, .22, 0), .01)
+part('m_arm_fold'); lathe([(0, 0), (.32, 0), (.28, .2), (0, .22)], (0, 0, 0), (1, 0, 0), 'grey', 24); rod((.35, 0, -.1), (.35, 0, 1.3), .1, 'white', 14); rod((.55, 0, 1.3), (.55, 0, -.3), .085, 'white', 14); ball((.45, 0, 1.3), .15, 'silver', n=16); ball((.35, 0, -.1), .15, 'silver', n=16)
+part('m_view'); lathe([(0, 0), (.74, 0), (.74, .22), (.68, .28)], (0, 0, 0), (1, 0, 0), 'white', 6); lathe([(.70, .26), (.34, .62), (0, .62)], (0, 0, 0), (1, 0, 0), 'glass', 6); lathe([(0, 0), (.28, 0), (.28, .02), (0, .02)], (.62, 0, 0), (1, 0, 0), 'glass', 26); lathe([(.28, 0), (.35, 0), (.35, .04), (.28, .04)], (.61, 0, 0), (1, 0, 0), 'silver', 26)
+for i in range(6): t = R_(60*i+0); a = V((.27, .70*math.cos(t), .70*math.sin(t))); b = V((.63, .34*math.cos(t), .34*math.sin(t))); rod(a, b, .03, 'silver', 8); t2 = R_(60*i+60); rod(a, V((.27, .70*math.cos(t2), .70*math.sin(t2))), .03, 'silver', 8)
+part('m_boat'); lathe([(0, 0), (.45, 0), (.45, .25), (.55, .3), (1.05, 1.5), (1.05, 1.6), (.9, 1.75), (0, 1.9)], (0, 0, 0), (1, 0, 0), 'white', 40); lathe([(1.05, 0), (1.08, .05), (1.05, .1)], (1.5, 0, 0), (1, 0, 0), 'black', 40); lathe([(0, 0), (.95, 0), (.7, .12), (0, .2)], (1.72, 0, 0), (1, 0, 0), 'amber', 36); lathe([(0, 0), (.4, 0), (.4, .35), (0, .35)], (1.95, 0, 0), (1, 0, 0), 'silver', 24); [(lathe([(0, 0), (.12, 0), (.12, .03), (0, .03)], (.95, .80*math.cos(R_(a)), .80*math.sin(R_(a))), (-.38, math.cos(R_(a)), math.sin(R_(a))), 'glass', 18)) for a in (45, 135, 225, 315)]; box((.8, 0, .74), (.4, .5, .02), 'red', (0, -1.18+math.pi/2-.0, 0), .004) if 0 else None
+part('m_tank'); lathe([(0, -1.45), (.35, -1.4), (.62, -1.22), (.76, -.92), (.76, .92), (.62, 1.22), (.35, 1.4), (0, 1.45)], (.84, 0, 0), (0, 0, 1), 'foil', 36); [ring(.76, z, .07, 'silver', 36, (.84, 0)) for z in (-.85, 0, .85)]; [(rod((0, s*.45, z), (.6, s*.6, z), .04, 'silver'), rod((0, s*.45, z), (.6, s*.6, z+.35), .025, 'grey')) for s in (-1, 1) for z in (-.85, .5)]; rod((.84, .62, -1.2), (.05, .62, -1.35), .04, 'white'); box((.06, .62, -1.3), (.12, .3, .3), 'grey')
+part('m_isru'); box((.95, 0, -.95), (1.8, 2.0, .16), 'grey', bev=.02); box((.55, -.4, -.35), (.9, 1.0, 1.05), 'white', bev=.03); lathe([(0, 0), (.38, .05), (.42, .2), (.42, 1.1), (.38, 1.25), (0, 1.3)], (1.35, .5, -.85), (0, 0, 1), 'silver', 26); [ball((1.4, -.55, -.5), .36, 'foil', n=24)]; [rod((.55+.2*i, -.4, .17), (.55+.2*i, -.4, .75), .06, 'grey', 12) for i in range(2)]; rod((.75, -.4, .6), (1.35, .5, .5), .04, 'white'); rod((1.4, -.55, -.2), (1.35, .3, .2), .035, 'amber'); rod((0, 0, -.7), (.6, 0, -.7), .07, 'black'); [rod((1.0+s*.8, t*.9, -1.2), (1.0+s*.8, t*.9, -.95), .08, 'silver') for s in (-1, 1) for t in (-1, 1)]; hull([(1.5, -.9, .1), (1.9, -.9, .1), (1.5, .0, .1), (1.9, .0, .1), (1.6, -.75, -.1), (1.8, -.15, -.1)], 'soil', .02) if 0 else None
+part('m_rover'); box((.3, 0, -.1), (.6, 1.7, 1.7), 'white', bev=.05); box((.61, 0, -.15), (.03, 1.4, 1.4), 'black', bev=.01); hull([(.6, s*.7, -.86) for s in (-1, 1)]+[(1.15, s*.7, -1.0) for s in (-1, 1)]+[(.6, s*.7, -.92) for s in (-1, 1)], 'silver', .01)
+box((1.85, 0, -.52), (1.45, .95, .14), 'grey', bev=.02); [(lathe([(.16, -.11), (.27, -.11), (.3, -.06), (.3, .06), (.27, .11), (.16, .11), (.16, -.11)], (1.85+x, s*.66, -.7), (0, 1, 0), 'black', 24), lathe([(0, -.05), (.17, -.05), (.17, .05), (0, .05)], (1.85+x, s*.66, -.7), (0, 1, 0), 'silver', 18), rod((1.85+x, s*.4, -.55), (1.85+x, s*.6, -.7), .04, 'silver')) for x in (-.58, 0, .58) for s in (-1, 1)]
+[(box((1.7, s*.25, -.28), (.42, .38, .08), 'red', bev=.02), box((1.47, s*.25, .0), (.08, .38, .55), 'red', (0, -.15, 0), .02)) for s in (-1, 1)]; rod((2.4, -.3, -.45), (2.4, -.3, .35), .025, 'silver'); box((2.42, -.3, .38), (.12, .22, .12), 'white', bev=.02); rod((1.3, .35, -.4), (1.3, .35, .4), .02, 'silver'); lathe([(0, 0), (.1, .03), (.22, .1)], (1.3, .35, .4), (.3, 0, 1), 'white', 24)
+# A rack is photographed from inside the room.
+exec(KIT[KIT.index('# --- export with'):].replace('lander-kit.json', 'station-kit.json').replace('V((1.1, -1.5, .75))', "V((-1.5 if name in RACKS else 1.1, -1.1 if name in RACKS else -1.5, .6 if name in RACKS else .75))"))

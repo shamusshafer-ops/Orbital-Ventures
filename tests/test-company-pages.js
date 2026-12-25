@@ -34,7 +34,7 @@ state.money=-1; check('below zero says so', /below zero/.test(financePageHTML())
 for(const [label,to] of [['Payroll','personnel'],['Facility income','sites'],['Tracking stations','map'],['Production upkeep','production'],['Research partnerships','rnd']]) check(`${label} traces to ${to}`, financeSource(label)===to && isSceneTab(to));
 check('a cost with no department is plain text', !/<button/.test(financeRowHTML({label:'Base overhead',amount:1},-1)));
 
-{ fresh(); state.year=1968; state.staff.push({id:'e01',morale:80,exp:0}); state.facilities={leo_station:{built:true,modules:4,since:1964,supply:4,starvedMonths:0,maintenanceEnabled:true,condition:82,crewIds:[],moduleList:[]}};
+{ fresh(); state.year=1968; state.staff.push({id:'e01',morale:80,exp:0}); state.facilities={leo_station:{built:true,modules:4,since:1964,supply:4,starvedMonths:0,crewIds:[],moduleList:[]}};
   check('the monthly net is the one the top bar shows and the clock charges, in later eras too', eraCostMult()>1&&Math.abs(financesBreakdown().net-liveRecurringEconomy().net)<0.011);
   check('money below zero reads −$, never $-', !/\$-/.test(financePageHTML())); }
 { fresh(); state.year=1968; appendAnnal('ok','x'); check('era names are not escaped twice', !/&amp;amp;/.test(historyPageHTML())); }

@@ -4,7 +4,7 @@ function check(name,cond){ if(cond) pass++; else { fail++; console.log('FAIL:',n
 function stationSetup(){
   newGame('engineer'); state.money=1000; state.research.crew_capsule=true;
   state.facilities.leo_station={built:true,modules:1,since:state.year,supply:6,starvedMonths:0,autoResupply:false,moduleList:['can_std'],
-    crewManaged:true,maintenanceEnabled:true,crewIds:[],rotationDueAbs:absMonth()};
+    crewManaged:true,crewIds:[],rotationDueAbs:absMonth()};
   return facilityState('leo_station');
 }
 function flightCtx(m,hullId,crewId){

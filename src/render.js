@@ -2501,7 +2501,7 @@ function cape3dVehicleVisualKey(source){
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -10768,6 +10768,7 @@ function assembly3dSolarWings(g,{L,R,mode,textures,trim,kind}){
   }
 }
 function assembly3dModule(d,mode,textures){
+  const own=d.design&&modInScene(d,mode==='base'); if(own){ assembly3dAddCollars(own,d,mode,assembly3dMat('#25343e',.48,.48),assembly3dMat('#aebbc3',.56,.38)); return own; } // OV-B5: your own, as built
   const id=d.id, g=new THREE.Group(), L=Math.max(2.2,(d.len||150)/48), R=Math.max(.62,(d.dia||80)/78);
   const hull=assembly3dMat(d.color||'#b8c0c7',.34,.5,{map:textures.panels,bumpMap:textures.panels,bumpScale:.025});
   const dark=assembly3dMat('#25343e',.48,.48), trim=assembly3dMat('#aebbc3',.56,.38);
@@ -10982,6 +10983,7 @@ function assembly3dDisposeLinks(group){
 }
 const ASSEMBLY_PORT_AXES={east:[1,0,0],west:[-1,0,0],north:[0,0,-1],south:[0,0,1],top:[0,1,0],bottom:[0,-1,0]};
 function assembly3dSiteLift(id,R){
+  if(ownModuleDef(id)) return .03;
   if(['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(id)) return .15;
   if(id==='power_truss') return .64;
   return (id==='depot_mod'?R*.45+.10:R)+.18;
@@ -10990,6 +10992,7 @@ function assembly3dSiteLift(id,R){
 function assembly3dPortRadius(node,mode,portId){
   const d=stationModuleDef(node.id)||stationModuleDef('can_std'), L=Math.max(2.2,(d.len||150)/48), R=Math.max(.62,(d.dia||80)/78);
   const axial=portId==='east'||portId==='west';
+  if(d.design){ const B=MOD_BODIES[d.design.body], side=(/hut/.test(d.design.body)?2.4:/truss/.test(d.design.body)?.7:B.wide)*MOD_SCALE+.14; return axial&&mode!=='base'?B.h*MOD_SCALE/2+.12:side; }
   if(mode==='base'){
     if(d.id==='hab_dome') return 1.55+.17;
     if(d.id==='rover_garage') return (axial?1.9:1.36)+.19;
@@ -11008,14 +11011,14 @@ function assembly3dPortPose(node,portId,mode){
   const nx=x*Math.cos(yaw)+z*Math.sin(yaw), nz=-x*Math.sin(yaw)+z*Math.cos(yaw);
   const d=stationModuleDef(node.id)||stationModuleDef('can_std'), R=Math.max(.62,(d.dia||80)/78);
   const mountY={hab_dome:.4,isru_plant:.65,reactor_pad:.65,rover_garage:.78,power_truss:.1};
-  const height=mode==='base'?assembly3dSiteLift(d.id,R)+(mountY[d.id]||0):(node.y||0)+(d.id==='power_truss'?.1:0);
+  const height=mode==='base'?assembly3dSiteLift(d.id,R)+(d.design?.65:mountY[d.id]||0):(node.y||0)+(d.id==='power_truss'?.1:0);
   const reach=assembly3dPortRadius(node,mode,portId);
   return {x:node.x+nx*reach,y:height+ny*reach,z:node.z+nz*reach,nx,ny,nz};
 }
 function assembly3dAddCollars(group,d,mode,dark,trim){
-  if(d.id==='node_hub') return; // The hub already has six flanged sockets.
+  if(d.id==='node_hub'||d.design&&mode!=='base') return; // The hub already has six flanged sockets.
   const R=Math.max(.62,(d.dia||80)/78), lift=mode==='base'?assembly3dSiteLift(d.id,R):0;
-  const groundModule=mode==='base'&&['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(d.id);
+  const groundModule=mode==='base'&&(d.design||['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(d.id));
   for(const port of assembly3dDockPorts(mode)){
     // Cylindrical hulls already have both axial flanges.
     if(!groundModule&&d.id!=='power_truss'&&(port==='east'||port==='west')) continue;
@@ -11432,7 +11435,7 @@ function assembly3dBuildBase(scene,spec){
       const skid=assembly3dBox(foundationLength,.18,.32,feet,0,.09,z);
       skid.receiveShadow=true; site.add(skid);
     }
-    const groundMounted=['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(n.id);
+    const groundMounted=(d.design||['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(n.id));
     const g=assembly3dModule(d,'base',textures);
     const radius=Math.max(.62,(d.dia||80)/78);
     g.position.y=assembly3dSiteLift(n.id,radius); site.add(g);
@@ -11803,7 +11806,7 @@ function stationDraftFs(){ state.stationDraft=state.stationDraft&&state.stationD
 function draftAdd(modId){
   if(state.tab==='base') return draftAddBase(modId); // E1.8 D
   const fs=stationDraftFs();
-  if(fs.moduleList.length>=facilityPortCap(fs,undefined) && modId!=='node_hub'){ log('note','Blueprint: all ports occupied — add a Docking Node for growth room.'); render(); return; }
+  if(fs.moduleList.length>=facilityPortCap(fs,undefined) && !modIs(modId,'node_hub')){ log('note','Blueprint: all ports occupied — add a Docking Node for growth room.'); render(); return; }
   fs.moduleList.push(modId); state.stationDraft=fs.moduleList; render();
 }
 function draftRemove(){ if(state.tab==='base') return draftRemoveBase(); const fs=stationDraftFs(); if(fs.moduleList.length>1) fs.moduleList.pop(); state.stationDraft=fs.moduleList; render(); }
@@ -11965,7 +11968,7 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
         const bits=['income','fuel','rep','sci'].filter(k=>s[k]).map(k=>`+${Math.round(s[k]*100)}% ${k}`).join(' · ');
         return `<div class="flag ok" style="margin:3px 0">✦ ${s.label} — ${bits}</div>`; }).join('')}</div>`
     : `<div class="dim" style="font-size:12px;margin-top:8px">No synergies yet — pair a Lab or Greenhouse with a Habitat, keep power in surplus, or back a Depot with a Power Truss.</div>`;
-  const condition=Math.round(stationCondition(fs)), maintCost=stationMaintenanceCost(def.id), maintColor=condition>=70?'var(--ok)':condition>=35?'var(--warn)':'var(--bad)';
+  gearKeep(def.id);
   const crewNames=stationCrewIds(fs).map(id=>personById(id)?.name||id);
   const candidates=stationCrewCandidates();
   const crewHTML=ops.crewManaged
@@ -11978,7 +11981,7 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
        ${candidates.length?`<select class="btn ghost" style="font-size:11px;margin-top:5px" onchange="assignStationCrew('${def.id}',this.value);this.value=''" aria-label="Assign astronaut"><option value="">Assign astronaut…</option>${candidates.map(s=>`<option value="${s.id}">${esc(personById(s.id).name)}</option>`).join('')}</select>`:''}`;
   const contract=stationContractActive(fs), contractCost=resupplyContractCost(def.id);
   const contractHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:12px"><span class="dim">Resupply contract</span><span>${contract?`active · ${Math.max(0,ops.resupplyContract.untilAbs-absMonth())} mo left`:'none'}</span></div>
-    <div style="display:flex;gap:6px;margin-top:5px">${contract?`<button class="btn ghost" style="font-size:11px" onclick="cancelResupplyContract('${def.id}')">Cancel contract</button>`:`<button class="btn ghost" style="font-size:11px" onclick="signResupplyContract('${def.id}')" ${state.money>=contractCost?'':'disabled'}>Sign · ${fM(contractCost)} setup</button>`}<button class="btn ghost" style="font-size:11px" onclick="repairStation('${def.id}')" ${maintCost>0&&state.money>=maintCost?'':'disabled'}>Repair · ${fM(maintCost)}</button></div>`;
+    <div style="display:flex;gap:6px;margin-top:5px">${contract?`<button class="btn ghost" style="font-size:11px" onclick="cancelResupplyContract('${def.id}')">Cancel contract</button>`:`<button class="btn ghost" style="font-size:11px" onclick="signResupplyContract('${def.id}')" ${state.money>=contractCost?'':'disabled'}>Sign · ${fM(contractCost)} setup</button>`}</div>`;
   const dockHTML=def.body==='earth'?(()=>{
     const summary=stationVisitBerthSummary(def.id), crewPending=pendingStationVisit(def.id,'crew_rotation'), supplyPending=pendingStationVisit(def.id,'resupply');
     const crewCheck=canFlyStationVisit(def.id,'crew_rotation'), supplyCheck=canFlyStationVisit(def.id,'resupply');
@@ -12002,9 +12005,8 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
       ${cell('Science', '+'+pr.sci.toFixed(1)+'/mo')}
       ${cell('Resupply', fM(resupplyCostFull(def.id)/FAC_SUPPLY_MONTHS)+'/mo', `${fM(resupplyCostFull(def.id))} a full ${FAC_SUPPLY_MONTHS}-mo load${facilityGreenhouses(fs)?' · '+facilityGreenhouses(fs)+' greenhouse':''}`)}
       ${cell('Running cost', fM(facilityOpex(def.id))+'/mo', pr.income>=facilityOpex(def.id)?'income covers it':`${fM(facilityOpex(def.id)-pr.income)}/mo short`)}
-      ${cell('Condition', `<span style="color:${maintColor}">${condition}%</span>`, `${Math.round(stationMaintenanceFactor(fs)*100)}% output · ${def.decayReason||'wear over time'}`)}
     </div>
-    ${manifestHTML(def.id)}    ${pw.net<0?`<div class="flag warn">△ Power-starved — production running at 60%. Dock a Solar Power Truss.</div>`:''}
+    ${stationHealthHTML(def,fs)}${manifestHTML(def.id)}    ${pw.net<0?`<div class="flag warn">△ Power-starved — production running at 60%. Dock a Solar Power Truss.</div>`:''}
     ${crew.req>crew.cap?`<div class="flag warn">△ Under-crewed (${crew.cap}/${crew.req}) — output at ${Math.round(crew.factor*100)}%. Dock a Habitat (each adds 3 crew).</div>`:''}
     ${list.length>=facilityPortCap(fs,def)?`<div class="flag warn">△ All ${facilityPortCap(fs,def)} ports occupied — a Docking Node adds 3 more.</div>`:''}
     ${mothballHTML(def)}${baseTierLadderHTML(def,fs)}${synHTML}${crewHTML}${contractHTML}${dockHTML}`;
@@ -12091,7 +12093,7 @@ function renderStationPalette(cur){
   const cards=STATION_MODULES.filter(md=> surface ? !ORBITAL_ONLY.includes(md.id) : !md.surface)
     .map(md=>stationModuleCard(md, cur, true)).join('');
   return `<div class="station-palette" style="margin-top:10px"><div class="cc-panel-h" style="margin-bottom:6px">⬡ Modules — dock to grow ${cur.def.name}</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div></div>`;
+    ${modShelfHTML(cur,true)}<div class="cc-panel-h" style="margin-bottom:6px">Ready-made</div><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div></div>`;
 }
 function assemblyPaletteHTML(sceneId, view){
   if(!view.isDraft) return renderStationPalette(view.cur);
@@ -12100,7 +12102,7 @@ function assemblyPaletteHTML(sceneId, view){
     const cards=STATION_MODULES.map(md=>stationModuleCard(md,cur,false)).join('');
     return `<div class="station-palette"><div class="cc-panel-h">⬡ Blueprint modules — orbital station</div>
       <div style="display:flex;gap:6px;margin:8px 0 4px"><button class="btn ghost" style="font-size:12px" onclick="draftRemove()">↶ Remove last</button><button class="btn ghost" style="font-size:12px" onclick="draftClear()">✕ Clear blueprint</button></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${cards}</div></div>`;
+      <div style="margin-top:8px">${modShelfHTML(cur,false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${cards}</div></div>`;
   }
   const body=baseDraftBody(), def=facilityById(BASE_DRAFT_FACID[body]), fs=baseDraftFs(body), cur={def,fs};
   const tabs=`<button class="btn ${body==='moon'?'launch':'ghost'}" style="font-size:12px" onclick="setBaseDraftBody('moon')">◆ Luna</button><button class="btn ${body==='mars'?'launch':'ghost'}" style="font-size:12px" onclick="setBaseDraftBody('mars')">★ Mars</button>`;
@@ -12108,7 +12110,7 @@ function assemblyPaletteHTML(sceneId, view){
   return `<div class="station-palette"><div class="cc-panel-h">⛰ Blueprint modules — ${esc(def.name)}</div>
     <div style="display:flex;gap:6px;margin:8px 0">${tabs}</div>
     <div style="display:flex;gap:6px;margin:0 0 4px"><button class="btn ghost" style="font-size:12px" onclick="draftRemove()">↶ Remove last</button><button class="btn ghost" style="font-size:12px" onclick="draftClear()">✕ Clear blueprint</button></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${cards}</div></div>`;
+    <div style="margin-top:8px">${modShelfHTML(cur,false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${cards}</div></div>`;
 }
 function renderAssemblyPalette(sceneId, view){
   const scene=sceneDef(sceneId), a=scene&&scene.assembly;
@@ -12257,7 +12259,7 @@ function renderBaseSurfaceSVG(W,H,cur,interactive){
     +`<defs><linearGradient id="baseSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${look.skyTop}"/><stop offset="1" stop-color="${look.skyBot}"/></linearGradient>`
     +`<linearGradient id="baseGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${look.ground}"/><stop offset="1" stop-color="${look.groundDark}"/></linearGradient>`
     +`<filter id="stnGlowB"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
-    +STATION_MODULES.map(d=>`<linearGradient id="g-${d.id}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${d.color}" stop-opacity=".95"/><stop offset=".48" stop-color="${d.color}"/><stop offset="1" stop-color="#293743"/></linearGradient>`).join('')
+    +modShelf().map(d=>`<linearGradient id="g-${d.id}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${d.color}" stop-opacity=".95"/><stop offset=".48" stop-color="${d.color}"/><stop offset="1" stop-color="#293743"/></linearGradient>`).join('')
     +`</defs>`
     +`<rect x="${-W*2}" y="${-H*2}" width="${W*5}" height="${H*5}" fill="url(#baseSky)"/>`
     +stars
@@ -12321,7 +12323,7 @@ function renderBase(){
 // One rich module spec card. mode: live docking (real facility) when addable=true; blueprint otherwise.
 function stationModuleCard(md, cur, addable){
   const st=md.stats||{};
-  const netPower=(st.powerGenKw||0)-(st.powerDrawKw||0);
+  const netPower=(cur&&cur.def?stationFacts({moduleList:[md.id]},cur.def.body).gen:st.powerGenKw||0)-(st.powerDrawKw||0); // as much sun as falls there
   // production line, in the same currency the stats panel uses
   const prod=md.prod||{};
   const prodBits=[];
@@ -12366,7 +12368,7 @@ function stationModuleCard(md, cur, addable){
       ${md.role?`<span class="pill" style="font-size:10px;border-color:${md.color};color:${md.color}">${md.role}</span>`:''}
     </div>
     <div class="dim" style="font-size:12px;margin:3px 0 6px;line-height:1.45">${md.blurb}</div>
-    ${prodBits.length?`<div style="font-family:var(--mono);font-size:12px;margin-bottom:5px">Output: ${prodBits.join(' · ')}</div>`:`<div class="dim" style="font-size:11px;margin-bottom:5px">No direct output — enabling infrastructure.</div>`}
+    ${modCardTools(md,cur)}${prodBits.length?`<div style="font-family:var(--mono);font-size:12px;margin-bottom:5px">Output: ${prodBits.join(' · ')}</div>`:`<div class="dim" style="font-size:11px;margin-bottom:5px">No direct output — enabling infrastructure.</div>`}
     <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0;margin-bottom:5px">
       ${specRow('Mass', (st.mass||0).toFixed(1)+' t')}
       ${specRow('Power', (netPower>=0?'+':'')+netPower.toFixed(1)+' kW', netPower>=0?'var(--ok)':'var(--warn)')}

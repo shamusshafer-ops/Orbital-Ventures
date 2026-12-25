@@ -30,7 +30,7 @@ check('…either one', target()==='station');
   state.completed.crew_orbit=true; foundFacility('leo_station');
   const one=outpostSwitcherHTML('leo_station');
   check('with a station: it is listed, and a base can still be planned', /goOutpost\('leo_station'\)/.test(one) && /Plan a base/.test(one) && !/Plan a station/.test(one));
-  state.facilities.lunar_base={built:true, modules:1, since:1970, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, maintenanceEnabled:true, condition:100, crewIds:[], crewManaged:false, rotationDueAbs:0, moduleList:['can_std']};
+  state.facilities.lunar_base={built:true, modules:1, since:1970, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, crewIds:[], crewManaged:false, rotationDueAbs:0, moduleList:['can_std']};
   const both=outpostSwitcherHTML('leo_station');
   check('orbital and surface outposts in one list', /goOutpost\('leo_station'\)/.test(both) && /goOutpost\('lunar_base'\)/.test(both) && !/Plan a/.test(both));
   goOutpost('lunar_base');

@@ -10,7 +10,7 @@ function m119Check(name, cond, detail){
 }
 function m119Station(){
   state.facilities.leo_station={built:true,modules:1,since:1942,supply:FAC_SUPPLY_MONTHS,
-    starvedMonths:0,autoResupply:false,maintenanceEnabled:true,condition:STATION_MAINT_MAX,
+    starvedMonths:0,autoResupply:false,
     crewIds:[],crewManaged:false,rotationDueAbs:absMonth()+12,moduleList:['can_std']};
   return facilityState('leo_station');
 }

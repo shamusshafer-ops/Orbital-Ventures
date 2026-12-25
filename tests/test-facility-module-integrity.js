@@ -12,7 +12,7 @@ function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL
 
 function mkFac(modules, list, built){
   return { built:built!==false, modules, moduleList:list.slice(), since:1960, supply:0, starvedMonths:0,
-           autoResupply:false, maintenanceEnabled:true, condition:100, crewIds:[], crewManaged:false,
+           autoResupply:false, crewIds:[], crewManaged:false,
            rotationDueAbs:0 };
 }
 
