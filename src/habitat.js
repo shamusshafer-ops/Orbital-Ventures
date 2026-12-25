@@ -33,7 +33,7 @@ function crewMonths(fs){ if(!fs.crewManaged) return fs.aboard||0; const S=crewSt
 const crewTour=fs=>fs.tour||TOUR_USUAL;
 const tourChoices=body=>body==='earth'?[3,6,12,18,24]:body==='moon'?[6,12,18,24,36]:[12,18,24,36,48];
 /* What changing crews costs a month, against the usual year, which is in the running cost already. Yours fly with you, so they cost nothing here. */
-function tourCost(fid,months){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def||fs.crewManaged||fs.empty) return 0; const n=stationFacts(fs,def.body).people, ride=TOUR_COST*n/3*bodyResupplyMult(def.body)*eraCostMult(); return round2(ride/(months||crewTour(fs))-ride/TOUR_USUAL); }
+function tourCost(fid,months){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def||fs.crewManaged||fs.empty||(months||crewTour(fs))===TOUR_USUAL) return 0; const n=stationFacts(fs,def.body).people, ride=TOUR_COST*n/3*bodyResupplyMult(def.body)*eraCostMult(); return round2(ride/(months||crewTour(fs))-ride/TOUR_USUAL); }
 function setTour(fid,months){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!tourChoices(def.body).includes(months)||!guardOrdinaryAction('Crew tours')) return; fs.rotationDueAbs=(stationOps(fs).rotationDueAbs||absMonth())+months-crewTour(fs); fs.tour=months; render(); }
 /* Once a month, after the wear. */
 function stayTick(fid){
@@ -46,7 +46,7 @@ function stayTick(fid){
 
 /* --- supplies --- */
 /* Months of supplies there is room for: eight, and what the pantries add. */
-function supplyMax(fid){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def) return FAC_SUPPLY_MONTHS; const F=stationFacts(fs,def.body); return FAC_SUPPLY_MONTHS+(F.food?Math.min(24,Math.floor(F.food/Math.max(1,F.people||F.berths))):0); }
+function supplyMax(fid){ const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def||!facilityModuleList(fs).some(id=>((ownModuleDef(id)||{}).fixed||{}).food)) return FAC_SUPPLY_MONTHS; const F=stationFacts(fs,def.body); return FAC_SUPPLY_MONTHS+(F.food?Math.min(24,Math.floor(F.food/Math.max(1,F.people||F.berths))):0); }
 /* Order again when this many months are left: sooner where the ship takes long, if there is room for more. */
 const supplyOrderAt=fid=>Math.max(AUTO_RESUPPLY_THRESHOLD,Math.min(Math.ceil(logiTransitDays(facilityById(fid).body)/30)+2,supplyMax(fid)-2));
 
