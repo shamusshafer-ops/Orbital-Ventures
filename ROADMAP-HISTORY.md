@@ -9339,3 +9339,25 @@ The player now sets one thing before launch that changes the flight, and a failu
 **Evidence.** `test-engine-cutoff.js` (53); full suite 241 of 242 with the known skip; in Edge a cutoff set by slider, a success and a loss (outcomes forced with the developer switch), and the same flight after a mid-flight reload and after Skip without 3D.
 
 **For the owner.** The drop test is yours: after five flights, is the cutoff still worth changing?
+
+## OV-F3 · Fly the landing (2026-12-25, SAVE_VERSION 99)
+
+The Lunar Landing now stops one kilometre up and asks who flies it.
+
+- **By hand**: tilt and thrust, by keyboard or buttons, about a minute and a half. The autopilot flies until the player touches a control and takes over again on request. Abort to orbit pays 35%.
+- **One model.** Pilot and autopilot give the same two orders to the same 0.05 s step. Thrust runs from 10% to 100% or off, tilt turns at 10 degrees a second, and propellant comes from this flight's own lander.
+- **A reason to do it by hand.** The plain is safe. The crater rim pays 15% more and 5 reputation, with rocks on both sides.
+- **Delegation.** One soft landing on the rim by hand lets the autopilot go there. "Always use the autopilot" stops the question; Operations can bring it back.
+- **Practice** is free and changes nothing.
+- **Results.** Soft: success. Hard, or soft among rocks: a partial. Crash: the crew is lost, with no investigation, because no part failed.
+- **Reloads.** Every order is saved before it is flown. A reload carries on from within half a second, a crash stays a crash even from an older save of that flight in the same browser, and the flight is paid once.
+
+**Balance.** The autopilot landed softly in all 852 trials (different landers, half of them to the rim), so leaving it alone keeps the old result. No campaign draws were added. Three bot careers were identical, but none reaches the Moon, so late-game money is unmeasured.
+
+**Limits.** The odds are still settled first: only a flight that would have succeeded gets a landing to fly. Signal delay (2.6 s) works in the model, but every current landing carries a crew, so no mission uses it. The slope and height of the rim are not modelled. A crash that has been settled can still be undone by loading an older save in another browser.
+
+**Found, not changed.** The route maths charges the lander for carrying the waiting transfer stage down to the surface. The landing uses the lander's own mass. Fixing the route would change lander sizes and cost; it belongs with OV-C7.1.
+
+**Evidence.** `test-piloted-landing.js` (44); full suite 242 of 243 with the known skip; in Edge a landing flown with a reload in the middle and paid once, the start of a practice run, and a crash. The flights were set up directly at the Moon, not played from a new company.
+
+**For the owner.** The drop test is yours: do you ever choose to fly it?
