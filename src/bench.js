@@ -37,7 +37,7 @@ function benchPreviewHTML(p){
 }
 function benchResizeHTML(p){
   if(!p||p.fits) return '';
-  if(!p.ok) return `<div id="benchResizeNo" class="dim bench-note">⚙ No one-click resize: ${esc(p.why)}</div>`;
+  if(!p.ok) return `<div id="benchResizeNo" class="dim bench-note">⚙ No one-click resize: ${esc(p.why)}</div><button class="btn ghost" type="button" onclick="rocketDesignApply('value')">Design a new rocket for it</button>`;
   return `${benchPreviewHTML(p)}<button id="benchResize" class="btn" type="button" onclick="applyAutoSize()">⚙ Resize: ${autoSizeChangeText(p)}${p.multi?`<br><span class="dim">${p.legs===2?'both legs close':`all ${p.legs} legs close`}</span>`:''}</button>`;
 }
 

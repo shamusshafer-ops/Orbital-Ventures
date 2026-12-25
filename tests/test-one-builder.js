@@ -1,0 +1,31 @@
+// OV-B4: the hangar is the one builder, and it can design a rocket for the job
+let pass=0, fail=0; const check=(n,ok)=>{ if(ok) pass++; else { fail++; console.log('FAIL: '+n); } }, js=x=>JSON.stringify(x);
+const near=(a,b)=>Math.abs(a-b)<1e-6, know=f=>{ for(const r of RESEARCH) if(f(r)){ state.research[r.id]=true; const e=r.effect||{}; if(e.engine) state.unlocked[e.engine]=true; if(e.engines) e.engines.forEach(x=>state.unlocked[x]=true); if(e.sigma) state.sigma=Math.min(state.sigma,e.sigma); } };
+const job=id=>{ state.activeMission=id; return curMission(); }, use=d=>{ for(const k of ['stages','boosters','transfer','descent','ascent','powerSource']) if(d[k]) state[k]=d[k]; state.outside=null; };
+state.successes=6; state.money=1e5;
+
+// ---------- what it draws up flies, by the launch rules themselves ----------
+function sound(id){ const m=job(id), before=js(state), d=rocketDesign(m,'value'), s=rocketDesign(m,'safe'); check(id+': looking changes nothing',js(state)===before); check(id+': the same every time',js(rocketDesign(m,'value'))===js(d)); check(id+': there is one'+(d.ok?'':' ('+d.why+')'),d.ok&&s.ok); if(!d.ok) return null;
+  check(id+': the safe one is no riskier',s.odds>=d.odds-.0051); const keep={}; for(const k of ['stages','boosters','transfer','descent','ascent','powerSource','outside','build']) keep[k]=state[k]; use(d); const v=computeVehicle(), sim=m.profile?simulateMission(m):null, q=canQueue(m,v,sim);
+  check(id+': the game would build it'+(q.ok?'':' ('+q.why+')'),q.ok); check(id+': the promise is what the bench shows',near(v.buildCost,d.cost)&&near(effectiveReliability(m,v,sim,m.crew>0),d.odds)); check(id+': the pad holds it',v.liftoff<=padMassCap()&&v.twr>1.15); check(id+': only engines you have',d.stages.every(x=>state.unlocked[x.eng])&&(!d.transfer||state.unlocked[d.transfer.eng])); check(id+': the hangar can hold it',!benchFlyable(buildToStageIR(stateDesignToBuild(state)))); Object.assign(state,keep); return d; }
+{ const d=rocketDesign(job('first_sat'),'value'); check('one V-2 engine does not reach orbit, and it says so',!d.ok&&/better engine/.test(d.why)); }
+sound('sounding'); sound('high_alt'); know(r=>(r.eraMin||0)<=1); sound('first_sat'); know(r=>(r.eraMin||0)<=2); sound('crew_orbit'); know(r=>(r.eraMin||0)<=3);
+{ const d=sound('luna_orbit'); check('no crew on a drive that pushes for weeks, for a short trip',d&&!ENGINES[d.transfer.eng].lowThrust); } sound('tanker_leo'); know(()=>true); for(const e in ENGINES) state.unlocked[e]=true; sound('mars_landing'); sound('jupiter_orbit');
+{ const m=job('luna_orbit'), had=state.research; state.research=Object.assign({},had); for(const k of ['mobile_service_tower','flame_trenches','concrete_pads']) delete state.research[k]; const d=rocketDesign(job('titan_landing'),'value'); check('a weak pad is a limit, and it says so',d.ok?d.liftoff<=350:/too heavy for your pad/.test(d.why)); state.research=had; }
+
+// ---------- using it is one step, and undo gives everything back ----------
+{ const m=job('luna_orbit'); state.outside={parts:[]}; state.stages.forEach(s=>{ s.dia=s.dia||1; }); benchBuild(); const was=js([state.stages,state.boosters,state.transfer,state.descent,state.ascent,state.powerSource,state.outside]); check('it is applied',rocketDesignApply('value')===true&&simulateMission(m).ok); const now=()=>js([state.stages,state.boosters,state.transfer,state.descent,state.ascent,state.powerSource,state.outside]); check('undo gives everything back',(benchUndo(),js([state.stages,state.boosters,state.transfer,state.descent,state.ascent,state.powerSource,state.outside])===was)); benchRedo(); check('redo too',simulateMission(m).ok); state.outside=null; }
+{ job('luna_orbit'); state.blueprints=[]; saveBlueprint(); const spec=js(state.stages), T=state.transfer.prop; state.stages=[{eng:'a4',count:1,prop:5,dia:1}]; state.transfer.prop=77; const mid=js([state.stages,state.transfer]); loadBlueprint(state.blueprints[0].id); check('a saved design comes back',js(state.stages)===spec&&state.transfer.prop===T); benchUndo(); check('and undo takes it off again',js([state.stages,state.transfer])===mid); loadBlueprint(state.blueprints[0].id); }
+
+// ---------- saved designs answer for the job on the bench ----------
+{ const m=curMission(), f=designFits(state.blueprints[0].spec,m), b=js(state); check('it says a saved design does the job',f.ok&&/Does this job/.test(f.text)); const poor=Object.assign({},state.blueprints[0].spec,{stages:[{eng:'a4',count:1,prop:5,dia:1}]}); check('and when it does not',!designFits(poor,m).ok&&/Falls short/.test(designFits(poor,m).text)); check('asking changes nothing',js(state)===b); }
+
+// ---------- a chosen part offers all the sliders did ----------
+{ const m=job('luna_orbit'), b=benchBuild(), L=hangarLayout(b,{}), eng=L.items.filter(t=>t.kind==='engine'), tank=L.items.find(t=>t.kind==='tank'), n=state.stages.length; check('stages count from the bottom',eng.every(t=>{ const i=hangarStageOf(b,t.uid); return state.stages[i].eng===t.eng&&state.stages[i].count===t.count; })&&eng.length===n);
+  check('an engine can be swapped',/<select/.test(hangarStageHTML(b,eng[0]))); check('a tank has a width',/Width/.test(hangarStageHTML(b,tank))); check('and says what its stage does',/Speed it adds/.test(hangarStageHTML(b,tank)));
+  const i=hangarStageOf(b,eng[0].uid); hangarSwap(eng[0].uid,'kerolox_le'); check('the swap reaches the rocket',state.stages[i].eng==='kerolox_le'); const was=js(state.stages); hangarSwap(eng[0].uid,'no_such'); check('only a real engine',js(state.stages)===was);
+  const j=hangarStageOf(b,tank.uid); hangarWidth(tank.uid,1.2); check('so does a new width',near(state.stages[j].dia,1.2)); benchUndo(); check('and undo',!near(state.stages[j].dia,1.2)); }
+
+// ---------- the first problem stays the player's own ----------
+{ job('reach_space'); delete state.completed.reach_space; check('no answer offered on the first one',!/rocketDesignApply/.test(hangarAutoHTML())); state.completed.reach_space=true; check('and offered after it',/rocketDesignApply/.test(hangarAutoHTML())); const h=hangarTabsHTML(); check('all the tabs',['Stages','Payload','Look and saved'].every(t=>h.includes(t))); }
+console.log(`one builder: ${pass} passed, ${fail} failed`); process.exit(fail?1:0);

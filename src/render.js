@@ -6815,6 +6815,7 @@ function closeOtherPopouts(keep){
   if(keep!=='contracts' && contractsPopoutOpen && !popoutIsPinned('contractsPopout')) closeContractsPopout();
 }
 function openVehPopout(){
+  if(hangar) return openHangar(); // the hangar is the builder; the flat pop-out is for computers without 3D
   if(vehPopoutOpen) return; vehPopoutOpen=true; closeOtherPopouts('veh'); vpZoom=POPOUT_ZOOM_BOOST; vpPanX=0; vpPanY=0;
   let title='Vehicle'; try{ title=(curLivery().name||'').trim() || (curMission()?curMission().name:'Vehicle'); }catch(e){}
   const ov=document.createElement('div'); ov.className='vehpop-scrim'; ov.id='vehPopout';
@@ -7807,7 +7808,7 @@ function renderBenchTabs(){
   const panels=document.querySelectorAll('.bench-panel');
   const hasContent={};
   panels.forEach(p=>{ const k=p.getAttribute('data-benchtab'); let any=false;
-    p.querySelectorAll('.card').forEach(c=>{ if(!c.classList.contains('hidden') && (c.innerHTML||'').trim()) any=true; });
+    p.querySelectorAll('.card').forEach(c=>{ if(!c.classList.contains('hidden') && !(hangar&&c.classList.contains('bench-sliders')) && (c.innerHTML||'').trim()) any=true; });
     hasContent[k]=any; });
   const avail=BENCH_TABS.filter(t=>hasContent[t.key]);
   if(avail.length && !avail.some(t=>t.key===benchTab)) benchTab=avail[0].key; // active tab emptied → fall back

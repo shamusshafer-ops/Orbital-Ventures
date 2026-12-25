@@ -23,7 +23,7 @@ function outOnRig(g,l,P){ const mat=outMade(), k=P.liv.body+P.liv.accent+mat; if
 const outList=()=>outShown(hangar.layout);
 const outOne=()=>outTab()&&hangar.outSel?outList().find(p=>p.uid===hangar.outSel)||null:null;
 const outWith=(parts,p)=>parts.filter(q=>q.uid!==p.uid).concat([p]);
-function hangarTab(id){ const h=hangar; if(!hangarBuilding()||h.tab===id) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } outDrop(); h.tab=id; h.sel=h.outSel=null; h.hover=null; h.key=null; $('hangarHint').textContent=id==='out'?'pick a part, point at the rocket, click · drag a part to move it · Shift for fine steps':'drag a part to lift it · drag anywhere else to look around · scroll to zoom'; hangarSync(); hangarSay(''); hangarLook('rocket'); }
+function hangarTab(id){ const h=hangar; if(!hangarBuilding()||h.tab===id) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } outDrop(); h.tab=id; h.sel=h.outSel=null; h.hover=null; h.key=null; $('hangarHint').textContent=id==='out'?'pick a part, point at the rocket, click · drag a part to move it · Shift for fine steps':'drag a part to lift it · drag anywhere else to look around · scroll to zoom'; if(id==='keep') renderBlueprints(); hangarSync(); hangarSay(''); hangarLook('rocket'); }
 function outKeep(parts,text,sel,mat=outMade()){
   const h=hangar; if(!benchGuard()){ hangarSay('The rocket cannot be changed while the program is under sponsor administration.'); return false; }
   benchPushUndo(); h.outMat=mat; state.outside=outIsStock(parts,h.layout)&&(mat==='metal'||!parts.length)?null:Object.assign({parts:parts.map(p=>({uid:p.uid,def:p.def,st:p.st,a:p.a,y:Math.round(p.y*10000)/10000,n:p.n,k:p.k}))},mat==='metal'?null:{mat}); h.outHold=null; h.outSel=sel===undefined?h.outSel:sel; h.key=null; benchCommit(); outGhost(); hangarSay(text||''); return true;
@@ -80,10 +80,9 @@ function outTry(){
 }
 
 /* --- panels --- */
-const outTabsHTML=()=>outKit()?`<div class="shop-tabs">${[['stack','Stages'],['out','Outside']].map(([id,t])=>`<button type="button" class="${(hangar.tab||'stack')===id?'on':''}" aria-pressed="${(hangar.tab||'stack')===id}" onclick="hangarTab('${id}')">${t}</button>`).join('')}</div>`:'';
 function outPartsHTML(){
   const h=hangar, list=outList(), at=h.outGroup||'Fins', T=outKit().thumbs, b=(t,f,off)=>`<button class="btn ghost" type="button" onclick="${f}" ${off?'disabled':''}>${t}</button>`;
-  return outTabsHTML()+`<div class="hangar-row">${b('Undo',"hangarAct('undo')",!_benchUndo.length)}${b('Redo',"hangarAct('redo')",!_benchRedo.length)}</div>${partMatHTML(outMade(),'outMake','Fixed-on parts made of')}<div class="shop-tabs" style="margin-top:9px">${OUT_GROUPS.map(g=>`<button type="button" class="${g===at?'on':''}" aria-pressed="${g===at}" onclick="hangar.outGroup='${g}';hangarPanels()">${g}</button>`).join('')}</div>`
+  return hangarTabsHTML()+`<div class="hangar-row">${b('Undo',"hangarAct('undo')",!_benchUndo.length)}${b('Redo',"hangarAct('redo')",!_benchRedo.length)}</div>${partMatHTML(outMade(),'outMake','Fixed-on parts made of')}<div class="shop-tabs" style="margin-top:9px">${OUT_GROUPS.map(g=>`<button type="button" class="${g===at?'on':''}" aria-pressed="${g===at}" onclick="hangar.outGroup='${g}';hangarPanels()">${g}</button>`).join('')}</div>`
     +(at==='Nose'?outNoseHTML():'')+Object.entries(OUT_PARTS).filter(([,d])=>d.group===at).sort((p,q)=>outOpen(q[1])-outOpen(p[1])).map(([id,d])=>{ const open=outOpen(d), n=list.filter(q=>q.def===id).reduce((s,q)=>s+q.n,0); return `<button type="button" class="shop-card out-card${h.outHold&&h.outHold.p.def===id?' on':''}" data-part="${id}" ${open?'':'disabled'} onpointerdown="outCard(event,'${id}')" onclick="outCardKey(event,'${id}')"><img alt="" src="${T[id]}" draggable="false"><b>${d.name}${n?` ×${n}`:''}</b><span>${esc(open?d.about:outNeeds(d)+' '+d.about)}</span></button>`; }).join('')
     +partWireHTML()+`<h3>All at once</h3><div class="hangar-row">${b('Design it for me',"outAct('auto')")}${b('As it came',"outAct('stock')",!state.outside)}${b('Take all off',"outAct('bare')",!list.length)}</div>`;
 }

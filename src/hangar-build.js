@@ -8,7 +8,7 @@ function hangarSay(t){ const el=$('hangarSay'); if(el) el.textContent=t||''; }
 function hangarSubName(sub){ const n=sub.parts.length, l=hangarLayout(sub), t=l.items.find(i=>i.uid===sub.root), name=t?t.name:'part'; return n>1?`${name} and ${n-1} more`:name; }
 function hangarSetMode(mode){
   const h=hangar; if(!h||!h.renderer||!h.ctx) return; if(h.end) h.end(); hangarLetGo(); h.outHold=null; h.outSel=null; h.mode=mode; h.sel=null; h.at=null; const on=mode==='build';
-  $('hangarParts').hidden=!on; if(!on) $('hangarInfo').hidden=true; $('hangarNote').hidden=on; $('hangarBuildBtn').textContent=on?'Look around':'Build';
+  $('hangarParts').hidden=!on; if(!on) $('hangarInfo').hidden=$('hangarCards').hidden=true; $('hangarNote').hidden=on; $('hangarBuildBtn').textContent=on?'Look around':'Build';
   $('hangarHint').textContent=on?'drag a part to lift it · drag anywhere else to look around · scroll to zoom':'drag to look around · scroll to move closer or back · Shift-drag to go up or down';
   hangarRebuild(); hangarLabels(hangarNow()); hangarSay(''); hangarSize(); hangarLook(on?'rocket':'hall');
 }
@@ -144,7 +144,7 @@ function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
   const sec=(t,f)=>{ const x=pick(f); return x?`<h3>${t}</h3>${x}`:''; };
   if(outTab()) return outPartsHTML();
-  return outTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+tankMatHTML()
+  return hangarTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+hangarAutoHTML()+tankMatHTML()
     +sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
 }
 function hangarFiguresHTML(candidate){
@@ -159,7 +159,7 @@ function hangarSelHTML(b){
   const h=hangar, t=h.sel&&h.layout.items.find(i=>i.uid===h.sel); if(!t) return ''; if(t.uid===b.root) return `<h3>${esc(t.name)}</h3><p class="dim">This comes with the mission, so it stays.</p>`;
   const n=partBranch(b,t.uid).length, B=(txt,act,off)=>`<button class="btn ghost" type="button" onclick="${act}" ${off?'disabled':''}>${txt}</button>`, step=(label,act,v,max)=>`<div class="hangar-row"><span>${label}</span>${B('−',`hangarAct('${act}','${t.uid}',${v-1})`,v<=1)}<b>${v}</b>${B('+',`hangarAct('${act}','${t.uid}',${v+1})`,v>=max)}</div>`, one=n===1||!!takeOne(b,t.uid);
   return `<h3>${esc(t.name)}</h3>`+(t.kind==='engine'?step('Engines','count',t.count,BENCH_MAX_ENGINES):'')+(t.kind==='booster'?step('How many','sym',t.n,SYMMETRY_MAX):'')
-    +(t.kind==='tank'?`<label class="hangar-row"><span>Propellant</span><b id="hangarFuel">${t.prop} t</b><input type="range" style="width:100%" min="0" max="1000" step="1" value="${Math.round(1000*Math.log(t.prop/.5)/Math.log(2000))}" oninput="$('hangarFuel').textContent=hangarFuelOf(this.value)+' t'" onchange="hangarAct('fuel','${t.uid}',hangarFuelOf(this.value))"></label>`:'')
+    +(t.kind==='tank'||t.kind==='solid'||t.kind==='booster'?`<label class="hangar-row"><span>Propellant</span><b id="hangarFuel">${t.prop} t</b><input type="range" style="width:100%" min="0" max="1000" step="1" value="${Math.round(1000*Math.log(t.prop/.5)/Math.log(2000))}" oninput="$('hangarFuel').textContent=hangarFuelOf(this.value)+' t'" onchange="hangarAct('fuel','${t.uid}',hangarFuelOf(this.value))"></label>`:'')+hangarStageHTML(b,t)
     +`<div class="hangar-row">${B(n>1?`Move with ${n-1} below`:'Move',`hangarAct('move','${t.uid}')`)}${B('Set on the floor',`hangarAct('off','${t.uid}')`)}${one?B('Remove',`hangarAct('one','${t.uid}')`):''}</div>`;
 }
 function hangarFuelOf(x){ const v=.5*Math.pow(2000,x/1000); return v<20?Math.round(v*10)/10:Math.round(v); } // finer steps for small tanks
@@ -174,5 +174,5 @@ function hangarFill(el,html){ if(el._html===html||(el.contains(document.activeEl
 function hangarInfoDraw(){ const el=$('hangarInfo'); if(!el||!hangarBuilding()) return; el._html=null; hangarFill(el,hangarInfoHTML()); el.hidden=!el.innerHTML; }
 function hangarPanels(){
   if(!hangarBuilding()) return; const a=document.activeElement, key=a&&a.dataset&&(a.dataset.part?`[data-part="${a.dataset.part}"]`:a.dataset.stack?`[data-stack="${a.dataset.stack}"]`:null), P=$('hangarParts'), I=$('hangarInfo'); if(!P||!I) return;
-  hangarFill(P,hangarPartsHTML()); const html=hangarInfoHTML(); hangarFill(I,html); I.hidden=!html; const f=key&&document.activeElement===document.body&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
+  hangarFill(P,hangarPartsHTML()); const html=hangarInfoHTML(); hangarFill(I,html); I.hidden=!html; hangarCardsShow(); const f=key&&document.activeElement===document.body&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
 }

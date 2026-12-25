@@ -24,9 +24,9 @@
 - [ ] **OV-B2 · The outside of the rocket.** Built 2026-12-25 in the hangar, under *Outside*; the owner tried it ("well done"). 22 parts, placed anywhere on a stage.
 - [ ] **OV-B2b · Research and parts.** Built 2026-12-25; the owner is trying it. Materials get lighter and tougher, electronics smaller and thriftier, prices rise with a new material and fall with better factories. Nine later parts. The Research screen shows what each project opens.
 - [ ] **OV-B2c · Main tanks look like what they are made of.** Built 2026-12-25. The bench's own tank choice, now also in the hangar under *Stages*.
-- [ ] **OV-B3 · Satellites and probes you build.** Built 2026-12-25; the owner is to try it. Jobs ask for abilities, not a weight; each delivery can carry the customer's satellite or your own, which lives on and dies of a real cause. Five probes of your own: Moon, Venus, Mars, Jupiter, Saturn. Next: one builder with auto-design (OV-B4), stations (OV-B5).
+- [x] **OV-B3 · Satellites and probes you build.** Built 2026-12-25, tried and approved by the owner. Jobs ask for abilities, not a weight; each delivery can carry the customer's satellite or your own, which lives on and dies of a real cause. Five probes of your own: Moon, Venus, Mars, Jupiter, Saturn.
 - [ ] **OV-B3 · Payloads and satellites.** Jobs ask for abilities, not a weight.
-- [ ] **OV-B4 · One builder.** Automatic design and saved designs replace the sliders.
+- [ ] **OV-B4 · One builder.** Built 2026-12-25; the owner is to try it. The hangar has every tool (Stages, Outside, Payload, Look and saved), "Design it for me" draws up a whole rocket for the job, saved designs say whether they do it, and the stage sliders are gone where there is 3D.
 - [ ] **OV-B5 · Stations.** The owner wants stations built the same way: parts fixed to module hulls, with real effects. `hullTurns`, `hullMeet` and `hullLean` in `src/outside.js` are the shared start.
 
 **Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.

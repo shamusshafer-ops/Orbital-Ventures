@@ -2353,7 +2353,7 @@ function saveBlueprint(){
 function loadBlueprint(id){
   if(!guardOrdinaryAction('Vehicle redesign')) return false;
   const bp=blueprints().find(b=>b.id===id); if(!bp) return;
-  applyFullSnapshot(bp.spec);
+  benchTakeOver(); applyFullSnapshot(bp.spec);
   log('info',`Design loaded: ${bp.name}.`);
   render();
 }

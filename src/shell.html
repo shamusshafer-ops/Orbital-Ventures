@@ -563,7 +563,7 @@
   .popout-actions{display:flex;gap:6px;margin-left:auto;align-items:center}.popout-pin.pinned{color:var(--ignite);border-color:var(--ignite)}
   .popout-resize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 45%,var(--hud-line) 46% 52%,transparent 53%);z-index:4}
   .vehpop-body{flex:1;display:flex;min-height:0}
-  #benchV2.hall{grid-template-columns:minmax(0,1fr)!important}#hangarHome{display:none;grid-column:1/-1;min-width:0}#benchV2.hall #hangarHome{display:block}#benchV2.hall #benchCanvas,#benchV2.hall .bench-flat,#benchV2.hall .bench-assembly>.scene-title{display:none}
+  #benchV2.hall{grid-template-columns:minmax(0,1fr)!important}#hangarHome{display:none;grid-column:1/-1;min-width:0}#benchV2.hall #hangarHome{display:block}#benchV2.hall .bench-sliders,#benchV2.hall #benchCanvas,#benchV2.hall .bench-flat,#benchV2.hall .bench-assembly>.scene-title{display:none}
   .hangar-view{position:relative;display:flex;flex-direction:column;height:max(480px,calc(100vh - var(--topbar-h) - 120px));background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
   .hangar-view.full{position:fixed;inset:0;z-index:120;height:auto;border:0;border-radius:0}.hangar-where{font-weight:600;color:var(--ink);white-space:nowrap;margin-right:6px}.hangar-view:not(.full) .vehpop-hint,.hangar-view:not(.full) .hangar-title{display:none}.hangar-bar .hangar-end{margin-left:auto}.hangar-view.full .vehpop-hint{margin-left:auto}.hangar-view.full .hangar-end{margin-left:0}
   .hangar-view:not(.full) .hangar-bar{padding:7px 10px;gap:6px;flex-wrap:wrap}.hangar-view:not(.full) .hangar-bar .btn{font-size:12px;padding:5px 9px}.hangar-view:not(.full) .hangar-parts{width:194px;left:8px;top:8px;bottom:8px;padding:9px}.hangar-view:not(.full) .hangar-info{width:216px;right:8px;top:8px;bottom:auto;max-height:calc(100% - 16px)}.hangar-view:not(.full) .hangar-say{left:calc(50% + 100px);bottom:10px;width:max-content;max-width:calc(100% - 230px);font-size:13px}
@@ -572,6 +572,7 @@
   .hangar-note{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:3px;max-width:380px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:13px;color:var(--muted);pointer-events:none}.hangar-note b{color:var(--ink);font-size:15px}
   .hangar-body{flex:1;min-height:0;position:relative;display:flex}.hangar-parts,.hangar-info{position:absolute;top:12px;bottom:12px;overflow:auto;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font-size:13px}.hangar-parts[hidden],.hangar-info[hidden],.hangar-note[hidden]{display:none}
   .hangar-parts{left:12px;width:236px}.hangar-info{right:12px;width:280px;display:flex;flex-direction:column;gap:10px}.hangar-parts h3,.hangar-info h3{margin:10px 0 6px;font-size:12px;color:var(--muted);font-weight:600}.hangar-parts h3:first-child,.hangar-info h3:first-child{margin-top:0}
+  .hangar-view .hangar-cards{width:min(430px,46%)}.hangar-view:not(.full) .hangar-cards{width:min(380px,56%)}.hangar-cards .card{margin:10px 0 0;padding:12px;background:var(--panel2)}.hangar-cards [hidden]{display:none}.hangar-cards{overflow-x:hidden}.hangar-cards select{min-width:0;max-width:100%}.hangar-cards .flag{display:block}.hangar-cards .flag>span{display:block}.hangar-pick{display:block;margin:6px 0}.hangar-pick select{width:100%;margin-top:4px}
   .hangar-card{display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 5px;padding:7px 9px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:5px;color:var(--ink);font:inherit;cursor:grab;touch-action:none}.hangar-card span{color:var(--muted);white-space:nowrap}.hangar-card:hover,.hangar-card:focus-visible,.hangar-card.on{border-color:var(--readout)}
   .hangar-parts.bin{border-color:var(--ignite);box-shadow:inset 0 0 0 2px var(--ignite)}.hangar-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hangar-row>span:first-child{flex:1}.hangar-info .btn{font-size:12px;padding:5px 9px}
   .hangar-say{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);max-width:520px;padding:9px 16px;background:var(--panel);border:1px solid var(--readout);border-radius:6px;color:var(--ink);font-size:14px;text-align:center;pointer-events:none}.hangar-say:empty{display:none}
@@ -1550,13 +1551,13 @@
         <div class="bench-tabs" id="benchTabs"></div>
         <div class="bench-panel active" data-benchtab="vehicle">
           <div class="card hidden" id="craftCard"></div>
-          <div class="card">
+          <div class="card bench-sliders">
             <h2>Vehicle — Stages (bottom → top)</h2>
             <div id="stages"></div>
             <button class="btn ghost" id="addStage" onclick="addStage()">+ Add stage</button>
             <span class="dim" style="font-size:12px;margin-left:8px">Lower stages carry everything above them — that's the tax staging pays.</span>
           </div>
-          <div class="card hidden" id="boostersCard"></div>
+          <div class="card bench-sliders hidden" id="boostersCard"></div>
         </div>
         <div class="bench-panel" data-benchtab="modules">
           <div class="card hidden" id="transferCard"></div>

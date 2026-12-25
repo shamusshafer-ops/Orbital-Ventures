@@ -9036,12 +9036,13 @@ function setLiveryName(v){ if(!guardOrdinaryAction('Vehicle redesign')) return f
 function renderBlueprints(){
   const el=$('blueprintsCard'); if(!el) return;
   const list=blueprints();
-  const rows=list.map(b=>`<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)">
-      <span style="min-width:0"><b>${esc(b.name)}</b> <span class="dim" style="font-size:12px">${b.summary||''} · ${b.born||''}</span></span>
+  const seen=hangarCardTab()==='keep'?curMission():null;
+  const rows=list.map(b=>{ const fit=seen&&designFits(b.spec,seen); return `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)">
+      <span style="min-width:0"><b>${esc(b.name)}</b> <span class="dim" style="font-size:12px">${b.summary||''} · ${b.born||''}</span>${fit?`<br><span style="font-size:12px;color:var(${fit.ok?'--ok':'--warn'})">${esc(fit.text)}</span>`:''}</span>
       <span style="display:flex;gap:5px;flex-shrink:0">
         <button class="btn" style="font-size:12px;padding:3px 9px" onclick="loadBlueprint('${b.id}')">Load</button>
         <button class="btn ghost danger" style="font-size:12px;padding:3px 8px" onclick="deleteBlueprint('${b.id}')" title="Delete">✕</button>
-      </span></div>`).join('') || '<div class="dim" style="font-size:12px;margin-top:4px">No saved designs yet — save the current build to reload it later (captures stages, geometry, boosters, livery & parts).</div>';
+      </span></div>`; }).join('') || '<div class="dim" style="font-size:12px;margin-top:4px">No saved designs yet — save the current build to reload it later (captures stages, geometry, boosters, livery & parts).</div>';
   el.innerHTML=`<h2>💾 Saved Designs</h2>
     <div class="row"><input type="text" id="bpName" maxlength="28" placeholder="Name this design" style="flex:1"><button class="btn" onclick="saveBlueprint()">Save current</button></div>
     ${rows}`;

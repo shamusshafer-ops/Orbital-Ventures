@@ -9496,3 +9496,13 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Progress:** materials and electronics act through `partMade`. Customers ask a tenth more each era. A high orbit costs a motor as heavy as the satellite.
 - **Probes** are planned by the player on the Commercial page, so the ordinary job list and existing careers do not change. They need Deep Space research and a tracking station; more stations hear fainter ones.
 - Save version 107. Career bots are identical to before.
+
+## OV-B4 · One builder (2026-12-25)
+
+- **One place.** The hangar now holds everything: Stages, Outside, Payload (satellite, transfer stage, lander, crew supplies, power) and Look and saved (saved designs, performance parts, paint). The last two tabs hold the page's own live cards, moved into the hangar (`src/hangar-one.js`), so there is one of each. The stage and booster slider cards show only on a computer without 3D. The flat pop-out opens the hangar full screen instead.
+- **A chosen part** offers what the sliders did: engine type and count, propellant, width, boosters, engine-out, recovery, and what its stage adds.
+- **Design it for me** (`src/autobuild.js`, `rocketDesign(m, aim)`): best value (least money for each success) or safest. It tries stage counts, engines and splits, sizes the in-space stages and picks a power source, and judges each with `computeVehicle`, `simulateMission` and `effectiveReliability`. No dice, no strap-on boosters, no outside parts. It never puts a crew on a weeks-long electric drive for a trip under 100 days unless nothing else works. When nothing works it says why. A failed one-tank resize offers it too.
+- **It stays off Reach Space** until that is flown: the first problem is the player's own.
+- **Undo** now covers the in-space stages and power source, and loading a saved design is one undo step.
+- **Saved designs** say whether they do the job on the bench, with price and odds.
+- **Checked:** `tests/test-one-builder.js` (94); against the career bot's random search it found a rocket for every job tried that the bot could, and for several where the bot found none, almost always cheaper; careers to 1956 on seeds 1 and 2 unchanged. The save format is unchanged.
