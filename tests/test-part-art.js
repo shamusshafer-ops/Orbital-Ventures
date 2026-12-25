@@ -25,6 +25,9 @@ ck('each stage shows the engine it carries',shown('engine_f1')&&shown('engine_j2
 ck('a cluster is counted, a single engine is not',(pic.svg.match(/part-cluster/g)||[]).length===1&&pic.svg.includes('>×5</text>'));
 ck('an engine without its own part keeps the placed picture',partArtId(PART_DEFS.engine_a4,{_engOverride:'hall_thruster'})==='engine_a4');
 ck('palette cards carry pictures',renderPartsPalette().includes('part-thumb'));
+ck('hangar cards carry them too',hangarPartCardHTML(PART_DEFS.engine_f1).includes('part-thumb'));
+ck('a placed engine goes by its own name',partRealName(PART_DEFS.engine_a4,{_engOverride:'f1_class'})===ENGINES.f1_class.name&&partRealName(PART_DEFS.engine_a4,{})===PART_DEFS.engine_a4.name);
+const find=q=>Object.values(PART_DEFS).filter(d=>partMatches(d,q)).map(d=>d.id); ck('search finds parts by name, kind and engine',find('').length===Object.keys(PART_DEFS).length&&find('tank').includes('tank_std')&&!find('tank').includes('engine_a4')&&find('f-1').includes('engine_f1')&&find('zzz').length===0);
 _benchBlueprint=true; ck('blueprint view stays a line drawing',!renderBuildSVG(b,260,420,true).svg.includes('part-art')); _benchBlueprint=false;
 ck('drawing changes nothing in the game',JSON.stringify(state)===before&&state.randomState===seed);
 console.log('@@'+JSON.stringify(out));`;

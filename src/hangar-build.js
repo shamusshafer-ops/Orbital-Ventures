@@ -142,10 +142,10 @@ function hangarBuildKey(e){ // true when the key was ours
 function hangarPartCardHTML(d){ const e=d.engId&&ENGINES[d.engId], s=d.phys.propMass?`${d.phys.propMass} t`:e?`${fI(Math.round(e.thrustVac))} kN`:d.phys.dryMass?`${d.phys.dryMass} t`:''; return `<button type="button" class="hangar-card" data-part="${d.id}" title="${esc(d.blurb||'')}" onpointerdown="hangarCardDown(event,'${d.id}')" onclick="hangarCardKey(event,'${d.id}')">${partThumb(d)}${esc(d.name)}<span>${s}</span></button>`; }
 function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
-  const sec=(t,f)=>{ const x=pick(f); return x?`<h3>${t}</h3>${x}`:''; };
+  const sec=(t,f)=>{ const x=pick(f); return x?`<div data-partgroup><h3>${t}</h3>${x}</div>`:''; };
   if(outTab()) return outPartsHTML();
   return hangarTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+hangarAutoHTML()+tankMatHTML()
-    +sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
+    +partFindHTML('hangarParts')+partNoneHTML()+sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
 }
 function hangarFiguresHTML(candidate){
   const b=candidate||benchBuild(), ir=buildToStageIR(b), why=benchFlyable(ir), m=curMission();
@@ -174,5 +174,5 @@ function hangarFill(el,html){ if(el._html===html||(el.contains(document.activeEl
 function hangarInfoDraw(){ const el=$('hangarInfo'); if(!el||!hangarBuilding()) return; el._html=null; hangarFill(el,hangarInfoHTML()); el.hidden=!el.innerHTML; }
 function hangarPanels(){
   if(!hangarBuilding()) return; const a=document.activeElement, key=a&&a.dataset&&(a.dataset.part?`[data-part="${a.dataset.part}"]`:a.dataset.stack?`[data-stack="${a.dataset.stack}"]`:null), P=$('hangarParts'), I=$('hangarInfo'); if(!P||!I) return;
-  hangarFill(P,hangarPartsHTML()); const html=hangarInfoHTML(); hangarFill(I,html); I.hidden=!html; hangarCardsShow(); const f=key&&document.activeElement===document.body&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
+  hangarFill(P,hangarPartsHTML()); if(!outTab()) partFindApply('hangarParts'); const html=hangarInfoHTML(); hangarFill(I,html); I.hidden=!html; hangarCardsShow(); const f=key&&document.activeElement===document.body&&document.querySelector('#hangarView '+key); if(f) f.focus({preventScroll:true});
 }

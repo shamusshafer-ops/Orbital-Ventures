@@ -1104,6 +1104,20 @@ function partPaletteCard(def){
   </div></div>`;
 }
 
+/* Part search (from the July bench branch), for the hangar's list and the flat one. It only hides cards already on the page, so typing
+   never redraws the list under the cursor; partFindApply() runs again after a list is redrawn. */
+let _partFind='';
+function partFindHTML(where){ return `<input class="part-find" type="search" placeholder="Find a part" aria-label="Find a part" autocomplete="off" oninput="partFindSet(this.value,'${where}')">`; }
+function partMatches(d,q){ const e=d.engId&&ENGINES[d.engId]; return !q||[d.name,d.short,d.blurb,d.cat,e&&e.name,e&&e.prop].join(' ').toLowerCase().includes(q); }
+function partFindSet(v,where){ _partFind=String(v||'').trim().toLowerCase(); partFindApply(where); }
+function partFindApply(where){
+  const box=$(where); if(!box||!box.querySelectorAll) return; const input=box.querySelector('.part-find'); if(input&&input.value.trim().toLowerCase()!==_partFind) input.value=_partFind;
+  let shown=0; for(const c of box.querySelectorAll('[data-part],[data-partid]')){ const d=partDef(c.dataset.part||c.dataset.partid); if(!d) continue; const on=partMatches(d,_partFind); c.hidden=!on; if(on) shown++; }
+  for(const g of box.querySelectorAll('[data-partgroup]')) g.hidden=![...g.querySelectorAll('[data-part],[data-partid]')].some(c=>!c.hidden);
+  const none=box.querySelector('.part-none'); if(none) none.hidden=!_partFind||shown>0;
+}
+const partNoneHTML=()=>'<p class="dim part-none" hidden>No part matches that. Try "tank", "engine" or "kerosene".</p>';
+
 let _benchCatalog=false; /* OV-C2.5: the list starts with parts you can use; the full catalog is one click away */
 function toggleBenchCatalog(){ _benchCatalog=!_benchCatalog; renderPartsBench(); }
 function renderPartsPalette(){
@@ -1113,7 +1127,7 @@ function renderPartsPalette(){
   return cats.map(c=>{
     // E3.7: the payload root (capsule / guidance core) follows the mission automatically — not a placeable part
     const parts=partsInCategory(c.id).filter(d=>!d.phys.isPayload&&(_benchCatalog||partAvailable(d))); if(!parts.length) return '';
-    return `<div style="margin-bottom:8px">
+    return `<div data-partgroup style="margin-bottom:8px">
       <div class="dim" style="font-size:11px;letter-spacing:1px;margin-bottom:4px">${c.icon} ${c.name.toUpperCase()}</div>
       <div class="part-grid">${parts.map(partPaletteCard).join('')}</div>
     </div>`;
@@ -1226,7 +1240,7 @@ function renderPartsBench(msg){
       }catch(_){/* headless / partial DOM — the interactive overlay is pure decoration */}
     }
   }
-  const pal=document.getElementById('benchPalette'); if(pal) pal.innerHTML=hall?'':renderPartsPalette();
+  const pal=document.getElementById('benchPalette'); if(pal){ pal.innerHTML=hall?'':partFindHTML('benchPalette')+partNoneHTML()+renderPartsPalette(); partFindApply('benchPalette'); }
   const st=document.getElementById('benchPartStats');
   if(msg==null && _benchFlash){ msg=_benchFlash; _benchFlash=null; }
   if(st){

@@ -1393,6 +1393,7 @@
   #benchV2:not(.hidden){display:grid;grid-template-columns:minmax(260px,1.15fr) minmax(200px,1fr);gap:12px;align-items:start}
   #benchV2>.card{margin:0;min-width:0}
   #benchCanvas svg{display:block;width:min(100%,470px,max(200px,calc((100vh - var(--topbar-h) - 170px)*.619)));margin:0 auto} /* width only: the drop target maths needs the drawing's own proportions */
+  .part-find{box-sizing:border-box;width:100%;margin:8px 0;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit} .part-card[hidden],.hangar-card[hidden],[data-partgroup][hidden]{display:none}
   .part-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px} .part-card{display:flex;align-items:center;gap:9px} .part-text{flex:1;min-width:0} .part-thumb+.part-text .part-code{display:none} .part-thumb{width:44px;height:42px;object-fit:contain;flex:none;pointer-events:none}
   @media(max-width:880px){#benchV2:not(.hidden){grid-template-columns:minmax(0,1fr)}}
   .bench-catalog{width:100%;margin-top:4px;font-size:12px}
