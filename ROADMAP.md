@@ -27,6 +27,7 @@
 - [x] **OV-B3 · Satellites and probes you build.** Built 2026-12-25, tried and approved by the owner. Jobs ask for abilities, not a weight; each delivery can carry the customer's satellite or your own, which lives on and dies of a real cause. Five probes of your own: Moon, Venus, Mars, Jupiter, Saturn.
 - [ ] **OV-B4 · One builder.** Built 2026-12-25; the owner is to try it. The hangar has every tool (Stages, Outside, Payload, Look and saved), "Design it for me" draws up a whole rocket for the job, saved designs say whether they do it, and the stage sliders are gone where there is 3D.
 - [ ] **OV-B5 · Stations and bases.** Built 2026-12-25; the owner is to try it. Design each module inside and out, fly it up and dock it, in orbit or on the ground. Named parts wear, spares and crew mend them, and bad air sends the crew home if there is a lifeboat.
+- [ ] **OV-B6 · Homes in space.** Built 2026-12-25; the owner is to try it. Start an outpost with a first module of your own, change any module that is already there, or take it off. What is inside decides how long a crew can stay, and you set the tour. Nine more parts; broken parts look broken.
 
 **Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 and OV-R3 are the owner's and do not hold up building.
 

@@ -9528,3 +9528,15 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **`agent/vehicle-bench-pass`** (July): only its part search came over. The hangar had replaced its layout, presets and inspector.
 - **`agent/solar-map-roadmap-slices`**: one notes file, now in `docs/archive/`.
 - **Fixed on the way:** a workshop opened from the full-screen hangar appeared behind it.
+
+## OV-B6 · Homes in space (2026-12-25)
+
+- **Owner asked for** the hangar's standard: parts outside, interiors that affect how long people can live there, life support, all of it changeable.
+- **Length of stay:** room, sleep, meals, washing, exercise, health, spirits and radiation each give a limit in months; the shortest one counts and is named. Past it the work falls 8% a month, and six months later the crew comes home. No dice.
+- **Tours:** 3 to 48 months by place. Against the usual year, short tours cost rides and long ones save them.
+- **First module of your own:** it must keep its people alive alone. Its price is the ready-made one's, plus or minus what it differs in cost and weight.
+- **Refit:** parts and freight are paid, the work takes days, needs people aboard, and an airlock or arm for the outside (unless the job brings one). Ready-made modules open as the nearest design from the same parts. Wear stays with the parts that stay.
+- **Taking off:** asks first and says what would be lost. The first module stays.
+- **Parts:** private cabin, washroom, sick bay, common room, pantry; big dish, open-air bench, outside air tanks, thruster pack.
+- **Fixed on the way:** "Take one out" took a whole group of racks.
+- **Limits:** a hull cannot be changed once it is up; a refitted module cannot be moved to another outpost.

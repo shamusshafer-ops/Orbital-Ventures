@@ -3,7 +3,7 @@
    the stay. stationFacts() asks it, so the workshop, the outpost's page and the work done can never disagree. Nothing here is a matter of luck.
    A crew stays for its tour (fs.tour, months). Past the stay the work slows, and long past it they come home.
    A refit changes a module that is already there: refitPlan() is its only judge. An outpost has one refit at a time (fs.refit).
-   Without people of yours assigned, crews change by themselves and fs.aboard counts the months of the one that is there. */
+   Work outside needs a way out, unless the work brings one. Without people of yours assigned, crews change by themselves and fs.aboard counts the months of the one that is there. */
 const STAY_MAX=48, STAY_WORN=6, TOUR_USUAL=12, TOUR_COST=3;
 /* need: months without any of it, by place, then why it ends the stay and what helps. With enough for everyone it lasts STAY_MAX. */
 const STAY_NEEDS=[
@@ -53,8 +53,8 @@ const supplyOrderAt=fid=>Math.max(AUTO_RESUPPLY_THRESHOLD,Math.min(Math.ceil(log
 /* --- a first module of your own --- */
 const FREIGHT=.35; // $M a tonne to low orbit, before the distance
 function modCoreParts(d,body,put,scrub){
-  const cabin=craftOpen(MOD_PARTS.m_cabin); put(cabin?'m_cabin':'m_bunk',3); put(scrub,scrub==='m_scrub2'?1:2); for(const id of ['m_oxygen','m_galley','m_wash','m_gym','m_medic','m_water']) put(id,1);
-  if(modGround(body)){ put('m_lock',1); put('m_lounge',1); put('m_shelter',1); put('m_pantry',1); if(modSolar(body)<=.2) put('m_reactor',1); }
+  const cabin=craftOpen(MOD_PARTS.m_cabin); put(cabin?'m_cabin':'m_bunk',3); put(scrub,scrub==='m_scrub2'?1:2); for(const id of ['m_oxygen','m_galley','m_wash','m_gym','m_medic','m_water']) if(modRacks(d)<MOD_BODIES[d.body].racks-2) put(id,1); // two places stay free, for the battery and the pump
+  put('m_lock',1); if(modGround(body)){ put('m_lounge',1); put('m_shelter',1); put('m_pantry',1); if(modSolar(body)<=.2) put('m_reactor',1); }
 }
 /* Why nobody could live in this alone, or ''. */
 function coreWhy(md,body){
@@ -68,7 +68,7 @@ const coreCost=fid=>{ const md=coreFor(fid); return round2(facilityFoundCost(fid
 function pickCore(fid,id){ if(!guardOrdinaryAction('Founding a facility')) return; state.coreFor=Object.assign({},state.coreFor); if(id) state.coreFor[fid]=id; else delete state.coreFor[fid]; render(); }
 function coreChoiceHTML(def){
   const L=Object.values(ownModules()).filter(md=>!md.site&&!coreWhy(md,def.body)), md=coreFor(def.id), card=(id,name,text,img)=>`<button type="button" class="shop-card core-card${(md?md.id:'')===id?' on':''}" aria-pressed="${(md?md.id:'')===id}" onclick="pickCore('${def.id}','${id}')">${img?`<img alt="" src="${img}">`:''}<b>${esc(name)}</b><span>${text}</span></button>`, T=craftKitArt();
-  return `<div class="core-pick"><div class="mission-tag">It starts with</div>${card('','Ready-made habitat','Three beds, 18 tonnes. Good for a year at a time.',T&&T.thumbs.hull_long)}${L.map(m=>{ _modTry=m; const F=stationFacts({moduleList:['own_try'],body:def.body},def.body), x=coreExtra(def.id,m); return card(m.id,m.name,`${m.stats.crew} beds, ${m.stats.mass.toFixed(1)} tonnes. Good for ${craftMonths(F.stay)} at a time. ${x<0?`${fM(-x)} cheaper`:`${fM(x)} more`}.`,T&&T.thumbs[m.design.body]); }).join('')}<button type="button" class="btn ghost" onclick="showModShop('${def.id}',null,null,'core')">Design the first module</button></div>`;
+  return `<div class="core-pick"><div class="mission-tag">It starts with</div>${card('','Ready-made habitat','Three beds, 18 tonnes. Good for a year at a time.',T&&T.thumbs.hull_long)}${L.map(m=>{ _modTry=m; const F=stationFacts({moduleList:['own_try'],body:def.body},def.body), x=coreExtra(def.id,m); return card(m.id,m.name,`${m.stats.crew} beds, ${m.stats.mass.toFixed(1)} tonnes. Good for ${craftMonths(F.stay)} at a time. ${x<0?`${fM(-x)} cheaper`:`${fM(x)} more`}.`,T&&T.thumbs[m.design.body]); }).join('')}<button type="button" class="btn ghost" style="margin:2px 0 10px" onclick="showModShop('${def.id}',null,null,'core')">Design the first module</button></div>`;
 }
 
 /* --- changing one that is there --- */
@@ -90,7 +90,7 @@ function refitPlan(fid,i,d){
   const fs=facilityState(fid), def=facilityById(fid), was=modThere(fid,i), a=modTally(was), b=modTally(d), add=[], off=[], far=bodyResupplyMult(def.body), era=eraCostMult(); for(const k in b) if(b[k]>(a[k]||0)) add.push({def:k,n:b[k]-(a[k]||0)}); for(const k in a) if(a[k]>(b[k]||0)) off.push({def:k,n:a[k]-(b[k]||0)});
   const at=q=>JSON.stringify(q.parts.map(p=>[p.def,p.on,p.n,Math.round(p.a),Math.round(p.y*100)]).sort()), moved=!add.length&&!off.length&&at(was)!==at(d), n=add.concat(off).reduce((s,q)=>s+q.n,0), sum=k=>add.reduce((s,q)=>s+craftPart(d,q.def)[k]*q.n,0), mass=round2(sum('mass')*1.1), outside=add.concat(off).some(q=>MOD_PARTS[q.def].on[0]!=='in')||moved;
   const cost=round2((sum('cost')*1.05+n*.03)*era+mass*FREIGHT*far*era), travel=mass?Math.max(20,logiTransitDays(def.body)):0, work=Math.max(10,6*n), F=stationFacts(fs,def.body), beds=bedsWith(fs,i,modMake(d).stats.crew), crew=fs.crewManaged?stationCrewIds(fs).length:0, bad=d.parts.find(p=>!modFits(MOD_PARTS[p.def],def.body));
-  const why=!n&&!moved?'Nothing is changed yet.':fs.mothballed?'It is mothballed. Reactivate it first.':fs.empty||F.people<1?'Nobody is aboard to do the work.':fs.refit?`One job at a time. The crew is still at work on the ${fs.refit.name}.`:bad?`${MOD_PARTS[bad.def].name}: ${modGround(def.body)?'only works in orbit':'only works on the ground'}.`:outside&&!F.eva?'Some of it is outside, and there is no airlock or arm.':crew>beds?`There would be beds for ${beds}, and ${crew} of your people are aboard.`:i===0&&beds<1?'Somebody has to sleep somewhere.':state.money<cost?`Needs ${fM(cost)}.`:'';
+  const why=!n&&!moved?'Nothing is changed yet.':fs.mothballed?'It is mothballed. Reactivate it first.':fs.empty||F.people<1?'Nobody is aboard to do the work.':fs.refit?`One job at a time. The crew is still at work on the ${fs.refit.name}.`:bad?`${MOD_PARTS[bad.def].name}: ${modGround(def.body)?'only works in orbit':'only works on the ground'}.`:outside&&!F.eva&&!add.some(q=>MOD_PARTS[q.def].eva)?'Some of it is outside, and there is no airlock or arm. Add one, and it can go up with the rest.':crew>beds?`There would be beds for ${beds}, and ${crew} of your people are aboard.`:i===0&&beds<1?'Somebody has to sleep somewhere.':state.money<cost?`Needs ${fM(cost)}.`:'';
   return {add,off,moved,mass,cost,travel,work,days:travel+work,outside,why};
 }
 function refitStart(fid,i,d,name){
@@ -127,11 +127,11 @@ function undockModule(fid,i){
 /* Ask first, and say what would be different. */
 function askUndock(fid,i){
   const why=undockWhy(fid,i); if(why){ announceAction(why); return; } const fs=facilityState(fid), def=facilityById(fid), md=stationModuleDef(facilityModuleList(fs)[i]), part=a=>Array.isArray(a)?a.filter((_,k)=>k!==i):a, then=Object.assign({},fs,{moduleList:part(fs.moduleList),gear:part(fs.gear),body:def.body}), old=stationWarnings(fs,def.body).map(w=>w.text), W=stationWarnings(then,def.body).filter(w=>!old.includes(w.text)), a=facilityProduction(def,fs), b=facilityProduction(def,then);
-  showModal(`<h2>Take off the ${esc(md.name)}?</h2><p>It is lost for good, with everything in it. The work costs ${fM(undockCost(fid))}.</p><div class="shop-row"><span>Income a month</span><b>${fM(a.income)} → ${fM(b.income)}</b></div><div class="shop-row"><span>Science a month</span><b>${a.sci.toFixed(1)} → ${b.sci.toFixed(1)}</b></div>${W.map(w=>`<div class="flag ${w.bad?'bad':'warn'}">${esc(w.text)}</div>`).join('')}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn launch" onclick="hideModal();undockModule('${fid}',${i})">Take it off</button><button class="btn ghost" onclick="hideModal()">Keep it</button></div>`);
+  showModal(`<h2>Take off the ${esc(md.name)}?</h2><p>It is lost for good, with everything in it. The work costs ${fM(undockCost(fid))}.</p><div class="shop-row"><span>Income a month</span><b>${fM(a.income)} → ${fM(b.income)}</b></div><div class="shop-row"><span>Science a month</span><b>${a.sci.toFixed(1)} → ${b.sci.toFixed(1)}</b></div>${W.map(w=>`<div class="flag ${w.bad?'bad':'warn'}">${esc(w.text)}</div>`).join('')}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn launch" onclick="hideModal();undockModule('${fid}',${i})">Take it off</button><button class="btn ghost" style="white-space:nowrap" onclick="hideModal()">Keep it</button></div>`);
 }
 
 /* --- in the outpost's own page --- */
-const stayRowsHTML=(F,n)=>F.limits.slice(0,n||9).map((q,i)=>`<div class="life-row${i===0&&q.months<12?' bad':''}"><span>${q.name}</span><i><b style="width:${Math.round(q.months/STAY_MAX*100)}%"></b></i><em>${q.months>=STAY_MAX?'4 years or more':craftMonths(q.months)}</em></div>`).join('');
+const stayRowsHTML=(F,n)=>F.limits.slice(0,n||9).map((q,i)=>`<div class="life-row${i===0&&q.months<12?' bad':''}"><span>${q.name}</span><i><b style="width:${Math.round(q.months/STAY_MAX*100)}%"></b></i><em>${q.months>=STAY_MAX?'4 years +':craftMonths(q.months)}</em></div>`).join('');
 function stayHTML(def,fs){
   const F=stationFacts(fs,def.body), t=crewTour(fs), cost=m=>tourCost(def.id,m); if(!F.people) return ''; const q=F.limits[0];
   return `<div class="mission-tag" style="margin-top:10px">How long a crew can stay: ${craftMonths(F.stay)}</div><div class="life">${stayRowsHTML(F)}</div><p style="margin:4px 0;font-size:12px">${F.stay>=STAY_MAX?'Nothing sends them home.':`After that ${q.why}. What helps: ${q.fix[0].toLowerCase()+q.fix.slice(1)}.`} This crew has been here ${F.up?craftMonths(F.up):'less than a month'}.</p>
