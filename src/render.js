@@ -320,6 +320,7 @@ function needsYouItems(){
   try{
     { const loan=restartLoanView(); if(loan) add('$',`Restart loan open until ${dayToDate(loan.until)}`,()=>setTab('finance'),state.money<1?'var(--bad)':'var(--readout)','restart-loan'); }
     for(const h of hangarList()){ const m=missionById(h.missionId); if(m&&!m.window) add('🚀',`${rocketName(h.hullId)} is ready to fly — ${m.name}`,()=>goToHull(h.hullId),'var(--ok)','hull|'+h.hullId); else if(!m) add('🚀',`${rocketName(h.hullId)} has no job`,()=>setTab('production'),'var(--warn)','spare|'+h.hullId); }
+    { const q=quietAsk(); if(q) add('✎',`${q.who.name} has a question about ${rocketName(q.rec.hullId)}`,()=>showQuietAsk(),'var(--readout)','quiet'); }
     if(delegationNeedsYou()){ const o=delegation(); add('✍',`Standing order ${o.status}: ${o.stop?o.stop.why:clientName(o.contract)}`,()=>setTab('commercial'),'var(--warn)','standing-order'); }
     if(rescueService()&&rescueService().work&&rescueService().work.held) add('🛟','Rescue Service work is on hold',()=>setTab('sites'),'var(--warn)','rescue-held');
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
@@ -904,7 +905,7 @@ function commandSummary(){
   const era=currentEra();
   const recurring=liveRecurringEconomy();
   const eOpex=empireOpex(); // CE4(a): empire carrying cost
-  const overhead=Math.max(0, diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
+  const overhead=Math.max(0, diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+eOpex+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow()+quietCost()); // includes #7 production upkeep + CE4(a) empire opex + CE4(c) bridge-loan interest + #6 research-partnership upkeep + #89 tracking-station upkeep
   const govFunding=govMonthlyFunding(); // #8: political funding from public support
   const income=recurring.revenue;
   const payroll=monthlyPayroll();
@@ -1504,6 +1505,7 @@ function financesBreakdown(){
     {label:'Rescue Service work', amount:rescueWorkNow()},
     {label:'Tracking stations', amount:trackingUpkeep()},
     {label:'Payroll', amount:monthlyPayroll()},
+    {label:'Listening', amount:quietCost()},
   ].filter(x=>x.amount>0.001);
   const revenue=round2(revenueItems.reduce((a,x)=>a+x.amount,0));
   const expenses=round2(expenseItems.reduce((a,x)=>a+x.amount,0));

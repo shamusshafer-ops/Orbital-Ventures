@@ -11,6 +11,7 @@ const signedM=n=>`${n<0?'−':'+'}${fM(Math.abs(n))}`;
 const FINANCE_SOURCES=[[/^Facility income/,'sites'],[/^Passive contracts/,'commercial'],[/^Government funding/,'support'],[/^Production upkeep/,'production'],[/^Expanded research|^Research partnerships/,'rnd'],[/^Tracking stations/,'map'],[/^Payroll/,'personnel']];
 function financeSource(label){ const f=FINANCE_SOURCES.find(([re])=>re.test(label)); return f?f[1]:''; }
 function financeRowHTML(x,sign){
+  if(x.label==='Listening') return quietRowHTML(x);
   const to=financeSource(x.label), amount=`<b style="color:var(${sign>0?'--ok':'--bad'})">${sign>0?'+':'−'}${fM(x.amount)}</b>`;
   if(!to) return `<div class="fin-row"><span>${esc(x.label)}</span>${amount}</div>`;
   return `<button type="button" class="fin-row" onclick="${to==='support'?'openPublicSupport()':to==='commercial'?"setContractsSubTab('passive');setTab('commercial')":`setTab('${to}')`}" title="Open where this comes from"><span>${esc(x.label)} →</span>${amount}</button>`;

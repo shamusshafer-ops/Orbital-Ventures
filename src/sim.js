@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, quiet:null, landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -947,7 +947,7 @@ function tickContinuousDay(){
   { const rate=publicSupport()>SUPPORT_BASE ? SUPPORT_REVERT_DAY*0.5 : SUPPORT_REVERT_DAY; // earned goodwill fades half as fast as bad blood heals
     state.publicSupport=clampA(publicSupport()+(SUPPORT_BASE-publicSupport())*rate, SUPPORT_MIN, SUPPORT_MAX); } // #8: mood reverts toward neutral
   { const grant=perDay(govMonthlyFunding()); state.money+=grant; bookFlow(grant,'grant'); } // #8: public support buys government funding (slice 3a: accrues daily)
-  rescueDay(); /* OV-C5.3 */
+  rescueDay(); /* OV-C5.3 */ quietDay(); /* OV-C6.5 */
   tickInvestigations(); /* Phase 2: investigation programs finish on their day */
   restStaff(); /* Phase 5: fatigue recovers with rest */
   if(state.activeResearch && !_pendingSetback){ // #26: R&D progresses daily; a pending setback freezes it
@@ -1419,7 +1419,7 @@ function govMonthlyFunding(){
 // state.lastMonth remains the historical completed-month ledger.
 function liveRecurringEconomy(){
   const revenue=round2(totalFacilityIncome()+(state.pgmRoyalty||0)+govMonthlyFunding()+passiveMonthlyIncome());
-  const expenses=round2(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow())+monthlyPayroll());
+  const expenses=round2(Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+productionUpkeep()+empireOpex()+loanInterest()+partnershipUpkeep()+trackingUpkeep()+rescueUpkeepNow()+rescueWorkNow()+quietCost())+monthlyPayroll());
   return {revenue,expenses,net:round2(revenue-expenses)};
 }
 // Months of cash left at the live recurring monthly burn (Infinity when cash-positive).
@@ -3707,7 +3707,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3726,6 +3726,7 @@ function loadOrderSpec(s){
   if(s.testLevel!=null) state.testLevel=s.testLevel;
   if(typeof s.rehearsal==='boolean') state.rehearsal=s.rehearsal;
   state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
+  state.rider=s.rider||0; // OV-C6.5: tonnes of probe aboard this one rocket
 }
 // Gate 1 quote authority. `calculateLaunchQuote` is deliberately pure: it
 // receives a frozen numeric snapshot and cannot read or mutate campaign state.
@@ -5367,9 +5368,9 @@ function lvPayload(m){
   // what the launch vehicle must loft to LEO
   if(m&&m.tanker) return inSpaceWet(state.transfer)+partsExtraMass(m); // the tank itself is the cargo
   const manifest=missionMassManifest(m);
-  if(manifest) return manifest.launchMass;
+  if(manifest) return manifest.launchMass+(state.rider||0);
   const p=(m&&m.crew>0)?lifeSupport(m,state.eclss).total:(m?m.payload:0.05);
-  return p+partsExtraMass(m); // BC2: avionics + fairing add lofted mass
+  return p+partsExtraMass(m)+(state.rider||0); // BC2: avionics + fairing add lofted mass
 }
 function legCoastDays(leg){ return leg&&leg.by!=='lv'&&Number.isFinite(leg.coastDays)?Math.max(0,leg.coastDays):0; }
 // Gravity-loss model: a low-TWR burn spends longer fighting gravity, so it delivers less of its
@@ -8485,6 +8486,7 @@ function finalizeLaunch(ctx, ops){
   clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue); recordLanding(ctx,m,outcome,tx,settledDay,flightRevenue,ops,flightNote);
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
+  quietFlown(outcome,ctx.hullId||tx&&tx.hullId||''); // OV-C6.5
   state.testLevel=0; // campaign applies to one flight
   state.rehearsal=false; // #20 slice 4: rehearsal applies to one flight
   state.depotUse=0;

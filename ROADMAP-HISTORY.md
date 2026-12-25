@@ -9394,3 +9394,19 @@ The owner found the first side view too crude to fly, and asked for held-key con
 **Outside.** V, or the View button, switches to a chase camera at any time. Drag to look round. It shows a lander built in Blender (`tools/blender/landing/lander.py`), engine glow, thruster puffs, dust, shadows, and the pieces after a crash. The same instruments sit in a strip below.
 
 **Limits.** The site outlines and names on the glass are still an aid Apollo did not have. The window shows a little more to the right than Apollo's did (about 30°). The lander looks the same whatever the design flown.
+
+## OV-F2 · The five-flight question, answered by measurement — 2026-12-25
+
+The owner left the call to Claude. **Kept as it is, and not to be extended.** Across 110 workable rockets on the five early jobs, running dry lands in the recovery area 4 to 17% of the time; the best cutoff lands there 47 to 87% of the time. The right cutoff differs from rocket to rocket (76 to 100% of the burn), so it is worth setting each time. It is also a small task with one best answer, not a dilemma, so a second dial of the same kind would add work without adding a decision. This was measured, not felt; the owner can still overrule it after playing.
+
+## OV-C6.5 · The Quiet One, first version — 2026-12-25 (SAVE_VERSION 102)
+
+**What it does.** Once, before 1986, when a finished uncrewed rocket bound for orbit has room, one of the engineers asks to add a 3 kg probe (13 kg with its motor). The question waits in Needs you and never blocks a launch. No is final. Yes asks for one line for its plate, which is stored and not shown again. Listening costs $0.02M a month, one line in Finance with a Stop button. Each year the probe says one thing, in the log and the company record.
+
+**Choices.** The mass is real and sits on that one rocket; it is only offered when the rocket still makes its orbit at the same odds. Two were built, so one failed launch does not end it, and the second goes up without a new question. If a failing climb is saved into a lower orbit, the probe still leaves. Nothing is drawn at random, and no pay or reputation changes.
+
+**Limits.** In this version, stopping is for good; starting again belongs to OV-C6.6. The messages repeat in kind after eleven years, with new figures. There is no picture of the probe yet.
+
+**Evidence.** `test-quiet-one.js`; in Edge at 1366×768 the question, the plate, a flight and the Finance line.
+
+**For the owner.** The keep-or-drop test: do you hesitate before stopping it in a bad month? If not, drop it, and OV-C6.6 and OV-C7.6 with it.

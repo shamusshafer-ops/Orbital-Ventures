@@ -18,7 +18,7 @@
 | 4 | [6. Personality and immersion](#phase-6) | Remember people, rockets, places and consequences | 4 steps |
 | 5 | [7. The final frontier](#phase-7) | Make distant operations worthwhile and finish a career | 6 steps |
 
-**Next: OV-C6.5.** OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
+**Next: OV-C6.7.** OV-C6.5 is built and waits for the owner's keep-or-drop verdict, which decides OV-C6.6 and OV-C7.6. OV-C5.1 now needs the owner's play time. OV-R2 to OV-R4 are the owner's and do not hold up building.
 
 ## Rules
 
@@ -48,7 +48,7 @@
 **Player outcome.** What I read during and after a flight is what that rocket did, so I can use it to improve the next one.
 
 - [x] **OV-F1 · Honest flights** — `35aa0ec`
-- [x] **OV-F2 · Engine cutoff and the cause of a failure** — `578d530`. Owner to judge after five flights whether the cutoff is still worth changing.
+- [x] **OV-F2 · Engine cutoff and the cause of a failure** — `578d530`. Kept 2026-12-25: Claude measured it at the owner's request (history).
 - [x] **OV-F3 · Fly the landing** — `e4f5308`, `575e716`. Owner's verdict 2026-12-25, after flying the cockpit version: keep it.
   - Extended 2026-12-25 at the owner's request: four landing places in turn, sharper ground at touchdown, an Apollo-style window and a view from outside. Owner's verdict open.
   - *Done when:* pilot and autopilot share one flight model, a reload cannot replay a bad landing, and payment happens once. *Drop if:* the owner always chooses the autopilot.
@@ -104,7 +104,7 @@
 - [x] **OV-C6.3 · A failure and the attempt after it** — `e655ea1`
 - [x] **OV-C6.4 · Front pages and the year in review** — `6f9f0ef`
   - *Also covers:* Career records and statistics in the review.
-- [ ] **OV-C6.5 · The Quiet One, first version.** An engineer asks once, early on, to add a few spare kilograms to a flight already being made: a small probe with no fee and no reputation. Declining is final. If accepted, the player writes one line for its plate, which the game stores and does not mention again. Listening costs a small amount every month, shown in Finance as a single line, *Listening*, that can be cut at any time. It sends one short message a year. Never hint that cutting it is wrong. **Keep-or-drop test:** does the owner hesitate before cutting the line in a bad month? If not, drop the idea and C6.6 and C7.6 with it.
+- [ ] **OV-C6.5 · The Quiet One, first version.** *Built 2026-12-25. Open until the owner's keep-or-drop verdict.* An engineer asks once, early on, to add a few spare kilograms to a flight already being made: a small probe with no fee and no reputation. Declining is final. If accepted, the player writes one line for its plate, which the game stores and does not mention again. Listening costs a small amount every month, shown in Finance as a single line, *Listening*, that can be cut at any time. It sends one short message a year. Never hint that cutting it is wrong. **Keep-or-drop test:** does the owner hesitate before cutting the line in a bad month? If not, drop the idea and C6.6 and C7.6 with it.
 - [ ] **OV-C6.6 · The Quiet One, the long years.** Only if C6.5 passes. Messages grow shorter and rarer over the decades as the signal delay grows. The engineer who asked becomes its keeper, ages, trains a successor and retires. If the player stops paying, nothing dramatic happens. Listening can be paid for again years later and may not be answered; say that the outcome is uncertain, without giving odds. Model the probe and its readable plate in Blender.
 - [ ] **OV-C6.7 · The Knock, first version.** The night before a launch, the engineer on a console asks you not to fly. Only about a part whose risk the player already accepted, and only a handful of times in a campaign. It draws on the hidden flaw the failure rules already decide, so flight odds do not change. Better engineers are right more often; nobody always is. Say plainly that the displayed odds leave the warning out. Fly, or stand down and inspect at the normal cost in time and money. Decide the knock once and save it, so a reload reveals nothing. **Keep-or-drop test:** does the owner ever fly anyway, and dread the countdown? Use the bot to check that standing down is not always the best move. If either fails, drop the idea and C6.8 with it.
 - [ ] **OV-C6.8 · The Knock, the silence.** Only if C6.7 passes. Each engineer remembers being overruled, and how they were treated when they were wrong. Treated badly often enough, they stop knocking, and the game never says so. After a loss, the investigation may record that someone had concerns and did not raise them. A desk drawer keeps every warning given, including the ignored ones. Protégés inherit their mentor's habit of speaking up or staying quiet. The C7.4 retrospective opens the drawer.

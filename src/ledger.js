@@ -8,7 +8,7 @@ const LEDGER_MONTHS=24, LEDGER_ENTRIES=600;
 const CASH_KINDS=Object.freeze({
   sites:['running','Facility income','sites'], contract:['running','Signed contracts','commercial'], grant:['running','Government funding','support'], royalty:['running','Belt royalty',''],
   overhead:['running','Base overhead',''], payroll:['running','Payroll','personnel'], lines:['running','Production upkeep','production'], siteops:['running','Sites, depot and stored rockets','sites'],
-  debt:['running','Loan repayments',''], partner:['running','Research partnerships','rnd'], tracking:['running','Tracking stations','map'], rescue:['running','Rescue Service','sites'], relief:['running','Operating support',''],
+  debt:['running','Loan repayments',''], partner:['running','Research partnerships','rnd'], tracking:['running','Tracking stations','map'], rescue:['running','Rescue Service','sites'], relief:['running','Operating support',''], listening:['running','Listening',''],
   payout:['receipts','Flight payments','operations'], bonus:['receipts','Bonuses',''], sale:['receipts','Sales','sites'],
   build:['flights','Rocket builds','production'], flight:['flights','Flying','operations'], tests:['flights','Tests and investigations','bench'],
   research:['growth','Research','rnd'], sitebuild:['growth','Building sites','sites'], factory:['growth','Factory expansion','production'], stock:['growth','Stock and materials','production'],
@@ -19,9 +19,9 @@ const CASH_GROUPS=Object.freeze({running:'Running income and costs',receipts:'Re
 const cash4=n=>Math.round(n*1e4)/1e4;
 
 function fixedMonthlyCosts(){
-  const lines=productionUpkeep(), siteops=empireOpex(), debt=loanInterest(), partner=partnershipUpkeep(), tracking=trackingUpkeep(), rescue=rescueUpkeepNow(), program=rescueWorkNow();
-  const total=Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+lines+siteops+debt+partner+tracking+rescue+program);
-  return {total,parts:{lines,siteops,debt,partner,tracking,rescue,program,overhead:total-lines-siteops-debt-partner-tracking-rescue-program}};
+  const lines=productionUpkeep(), siteops=empireOpex(), debt=loanInterest(), partner=partnershipUpkeep(), tracking=trackingUpkeep(), rescue=rescueUpkeepNow(), program=rescueWorkNow(), listening=quietCost();
+  const total=Math.max(0,diff().overhead*eraCostMult()+econOverheadAdd()+lines+siteops+debt+partner+tracking+rescue+program+listening);
+  return {total,parts:{lines,siteops,debt,partner,tracking,rescue,program,listening,overhead:total-lines-siteops-debt-partner-tracking-rescue-program-listening}};
 }
 /* What a month brings if nothing changes. The clock charges by the day, so a 31-day month costs more than February. */
 function recurringForecast(days){

@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v102 — The Quiet One
+
+`state.quiet` is null until the engineer is answered, then `{said, who}`, with `{plate, left, aboard, launched, listening, heard}` if the answer was yes. `spec.rider` and `state.rider` are the tonnes of probe aboard one rocket.
+
 ## v101 — places to land
 
 `state.landing` is `{hand, flown, rims, auto}`. `flown` counts settled landings and picks the next place; `rims` replaces `rim` and holds the places whose bonus spot was landed on softly by hand. A landing's `env` and `state.lastDebrief.landing` gain `place`; without one it is Tranquility.
