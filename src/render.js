@@ -737,24 +737,29 @@ function assemblyShellHTML(sceneId){
         <button class="btn ghost" type="button" id="${scene.id}RotateLeftBtn" onclick="assembly3dRotateSelected('${scene.id}',-1)" title="Rotate the selected module 90° left ([ or Shift+R)" disabled>↺ Rotate 90°</button>
         <button class="btn ghost" type="button" id="${scene.id}RotateRightBtn" onclick="assembly3dRotateSelected('${scene.id}',1)" title="Rotate the selected module 90° right (] or R)" disabled>↻ Rotate 90°</button>
         <button class="btn ghost" type="button" id="${scene.id}ClearPlacementBtn" onclick="assembly3dClearPlacement('${scene.id}')" title="Clear the selected module's custom position" disabled>⌫ Clear position</button>
-        <button class="btn ghost" type="button" id="${scene.id}ClearCanvasBtn" onclick="assembly3dClearCanvas('${scene.id}')" title="Move every module into the tray and start with an empty canvas">∅ Clear canvas</button>
+        <button class="btn ghost" type="button" id="${scene.id}ClearCanvasBtn" onclick="assembly3dClearCanvas('${scene.id}')" title="Move every module into the tray and start with an empty canvas">Move all to tray</button>
         <button class="btn ghost" type="button" id="${scene.id}ResetLayoutBtn" onclick="assembly3dResetLayout('${scene.id}')" title="Return all modules to the generated layout" disabled>↶ Reset layout</button>
         ${a.popout?`<button class="btn ghost" type="button" onclick="${a.popout}()" title="Pop out — large pan/zoom view and focused facility stats">⤢ Pop out</button>`:''}
         <button class="btn ghost" type="button" id="${a.expandId}" onclick="${a.expand}()">⛶ Expand</button>
         <button class="btn ghost" type="button" onclick="${a.zoom}(1/1.25)" title="Zoom out">−</button>
         <span id="${a.zoomLabelId}" class="dim assembly-zoom-readout">100%</span>
         <button class="btn ghost" type="button" onclick="${a.zoom}(1.25)" title="Zoom in">+</button>
-        <button class="btn ghost" type="button" onclick="${a.reset}()" title="Reset pan and zoom">Reset</button>
+        <button class="btn ghost" type="button" onclick="${a.reset}()" title="Reset pan and zoom">Reset view</button>
       </div>
     </div>
     <p class="muted assembly-summary">${esc(a.summary)}</p>
     <div class="assembly-module-tray hidden" id="${scene.id}ModuleTray" aria-live="polite"></div>
     <p class="assembly-selection-status muted" id="${scene.id}AssemblyStatus" role="status" aria-live="polite">Select a module to rotate it.</p>
+    <div id="${scene.id}PlacementControls" class="assembly-placement hidden">
+      <label>Module <select id="${scene.id}ModuleSelect" onchange="assembly3dSelectNode('${scene.id}',this.value===''?null:Number(this.value))"></select></label>
+      <label>Connect to <select id="${scene.id}TargetSelect"></select></label>
+      <button class="btn ghost" type="button" onclick="assembly3dConnectSelected('${scene.id}')">Connect</button>
+    </div>
     <div class="assembly-monitor" id="${scene.id}Monitor">
       <div id="${a.hostId}" class="assembly-3d-host" aria-label="${esc(scene.label)} 3D viewport"></div>
       <div id="${a.canvasId}" class="assembly-svg-fallback"></div>
     </div>
-    <div class="assembly-input-hint">click a module to select it · use ↺ / ↻ to rotate 90° ([ / ] or Shift+R / R) · drag a module onto a cyan docking collar while arranging · release when it turns green · ${sceneId==='station'?'Shift: top port · Alt/Option: bottom port · ':''} drag empty space or right-drag to orbit · scroll to zoom</div>
+    <div class="assembly-input-hint">click a module to select it · use ↺ / ↻ to rotate 90° ([ / ] or Shift+R / R) · drag a module onto a cyan docking collar while arranging · release when it turns green · ${sceneId==='station'?'Shift: top port · Alt/Option: bottom port · ':'or release on open ground · '} drag empty space or right-drag to orbit · scroll to zoom</div>
     <div class="assembly-palette-home hidden" id="${a.paletteHomeId}"></div>
   </div>`;
 }
@@ -11182,7 +11187,7 @@ function assembly3dSelectedNodeName(sceneId){
 }
 function assembly3dAnnounce(sceneId,message){
   const status=$(sceneId+'AssemblyStatus');
-  if(status) status.textContent=message;
+  if(status&&status.textContent!==message) status.textContent=message;
 }
 function assembly3dDragShouldCommit(drag,event){ return !!(drag&&drag.moved&&event&&event.type!=='pointercancel'); }
 function assembly3dGuideDistance(event,pose){
@@ -11192,18 +11197,20 @@ function assembly3dGuideDistance(event,pose){
   const x=rect.left+(point.x+1)*rect.width/2, y=rect.top+(1-point.y)*rect.height/2;
   return Math.hypot(event.clientX-x,event.clientY-y);
 }
-function assembly3dDockCandidate(data,index,preferredPort,event){
-  const n=data.nodes[index], ownPorts=assembly3dDockPorts(data.mode);
+/* Every free collar this module could dock to, each with the turn that suits it best. `reach` gives a collar's distance, or null to
+   skip it. Dragging and the Connect list both choose from here, so they always agree on what is allowed. */
+function assembly3dDockOptions(data,index,preferredPort,reach){
+  const n=data.nodes[index], ownPorts=assembly3dDockPorts(data.mode), out=[];
+  if(!n||n.hidden) return out;
   const targetPorts=preferredPort&&ownPorts.includes(preferredPort)?[preferredPort]:ownPorts;
-  let best=null;
   for(const target of data.nodes){
     const detachChild=assembly3dDockReattachmentChild(data,index,target.index);
     if(target.index===index||target.hidden||detachChild===undefined) continue;
     for(const port of targetPorts){
       if(assembly3dPortOccupied(data,target.index,port,index)||assembly3dOwnPortOccupied(data,target.index,port,detachChild)) continue;
       const pose=assembly3dPortPose(target,port,data.mode);
-      const guideDistance=assembly3dGuideDistance(event,pose);
-      if(guideDistance==null||guideDistance>16) continue;
+      const distance=reach?reach(pose):0; if(distance==null) continue;
+      let best=null;
       for(const ownPort of ownPorts){
         // Do not turn a collar already supporting one of this module's
         // children into a second, overlapping connection.
@@ -11216,17 +11223,25 @@ function assembly3dDockCandidate(data,index,preferredPort,event){
         // predicate models that split and still screens the selected root.
         if(!assembly3dPlacementClear(data,index,proposed,null,detachChild)) continue;
         const yawDelta=Math.abs(Math.atan2(Math.sin(placement.yaw-n.yaw),Math.cos(placement.yaw-n.yaw)));
-        if(!best||guideDistance<best.distance-.01||(Math.abs(guideDistance-best.distance)<=.01&&yawDelta<best.yawDelta)){
-          best={target,port,ownPort,placement,distance:guideDistance,yawDelta,detachChild};
-        }
+        if(!best||yawDelta<best.yawDelta) best={target,port,ownPort,placement,distance,yawDelta,detachChild};
       }
+      if(best) out.push(best);
     }
   }
+  return out;
+}
+function assembly3dDockCandidate(data,index,preferredPort,event){
+  let best=null;
+  for(const o of assembly3dDockOptions(data,index,preferredPort,pose=>{ const d=assembly3dGuideDistance(event,pose); return d==null||d>16?null:d; }))
+    if(!best||o.distance<best.distance-.01||(Math.abs(o.distance-best.distance)<=.01&&o.yawDelta<best.yawDelta)) best=o;
   return best;
 }
 function assembly3dSnapNode(index,preferredPort,event){
   const data=assembly3d&&assembly3d.scene&&assembly3d.scene.userData.assemblyLayout, n=data&&data.nodes[index]; if(!n) return false;
-  const dock=assembly3dDockCandidate(data,index,preferredPort,event); if(!dock) return false;
+  const dock=assembly3dDockCandidate(data,index,preferredPort,event); return dock?assembly3dApplyDock(index,dock):false;
+}
+function assembly3dApplyDock(index,dock){
+  const data=assembly3d.scene.userData.assemblyLayout, n=data.nodes[index];
   if(dock.detachChild!=null){
     const child=data.nodes[dock.detachChild];
     if(child){ child.parent=-1; child.dockTargetPort=null; child.dockOwnPort=null; assembly3dWriteLayout(assembly3d.sceneId,assembly3d.cur,child.index,child); }
@@ -11236,6 +11251,23 @@ function assembly3dSnapNode(index,preferredPort,event){
   n.x=dock.placement.x; n.y=dock.placement.y; n.z=dock.placement.z;
   if(dock.port!=='top'&&dock.port!=='bottom') n.yaw=Math.atan2(Math.sin(dock.placement.yaw),Math.cos(dock.placement.yaw));
   return true;
+}
+function assembly3dNodeLabel(n){ const d=stationModuleDef(n.id); return `${d?.name||n.id} #${n.index+1}`; }
+/* The Connect button: the same docking as a drag, for anyone who would rather pick from a list. */
+function assembly3dConnectSelected(sceneId){
+  if(assembly3dEditScene!==sceneId||assembly3d?.sceneId!==sceneId||assembly3dSelection?.sceneId!==sceneId) return false;
+  const data=assembly3d.scene.userData.assemblyLayout, index=assembly3dSelection.index, n=data.nodes[index], value=$(sceneId+'TargetSelect')?.value;
+  const dock=assembly3dDockOptions(data,index).find(o=>value===o.target.index+':'+o.port);
+  if(!dock){ assembly3dAnnounce(sceneId,'Choose a free port to connect to.'); return false; }
+  const before=Object.assign({},n); assembly3dApplyDock(index,dock);
+  assembly3dAnchorChildren(data,index,before); assembly3dPlaceNode(index,n,true,false);
+  assembly3dAnnounce(sceneId,`Connected to ${assembly3dNodeLabel(dock.target)}, ${dock.port} port.`); return true;
+}
+/* A base module may also stand on open ground; a corridor then joins it to its neighbour. Null when there is no room there. */
+function assembly3dGroundSpot(data,index,pos,start){
+  if(data.mode!=='base'||Math.hypot(pos.x-start.x,pos.z-start.z)<1.5) return null;
+  const spot={x:pos.x,y:0,z:pos.z,dockTargetPort:null,dockOwnPort:null};
+  return assembly3dPlacementClear(data,index,Object.assign({},data.nodes[index],spot))?spot:null;
 }
 function assembly3dRefreshPortGuides(){
   if(!assembly3d||!assembly3d.scene) return;
@@ -11517,7 +11549,15 @@ function assembly3dUpdateEditUI(){
     const active=assembly3d&&assembly3d.sceneId===sceneId, available=!!(active&&threeOK()), selected=available&&assembly3dSelection&&assembly3dSelection.sceneId===sceneId;
     const data=active&&assembly3d.scene&&assembly3d.scene.userData.assemblyLayout, selectedNode=selected&&data&&data.nodes[assembly3dSelection.index];
     const visible=data?data.nodes.filter(n=>!n.hidden):[], hidden=data?data.nodes.filter(n=>n.hidden):[];
-    if(edit) edit.disabled=!available;
+    if(edit){ edit.disabled=!available; edit.setAttribute('aria-pressed',String(editing)); }
+    const placement=a&&$(sceneId+'PlacementControls'), pick=a&&$(sceneId+'ModuleSelect'), to=a&&$(sceneId+'TargetSelect');
+    if(placement) placement.classList.toggle('hidden',!available||!editing);
+    if(available&&editing&&placement&&pick&&to){
+      const chosen=selectedNode&&!selectedNode.hidden?selectedNode:null, options=chosen?assembly3dDockOptions(data,chosen.index):[], was=to.value;
+      setHTML(pick,'<option value="">Select a module</option>'+visible.map(n=>`<option value="${n.index}">${esc(assembly3dNodeLabel(n))}</option>`).join('')); pick.value=chosen?String(chosen.index):'';
+      setHTML(to,`<option value="">${!chosen?'Pick a module first':options.length?'Choose a port':'No free port fits'}</option>`+options.map(o=>`<option value="${o.target.index}:${o.port}">${esc(`${assembly3dNodeLabel(o.target)}, ${o.port}`)}</option>`).join(''));
+      if(options.some(o=>was===o.target.index+':'+o.port)) to.value=was; to.disabled=!options.length; placement.querySelector('button').disabled=!options.length;
+    }
     if(clear) clear.disabled=!(selectedNode&&!selectedNode.hidden&&assembly3dLayoutMap(sceneId,assembly3d.cur)[assembly3dSelection.index]);
     if(rotateLeft) rotateLeft.disabled=!(selectedNode&&!selectedNode.hidden);
     if(rotateRight) rotateRight.disabled=!(selectedNode&&!selectedNode.hidden);
@@ -11719,7 +11759,8 @@ function assembly3dWireInput(dom){
         drag.moved=drag.moved||Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>3;
         assembly3dPreviewNode(drag.index,point.add(drag.offset));
         const data=assembly3d.scene.userData.assemblyLayout;
-        assembly3dHighlightGuide(assembly3dDockCandidate(data,drag.index,e.shiftKey?'top':(e.altKey?'bottom':null),e));
+        const dock=assembly3dDockCandidate(data,drag.index,e.shiftKey?'top':(e.altKey?'bottom':null),e); assembly3dHighlightGuide(dock);
+        if(drag.moved) assembly3dAnnounce(assembly3d.sceneId,dock?`Release to connect to ${assembly3dNodeLabel(dock.target)}, ${dock.port} port.`:assembly3dGroundSpot(data,drag.index,point,drag.start)?'Release to place it on the ground here.':data.mode==='base'?'No room here. Move to open ground or a cyan port.':'Move onto a cyan port.');
       }
       return;
     }
@@ -11735,9 +11776,12 @@ function assembly3dWireInput(dom){
       const snapped=assembly3dDragShouldCommit(drag,e)&&assembly3dSnapNode(drag.index,e.shiftKey?'top':(e.altKey?'bottom':null),e);
       const data=assembly3d.scene.userData.assemblyLayout, n=data&&data.nodes[drag.index];
       if(n){
-        if(!snapped) Object.assign(n,drag.start);
+        const spot=!snapped&&assembly3dDragShouldCommit(drag,e)&&assembly3dGroundSpot(data,n.index,data.groups[n.index].position,drag.start);
+        if(spot){ Object.assign(n,spot); assembly3dAnchorChildren(data,n.index,drag.start); }
+        else if(!snapped) Object.assign(n,drag.start);
         else assembly3dAnchorChildren(data,n.index,drag.start);
-        assembly3dPlaceNode(drag.index,n,snapped,false);
+        assembly3dPlaceNode(drag.index,n,snapped||!!spot,false);
+        if(drag.moved) assembly3dAnnounce(assembly3d.sceneId,snapped?`Connected to ${assembly3dNodeLabel(data.nodes[n.parent])}, ${n.dockTargetPort} port.`:spot?'Module placed.':'Placement unchanged.');
       }
     }
     if(clickPick&&e.type==='pointerup'&&assembly3d) assembly3dSelectNode(assembly3d.sceneId,clickPick.root.userData.assemblyNodeIndex);

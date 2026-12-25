@@ -141,6 +141,23 @@ check('assembly chrome exposes reversible clear-canvas and module-tray controls'
 check('assembly chrome exposes selected-module rotation in both directions', assemblyChrome.includes('stationRotateLeftBtn')&&assemblyChrome.includes('stationRotateRightBtn'));
 check('assembly chrome makes rotation discoverable and announces selection feedback', assemblyChrome.includes('Rotate 90°')&&assemblyChrome.includes('stationAssemblyStatus')&&assemblyChrome.includes('[ / ] or Shift+R / R'));
 check('assembly chrome explains full-scene orbiting and vertical docking while arranging', assemblyChrome.includes('right-drag to orbit')&&assemblyChrome.includes('Shift: top port')&&assemblyChrome.includes('Alt/Option: bottom port'));
+// The Connect list (from the outposts-assembly branch), on the same docking rules as a drag
+check('assembly chrome includes the module and port lists', ['stationPlacementControls','stationModuleSelect','stationTargetSelect'].every(id=>assemblyChrome.includes(id)));
+{
+  const at=(mode,ids)=>{ const nodes=ids.map(([id,parent,port],index)=>{ const n={id,index,x:0,y:0,z:0,yaw:0,parent}; return n; }), d={mode,nodes};
+    ids.forEach(([id,parent,port],i)=>{ const n=nodes[i]; if(port){ const own=assembly3dPortPose({id,x:0,y:0,z:0,yaw:0},'west',mode), p=assembly3dDockPlacement(assembly3dPortPose(nodes[parent],port,mode),own,mode); Object.assign(n,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,dockTargetPort:port,dockOwnPort:'west'}); } }); return d; };
+  const has=(L,i,port)=>L.some(o=>o.target.index===i&&o.port===port);
+  const s=at('station',[['can_std',-1],['lab_mod',0,'east'],['greenhouse',-1]]); s.nodes[2].z=30;
+  const free=assembly3dDockOptions(s,2); check('a used port is not offered from either end', free.length>0&&!has(free,0,'east')&&!has(free,1,'west'));
+  check('each port is offered once', new Set(free.map(o=>o.target.index+':'+o.port)).size===free.length);
+  check('a docked module may keep its own port', has(assembly3dDockOptions(s,1),0,'east'));
+  check('a module never docks to itself', !assembly3dDockOptions(s,0).some(o=>o.target.index===0));
+  check('docking to its own branch says what it lets go of', assembly3dDockOptions(s,0).filter(o=>o.target.index===1).every(o=>o.detachChild===1));
+  const b=at('base',[['can_std',-1],['lab_mod',0,'east'],['greenhouse',-1]]); b.nodes[2].z=30; const g=assembly3dDockOptions(b,2);
+  check('base ports stay on the ground', g.length>0&&g.every(o=>o.placement.y===0&&o.port!=='top'&&o.port!=='bottom'));
+  check('a base module may stand on open ground', !!assembly3dGroundSpot(b,2,{x:0,z:22},{x:0,z:30})); check('but not on another module, nor by a slip of the hand', !assembly3dGroundSpot(b,2,{x:0,z:0},{x:0,z:30})&&!assembly3dGroundSpot(b,2,{x:0,z:29.5},{x:0,z:30}));
+  check('and a station module has no ground', !assembly3dGroundSpot(s,2,{x:0,z:22},{x:0,z:30}));
+}
 // With THREE absent, both live renderers must take the established SVG route without creating
 // a WebGL state object. This is the release fallback, not a test-only alternate renderer.
 check('Three.js is absent in the headless harness', threeOK()===false);
