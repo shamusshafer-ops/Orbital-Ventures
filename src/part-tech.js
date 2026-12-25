@@ -36,9 +36,9 @@ const partPct=x=>Math.round(Math.abs(x)*100)+'%';
 const partMatText=id=>{ const M=PART_MATERIALS[id]; return M.price===1?M.about:`${M.about} ${partPct(1-M.mass)} lighter and ${partPct(M.strong-1)} stronger than plain metal, at ${partPrice(id).toFixed(1)} times the price${partMaking()>.36&&M.price>2?'. Better factories bring that down':''}.`; };
 const partNeeds=d=>`Needs ${((RESEARCH.find(r=>r.id===d.research)||{}).name||d.research||'').replace(/&amp;/g,'&')}.`;
 /* The choice, for any workshop. `pick` is the name of a function that takes a material. */
-function partMatHTML(at,pick){
+function partMatHTML(at,pick,title){
   at=partMat(at); const M=PART_MATERIALS[at], said=M.price===1?M.about:`${partPct(1-M.mass)} lighter, ${partPct(M.strong-1)} stronger, ${partPrice(at).toFixed(1)} times the price.`;
-  return `<h3>Made of</h3><div class="shop-tabs">${Object.entries(PART_MATERIALS).map(([id,M])=>{ const open=partKnown(M.research); return `<button type="button" class="${id===at?'on':''}" aria-pressed="${id===at}" ${open?'':'disabled'} title="${esc(open?M.about:partNeeds(M))}" onclick="${pick}('${id}')"><i class="made made-${id}"></i>${M.name}</button>`; }).join('')}</div><p class="dim part-tech" title="${esc(partMatText(at))}">${esc(said)}</p>`;
+  return `<h3>${title||'Made of'}</h3><div class="shop-tabs">${Object.entries(PART_MATERIALS).map(([id,M])=>{ const open=partKnown(M.research); return `<button type="button" class="${id===at?'on':''}" aria-pressed="${id===at}" ${open?'':'disabled'} title="${esc(open?M.about:partNeeds(M))}" onclick="${pick}('${id}')"><i class="made made-${id}"></i>${M.name}</button>`; }).join('')}</div><p class="dim part-tech" title="${esc(partMatText(at))}">${esc(said)}</p>`;
 }
 function partWireHTML(){ const E=PART_ELECTRONICS[partWire()]; return `<p class="dim part-tech" style="margin-top:8px">Electronics: ${E.name.toLowerCase()}${partWire()?`. Instruments weigh ${partPct(E.mass)} of what they first did and draw ${partPct(E.use)} of the power`:''}.</p>`;
 }
@@ -67,7 +67,7 @@ function partSkin(m,mat,size){
 const partSkinned=(names,base,make,mat,size,amber)=>names.map((n,i)=>/^(white|grey|silver)$/.test(n)||amber&&n==='amber'?partSkin(make(i),mat,size):base[i]);
 
 /* --- what a research project opens, for the Research screen --- */
-const partShops=()=>[['Rocket',OUT_PARTS,typeof outKit==='function'&&outKit()],['Lander',LANDER_PARTS,landerKitArt()],['Lander',LANDER_BASES,landerKitArt()],['Lander',LANDER_CABINS,landerKitArt()]];
+const partShops=()=>[['Rocket',OUT_PARTS,typeof outKit==='function'&&outKit()],['Lander',LANDER_PARTS,landerKitArt()],['Lander',LANDER_BASES,landerKitArt()],['Lander',LANDER_CABINS,landerKitArt()],['Satellite',CRAFT_BODIES,craftKitArt()],['Satellite',CRAFT_PARTS,craftKitArt()]];
 const _techParts={};
 function techParts(id){ return _techParts[id]||(_techParts[id]=partShops().flatMap(([on,table,kit])=>Object.entries(table).filter(([,d])=>d.research===id).map(([k,d])=>({id:k,on,name:d.name,about:d.about,img:kit&&kit.thumbs&&kit.thumbs[k]||''})))); }
 /* And what it does for the parts you have. */

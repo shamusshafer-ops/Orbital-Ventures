@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v107 — OV-B3 satellites and probes you build
+
+`state.crafts` (one design for each job, by `craftKey`), `state.craftNow` (the design frozen with the loaded rocket), `state.craftUp` (what is working up there), `state.probes` (how often each world was visited), `craftSeq`, `probeSeq`; an order's `spec.craft` is `{key, design}` or null.
+
 ## v106 — what parts are made of
 
 `state.outside`, `state.lander` and `state.robot` may carry `mat`: `alloy`, `composite` or `carbon`. Absent is plain metal. A hull record gains `back`, what its parts for the return do (`{fitted, high, care, topple}`, or null), and `spared`, the flights of wear they have saved so far.

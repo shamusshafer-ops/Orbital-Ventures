@@ -2484,7 +2484,8 @@ function cape3dFlightVehicleSpec(source){
   const crewed=!!((outer.vehicle?outer.crewed:raw.crewed)), fRaw=raw.fairing!=null?raw.fairing:(raw.physics&&raw.physics.fairing);
   const fairing=crewed?null:(['standard','none','heavy'].includes(fRaw)?fRaw:'standard');
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
-  return {stages,outside,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
+  return {stages,outside,craft,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2492,15 +2493,15 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,craft:v.craft,craftOpen:!!v.craft,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,outside:v.outside,paint:[v.livery.body,v.livery.accent,v.livery.nose,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,outside:v.outside,craft:v.craft,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -3498,13 +3499,21 @@ function cape3dFacilityGroup(d, materials){
 const CAPE3D_ENGINE_HULL={a4:'v2',kerolox_mk1:'white',kerolox_le:'white',kerolox_mk2:'steel',vernier_v:'white',kerolox_mk3:'saturn',f1_class:'saturn',hydrolox_up:'cryo',hydrolox_rl10:'cryo',hyper_storable:'titan',methalox:'steel',methalox_vac:'steel',solid_castor:'solid',solid_scout:'solid',solid_srb:'solid'};
 function cape3dHullStyle(engineId){ return CAPE3D_ENGINE_HULL[String(engineId||'')]||'white'; }
 const _cape3dHullTextures={};
-function cape3dHullTexture(style,label,aspect){
+/* OV-B2c: main tanks in the look of what they are made of. `ink` is for checks and lettering. Ordinary aluminium is painted, as it always was. */
+const HULL_BARE={alli:{ink:'#1d2329',rough:.4,metal:.3},composite:{ink:'#aeb6bc',rough:.32,metal:.15},steel:{ink:'#1b2026',rough:.24,metal:.35}};
+function cape3dHullBare(ctx,W,H,tank,asp,rnd){
+  if(tank==='composite'){ const c=6, k=Math.max(2,Math.round(c/asp)); for(let y=0,j=0;y<H;y+=k,j++) for(let x=0,i=0;x<W;x+=c,i++){ const t=((i+j)%4)<2, v=(t?46:26)+Math.floor(rnd()*7); ctx.fillStyle='rgb('+v+','+(v+2)+','+(v+6)+')'; ctx.fillRect(x,y,c,k); } return; }
+  const al=tank==='alli'; ctx.fillStyle=al?'#8f9ba6':'#c3ccd2'; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<900;i++){ ctx.fillStyle=rnd()>.5?'rgba(255,255,255,'+(al?.10:.16)+')':'rgba(28,38,50,'+(al?.10:.07)+')'; ctx.fillRect(rnd()*W,0,1+rnd()*2,H); }
+  const n=al?10:16; for(let k=1;k<n;k++){ const y=Math.round(k*H/n); ctx.fillStyle=al?'rgba(228,238,246,.55)':'rgba(70,60,56,.35)'; ctx.fillRect(0,y,W,al?3:2); ctx.fillStyle='rgba(24,32,42,.35)'; ctx.fillRect(0,y+(al?3:2),W,1); } // weld beads; steel is rolled in narrow rings
+}
+function cape3dHullTexture(style,label,aspect,tank){ const bare=style!=='solid'&&HULL_BARE[tank]||null; if(!bare) tank='';
   // aspect = stage height / circumference, bucketed, so lettering is drawn pre-squashed and reads
   // undistorted once the square canvas is wrapped round a tall barrel.
-  const asp=Math.max(.5,Math.min(6,Math.round((Number(aspect)||1)*2)/2)), key=style+'|'+(label||'')+'|'+asp; if(_cape3dHullTextures[key]) return _cape3dHullTextures[key];
+  const asp=Math.max(.5,Math.min(6,Math.round((Number(aspect)||1)*2)/2)), key=style+'|'+(label||'')+'|'+asp+'|'+(tank||''); if(_cape3dHullTextures[key]) return _cape3dHullTextures[key];
   const cv=document.createElement('canvas'), W=512, H=512; cv.width=W; cv.height=H; const ctx=cv.getContext('2d'); if(!ctx) return null;
-  const rnd=mulberry(style.length*977+31), ink='#14181c';
-  ctx.fillStyle=style==='steel'?'#dfe5e8':(style==='titan'?'#c9cfc4':(style==='solid'?'#f1eee6':'#ffffff')); ctx.fillRect(0,0,W,H);
+  const rnd=mulberry(style.length*977+31), ink=bare?bare.ink:'#14181c';
+  ctx.fillStyle=style==='steel'?'#dfe5e8':(style==='titan'?'#c9cfc4':(style==='solid'?'#f1eee6':'#ffffff')); ctx.fillRect(0,0,W,H); if(bare) cape3dHullBare(ctx,W,H,tank,asp,rnd);
   if(style==='v2'){ for(let row=0;row<3;row++) for(let col=0;col<4;col++) if((row+col)%2){ ctx.fillStyle=ink; ctx.fillRect(col*W/4,row*H/3,W/4,H/3); } }
   if(style==='saturn'){
     ctx.fillStyle=ink; for(let col=0;col<4;col++){ ctx.fillRect(col*W/4+W/16,H*.60,W/8,H*.40); ctx.fillRect(col*W/4+W/16+W/8,H*.07,W/8,H*.21); }
@@ -3515,11 +3524,11 @@ function cape3dHullTexture(style,label,aspect){
     for(let i=0;i<900;i++){ ctx.fillStyle='rgba(255,255,255,'+(.25+rnd()*.5)+')'; ctx.fillRect(rnd()*W,H*(.26+rnd()*.26),1+rnd()*3,1+rnd()*2); }
     ctx.fillStyle=ink; ctx.fillRect(0,H*.9,W,H*.03);
   }
-  if(style==='steel'){
+  if(style==='steel'&&!bare){
     for(let i=0;i<260;i++){ ctx.fillStyle=rnd()>.5?'rgba(255,255,255,.10)':'rgba(40,50,60,.07)'; ctx.fillRect(rnd()*W,0,1+rnd()*2,H); }
     const g=ctx.createLinearGradient(0,H*.8,0,H); g.addColorStop(0,'rgba(90,70,60,0)'); g.addColorStop(1,'rgba(90,70,60,.30)'); ctx.fillStyle=g; ctx.fillRect(0,H*.8,W,H*.2);
   }
-  if(style==='titan'){ ctx.fillStyle='rgba(60,70,58,.55)'; ctx.fillRect(0,H*.44,W,H*.12); ctx.fillStyle=ink; ctx.fillRect(0,H*.02,W,H*.03); }
+  if(style==='titan'&&!bare){ ctx.fillStyle='rgba(60,70,58,.55)'; ctx.fillRect(0,H*.44,W,H*.12); ctx.fillStyle=ink; ctx.fillRect(0,H*.02,W,H*.03); }
   if(style==='solid'){ ctx.fillStyle=ink; ctx.fillRect(0,H*.04,W,H*.035); for(let k=1;k<4;k++){ ctx.fillStyle='rgba(20,24,28,.75)'; ctx.fillRect(0,k*H/4-3,W,3); ctx.fillRect(0,k*H/4+5,W,2); } }
   // Shared construction detail: ring welds, longitudinal seams, rivet lines and light weathering.
   const rings=style==='steel'?9:6;
@@ -3529,7 +3538,7 @@ function cape3dHullTexture(style,label,aspect){
   for(let i=0;i<70;i++){ const x=rnd()*W, y=rnd()*H, len=20+rnd()*90; const g=ctx.createLinearGradient(0,y,0,y+len); g.addColorStop(0,'rgba(70,60,48,.10)'); g.addColorStop(1,'rgba(70,60,48,0)'); ctx.fillStyle=g; ctx.fillRect(x,y,1+rnd()*3,len); }
   if(label&&(style==='white'||style==='saturn'||style==='cryo'||style==='titan')){
     ctx.font='700 30px "Roboto Condensed","Arial Narrow",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    for(const u of [.3125,.8125]){ ctx.save(); ctx.translate(W*u,H*(style==='saturn'?.45:.5)); ctx.rotate(-Math.PI/2); ctx.scale(1/asp,1); ctx.fillStyle=style==='saturn'?'#b3261e':'#1b2026'; ctx.fillText(String(label).toUpperCase().slice(0,18),0,0); ctx.restore(); }
+    for(const u of [.3125,.8125]){ ctx.save(); ctx.translate(W*u,H*(style==='saturn'?.45:.5)); ctx.rotate(-Math.PI/2); ctx.scale(1/asp,1); ctx.fillStyle=bare?(tank==='composite'?'#e6eaed':ink):style==='saturn'?'#b3261e':'#1b2026'; ctx.fillText(String(label).toUpperCase().slice(0,18),0,0); ctx.restore(); }
   }
   const tx=new THREE.CanvasTexture(cv); tx.wrapS=THREE.RepeatWrapping; if('colorSpace' in tx) tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8;
   return (_cape3dHullTextures[key]=tx);
@@ -3562,7 +3571,7 @@ function cape3dVehicleMesh(source){
   // nothing to reflect and renders near-black (the old super-heavy hull did).
   const profile=cape3dVehicleDetailProfile(shape,{methane}), bodyMat=new THREE.MeshStandardMaterial({color:liv.body,roughness:.5,metalness:.12}), bandMat=new THREE.MeshStandardMaterial({color:liv.accent,roughness:.42,metalness:.2}), darkMat=new THREE.MeshStandardMaterial({color:0x2a333b,roughness:.42,metalness:.35}), detailMat=new THREE.MeshStandardMaterial({color:0x9fb0b9,roughness:.42,metalness:.3});
   const bellMat=new THREE.MeshStandardMaterial({color:0x4a5158,roughness:.38,metalness:.4,side:THREE.DoubleSide}), corrTx=cape3dCorrugationTexture(), label=(typeof state!=='undefined'&&state&&typeof state.company==='string'&&state.company)||'';
-  const hullMat=(style,radius,height)=>{ const tx=cape3dHullTexture(style,label,radius&&height?height/(Math.PI*2*radius):1), steel=style==='steel'; return new THREE.MeshStandardMaterial({color:steel?0xd9e0e4:(style==='titan'?0xe6e9e2:liv.body),map:tx,roughness:steel?.3:.5,metalness:steel?.3:.12}); };
+  const hullMat=(style,radius,height)=>{ const tx=cape3dHullTexture(style,label,radius&&height?height/(Math.PI*2*radius):1,liv.tank), bare=tx&&style!=='solid'&&HULL_BARE[liv.tank]; if(bare) return new THREE.MeshStandardMaterial({color:0xffffff,map:tx,roughness:bare.rough,metalness:bare.metal}); const steel=style==='steel'; return new THREE.MeshStandardMaterial({color:steel?0xd9e0e4:(style==='titan'?0xe6e9e2:liv.body),map:tx,roughness:steel?.3:.5,metalness:steel?.3:.12}); };
   const corrMat=(radius)=>{ const m=new THREE.MeshStandardMaterial({color:0xdfe5e8,roughness:.5,metalness:.2}); if(corrTx){ m.map=corrTx.clone(); m.map.repeat.set(Math.max(12,Math.round(radius*5.2)),1); m.map.needsUpdate=true; } return m; };
   const at=(group,mesh,rx,ry,rz)=>{ if(rx||ry||rz) mesh.rotation.set(rx||0,ry||0,rz||0); group.add(mesh); return mesh; };
   g.userData.vehicleClass=profile.kind;
@@ -3659,6 +3668,7 @@ function cape3dVehicleMesh(source){
       pay.add(cape3dMesh(new THREE.CylinderGeometry(payR,payR,payH*.62,12),new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.85,roughness:.32}),0,payH*.49,0,false));
       for(const a of [0,Math.PI]) pay.add(cape3dMesh(new THREE.BoxGeometry(.25,payH*.55,payR*1.1),new THREE.MeshStandardMaterial({color:0x1d2c52,metalness:.4,roughness:.35}),Math.cos(a)*payR*1.05,payH*.5,Math.sin(a)*payR*1.05,false));
       const dish=cape3dMesh(new THREE.SphereGeometry(payR*.55,14,8,0,Math.PI*2,0,Math.PI*.35),detailMat,0,payH*.82,0,false); dish.rotation.x=Math.PI; pay.add(dish);
+      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62):null; if(own){ pay.clear(); pay.add(own); }
       topGroup.add(pay);
       if(fType!=='none'){
         const fairMat=noseMat.clone(); fairMat.side=THREE.DoubleSide; const fg=new THREE.Group(); fg.name='cape3d_fairing'; fg.position.y=y; topGroup.add(fg); const halves=[];
@@ -6212,6 +6222,7 @@ function moduleOptions(sel, allowTransferOnly){
     .map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${e.truth==='speculative'?'[CONCEPT · MODELED] ':''}${e.name} · Isp ${e.ispVac}s vac${e.lowThrust?' · low-thrust':''}</option>`).join('');
 }
 function renderLander(){
+  renderCraft();
   const m=curMission();
   const card=$('landerCard');
   { const b=$('hangarLanderBtn'); if(b) b.hidden=!(landerFlown(m)||m.id==='sample_return'&&state.research.lunar_lander); }
@@ -13182,7 +13193,7 @@ function renderSpecialBanner(){
   return `<div class="card" style="border-color:var(--ignite);margin-bottom:10px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
       <b style="color:var(--ignite);font-size:13px">★ ${sc.title}</b>
-      <span style="font-family:var(--mono);font-size:12px;color:${left<=3?'var(--warn)':'var(--muted)'}">${left} mo left</span>
+      <span style="font-family:var(--mono);font-size:12px;color:${left<=3?'var(--warn)':'var(--muted)'}">${Number.isFinite(left)?left+' mo left':'when you are ready'}</span>
     </div>
     <p class="muted" style="font-size:12px;margin:4px 0">${sc.flavor}</p>
     <div style="display:flex;justify-content:space-between;align-items:center">
@@ -13200,7 +13211,7 @@ function renderContractOffers(){
     return `<div class="card" style="border-color:var(--readout);margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
         <b style="color:var(--readout);font-size:13px">📋 ${esc(o.name)}</b>
-        <span style="font-family:var(--mono);font-size:12px;color:${left<=2?'var(--warn)':'var(--muted)'}">${left} mo left</span>
+        <span style="font-family:var(--mono);font-size:12px;color:${left<=2?'var(--warn)':'var(--muted)'}">${Number.isFinite(left)?left+' mo left':'when you are ready'}</span>
       </div>
       <p class="muted" style="font-size:12px;margin:4px 0">${esc(o.blurb)}</p>
       ${o.rivalBid?(()=>{ const r=RIVALS.find(x=>x.id===o.rivalBid.rivalId); const left2=o.rivalBid.snatchAbs-absMonth();

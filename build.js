@@ -20,7 +20,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const MODULES = [
-  'data.js', 'parts.js', 'sim.js', 'ascent.js', 'part-tech.js', 'lander.js', 'landing.js', 'landing-view.js', 'lander-shop.js', 'outside.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'cape-site.js', 'cape-life.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'comeback.js', 'wire.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'quiet.js', 'knock.js', 'recovery.js', 'attention.js', 'bench.js', 'hangar-parts.js', 'hangar.js', 'hangar-build.js', 'hangar-outside.js', 'main.js',
+  'data.js', 'parts.js', 'sim.js', 'ascent.js', 'part-tech.js', 'lander.js', 'landing.js', 'landing-view.js', 'lander-shop.js', 'outside.js', 'craft.js', 'craft-shop.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'flight.js', 'render.js', 'cape-site.js', 'cape-life.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'comeback.js', 'wire.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'quiet.js', 'knock.js', 'recovery.js', 'attention.js', 'bench.js', 'hangar-parts.js', 'hangar.js', 'hangar-build.js', 'hangar-outside.js', 'main.js',
 ];
 // 2K equirectangular maps are embedded as data URLs in both browser artifacts. The release is
 // routinely opened as file://, where Firefox may deny Three.TextureLoader's separate image fetches
@@ -89,12 +89,15 @@ function createBuildArtifacts(root = ROOT) {
   // The parts for the outside of a rocket.
   const outFile = path.join(root, 'assets', 'rocket-kit.js'), hasOut = fs.existsSync(outFile);
   const outScript = hasOut ? Buffer.concat([Buffer.from('<script>'), read(outFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
+  // The parts for satellites and probes.
+  const craftFile = path.join(root, 'assets', 'craft-kit.js'), hasCraft = fs.existsSync(craftFile);
+  const craftScript = hasCraft ? Buffer.concat([Buffer.from('<script>'), read(craftFile), Buffer.from('</script>\n')]) : Buffer.alloc(0);
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);
   // Phaser and Three.js go inside the release, so it needs no internet connection.
   const beforeRelease = inlineVendor(before, root);
-  const releaseHtml = Buffer.concat([beforeRelease, textureScript, kitScript, landScript, shopScript, outScript, scriptBlock, after]);
-  const devTags = Buffer.from((hasKit ? '<script src="assets/cape-models.js"></script>\n' : '') + (hasLand ? '<script src="assets/landing-art.js"></script>\n' : '') + (hasShop ? '<script src="assets/lander-kit.js"></script>\n' : '') + (hasOut ? '<script src="assets/rocket-kit.js"></script>\n' : '') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
+  const releaseHtml = Buffer.concat([beforeRelease, textureScript, kitScript, landScript, shopScript, outScript, craftScript, scriptBlock, after]);
+  const devTags = Buffer.from((hasKit ? '<script src="assets/cape-models.js"></script>\n' : '') + (hasLand ? '<script src="assets/landing-art.js"></script>\n' : '') + (hasShop ? '<script src="assets/lander-kit.js"></script>\n' : '') + (hasOut ? '<script src="assets/rocket-kit.js"></script>\n' : '') + (hasCraft ? '<script src="assets/craft-kit.js"></script>\n' : '') + MODULES.map((m) => `<script src="src/${m}"></script>`).join('\n') + '\n');
   // Tier 0.1 (2026-08-04): the dev build doesn't carry the file://-safety constraint the release build
   // does (embeddedTextureScript's comment above explains why the release needs it) — index.html is run
   // from a folder that already has assets/ sitting right next to it, so map3dPhotoTexture/cape3dTexture's

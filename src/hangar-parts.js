@@ -50,7 +50,7 @@ function vehicleScaleHTML(){ const d=vehicleScale(); return d?`<div class="flag"
 function hangarRocketPaint(){
   const liv=curLivery(), m=(color,r,k)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:k||0}), label=String(state.company||''), hull={}, corr={};
   return {liv,accent:m(liv.accent,.42,.2),dark:m(0x23282d,.65,.2),detail:m(0xb9c2c8,.45,.25),bell:new THREE.MeshStandardMaterial({color:0x4a5158,roughness:.38,metalness:.4,side:THREE.DoubleSide}),nose:m(liv.body,.42,.12),glass:m(0x101d26,.2,.3),gold:m(0xc99a3e,.4,.35),
-    hull(style,r,h){ const tx=cape3dHullTexture(style,label,h/(Math.PI*2*r)), k=style+(tx?tx.uuid:''); return hull[k]||(hull[k]=new THREE.MeshStandardMaterial({color:style==='steel'?0xd9e0e4:style==='titan'?0xe6e9e2:liv.body,map:tx,roughness:style==='steel'?.34:.5,metalness:style==='steel'?.3:.12})); },
+    hull(style,r,h){ const tx=cape3dHullTexture(style,label,h/(Math.PI*2*r),liv.tank), k=style+(tx?tx.uuid:''), bare=tx&&style!=='solid'&&HULL_BARE[liv.tank]; return hull[k]||(hull[k]=bare?new THREE.MeshStandardMaterial({color:0xffffff,map:tx,roughness:bare.rough,metalness:bare.metal}):new THREE.MeshStandardMaterial({color:style==='steel'?0xd9e0e4:style==='titan'?0xe6e9e2:liv.body,map:tx,roughness:style==='steel'?.34:.5,metalness:style==='steel'?.3:.12})); },
     corr(r){ const n=Math.max(12,Math.round(r*14)); if(corr[n]) return corr[n]; const t=cape3dCorrugationTexture(), x=m(0xdfe5e8,.5,.2); if(t){ x.map=t.clone(); x.map.repeat.set(n,1); x.map.needsUpdate=true; } return corr[n]=x; }};
 }
 function hangarOgive(b,mat,r,h,y,x,z){ const pts=[]; for(let i=0;i<=16;i++){ const q=i/16; pts.push(new THREE.Vector2(Math.max(.001,r*Math.cos(q*Math.PI/2)**.72),q*h)); } b.add(new THREE.LatheGeometry(pts,32),mat,x||0,y,z||0); }

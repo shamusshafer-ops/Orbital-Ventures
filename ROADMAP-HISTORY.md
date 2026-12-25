@@ -9477,3 +9477,22 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Parts for the return** spare a recovered booster up to 85% of a flight's wear. Too few or uneven landing legs and it falls over and is lost; the hangar says so first.
 - **The Research screen** shows the parts a project opens, with pictures, for rocket and lander, and marks those projects in the tree.
 - The nose fin moved from the flight computer to Flight Instrumentation & Qualification.
+
+## 2026-12-25 — OV-B2c: main tanks look like what they are made of
+
+- The bench already let you choose the main tanks: aluminium, aluminium-lithium, carbon composite or stainless steel. The choice had weight, price and odds but no look. It now shows in the hangar, on the pad and in flight, and can be made in the hangar under *Stages*.
+- No second material choice was added for the body, since the two would have fought.
+- `curLivery()` carries `tank` when it is not the ordinary aluminium, always from the parts fitted. Orders and flights already carried the paint, so nothing new is saved.
+- The hangar mixed its paint once, on opening. It now remixes when the colours or tanks change.
+
+## 2026-12-25 — OV-B3: satellites and probes you build
+
+- **Owner's answers:** each job lets you choose the customer's satellite or your own; your own lives on after launch; probes are in the first version.
+- **The workshop** (`src/craft-shop.js`): 5 bodies and 35 parts, placed freely with snapping, modelled in Blender (`craft_kit.py`, in metres, meant for stations too). Fold it for launch to see it inside the nose cover.
+- **One judge** (`craftFacts` in `src/craft.js`): power, shadow and battery, steadiness, radio, heat, and life. The bench, the pay and the working life all read it.
+- **Pay:** a job asks for an ability. Meeting it earns a fee on top of the delivery, doing more earns up to half as much again, falling short earns less, and far short leaves the delivery owed.
+- **After launch:** life ends with whatever gives out first, and the game names it. It warns first. Dying early costs part of the fee and 3 reputation; lasting half as long again earns 2.
+- **Odds:** only folding parts can stick, one at a time. A ground test cuts that by two thirds. Too wide for the nose cover is much worse. Draws are seeded by the rocket, never by the campaign.
+- **Progress:** materials and electronics act through `partMade`. Customers ask a tenth more each era. A high orbit costs a motor as heavy as the satellite.
+- **Probes** are planned by the player on the Commercial page, so the ordinary job list and existing careers do not change. They need Deep Space research and a tracking station; more stations hear fainter ones.
+- Save version 107. Career bots are identical to before.

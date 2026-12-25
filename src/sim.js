@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, outside:null, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, outside:null, crafts:{}, craftNow:null, craftUp:[], craftSeq:0, probes:{}, probeSeq:0, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -976,6 +976,7 @@ function tickContinuousDay(){
 // the monthly subsystem tick — the original advance() body minus the now-continuous flows (≈22
 // subsystems), fired once per completed month instead of per loop iteration.
 function tickMonthlyBoundary(){
+    craftTick(); // OV-B3: what you built and sent up
     tickPassiveContracts(); // passive-income contracts pay monthly, then age toward expiry/cooldown
     tickScienceProgram(); // E1.7: space telescope standing program — monthly drip + discovery-event roll
     for(const fid in (state.facilities||{})){ // M17: facility bookkeeping — supply drain + starvation/abandon (production payout is now the daily flow in tickContinuousDay)
@@ -1637,7 +1638,7 @@ function contractOfferReferenced(id){
 }
 function tickContractOffers(){
   state.contractOffers=(state.contractOffers||[]).filter(o=>{
-    if(o.deliverModule||o.stationVisit||o.orbitDeployment||o.vehicleDocking) return true; // player-committed infrastructure/docking missions keep their exact target reservation until flown or cancelled
+    if(o.deliverModule||o.stationVisit||o.orbitDeployment||o.vehicleDocking||o.probe) return true; // player-committed infrastructure/docking missions keep their exact target reservation until flown or cancelled
     if(clientReleased(o)) return false; /* the client cancelled and expects nothing more */
     if(absMonth()<=o.expiresAbs || contractOfferReferenced(o.id)) return true; // still open, or committed to (build queue/hangar/selected) — don't yank it out from under a build
     if(o.service){ serviceFlightMissed(o); return false; }
@@ -3707,7 +3708,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, craft:craftSpec(m)}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3726,6 +3727,7 @@ function loadOrderSpec(s){
   if(s.testLevel!=null) state.testLevel=s.testLevel;
   if(typeof s.rehearsal==='boolean') state.rehearsal=s.rehearsal;
   state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
+  if('craft' in s) state.craftNow=s.craft?plainRecord(s.craft):null; // OV-B3: the satellite this rocket was built to carry
   if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; if('outside' in s) state.outside=s.outside?plainRecord(s.outside):null; // OV-B1, OV-B2
   state.rider=s.rider||0; // OV-C6.5: tonnes of probe aboard this one rocket
 }
@@ -5355,7 +5357,7 @@ function missionMassManifest(m){
   m=asFlown(m);
   if(!(m&&m.profile)) return null;
   const modules=m.modules||[];
-  const fixed={crew:lifeSupport(m,state.eclss).total,cargo:Math.max(0,m.cargo||0),power:powerSystemMass(m),avionics:avionicsPart().mass,fairing:m.crew>0?0:fairingPart().mass};
+  const fixed={crew:lifeSupport(m,state.eclss).total,cargo:craftLoad(m,Math.max(0,m.cargo||0)),power:powerSystemMass(m),avionics:avionicsPart().mass,fairing:m.crew>0?0:fairingPart().mass};
   const stages={};
   if(modules.includes('transfer')) stages.transfer={eng:state.transfer.eng,dry:inSpaceDry(state.transfer),prop:state.transfer.prop};
   if(modules.includes('lander')){
@@ -5372,7 +5374,7 @@ function lvPayload(m){
   if(m&&m.tanker) return inSpaceWet(state.transfer)+partsExtraMass(m); // the tank itself is the cargo
   const manifest=missionMassManifest(m);
   if(manifest) return manifest.launchMass+(state.rider||0);
-  const p=(m&&m.crew>0)?lifeSupport(m,state.eclss).total:(m?m.payload:0.05);
+  const p=(m&&m.crew>0)?lifeSupport(m,state.eclss).total:(m?craftLoad(m,m.payload):0.05);
   return p+partsExtraMass(m)+(state.rider||0); // BC2: avionics + fairing add lofted mass
 }
 function legCoastDays(leg){ return leg&&leg.by!=='lv'&&Number.isFinite(leg.coastDays)?Math.max(0,leg.coastDays):0; }
@@ -6237,7 +6239,7 @@ function buildCostBreakdown(m){
       cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
     }
   }
-  cost+=outCost(); // OV-B2
+  cost+=outCost()+craftCost(m); // OV-B2, OV-B3
   rows.push({label:'Base hardware (engines + props + modules)', kind:'base', factor:null, delta:cost, running:cost});
 
   function mult(label, factor){
@@ -6346,7 +6348,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed)+outCost(); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
+  buildCost+=partsBuildCost(crewed)+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
@@ -6584,9 +6586,10 @@ function powerDemand(m){
   return kw;
 }
 function powerSpecific(m){ const s=powerSourceDef(state.powerSource); return s.kwPerTonne*(s.distScaled?destSolarFlux(m):1); } // kW per tonne at this destination
-function powerSystemMass(m){ if(!(m&&m.profile)||selfPoweredCraft(m)) return 0; const sp=powerSpecific(m); return sp>0? powerDemand(m)/sp : 0; }
+const craftPowered=m=>!!craftOf(m)&&!(usesTransfer(m)&&transferEng().powerDraw); // OV-B3: a probe of your own brings its own power
+function powerSystemMass(m){ if(!(m&&m.profile)||selfPoweredCraft(m)||craftPowered(m)) return 0; const sp=powerSpecific(m); return sp>0? powerDemand(m)/sp : 0; }
 function powerViable(m){
-  if(!(m&&m.profile) || selfPoweredCraft(m)) return {ok:true};
+  if(!(m&&m.profile) || selfPoweredCraft(m) || craftPowered(m)) return {ok:true};
   const s=powerSourceDef(state.powerSource);
   if(s.research && !state.research[s.research]) return {ok:false, why:`${s.name} needs the ${s.research} research before it can be fitted.`};
   if(s.distScaled && destSolarFlux(m) < SOLAR_MIN_FLUX){ const bn=missionDestination(m).name;
@@ -7881,6 +7884,7 @@ function assetRegistryGroups(){
         'Contract':snap.contractId||'—',
         'Servicing port':(sat.interfaces||[]).length?'available':'none'}};
   })});
+  { const own=craftRegistry(); if(own) groups.push(own); }
   if(orbital.length) groups.push({key:'orbit-assets',label:'Spacecraft in orbit',icon:'◈',items:orbital.map(asset=>{
     const hull=hullById(asset.hullId), partner=asset.dockedTo&&orbitAssetById(asset.dockedTo), operation=activeOrbitDockOperationForAsset(asset.id);
     const status=asset.status==='free'?`free · ${asset.orbit.band} orbit`:asset.status==='reserved'?(operation?'stationkeeping':'target reserved'):asset.status==='docked'?`docked to ${partner?partner.name:asset.dockedTo}`:'soft captured';
@@ -8168,7 +8172,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
   const rnd=()=>Math.random();
   return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null, comeback:comebackMark(state.launchTxn&&state.launchTxn.id),
     mode:'depart', transitDays, etaAbs, destName:m.name,
-    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside,
+    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m),
     boosters: boosterSpec(),
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
@@ -8249,6 +8253,7 @@ function finalizeLaunch(ctx, ops){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
   if(!ops.landing&&holdForLanding(ctx,ops,outcome)) return; // OV-F3: the last kilometre is flown before anything is paid
+  const _craft=craftArrives(m,outcome,ops,tx,ctx.hullId); outcome=_craft.outcome; ops=_craft.ops; // OV-B3: what the satellite you built can do once it is there
   outcome=rescueWrongOrbit(m,outcome,ops); /* OV-C5.3: a company tug may put a wrong orbit right */
   _launchMutationDepth++;
   const _debriefBefore=debriefSnapshot(); /* one-more-launch debrief: what this flight changed */
@@ -8357,6 +8362,7 @@ function finalizeLaunch(ctx, ops){
     if(m.proc) state.contractOffers=(state.contractOffers||[]).filter(o=>o.id!==m.id); // E1.3: one-shot — consumed on success, not reflown
     if(m.proc) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives
     if(m.proc&&m.service) serviceFlightDelivered(m); // step 5a
+    flightRevenue+=craftDelivered(m,_craft.craft); probeArrived(m); // OV-B3
     if(m.deliverModule&&!m.stationVisit){ // surface delivery keeps the established settlement path; orbital station transfer is handled atomically by settleStationVisit above
       // The cost is charged unconditionally and deliberately: you built and flew the module, so it is
       // sunk whether or not the destination survived the cruise. dockModuleNow returns false (and logs
@@ -8512,7 +8518,7 @@ function finalizeLaunch(ctx, ops){
   const resolution=tx&&tx.resolution||resolvedLaunchDisposition(null,ctx,outcome);
   const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId),
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
-    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside,
+    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside, craft:launchSpec.craft?launchSpec.craft.design:null,
     boosters: snapBoost,
     transferProp: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.prop)||state.transfer.prop):0,
     transferEng: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.eng)||state.transfer.eng):'',
@@ -8528,7 +8534,7 @@ function finalizeLaunch(ctx, ops){
     rng: { wind:(rnd()-0.5)*0.9, windFreq:1.4+rnd()*1.6, windPhase:rnd()*6.283,
            pitchJitter:(rnd()-0.5)*0.16, sep:state.stages.map(()=>(rnd()-0.5)*0.06),
            apogee:0.86+rnd()*0.28, bow:(rnd()-0.5)*0.9 } };
-  const actorVehicle=dockingVehicleSnapshot(Object.assign({},spec,{livery:launchSpec.livery||state.livery}),m.stationVisit&&m.stationVisit.actorKind||m.vehicleDocking&&m.vehicleDocking.actorKind||'pod');
+  const actorVehicle=dockingVehicleSnapshot(Object.assign({},spec,{livery:launchSpec.livery||curLivery()}),m.stationVisit&&m.stationVisit.actorKind||m.vehicleDocking&&m.vehicleDocking.actorKind||'pod');
   // D2: the terminal card consumes one generalized, frozen actor/target/
   // interface/transfer spec. Surface-base module flights retain their visual
   // arrival beat, but label it as a cargo handoff rather than literal docking.

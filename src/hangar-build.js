@@ -21,6 +21,7 @@ function hangarRebuild(room){
 function hangarFreeGroup(g){ if(!g) return; g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); if(g.parent) g.parent.remove(g); }
 // Redraw only the rocket. Its payload stays where it is while the stack below changes, then settles on the stand.
 function hangarShowRocket(build,settle){
+  if(JSON.stringify(hangar.paint.liv)!==JSON.stringify(curLivery())) hangar.paint=hangarRocketPaint(); // a new colour, or new tanks
   const h=hangar, l=outDress(hangarLayout(build,hangarDress())); hangarFreeGroup(h.rig); h.outG=null; h.rig=hangarRocketGroup(l,h.paint); h.scene.add(h.rig); h.layout=l;
   if(settle){ const c=h.ctx; c.T=l.height; c.R=l.R; c.base=Math.max(.9,Math.min(9,l.height*.075)); hangarDrawStand(c,h.stand); h.rootWant=c.base+l.rootY; if(!Number.isFinite(h.rootW)) h.rootW=h.rootWant; }
   h.rig.position.y=h.rootW-l.rootY; hangarShell3d(); hangarAsk();
@@ -143,7 +144,7 @@ function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
   const sec=(t,f)=>{ const x=pick(f); return x?`<h3>${t}</h3>${x}`:''; };
   if(outTab()) return outPartsHTML();
-  return outTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`
+  return outTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+tankMatHTML()
     +sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
 }
 function hangarFiguresHTML(candidate){

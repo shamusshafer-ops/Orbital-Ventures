@@ -11,7 +11,7 @@ function compareName(m){ const d=m.service&&passiveDef(m.service.contractId); re
 /* Everything that could use the next rocket. Jobs already flying, and flights tied to one exact docking target, are left out. */
 function compareCandidates(){
   const out=[], seen=new Set(), offers=state.contractOffers||[], due=(a,b)=>a.expiresAbs-b.expiresAbs;
-  const add=(m,group)=>{ if(!m||seen.has(m.id)||m.tanker||m.deliverModule||m.stationVisit||m.orbitDeployment||m.vehicleDocking||flightUnderWay(m.id)||!missionFlyable(m)) return; seen.add(m.id); out.push({id:m.id,group,name:compareName(m)}); };
+  const add=(m,group)=>{ if(!m||seen.has(m.id)||m.tanker||m.deliverModule||m.stationVisit||m.orbitDeployment||m.vehicleDocking||m.probe||flightUnderWay(m.id)||!missionFlyable(m)) return; seen.add(m.id); out.push({id:m.id,group,name:compareName(m)}); };
   offers.filter(o=>o.service).sort(due).forEach(o=>add(o,'Owed to customers'));
   if(state.specialContract) add(MISSIONS.find(m=>m.id===state.specialContract.missionId),'Special contract');
   offers.filter(o=>o.customer).sort(due).forEach(o=>add(o,'Stations and bases'));

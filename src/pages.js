@@ -45,7 +45,7 @@ function commercialJobsHTML(){
   const jobs=availableJobs();
   const compare=compareHTML(), owed=(state.contractOffers||[]).length>0; /* with nothing owed or offered, the open jobs lead */
   return clientsHTML()+(owed?compare:'')+pageHeadHTML('Open jobs','What each job pays, and what you keep if it fails. Choosing one costs nothing.','--dom-economy')
-    +(jobs.length?`<div class="job-grid">${jobs.map(jobCardHTML).join('')}</div>`:`<div class="card">No new job is open to you yet. The full list below shows what each one needs.</div>`)+(owed?'':compare);
+    +(jobs.length?`<div class="job-grid">${jobs.map(jobCardHTML).join('')}</div>`:`<div class="card">No new job is open to you yet. The full list below shows what each one needs.</div>`)+probesHTML()+(owed?'':compare);
 }
 
 /* --- Production: what is on the line and what happens to it next --- */

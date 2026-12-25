@@ -39,7 +39,7 @@ function siteFactor(m){ return m?(1-facilityBonus(m.body||missionBody(m.id)).bui
 /* --- placing orders --- */
 function jobHasRocket(m){ return !!m.proc&&[...buildQueueList(),...hangarList()].some(r=>r&&r.missionId===m.id); }
 /* Jobs whose rocket is made for one exact target or cargo. */
-function jobIsSpecial(m){ return !!(m.tanker||m.deliverModule||m.stationVisit||m.orbitDeployment||m.vehicleDocking); }
+function jobIsSpecial(m){ return !!(m.tanker||m.deliverModule||m.stationVisit||m.orbitDeployment||m.vehicleDocking||m.probe); }
 function runMax(m){ return !m||m.window||jobIsSpecial(m)?1:Math.max(1,QUEUE_MAX-buildQueueList().length); }
 /* Places orders until `count` or until one is refused. Replaces containers instead of editing them, so runPlan() can undo it. */
 function placeRun(m,count,meta,paid){

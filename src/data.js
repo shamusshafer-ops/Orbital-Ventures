@@ -1987,7 +1987,9 @@ function defaultMetricArchivePending(){ return defaultMetricHist(); }
 // Pure visual — read by drawVehicle, so it shows on the bench preview AND in flight.
 const DEFAULT_LIVERY={ body:'#d4dee4', accent:'#e0564f', nose:'auto', name:'' };
 function defaultLivery(){ return Object.assign({}, DEFAULT_LIVERY); }
-function curLivery(){ const l=state&&state.livery; return l?Object.assign(defaultLivery(),l):defaultLivery(); }
+/* OV-B2c: how the rocket looks, so also what its main tanks are made of. `tank` is there only when it is not the ordinary aluminium, and always
+   comes from the parts fitted, never from a stored paint job. */
+function curLivery(){ const l=Object.assign(defaultLivery(),state&&state.livery); delete l.tank; const t=state&&state.parts&&state.parts.tank; return t&&t!=='standard'&&TANK_MATERIALS[t]?Object.assign(l,{tank:t}):l; }
 // Bench customization slice 2 (BC2): performance parts — engineering levers that feed
 // computeVehicle. The DEFAULT of each lever is a zero-impact baseline (sigmaMult 1, cost 0,
 // rel 0, mass 0) so default vehicles compute EXACTLY as before — every option is a real
