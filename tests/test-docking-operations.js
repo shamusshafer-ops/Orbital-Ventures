@@ -49,8 +49,8 @@ check('undock frees only the linked ports and records its source',undocked.ok&&l
 const undockReplay=undockOrbitAssets(loadedActor.id,'d4-undock-1');
 check('undock request replays after the physical link is gone',undockReplay.ok&&undockReplay.replay);
 
-const beforeMove=loadedActor.resources.rendezvousDv, moved=relocateOrbitAsset(loadedActor.id,{band:'high',inclination:28.5},'d4-move-1');
-check('relocation moves the canonical asset and charges the quoted reserve',moved.ok&&loadedActor.orbit.band==='high'&&loadedActor.resources.rendezvousDv===beforeMove-moved.cost&&moved.operation.phase==='relocated');
+loadedActor.resources.rendezvousDv=6000; /* OV-P4d: the climb to a high orbit costs what it really does */ const beforeMove=loadedActor.resources.rendezvousDv, moved=relocateOrbitAsset(loadedActor.id,{band:'high',inclination:28.5},'d4-move-1');
+check('relocation moves the canonical asset and charges the quoted reserve',moved.ok&&loadedActor.orbit.band==='high'&&moved.cost>3000&&moved.cost<4200&&Math.abs(loadedActor.resources.rendezvousDv-(beforeMove-moved.cost))<.02&&moved.operation.phase==='relocated');
 const returnResult=returnOrbitAsset(loadedActor.id,'d4-return-1');
 check('capsule return removes the orbit owner and recovers its exact hull',returnResult.ok&&!orbitAssetById(loadedActor.id)&&returnResult.hull.status==='recovered');
 check('return request replays after the physical asset is gone',returnOrbitAsset(loadedActor.id,'d4-return-1').replay===true);

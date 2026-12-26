@@ -79,6 +79,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openDrawing` | A saved design, on the bench | Engineering |
 | `openRevisionCompare` | One product's page, at its design comparison | Engineering |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
+| `openOrbit` | Flies or watches one craft in orbit round the Earth, from its own orders page or the registry (OV-P4d) | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showQuietAsk` | An engineer's one question about a small probe (OV-C6.5) | Headquarters, from Needs you |
 | `showQuietPlate` | The line for the probe's plate | Opened by `showQuietAsk` |

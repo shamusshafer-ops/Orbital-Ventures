@@ -60,7 +60,7 @@ function createFreshState(difficulty){
     ambition:'flag', programsAwarded:{}, ambitionFulfilled:false, look:{met:{},due:[],kept:[]}, // OV-C7.4: aims met, look backs to show and kept (src/look-back.js)
    
     facilities:{}, assemblyLayouts:{}, stationVisitSeq:0, // D2 visiting-berth reservations/visitors live on exact facility records
-    orbitAssets:[], orbitAssetSeq:0, orbitMissionSeq:0, // D3 surviving free/docked spacecraft and separately launched targets
+    orbitSec:0, orbitAssets:[], orbitAssetSeq:0, orbitMissionSeq:0, // D3 surviving free/docked spacecraft and separately launched targets
     orbitOps:[], orbitOpSeq:0, // D4 durable rendezvous, undock, relocation, return and transfer receipts
     dockingPresentation:{successful:0}, // D5 first-docking ceremony / proven routine playback
     fuelPrice:FUEL_BASE, fuelPrevPrice:FUEL_BASE, fuelBuyer:null,
@@ -930,6 +930,7 @@ function advanceDays(days){
     if(monthEnd) tickMonthlyBoundary(); // discrete monthly subsystems — same order as the old tick
     if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
     checkCareer(); /* OV-C5.1 */
+    ocDay(); /* OV-P4d: orbits that dip into the air */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
     if(state.money<0&&!state.over&&_launchMutationDepth===0&&!_flightResolving&&!activeLaunchTransaction()){
@@ -2187,7 +2188,7 @@ function canPlanOrbitDocking(actorAssetId,targetAssetId){
   if(actor.status!=='free'||target.status!=='free') return {ok:false,why:'Both spacecraft must be free before rendezvous planning.'};
   if(activeOrbitDockOperationForAsset(actor.id)||activeOrbitDockOperationForAsset(target.id)) return {ok:false,why:'Close or retry the existing waved-off rendezvous before planning another.'};
   if(actor.bodyId!==target.bodyId||actor.orbit.band!==target.orbit.band) return {ok:false,why:'Move both spacecraft into the same body and orbit band before rendezvous.'};
-  if(actor.resources.rendezvousDv<ORBIT_RENDEZVOUS_ATTEMPT_DV) return {ok:false,why:`${actor.name} needs ${ORBIT_RENDEZVOUS_ATTEMPT_DV} m/s of rendezvous reserve.`};
+  if(ocLeft(actor)<orbitAttemptDv(actor,target)) return {ok:false,why:`${actor.name} needs ${fI(orbitAttemptDv(actor,target))} m/s to reach it.`};
   const pair=orbitDockPortPair(actor,target,'orbit-operation-preview',null);
   return pair.ok?{ok:true,actor,target,actorPort:pair.actorPort,targetPort:pair.targetPort,services:pair.services}:pair;
 }
@@ -2202,7 +2203,7 @@ function reserveExactOrbitPair(operation,requestId,action){
   const pair=orbitDockOperationAssets(operation); if(!pair) return {ok:false,why:'One of the rendezvous craft no longer exists.'};
   const actor=pair.actor, target=pair.target, dockId=operation.dockOperation.id;
   if(actor.status!=='free'||target.status!=='free') return {ok:false,why:'Both spacecraft must be free before another approach.'};
-  if(actor.resources.rendezvousDv<ORBIT_RENDEZVOUS_ATTEMPT_DV) return {ok:false,why:`${actor.name} lacks the ${ORBIT_RENDEZVOUS_ATTEMPT_DV} m/s retry reserve.`};
+  const cost=orbitAttemptDv(actor,target); if(ocLeft(actor)<cost) return {ok:false,why:`${actor.name} lacks the ${fI(cost)} m/s for another approach.`};
   const ports=orbitDockPortPair(actor,target,dockId,operation.services,operation.actorPortId,operation.targetPortId);
   if(!ports.ok) return ports;
   ports.actorPort.occupiedBy=dockId; ports.targetPort.occupiedBy=dockId;
@@ -2210,11 +2211,11 @@ function reserveExactOrbitPair(operation,requestId,action){
   actor.reservation=makeOrbitAssetReservation({operationId:dockId,missionId,actorKind:target.kind,targetPortId:ports.actorPort.id,services:operation.services,createdAbs:absDay()});
   target.reservation=makeOrbitAssetReservation({operationId:dockId,missionId,actorKind:actor.kind,targetPortId:ports.targetPort.id,services:operation.services,createdAbs:absDay()});
   actor.status='reserved'; target.status='reserved';
-  actor.resources.rendezvousDv=round2(actor.resources.rendezvousDv-ORBIT_RENDEZVOUS_ATTEMPT_DV);
+  ocSpend(actor,cost); actor.resources.rendezvousDv=round2(actor.resources.rendezvousDv); if(cost>0) ocTogether(actor,target); /* OV-P4d */
   operation.phase='stationkeeping'; operation.dockOperation=makeDockOperation(Object.assign({},operation.dockOperation,{status:'approach'}));
   operation.payload.attempts=Math.max(0,finiteRecordNumber(operation.payload.attempts))+1;
-  operation.payload.rendezvousDvSpent=round2(finiteRecordNumber(operation.payload.rendezvousDvSpent)+ORBIT_RENDEZVOUS_ATTEMPT_DV);
-  const receipt=appendOrbitOperationReceipt(operation,requestId,action||'stationkeeping',{attempt:operation.payload.attempts,rendezvousDv:ORBIT_RENDEZVOUS_ATTEMPT_DV});
+  operation.payload.rendezvousDvSpent=round2(finiteRecordNumber(operation.payload.rendezvousDvSpent)+cost);
+  const receipt=appendOrbitOperationReceipt(operation,requestId,action||'stationkeeping',{attempt:operation.payload.attempts,rendezvousDv:cost});
   return {ok:true,operation,actor,target,receipt:receipt.receipt,replay:receipt.replay};
 }
 function planOrbitDockingOperation(actorAssetId,targetAssetId,requestId){
@@ -2231,7 +2232,7 @@ function planOrbitDockingOperation(actorAssetId,targetAssetId,requestId){
   if(!appended.ok||appended.replay) return appended;
   const reserved=reserveExactOrbitPair(appended.operation,appended.operation.requestId,'stationkeeping');
   if(!reserved.ok){ state.orbitOps=orbitOperationList().filter(operation=>operation!==appended.operation); return reserved; }
-  log('note',`${check.actor.name}: stationkeeping with ${check.target.name}; exact ports reserved (−${ORBIT_RENDEZVOUS_ATTEMPT_DV} m/s).`);
+  log('note',`${check.actor.name}: stationkeeping with ${check.target.name}; exact ports reserved (−${appended.operation.payload.rendezvousDvSpent} m/s).`);
   if(typeof render==='function') render();
   return reserved;
 }
@@ -2241,7 +2242,7 @@ function linkOrbitOperationPair(operation,status){
   if(!actorPort||!targetPort||actorPort.occupiedBy!==dockId||targetPort.occupiedBy!==dockId) return {ok:false,why:'The exact docking-port reservation is no longer intact.'};
   const dockStatus=status==='soft-captured'?'soft_capture':'hard_dock', dockOperation=makeDockOperation(Object.assign({},operation.dockOperation,{status:dockStatus}));
   for(const asset of [pair.actor,pair.target]){ asset.reservation=null; asset.status=status; asset.dockOperation=makeDockOperation(dockOperation); }
-  pair.actor.dockedTo=pair.target.id; pair.target.dockedTo=pair.actor.id; operation.dockOperation=dockOperation;
+  ocTogether(pair.actor,pair.target); pair.actor.dockedTo=pair.target.id; pair.target.dockedTo=pair.actor.id; operation.dockOperation=dockOperation;
   return {ok:true,actor:pair.actor,target:pair.target};
 }
 function softCaptureOrbitOperation(operationId,requestId){
@@ -2286,7 +2287,7 @@ function retryOrbitOperation(operationId,requestId){
   if(operation.phase==='stationkeeping') return {ok:true,replay:true,operation};
   if(!['wave_off','soft_capture'].includes(operation.phase)) return {ok:false,why:'Retry is available after a wave-off or soft capture.'};
   const pair=orbitDockOperationAssets(operation); if(!pair) return {ok:false,why:'One of the rendezvous craft no longer exists.'};
-  if(pair.actor.resources.rendezvousDv<ORBIT_RENDEZVOUS_ATTEMPT_DV) return {ok:false,why:`${pair.actor.name} lacks the ${ORBIT_RENDEZVOUS_ATTEMPT_DV} m/s retry reserve.`};
+  if(ocLeft(pair.actor)<ORBIT_RENDEZVOUS_ATTEMPT_DV) return {ok:false,why:`${pair.actor.name} lacks the ${ORBIT_RENDEZVOUS_ATTEMPT_DV} m/s retry reserve.`};
   const nextAttempt=Math.max(1,finiteRecordNumber(operation.payload.attempts))+1, req=requestId||`${operation.id}:retry:${nextAttempt}`;
   const prior=operation.receipts.find(receipt=>receipt.requestId===req); if(prior) return {ok:true,replay:true,operation,receipt:prior};
   if(operation.phase==='soft_capture'){
@@ -2326,8 +2327,9 @@ function undockOrbitAssets(assetId,requestId){
   return {ok:true,operation:appended.operation,actor,target};
 }
 function orbitRelocationCost(asset,destination){
-  const fromBand=Math.max(0,ORBIT_BAND_ORDER.indexOf(asset.orbit.band)), toBand=Math.max(0,ORBIT_BAND_ORDER.indexOf(destination.band));
-  return round2(Math.max(10,Math.abs(toBand-fromBand)*50+Math.abs(finiteRecordNumber(destination.inclination)-asset.orbit.inclination)*2));
+  /* OV-P4d: what the move really takes, the same as flying it there by hand */
+  const F=ocFigures(ocPathOf(asset)), here=F?(F.apo+F.peri)/2:OC_BANDS.low, there=destination.band===asset.orbit.band?here:OC_BANDS[destination.band]||here;
+  return round2(Math.max(10,ocMoveCost(here,there,Math.abs(finiteRecordNumber(destination.inclination)-asset.orbit.inclination))));
 }
 function relocateOrbitAsset(assetId,destination,requestId){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Relocating an orbital spacecraft')) return {ok:false,why:'Ordinary actions are suspended.'};
@@ -2338,11 +2340,11 @@ function relocateOrbitAsset(assetId,destination,requestId){
   const targetOrbit={band:String(requested.band||asset.orbit.band),inclination:finiteRecordNumber(requested.inclination,asset.orbit.inclination)};
   if(!ORBIT_BAND_ORDER.includes(targetOrbit.band)||targetOrbit.inclination<0||targetOrbit.inclination>180) return {ok:false,why:'Choose a supported orbit band and inclination from 0° to 180°.'};
   if(targetOrbit.band===asset.orbit.band&&targetOrbit.inclination===asset.orbit.inclination) return {ok:false,why:'The spacecraft is already in that orbit.'};
-  const cost=orbitRelocationCost(asset,targetOrbit); if(asset.resources.rendezvousDv<cost) return {ok:false,why:`Relocation needs ${cost} m/s; ${asset.resources.rendezvousDv} m/s remains.`};
+  const cost=orbitRelocationCost(asset,targetOrbit); if(ocLeft(asset)<cost) return {ok:false,why:`Relocation needs ${fI(cost)} m/s; ${fI(ocLeft(asset))} m/s remains.`};
   const from=plainRecord(asset.orbit), appended=appendOrbitOperationRecord({requestId,kind:'relocate',phase:'relocated',actor:{type:'orbit-asset',id:asset.id},target:{type:'facility',id:`${asset.bodyId}:${targetOrbit.band}`},
     services:[],payload:{from,to:targetOrbit,rendezvousDv:cost},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
-  asset.resources.rendezvousDv=round2(asset.resources.rendezvousDv-cost); asset.orbit=targetOrbit;
+  ocSpend(asset,cost); asset.resources.rendezvousDv=round2(asset.resources.rendezvousDv); asset.orbit=targetOrbit; asset.path=null;
   appendOrbitOperationReceipt(appended.operation,appended.operation.requestId,'relocate',{from,to:targetOrbit,rendezvousDv:cost});
   log('note',`${asset.name}: relocated to ${targetOrbit.band} orbit at ${targetOrbit.inclination.toFixed(1)}° (−${cost} m/s).`);
   if(typeof render==='function') render();
@@ -5814,6 +5816,7 @@ function settleOrbitAssetDeployment(m,ctx){
     orbit:deploy.orbit,vehicleSnapshot:orbitAssetVehicleSnapshot(ctx,'launch-deployment'),interfaces:actor.interfaces.map(port=>Object.assign({},port,{occupiedBy:null})),
     status:'free',crewId:null,cargo:{},resources:{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
+  asset.path=ocFromLaunch(m,ctx,asset.id); // OV-P4d: the orbit the rocket really reached
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
 }
@@ -7877,7 +7880,7 @@ function assetRegistryGroups(){
         'Orbit':`${sat.orbit.band} · ${sat.orbit.inclination.toFixed(1)}°`,
         'Deployed':dayToDate(sat.createdAbs||0),
         'Contract':snap.contractId||'—',
-        'Servicing port':(sat.interfaces||[]).length?'available':'none'}};
+        'Servicing port':(sat.interfaces||[]).length?'available':'none'},action:{label:'Watch it',fn:`openOrbit('${sat.id}')`}};
   })});
   { const own=craftRegistry(); if(own) groups.push(own); }
   if(orbital.length) groups.push({key:'orbit-assets',label:'Spacecraft in orbit',icon:'◈',items:orbital.map(asset=>{

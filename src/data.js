@@ -398,6 +398,7 @@ function makeOrbitAsset(x){
     // sim.js). Present on every kind so the record shape stays uniform and save/validation logic
     // doesn't need a per-kind branch; only satellites currently decay it.
     health:x.health==null?1:Math.max(0,Math.min(1,finiteRecordNumber(x.health,1))),
+    path:x.path&&Array.isArray(x.path.p)&&Array.isArray(x.path.v)?plainRecord(x.path):null, // OV-P4d: its real orbit, once it has one (orbit-fly.js)
     createdAbs:finiteRecordNumber(x.createdAbs)};
 }
 function orbitAssetErrors(record){

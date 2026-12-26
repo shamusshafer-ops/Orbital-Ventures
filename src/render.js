@@ -249,7 +249,7 @@ function outlinerItems(){
   // D3 persistent orbit assets have no completion ETA. Keep them after timed
   // work while still making each exact craft reachable from the global strip.
   orbitAssetList().forEach(asset=>items.push({icon:asset.kind==='capsule'?'◉':'◇',label:`${asset.name} · ${asset.status.replace('-', ' ')}`,
-    etaDays:Infinity,etaText:'in orbit',go:()=>showFleetRegistry(),color:asset.status==='reserved'?'var(--warn)':'var(--readout)',kind:'orbit-asset',assetId:asset.id}));
+    etaDays:Infinity,etaText:'in orbit',go:()=>asset.kind==='satellite'?showFleetRegistry():showOrbitAssetOperations(asset.id),color:asset.status==='reserved'?'var(--warn)':'var(--readout)',kind:'orbit-asset',assetId:asset.id}));
   // expiring passive contracts (only when near)
   (state.passiveContracts||[]).forEach(cn=>{ const d=PASSIVE_CONTRACT_DEFS.find(x=>x.id===cn.id);
     if(cn.monthsLeft<=4) push('📄', (d?passiveContractDisplay(d).name:cn.id)+' expires', cn.monthsLeft*DAYS_PER_MONTH, ()=>setTab('commercial'), cn.monthsLeft<=2?'var(--warn)':null); });
@@ -419,7 +419,7 @@ function showOrbitAssetOperations(assetToken){
     const rendezvous=targets.length?targets.map(other=>orbitUiButton(`Stationkeep with ${other.name}`,`runOrbitDockPlan('${token}','${orbitUiToken(other.id)}','${orbitUiToken(orbitUiRequest('dock',`${id}:${other.id}`))}')`)).join(''):'<span class="dim" style="font-size:12px">No compatible free craft share this orbit band.</span>';
     const bands=ORBIT_BAND_ORDER.filter(band=>band!==asset.orbit.band).map(band=>{
       const cost=orbitRelocationCost(asset,{band,inclination:asset.orbit.inclination});
-      return orbitUiButton(`Move to ${band} orbit · ${cost} m/s`,`runOrbitRelocation('${token}','${orbitUiToken(band)}','${orbitUiToken(orbitUiRequest('move',`${id}:${band}`))}')`,asset.resources.rendezvousDv<cost,`Needs ${cost} m/s`);
+      return orbitUiButton(`Move to ${band} orbit · ${fI(cost)} m/s`,`runOrbitRelocation('${token}','${orbitUiToken(band)}','${orbitUiToken(orbitUiRequest('move',`${id}:${band}`))}')`,ocLeft(asset)<cost,`Needs ${fI(cost)} m/s`);
     }).join('');
     controls+=`<div class="card" style="margin-bottom:8px"><b>Rendezvous</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${rendezvous}</div></div>
       <div class="card" style="margin-bottom:8px"><b>Orbit and return</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${bands}${orbitUiButton('Return / dispose',`confirmOrbitReturn('${token}')`,false,'','danger')}</div></div>`;
@@ -437,7 +437,8 @@ function showOrbitAssetOperations(assetToken){
   }
   const fuelPort=(asset.interfaces||[]).some(port=>port.services&&port.services.fuel), refuelAmount=Math.min(1,finiteRecordNumber(state.depot));
   if(fuelPort) controls+=`<div class="card" style="margin-bottom:8px"><b>LEO propellant depot</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px">${orbitUiButton(`Load ${refuelAmount.toFixed(1)} t`,`runOrbitRefuel('${token}',${refuelAmount},'${orbitUiToken(orbitUiRequest('refuel',id))}')`,asset.bodyId!=='earth'||asset.orbit.band!=='low'||refuelAmount<=0,'Requires depot stock and low Earth orbit')}<span class="dim" style="font-size:12px">${finiteRecordNumber(state.depot).toFixed(1)} t available</span></div></div>`;
-  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${esc(asset.bodyId)} ${esc(asset.orbit.band)} orbit · ${asset.orbit.inclination.toFixed(1)}° · ${asset.resources.rendezvousDv} m/s reserve</div>${controls}
+  const fig=asset.bodyId==='earth'?ocFigures(ocPathOf(asset)):null, fly=fig?`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="openOrbit('${token}')">${orbCanFly(asset)?'Fly it':'Watch it'}</button>`:''; // OV-P4d
+  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${fig?`highest ${orbKm(fig.apo)}, lowest ${orbKm(fig.peri)}`:`${esc(asset.bodyId)} ${esc(asset.orbit.band)} orbit`} · tilt ${asset.orbit.inclination.toFixed(1)}° · ${orbMs(ocLeft(asset))} left in the tanks</div>${fly}${controls}
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="showFleetRegistry()">Back to registry</button><button class="btn ghost" style="flex:1" onclick="hideModal()">Close</button></div>`,true);
 }
 function runStationCrewTransfer(facToken,visitorToken,direction,crewToken,requestToken){

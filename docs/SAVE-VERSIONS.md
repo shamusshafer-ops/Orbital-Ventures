@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v114 — OV-P4d craft in orbit
+
+An orbiting craft may carry `path` `{t, p, v}`: where it was and how fast, at `t` seconds (days times 86,400 plus `orbitSec`). Null means the orbit its record speaks of.
+`orbitSec` is the time of day, for flying in orbit.
+
 ## v113 — OV-P4b the capsule
 
 `capsule` is null for the stock capsule, or `{shield, chute, brake, lift}`: kg of heat shield on each m², m² of parachute, m/s of braking motor, and whether it steers with lift.
