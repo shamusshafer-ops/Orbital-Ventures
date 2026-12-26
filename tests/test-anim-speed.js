@@ -36,5 +36,15 @@ check('animSpeed() returns 1 by default', animSpeed()===1);
   check('cycling wraps back around to the same index after a full loop', animSpeedIdx===(start+1)%ANIM_SPEEDS.length);
 }
 
+// 2026-12-26 (owner): a launch starts on the pad at a quarter speed; left and right change it.
+{
+  const handlers=[], add=document.addEventListener, home=animSpeedIdx; setAnimSpeed(ANIM_SPEED_DEFAULT_IDX); const kept=localStorage.getItem('ov_anim_speed');
+  const spec={title:'t',mode:'launch',crewed:false,success:true,failPhase:null,stages:[{prop:9,count:1,dia:1}],boosters:{count:0},transferProp:0,isCislunar:false,isOrbital:false,reqDv:1000,rng:{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[],apogee:1,bow:0}};
+  playMission(spec,()=>{}); check('a launch starts at a quarter speed',animSpeed()===.25);
+  setAnimSpeed(animSpeedIdx+1); check('faster is the next step up',animSpeed()===1); setAnimSpeed(animSpeedIdx+1); check('and the next',animSpeed()===2); setAnimSpeed(-3); check('it stops at the slowest',animSpeedIdx===0); setAnimSpeed(99); check('and at the fastest',animSpeedIdx===ANIM_SPEEDS.length-1);
+  check('a launch does not change the speed kept for other scenes',localStorage.getItem('ov_anim_speed')===kept); launchSpeedStart(false); check('which then comes back',animSpeedIdx===ANIM_SPEED_DEFAULT_IDX); launchSpeedStart(true); launchSpeedStart(true); check('the next launch starts slow again',animSpeed()===.25); launchSpeedStart(false); check('and still gives it back',animSpeedIdx===ANIM_SPEED_DEFAULT_IDX);
+  animState=null; animSpeedIdx=home;
+}
+
 console.log(pass+'/'+(pass+fail)+' checks passed');
 process.exit(fail?1:0);

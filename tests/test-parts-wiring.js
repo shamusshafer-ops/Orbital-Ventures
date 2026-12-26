@@ -146,11 +146,11 @@ document.getElementById=id=>{
     return computeVehicle();
   };
   const unc=dragFor('first_sat','standard'), bare=dragFor('first_sat','none'), crew=dragFor('crew_orbit','standard');
-  check('drag: every flight loses some stage-1 Δv', unc.dragLoss>0 && crew.dragLoss>0);
-  check('drag: total Δv is stage-1 drag below the raw stack', Math.abs((stackPerformance(state.stages, crew.payload).totalDv - crew.dragLoss) - crew.totalDv) < 1e-6);
-  check('drag: an uncrewed payload fairing halves it', Math.abs(bare.dragLoss/unc.dragLoss - 2) < 0.15);
-  check('drag: a bare crewed capsule pays more than a faired probe', crew.dragLoss > unc.dragLoss);
-  check('drag: bounded by AERO_LOSS_CAP', crew.dragLoss <= (crew.stageDv[0]+crew.dragLoss)*AERO_LOSS_CAP + 1e-9);
+  // OV-P2: to orbit, drag is what the flight itself loses to the air
+  check('drag: every flight loses some speed to the air', unc.dragLoss>0 && bare.dragLoss>0); // the crewed one is too heavy for orbit, so it is not flown
+  check('drag: a bare satellite loses more than one under a fairing', bare.dragLoss>unc.dragLoss*1.15);
+  check('drag: and has less to spare for it', bare.totalDv<unc.totalDv);
+  check('drag: a crewed capsule is blunter than a fairing', (()=>{ const s=flightPhysicsSpec(curMission(),crew,{}), f=n=>orbitSolve(Object.assign({},s,{nose:n})).drag; return f('crew')>f('standard'); })());
   check('drag: never inside stackPerformance (equivalence harness contract)', stackPerformance(orbital,0.1).dragLoss===undefined);
   // the launch leg of a multi-leg mission pays the same drag the bench shows
   state.activeMission='luna_flyby'; state.parts=defaultParts(); state.build=null; resetBenchTransients();
@@ -159,7 +159,7 @@ document.getElementById=id=>{
   const f=aeroLossFrac(m);
   check('drag: multi-leg mission has a launch leg (precondition)', !!lv && f>0);
   const raw=stackPerformance(state.stages, lv.mass);
-  check('drag: simulateMission launch leg = raw stack minus stage-1 drag', Math.abs(lv.cap - Math.round(raw.totalDv - raw.stageDv[0]*f)) <= 1);
+  check('drag: the launch leg says what the flight to orbit had to spare', lv.cap===Math.round(orbitFigures({},m,lv.mass,withAeroDrag(raw,m)).totalDv) && lv.cap>9400);
   // a nosecone on an uncrewed probe cuts drag below the fairing-only figure
   state.activeMission='first_sat'; state.stages=JSON.parse(JSON.stringify(orbital)); state.parts=Object.assign(defaultParts(),{fairing:'none'}); state.build=null; resetBenchTransients();
   const noNose=computeVehicle().dragLoss;

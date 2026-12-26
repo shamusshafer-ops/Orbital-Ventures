@@ -59,7 +59,7 @@ flyModuleDelivery('mars_base','power_truss');
   const withCargo=Object.assign({}, noCargo, {cargo:20});
   newGame('engineer');
   check('lvPayload: a cargo mission lofts strictly more than the same mission without cargo', lvPayload(withCargo) > lvPayload(noCargo));
-  check('lvPayload: the delta is exactly the cargo mass', Math.abs((lvPayload(withCargo)-lvPayload(noCargo)) - 20) < 1e-9);
+  check('lvPayload: the delta is the cargo and the cover over it', Math.abs((lvPayload(withCargo)-lvPayload(noCargo)) - 20 - coverMass(withCargo,20)) < .002);
   const simNo=simulateMission(noCargo), simYes=simulateMission(withCargo);
   const lvLegNo=simNo.legs.find(l=>l.by==='lv'), lvLegYes=simYes.legs.find(l=>l.by==='lv');
   check('simulateMission: the LV leg lifts more mass with cargo aboard', lvLegYes.mass>lvLegNo.mass);

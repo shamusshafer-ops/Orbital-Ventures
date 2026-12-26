@@ -5,11 +5,11 @@ const J=CRAFT_JOBS, FULL=()=>{ for(const r of RESEARCH) state.research[r.id]=tru
 BARE();
 
 // ---------- the customer's own satellite is untouched ----------
-{ const m=offer('sat_weather'); check('nothing of your own by default',craftOf(m)===null&&craftCost(m)===0); check('the rocket lifts what the job says',near(lvPayload(m),m.payload+partsExtraMass(m)+(state.rider||0))); const o=craftArrives(m,{kind:'success'},{payoutMult:1},null,'h'); check('and it pays as before',o.outcome.kind==='success'&&o.ops.payoutMult===1&&o.craft===null); check('crewed and other jobs have none',craftKey(missionById('luna_flyby'))===null&&craftKey({id:'pc_9',proc:true})===null); }
+{ const m=offer('sat_weather'); check('nothing of your own by default',craftOf(m)===null&&craftCost(m)===0); check('the rocket lifts what the job says',near(lvPayload(m),m.payload+coverMass(m,m.payload)+partsExtraMass(m)+(state.rider||0))); const o=craftArrives(m,{kind:'success'},{payoutMult:1},null,'h'); check('and it pays as before',o.outcome.kind==='success'&&o.ops.payoutMult===1&&o.craft===null); check('crewed and other jobs have none',craftKey(missionById('luna_flyby'))===null&&craftKey({id:'pc_9',proc:true})===null); }
 
 // ---------- weight, price and room ----------
 { const m=offer('sat_weather'), d=craftDesign(J.sat_weather,'standard'), was=computeVehicle(); craftKeep(m,d); const now=computeVehicle();
-  check('the rocket lifts your satellite',near(lvPayload(m),craftMass(d,craftJob(m))+partsExtraMass(m)+(state.rider||0),1e-6)); check('and you pay for it',now.buildCost>was.buildCost); check('the bill has it too',buildCostBreakdown(m).rows?true:!!buildCostBreakdown(m));
+  check('the rocket lifts your satellite',near(lvPayload(m),craftMass(d,craftJob(m))+coverMass(m,craftMass(d,craftJob(m)))+partsExtraMass(m)+(state.rider||0),1e-6)); check('and you pay for it',now.buildCost>was.buildCost); check('the bill has it too',buildCostBreakdown(m).rows?true:!!buildCostBreakdown(m));
   check('two parts cannot share a place',/In the way/.test(craftRefuses(d,Object.assign({},d.parts[0],{uid:'zz'}))||'')); check('research gates a part',/^Needs /.test(craftRefuses(d,{uid:'z',def:'wheels',on:'side',a:0,y:.4,n:1}))); check('a long telescope will not sit on a ball',(FULL(),/Too big/.test(craftRefuses({body:'body_ball',parts:[]},{uid:'z',def:'scope',on:'top',a:0,y:0,n:1})))); BARE(); }
 
 // ---------- what it can do ----------

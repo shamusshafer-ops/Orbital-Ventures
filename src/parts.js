@@ -1263,7 +1263,7 @@ function renderPartsBench(msg){
       if(v.dragLoss>0){
         const nose=benchHasNose(b), crewed=!!(m&&m.crew>0);
         const why=nose?' (nosecone helping)':(!crewed&&curParts().fairing!=='none')?' (payload fairing helping)':crewed?' — a crewed capsule rides bare':' — a nosecone or fairing would halve this';
-        html+=`<div class="dim" style="font-size:11px;margin-top:4px">Aero drag costs ${Math.round(v.dragLoss)} m/s off stage 1${why}.</div>`;
+        html+=`<div class="dim" style="font-size:11px;margin-top:4px">Aero drag costs ${Math.round(v.dragLoss)} m/s ${v.toOrbit?'on the way to orbit':'off stage 1'}${why.replace('would halve this',v.toOrbit?'would cut this':'would halve this')}.</div>`;
       }
       if(ir.boosters) html+=`<div class="dim" style="font-size:11px;margin-top:4px">${ir.boosters.count}× booster — boosts liftoff TWR and total Δv above (not shown per-stage, same as the classic bench).</div>`;
       // E3.3: auto-inferred visible stage stack. Firing order is the only physically valid order
@@ -1486,7 +1486,9 @@ function aeroLossFrac(m){
     let f=prof.lossFrac;
     if(!prof.hasNose && !crewed && fairing!=='none') f*=AERO_NOSE_RELIEF;
     f=Math.max(0,Math.min(AERO_LOSS_CAP,f));
-    _aeroCache={key,f};
+    _aeroCache={key,f,nose:!!prof.hasNose};
     return f;
   }catch(e){ return 0; }
 }
+/* Is there a nosecone of its own on the design? */
+function designHasNose(m){ aeroLossFrac(m); return !!(_aeroCache&&_aeroCache.nose); }

@@ -1494,20 +1494,20 @@ const MISSIONS = [
   {id:'reach_space',  name:'Reach Space',           reqDv:2900, payload:0.10, crew:0, days:0, payout:3.3,  rep:15, minRep:10, blurb:'Cross the Kármán line at 100 km — at the edge of what alcohol/LOX can do.<span class="hist"><span class="context-label">CONTEXT</span>↳ A V-2 fired straight up in 1944 became the first craft to cross 100 km into space.</span>'},
   {id:'high_alt',     name:'High-Altitude Science', reqDv:4200, payload:0.25, crew:0, days:0, payout:5.0,  rep:22, minRep:16, blurb:'Carry a heavier package higher than the A-4 can reach — kerosene or staging required.<span class="hist"><span class="context-label">CONTEXT</span>↳ The two-stage Bumper-WAC hit 393 km in 1949 — altitudes a single stage couldn\'t touch.</span>'},
   {id:'reentry_test', name:'Reentry Test Vehicle',  reqDv:6000, payload:0.10, crew:0, days:0, payout:8.5,  rep:38, minRep:26, blurb:'Loft a scaled nose cone on a high-energy ballistic arc far downrange — a staging and booster-clustering trial just short of orbital speed.<span class="hist"><span class="context-label">CONTEXT</span>↳ Jupiter-C, 1956: a Redstone with clustered solid upper stages flew 1,094 km high and 5,300 km downrange — it would have orbited but for an inert final stage, a year before Sputnik.</span>'},
-  {id:'first_sat',    name:'First Satellite',       reqDv:9400, payload:0.05, crew:0, days:0, payout:18.0, rep:60, minRep:38, blurb:'Reach orbital velocity (~9,400 m/s incl. losses). The Pioneer-era summit.<span class="hist"><span class="context-label">CONTEXT</span>↳ Sputnik 1, October 1957: an 84 kg sphere whose radio beep opened the Space Age.</span>'},
+  {id:'first_sat',    name:'First Satellite',       reqDv:9400, payload:0.05, crew:0, days:0, payout:16.5, rep:60, minRep:38, blurb:'Reach orbital velocity (~9,400 m/s incl. losses). The Pioneer-era summit.<span class="hist"><span class="context-label">CONTEXT</span>↳ Sputnik 1, October 1957: an 84 kg sphere whose radio beep opened the Space Age.</span>'},
   {id:'first_astro',  name:'First Astronaut',       reqDv:2900, payload:0.0, crew:1, days:0.2, payout:16.0, rep:50,  minRep:80,  reqResearch:'crew_capsule', blurb:'Put a person on a suborbital arc and bring them home alive. Man-rating begins here.<span class="hist"><span class="context-label">CONTEXT</span>↳ Alan Shepard\'s 15-minute suborbital hop aboard Freedom 7, May 1961.</span>'},
-  {id:'crew_orbit',   name:'Crewed Orbit',          reqDv:9400, payload:0.0, crew:1, days:1,   inclination:65, payout:35.0, rep:70,  minRep:105, reqResearch:'crew_capsule', blurb:'One astronaut, a day in orbit, a safe reentry. The defining flight of the era.<span class="hist"><span class="context-label">CONTEXT</span>↳ Yuri Gagarin circled the Earth once aboard Vostok 1 on 12 April 1961, in a 65° orbit — easy from Baikonur\'s high-latitude, over-land range, but steeper than the Cape\'s ~57° direct-azimuth ceiling, so it costs a small dogleg here.</span>'},
-  {id:'multi_day',    name:'Multi-Day Mission',     reqDv:9400, payload:0.0, crew:2, days:7,   payout:38.0, rep:65,  minRep:145, reqResearch:'crew_capsule', blurb:'Two crew, a week in orbit. Consumable mass starts to matter.<span class="hist"><span class="context-label">CONTEXT</span>↳ Project Gemini stretched two-crew flights from days to two weeks through 1965.</span>'},
-  {id:'endurance',    name:'Endurance Flight',      reqDv:9400, payload:0.0, crew:3, days:120, payout:75.0, rep:140, minRep:195, reqResearch:'crew_capsule', blurb:'Three crew, four months. Open-loop life support gets heavy — recovery tech pays for itself.<span class="hist"><span class="context-label">CONTEXT</span>↳ Skylab\'s last crew logged 84 days in 1973–74; Salyut soon pushed past 120 by recycling air and water.</span>'},
-  {id:'luna_flyby',   name:'Lunar Flyby',           crew:1, days:6, payout:55.0, rep:110, minRep:210, reqResearch:'deep_space',
+  {id:'crew_orbit',   name:'Crewed Orbit',          reqDv:9400, payload:0.0, crew:1, days:1,   inclination:65, payout:31.5, rep:70,  minRep:105, reqResearch:'crew_capsule', blurb:'One astronaut, a day in orbit, a safe reentry. The defining flight of the era.<span class="hist"><span class="context-label">CONTEXT</span>↳ Yuri Gagarin circled the Earth once aboard Vostok 1 on 12 April 1961, in a 65° orbit — easy from Baikonur\'s high-latitude, over-land range, but steeper than the Cape\'s ~57° direct-azimuth ceiling, so it costs a small dogleg here.</span>'},
+  {id:'multi_day',    name:'Multi-Day Mission',     reqDv:9400, payload:0.0, crew:2, days:7,   payout:34.0, rep:65,  minRep:145, reqResearch:'crew_capsule', blurb:'Two crew, a week in orbit. Consumable mass starts to matter.<span class="hist"><span class="context-label">CONTEXT</span>↳ Project Gemini stretched two-crew flights from days to two weeks through 1965.</span>'},
+  {id:'endurance',    name:'Endurance Flight',      reqDv:9400, payload:0.0, crew:3, days:120, payout:67.5, rep:140, minRep:195, reqResearch:'crew_capsule', blurb:'Three crew, four months. Open-loop life support gets heavy — recovery tech pays for itself.<span class="hist"><span class="context-label">CONTEXT</span>↳ Skylab\'s last crew logged 84 days in 1973–74; Salyut soon pushed past 120 by recycling air and water.</span>'},
+  {id:'luna_flyby',   name:'Lunar Flyby',           crew:1, days:6, payout:50.0, rep:110, minRep:210, reqResearch:'deep_space',
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'}],
     blurb:'Loop a crew around the far side on a free-return trajectory and home again.<span class="hist"><span class="context-label">CONTEXT</span>↳ Apollo 8 carried the first humans around the Moon at Christmas 1968.</span>'},
-  {id:'luna_orbit',   name:'Lunar Orbit',           crew:1, days:8, payout:80.0, rep:150, minRep:300, reqResearch:'deep_space',
+  {id:'luna_orbit',   name:'Lunar Orbit',           crew:1, days:8, payout:72.0, rep:150, minRep:300, reqResearch:'deep_space',
     modules:['lv','transfer','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
     blurb:'Capture into lunar orbit, hold, then burn home. Your transfer stage must do all three deep-space burns on one tank.<span class="hist"><span class="context-label">CONTEXT</span>↳ Apollo 10 rehearsed the full profile bar the landing in May 1969.</span>'},
-  {id:'luna_landing', name:'Lunar Landing',         crew:2, days:10, payout:105.0, rep:260, minRep:420, reqResearch:null, archFork:'luna_landing', // CE3(c): gated by the committed lunar architecture (LOR/Direct/EOR), not a single tech
+  {id:'luna_landing', name:'Lunar Landing',         crew:2, days:10, payout:95.0, rep:260, minRep:420, reqResearch:null, archFork:'luna_landing', // CE3(c): gated by the committed lunar architecture (LOR/Direct/EOR), not a single tech
     modules:['lv','transfer','lander','crew'],
     profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},
              {name:'Trans-Lunar Injection', dv:3120, by:'transfer'},
@@ -1578,7 +1578,7 @@ const MISSIONS = [
   // P8: Autonomous Landing synergy unlock (propulsive_landing + autonomous_navigation) — an uncrewed
   // mission type that couldn't exist on either tech alone: precision propulsive landing needs precise
   // autonomous guidance to place a high-value payload exactly, not just get it to orbit.
-  {id:'precision_cargo', name:'Precision Cargo Delivery', reqDv:9400, payload:0.30, crew:0, days:0, payout:22.0, rep:55, minRep:180, reqSynergy:'autonomous_landing',
+  {id:'precision_cargo', name:'Precision Cargo Delivery', reqDv:9400, payload:0.30, crew:0, days:0, payout:20.0, rep:55, minRep:180, reqSynergy:'autonomous_landing',
     blurb:'Autonomous guidance flies the final approach and a propulsive landing sets a high-value, fragile payload down exactly on target — no crew, no margin for drift.<span class="hist truth-speculative"><span class="truth-badge truth-speculative">CONCEPT</span>↳ Precision propulsive landing under full autonomy is the capability that makes uncrewed point-delivery viable.</span>'},
   // #3: prestige science missions — pay little money, but bank a large knowledge windfall (sciYield)
   // that funds the science-gated deep-tech nodes (#1). The reason to collect science.
@@ -2013,9 +2013,9 @@ const AVIONICS={
   digital: {name:'Digital fly-by-wire',haz:0.55,cost:0.7, mass:0.04, adv:{era:2,haz:1.5}, research:'digital_computer', desc:'+$0.7M · +0.04 t. Light and precise — once the software has flown.'},
 };
 const FAIRINGS={
-  standard:{name:'Standard fairing',  mass:0,   cost:0,    haz:1,    desc:'Protects the payload through max-Q — baseline.'},
+  standard:{name:'Standard fairing',  mass:0,   cost:0,    haz:1,    desc:'Protects the payload through max-Q. Weighs about 8% of the cargo on a flight to orbit, and drops away in thin air.'},
   none:    {name:'No fairing',        mass:0,   cost:-0.1, haz:1.3,  desc:'Strip the shroud — −$0.1M, payload exposed. Uncrewed only.'},
-  heavy:   {name:'Extended fairing',  mass:0.5, cost:0.4,  haz:0.75, desc:'Larger shroud: +0.5 t to loft and +$0.4M.'},
+  heavy:   {name:'Extended fairing',  mass:0.5, cost:0.4,  haz:0.75, desc:'Larger shroud: +0.5 t and about 12% of the cargo to loft, and +$0.4M.'},
 };
 const PART_TABLES={tank:TANK_MATERIALS, avionics:AVIONICS, fairing:FAIRINGS};
 const PART_SUBSYS={tank:'structures', avionics:'avionics', fairing:'structures'};

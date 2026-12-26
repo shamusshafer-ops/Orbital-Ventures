@@ -786,7 +786,7 @@ function playMission(spec, done, seedP){
   $('animTitle').textContent=spec.title+(spec.crewed?'  ·  crewed':'');
   $('animOverlay').classList.remove('hidden');
   try{ sizeFlightCanvas(); }catch(e){}
-  try{ syncAnimSpeedBtn(); syncFlightViewBtns(); }catch(e){}
+  try{ launchSpeedStart(spec.mode!=='arrive'); syncAnimSpeedBtn(); syncFlightViewBtns(); }catch(e){}
   flightReportCard(spec,false);
   clearFlightAltitude(); updateFlightComeback(null);
   beginFlight3DSession(spec);
@@ -2480,8 +2480,9 @@ function drawAscent(t,canFail){
       const key=ev.kind+':'+ev.index; if(q3.t>=ev.t&&!fired[key]){ fired[key]=true; if(ev.kind==='stage'&&typeof sfxCutoff==='function') sfxCutoff(); sfxSep(); } // MECO thud, then the pyro
       // Upper-stage light: once per core-stage event, when the cinematic relight begins.
       // Fires on CROSSING the relight point, not inside a window: at 50x a single frame can skip the whole relight.
-      if(ev.kind==='stage'&&q3.t>=ev.t+CINE_SEP_DARK&&!fired['light:'+key]){ fired['light:'+key]=true; if(typeof sfxIgnitionBurst==='function') sfxIgnitionBurst(.5); }
+      if(ev.kind==='stage'&&q3.t>=ev.t+(ev.dark||CINE_SEP_DARK)&&!fired['light:'+key]){ fired['light:'+key]=true; if(typeof sfxIgnitionBurst==='function') sfxIgnitionBurst(.5); }
     }
+    for(const w of (q3.trajectory.waits||[])) if(w.from==='cut'){ if(q3.t>=w.a&&!fired['cut'+w.a]){ fired['cut'+w.a]=true; if(typeof sfxCutoff==='function') sfxCutoff(); } if(q3.t>=w.b&&!fired['on'+w.a]){ fired['on'+w.a]=true; if(typeof sfxIgnitionBurst==='function') sfxIgnitionBurst(.5); } }
   } else {
     sfxUpdateEngine(throttle, altFrac, qNorm); // qNorm (same Max-Q signal that drives camera shake) crossfades the audio mix
     for(let d=0;d<dropped;d++){

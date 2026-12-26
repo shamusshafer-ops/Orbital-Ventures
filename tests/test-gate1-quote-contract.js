@@ -60,7 +60,7 @@ state.testLevel=0;
   const g=launchGoNoGo(), after=missionNetEconomics(m);
   g1QuoteCheck('satellite fixture is eligible and earning monthly income', g.check.ok && g.rehearsal.useful && before.monthlyNet>0);
   g1QuoteCheck('rehearsal adds the quoted expense and preparation days',
-    g1QuoteNear(after.directCost-before.directCost,3) && after.directCost===round2(g.quote.buildCost+g.quote.flightBurn) &&
+    g1QuoteNear(after.directCost-before.directCost,rehearsalCost(missionById('first_sat'))) && after.directCost===round2(g.quote.buildCost+g.quote.flightBurn) &&
     after.campaignDays-before.campaignDays===daysFor(REHEARSAL_MONTHS));
   g1QuoteCheck('positive recurring cashflow is visible and accrues over the changed duration',
     after.carryCost<before.carryCost && after.net===round2(after.contribution-after.carryCost) &&
@@ -70,7 +70,7 @@ state.testLevel=0;
   state.rehearsal=false; // a different draft must not change the committed hull
   const ready=readyHullActionView(hangarList()[0]);
   g1QuoteCheck('the ordered rehearsal follows the hull while the draft stays untouched',
-    !state.rehearsal && ready.quote.rehearsalCost===3 && ready.economics.paidBuild===round2(order.cost));
+    !state.rehearsal && ready.quote.rehearsalCost===rehearsalCost(missionById('first_sat')) && ready.economics.paidBuild===round2(order.cost));
   const savedWeather=rollWeather, savedResolve=resolveFlight, savedAnim=animEnabled, savedLedger=recordFlightLedger;
   // Compare the planned orbit. A discretionary raise pays an extra 5%.
   const savedEvents=rollMissionEvents;

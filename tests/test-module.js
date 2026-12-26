@@ -39,7 +39,7 @@ function crisis(boats,named){ fs.moduleList=['can_std']; fs.gear=null; fs.empty=
 
 /* flying one up, and buying the ride */
 fs.moduleList=['can_std','can_std']; fs.gear=null; fs.built=true; state.completed.crew_orbit=true;
-{ const mine=modKeep(modDesign('garden','earth'),'Flown'), ok=canFlyModuleDelivery(F,mine); check('it can be flown',ok.ok,ok); flyModuleDelivery(F,mine); const o=state.contractOffers.find(x=>x.deliverModule&&x.deliverModule.modId===mine); check('its own weight goes on the rocket',o&&Math.abs(lvPayload(o)-partsExtraMass(o)-stationModuleDef(mine).stats.mass)<.02,o&&[lvPayload(o),stationModuleDef(mine).stats.mass]); check('and its own shape',modCargo(o)&&modCargo(o).body==='hull_long'); check('ordered, so it cannot change',ownBuilt(mine));
+{ const mine=modKeep(modDesign('garden','earth'),'Flown'), ok=canFlyModuleDelivery(F,mine); check('it can be flown',ok.ok,ok); flyModuleDelivery(F,mine); const o=state.contractOffers.find(x=>x.deliverModule&&x.deliverModule.modId===mine); check('its own weight goes on the rocket',o&&Math.abs(lvPayload(o)-partsExtraMass(o)-coverMass(o,stationModuleDef(mine).stats.mass)-stationModuleDef(mine).stats.mass)<.02,o&&[lvPayload(o),stationModuleDef(mine).stats.mass]); check('and its own shape',modCargo(o)&&modCargo(o).body==='hull_long'); check('ordered, so it cannot change',ownBuilt(mine));
   const two=modKeep(modDesign('home','earth'),'Bought'); check('it can be bought in place',canContractStationModule(F,two).ok); contractStationModule(F,two); for(let i=0;i<10&&!fs.moduleList.includes(two);i++){ fs.supply=8; advance(1); } check('and is docked',fs.moduleList.includes(two),fs.moduleList); }
 
 /* what fails at the end of a rocket ride, saves, and the drawn kit */

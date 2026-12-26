@@ -132,13 +132,21 @@ function _firstGestureFs(){ document.removeEventListener('pointerdown',_firstGes
 document.addEventListener('pointerdown',_firstGestureFs);
 document.addEventListener('keydown',_firstGestureFs);
 function cycleAnimSpeed(){
-  animSpeedIdx=(animSpeedIdx+1)%ANIM_SPEEDS.length;
-  try{ localStorage.setItem('ov_anim_speed', String(animSpeedIdx)); }catch(e){}
-  syncAnimSpeedBtn();
+  setAnimSpeed((animSpeedIdx+1)%ANIM_SPEEDS.length);
 }
 // The button's label must come from animSpeedIdx (default or the persisted choice), not static markup.
 function syncAnimSpeedBtn(){ const b=$('animSpeedBtn'); if(b) b.textContent=ANIM_SPEEDS[animSpeedIdx].label; }
 function animSpeed(){ return ANIM_SPEEDS[animSpeedIdx].mult; }
+/* Every launch starts on the pad at a quarter speed (owner, 2026-12-26). The arrow keys change it from there, for that flight only;
+   scenes that are not a launch keep the speed last chosen for them. */
+const LAUNCH_SPEED_IDX=ANIM_SPEEDS.findIndex(s=>s.mult===.25); let animSpeedKept=null;
+function launchSpeedStart(isLaunch){ if(animSpeedKept!=null){ animSpeedIdx=animSpeedKept; animSpeedKept=null; } if(isLaunch){ animSpeedKept=animSpeedIdx; animSpeedIdx=LAUNCH_SPEED_IDX; } }
+function setAnimSpeed(i){ animSpeedIdx=Math.max(0,Math.min(ANIM_SPEEDS.length-1,i)); if(animSpeedKept==null) try{ localStorage.setItem('ov_anim_speed', String(animSpeedIdx)); }catch(e){} syncAnimSpeedBtn(); }
+/* Left slower, right faster. Heard before anything else on the page, so a focused button or the view behind cannot take the key. */
+document.addEventListener('keydown',function(e){
+  if((e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||e.ctrlKey||e.metaKey||e.altKey||!animState||animState.held||isTyping(e)||modalOpen()||(typeof _landing!=='undefined'&&_landing)) return;
+  setAnimSpeed(animSpeedIdx+(e.key==='ArrowRight'?1:-1)); e.preventDefault(); e.stopPropagation();
+},true);
 // ── E0.4 Slice A: shared keyboard helpers ──
 // One typing guard for every keydown handler (was repeated inline at each call site): never
 // hijack a keystroke aimed at a text field / dropdown.
@@ -331,6 +339,7 @@ function showHotkeyHelp(){
       ${row('b','Back to the previous screen')}
       ${row('Tab / Shift+Tab','Move to the next / previous control')}
       ${row('Esc','Close a dialog, or go back')}
+      ${row('← →','During a flight: slower, faster. Every launch starts at ¼ speed')}
       ${row('Space','Launch the ready mission — or pause the clock when it is auto-running (or skip/continue a playback)')}
       ${row('p','Pause / resume the clock (any scene)')}
       ${row('+ / −','Time-warp up / down (day → week → month), except on R&amp;D')}

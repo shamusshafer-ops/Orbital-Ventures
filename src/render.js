@@ -4092,7 +4092,7 @@ function cape3dUpdateGroundSmoke(smoke, phase, progress, ignition){
 // and write no depth, so anything airborne at the default order 0 was painted over wherever it hung in
 // front of water — the exhaust trail and cloud decks vanished against the sea.
 const CINE_AIR_ORDER=8;
-const CINE_LIFTOFF_SHARE=.20, CINE_EVENT_SHARE=.075, CINE_MAX_WARP_SHARE=.62, CINE_EVENT_PRE=1.5, CINE_EVENT_POST=3.0;
+const CINE_LIFTOFF_SHARE=.20, CINE_EVENT_SHARE=.075, CINE_MAX_WARP_SHARE=.62, CINE_EVENT_PRE=1.5, CINE_EVENT_POST=3.0, CINE_COAST_SHARE=.1;
 // Payload-fairing jettison, read off the real trajectory: real vehicles drop the shroud once free-molecular
 // heating (½ρv³) falls below ~1135 W/m² after max-Q — typically ~100–120 km. A flight that never gets there
 // (a low suborbital hop) keeps its shroud; 'none' and crewed flights have nothing to drop.
@@ -4124,16 +4124,21 @@ function cape3dAscentWarpTable(plan){
   const raw=[{a:0,b:Tl,share:CINE_LIFTOFF_SHARE}];
   for(const ev of (plan.stageEvents||[])) if(ev.t>0&&ev.t<B) raw.push({a:Math.max(0,ev.t-CINE_EVENT_PRE),b:Math.min(B,ev.t+CINE_EVENT_POST),share:CINE_EVENT_SHARE});
   const tf=cape3dFairingJettisonTime(plan); if(tf!=null&&tf>0&&tf<B) raw.push({a:Math.max(0,tf-1),b:Math.min(B,tf+3),share:CINE_EVENT_SHARE*.7});
+  // OV-P2: a coast with the engine off can last most of the flight. It passes quickly, and takes no time from the climb; its two ends are shown in full.
+  const waits=plan.waits||[]; for(const w of waits) for(const t of w.from==='cut'?[w.a,w.b]:[w.b]) if(t<B) raw.push({a:Math.max(0,t-CINE_EVENT_PRE),b:Math.min(B,t+CINE_EVENT_POST),share:CINE_EVENT_SHARE*.7});
   raw.sort((x,y)=>x.a-y.a); const wins=[];
   for(const w of raw){ const last=wins[wins.length-1]; if(last&&w.a<=last.b){ last.b=Math.max(last.b,w.b); last.share+=w.share; } else wins.push(Object.assign({},w)); }
+  const idle=[]; for(const w of waits){ let a=w.a; for(const x of wins.concat({a:w.b,b:w.b})){ if(x.b<=a) continue; if(Math.min(x.a,w.b)>a) idle.push({a,b:Math.min(x.a,w.b)}); a=Math.max(a,x.b); if(a>=w.b) break; } }
+  const idleT=idle.reduce((n,w)=>n+w.b-w.a,0), idleShare=Math.min(CINE_COAST_SHARE,idleT/B), L=(B-idleT)/(1-idleShare); // L: the length the rest is measured against
   // A window never gets LESS than its linear share (the warp only ever slows a window down).
-  wins.forEach(w=>{ w.share=Math.max(w.share,(w.b-w.a)/B); });
+  wins.forEach(w=>{ w.share=Math.max(w.share,(w.b-w.a)/L); });
   let S=wins.reduce((n,w)=>n+w.share,0), inside=wins.reduce((n,w)=>n+(w.b-w.a),0);
-  if(S>CINE_MAX_WARP_SHARE){ const lin=inside/B, k=(CINE_MAX_WARP_SHARE-lin)/Math.max(1e-9,S-lin); wins.forEach(w=>{ const l=(w.b-w.a)/B; w.share=l+(w.share-l)*Math.max(0,k); }); S=wins.reduce((n,w)=>n+w.share,0); }
-  const free=B-inside, freeShare=1-S, pts=[{u:0,T:0}];
+  if(S>CINE_MAX_WARP_SHARE){ const lin=inside/L, k=(CINE_MAX_WARP_SHARE-lin)/Math.max(1e-9,S-lin); wins.forEach(w=>{ const l=(w.b-w.a)/L; w.share=l+(w.share-l)*Math.max(0,k); }); S=wins.reduce((n,w)=>n+w.share,0); }
+  const free=B-inside-idleT, freeShare=1-S-idleShare, pts=[{u:0,T:0}];
   if(free<=1e-9||freeShare<=1e-9){ plan._cineWarp=[{u:0,T:0},{u:1,T:B}]; return plan._cineWarp; }
+  for(const w of idle) wins.push({a:w.a,b:w.b,share:(w.b-w.a)/idleT*idleShare}); wins.sort((x,y)=>x.a-y.a);
   let T=0,u=0;
-  for(const w of wins){ if(w.a>T){ u+=(w.a-T)/free*freeShare; T=w.a; pts.push({u,T}); } u+=w.share; T=w.b; pts.push({u,T}); }
+  for(const w of wins){ if(w.a>T+1e-9){ u+=(w.a-T)/free*freeShare; T=w.a; pts.push({u,T}); } u+=w.share; T=w.b; pts.push({u,T}); }
   if(T<B){ u+=(B-T)/free*freeShare; T=B; pts.push({u,T}); }
   pts[pts.length-1].u=1; plan._cineWarp=pts; return pts;
 }
@@ -4166,10 +4171,10 @@ function cape3dVaporStrength(mach,altKm){
 const CINE_SEP_DARK=.9, CINE_SEP_RELIGHT=.8;
 function cape3dStagingThrottle(plan,t){
   let throttle=1, relight=0; const now=Number(t)||0;
-  for(const ev of ((plan&&plan.stageEvents)||[])){
-    if(ev.kind!=='stage') continue; const dt=now-ev.t; if(dt<0||dt>CINE_SEP_DARK+CINE_SEP_RELIGHT) continue;
-    if(dt<CINE_SEP_DARK){ throttle=0; continue; }
-    const r=(dt-CINE_SEP_DARK)/CINE_SEP_RELIGHT, e=r*r*(3-2*r); throttle=Math.min(throttle,e); relight=Math.max(relight,Math.sin(Math.PI*Math.min(1,r*1.6))*(1-r*.4));
+  for(const ev of ((plan&&plan.stageEvents)||[]).concat(((plan&&plan.waits)||[]).filter(w=>w.from==='cut').map(w=>({kind:'stage',t:w.a,dark:w.b-w.a})))){
+    const dark=ev.dark||CINE_SEP_DARK; /* a coast stays dark until the engine lights */ if(ev.kind!=='stage') continue; const dt=now-ev.t; if(dt<0||dt>dark+CINE_SEP_RELIGHT) continue;
+    if(dt<dark){ throttle=0; continue; }
+    const r=(dt-dark)/CINE_SEP_RELIGHT, e=r*r*(3-2*r); throttle=Math.min(throttle,e); relight=Math.max(relight,Math.sin(Math.PI*Math.min(1,r*1.6))*(1-r*.4));
   }
   return {throttle,relight};
 }
@@ -7746,10 +7751,10 @@ function renderBenchLaunch(){
   const primaryHTML=readyView
     ? `<button class="launch" style="width:100%" onclick="launchFromHangar('${readyRec.id}','${readyRec.hullId}','${readyView.action.id}')" ${actionButtonAttrs(readyView.action)}>${readyView.check.ok?readyView.label:'Hull grounded'}</button>
        <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(rocketName(readyRec.hullId))} is built and waiting in the hangar</div>${beforeFlyingHTML(m,readyRec)}${withOrderSpec(readyRec,()=>cutoffPanelHTML(readyRec))}
-       ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}${withOrderSpec(readyRec,()=>flightCompareHTML())}
+       ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}${withOrderSpec(readyRec,()=>orbitClimbHTML(computeVehicle()))}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
     : `<button class="launch" ${sizePlan?'data-waiting ':''}style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
-    ${goNoGoHTML(sizePlan&&gng?Object.assign({},gng,{why:'this rocket falls short of the job'}):gng,quoteStages)}${flightCompareHTML()}`; /* the brief above already gives the numbers */
+    ${goNoGoHTML(sizePlan&&gng?Object.assign({},gng,{why:'this rocket falls short of the job'}):gng,quoteStages)}${orbitClimbHTML(v)}`; /* the brief above already gives the numbers */
   const onOrder=buildQueueList().find(o=>o.missionId===m.id), handoff=readyView?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('operations')">Review it in Operations →</button>`
     :onOrder?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('production')">✓ On order. Follow it in Production →</button>`:'';
   const brief=benchBriefHTML(m,readyView?readyView.vehicle:v,readyView?readyView.simulation:sim,!!readyView,sizePlan);
@@ -7831,7 +7836,8 @@ function renderReadout(){
   if(!meets) flags+=`<div class="flag bad">▲ Δv short by ${fI(need-v.totalDv)} m/s.</div>`;
   if(v.twr<=1.0) flags+=`<div class="flag bad">▲ Liftoff TWR ${v.twr.toFixed(2)} ≤ 1 — won't leave the pad (add engines or cut mass).</div>`;
   else if(v.twr<1.2) flags+=`<div class="flag warn">△ Liftoff TWR ${v.twr.toFixed(2)} is marginal — leaves the pad sluggishly. (Upper-stage TWR is shown per stage but is advisory: Δv here is the ideal rocket equation, with no gravity-loss penalty.)</div>`;
-  if(v.gravLoss>200){ const worst=(v.stageGravLoss||[]).reduce((b,l,i)=>l>(b.l||0)?{l,i}:b,{l:0,i:0}); flags+=`<div class="flag ${v.gravLoss>800?'warn':''}">▾ Gravity losses −${fI(v.gravLoss)} m/s from low thrust-to-weight${(v.stageGravLoss&&v.stageGravLoss.length>1)?` (worst: stage ${worst.i+1})`:''} — add or upsize engines to recover that Δv.</div>`; }
+  if(v.toOrbit){ if(v.gravLoss>1700) flags+=`<div class="flag warn">▾ Gravity takes ${fI(v.gravLoss)} m/s on the way up. A slow climb pays more: add thrust to get some of it back.</div>`; }
+  else if(v.gravLoss>200){ const worst=(v.stageGravLoss||[]).reduce((b,l,i)=>l>(b.l||0)?{l,i}:b,{l:0,i:0}); flags+=`<div class="flag ${v.gravLoss>800?'warn':''}">▾ Gravity losses −${fI(v.gravLoss)} m/s from low thrust-to-weight${(v.stageGravLoss&&v.stageGravLoss.length>1)?` (worst: stage ${worst.i+1})`:''} — add or upsize engines to recover that Δv.</div>`; }
   if(meets && v.twr>1.2) flags+=`<div class="flag ok">✓ Cleared to fly. Reliability ${Math.round(rel*100)}%.</div>`;
   if(bayBuildDelta(m)>0) flags+=`<div class="flag warn">△ Over assembly-bay capacity (${vehicleUnits(m)}/${bayCapacity()} units) — build runs +${bayBuildDelta(m)} mo and −${(overstretchRelPenalty(m)*100).toFixed(1)}% reliability. Expand Assembly Bays in Orbital Ops.</div>`;
   if(cadenceSurcharge()>0) flags+=`<div class="flag warn">△ Build cadence ${Math.round(cadenceLoad()*100)}% of sustainable — rush surcharge +${Math.round(cadenceSurcharge()*100)}% on this build. Slow down or expand Assembly Bays.</div>`;
@@ -7864,7 +7870,7 @@ function renderReadout(){
 
     <div class="metrics">
       <div class="metric" title="Thrust-to-weight ratio at liftoff. Below 1.0 the vehicle can't lift off at all; below ~1.2 it wastes Δv fighting gravity on the way up (see Gravity loss)."><div class="k">Liftoff TWR</div><div class="v" style="color:${v.twr>1.2?'var(--ink)':(v.twr>1?'var(--warn)':'var(--bad)')}">${v.twr.toFixed(2)}</div></div>
-      <div class="metric" title="Δv bled by stages whose TWR is below nominal — raise thrust to recover it"><div class="k">Gravity loss</div><div class="v" style="color:${v.gravLoss>800?'var(--bad)':(v.gravLoss>200?'var(--warn)':'var(--ink)')}">${v.gravLoss>1?'−'+fI(v.gravLoss)+' m/s':'—'}</div></div>
+      <div class="metric" title="${v.toOrbit?'Speed gravity takes back on the way to orbit. Every rocket pays about 900 to 1,600 m/s':'Δv bled by stages whose TWR is below nominal — raise thrust to recover it'}"><div class="k">Gravity loss</div><div class="v" style="color:${v.gravLoss>(v.toOrbit?2000:800)?'var(--bad)':(v.gravLoss>(v.toOrbit?1700:200)?'var(--warn)':'var(--ink)')}">${v.gravLoss>1?'−'+fI(v.gravLoss)+' m/s':'—'}</div></div>
       <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Reliability</div><div class="v">${Math.round(rel*100)}%</div></div>
       <div class="metric"><div class="k">Liftoff mass</div><div class="v">${v.liftoff.toFixed(1)} t</div></div>
       <div class="metric"><div class="k">Payload</div><div class="v">${v.payload>=1?v.payload.toFixed(2)+' t':(v.payload*1000).toFixed(0)+' kg'}</div></div>
@@ -7876,7 +7882,7 @@ function renderReadout(){
     ${benchAnalysisOpen(flags)}${missionNetHTML(m,v,null,economics)}<div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
     ${massFractionHTML(v)}
 
-    <div class="eq">Δv = Isp · g₀ · ln(m₀/m_f) − gravity loss<br>
+    <div class="eq">${v.toOrbit?'Δv = 9,400 + what the flight to orbit has to spare':'Δv = Isp · g₀ · ln(m₀/m_f) − gravity loss'}<br>
       stage 1: ${ispEff} · 9.81 · ln(${v.liftoff.toFixed(1)}/${(v.liftoff-state.stages[0].prop).toFixed(1)}) = ${fI(v.stageDv[0]+(v.stageGravLoss?v.stageGravLoss[0]:0))} m/s${(v.stageGravLoss&&v.stageGravLoss[0]>1)?` − ${fI(v.stageGravLoss[0])} grav = ${fI(v.stageDv[0])}`:''}<br>
       σ ${curSigma()} · ${v.totalEng} engine${v.totalEng>1?'s':''} · ${state.stages.length} stage${state.stages.length>1?'s':''}</div>
 

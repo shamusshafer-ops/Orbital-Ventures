@@ -1493,7 +1493,8 @@ function signPassiveContract(id){
 }
 function passiveMonthlyIncome(){ return round2((state.passiveContracts||[]).filter(c=>!c.service).reduce((a,c)=>a+(c.income||0),0)); } // service contracts pay per flight, not monthly
 // ---- step 5a: service flights ----
-function serviceFee(c,d){ return round2((c.income||0)*d.service.every+(d.service.allow||0)*eraCostMult()); } // cost-plus: margin + launch allowance (allowance follows era costs, 5b)
+const ORBIT_ALLOW=.9; // OV-P2: rockets to orbit cost about a tenth less since the flight decides, and the customer knows
+function serviceFee(c,d){ return round2((c.income||0)*d.service.every+(d.service.allow||0)*(missionReachesOrbit(serviceMission(c,d))?ORBIT_ALLOW:1)*eraCostMult()); } // cost-plus: margin + launch allowance (allowance follows era costs, 5b)
 function serviceMission(c,d){
   const sv=d.service, like=sv.like&&MISSIONS.find(m=>m.id===sv.like);
   const base=like?{reqDv:like.reqDv,payload:like.payload||0,crew:like.crew||0,days:like.days||0,modules:like.modules,profile:like.profile,reqResearch:like.reqResearch}
@@ -5347,15 +5348,21 @@ function missionMassManifest(m){
   const assembled=assemblyOn(m)?new Set(assemblyModules(m)):new Set();
   let launchMass=Object.values(fixed).reduce((sum,mass)=>sum+mass,0);
   for(const key in stages) if(!assembled.has(key==='transfer'?'transfer':'lander')) launchMass+=stages[key].dry+stages[key].prop;
+  { const c=coverMass(m,launchMass-fixed.avionics-fixed.fairing); fixed.fairing+=c; launchMass+=c; } // OV-P2
   return {fixed,stages,assembled,launchMass};
 }
+/* OV-P2: the cover over the cargo weighs something too, more over a bigger cargo (about what real ones do). A flight to orbit drops it in thin air. A short hop wears only a light nose cone. */
+const COVER_SHARE={standard:.08,heavy:.12};
+function coverMass(m,load){ return m&&!(m.crew>0)&&!m.tanker&&missionReachesOrbit(m)?Math.round((COVER_SHARE[curParts().fairing]||0)*load*1000)/1000:0; }
+/* The cover's part of a launch weight that already holds it. */
+function coverIn(m,all){ const k=coverMass(m,1); return k?Math.max(0,all-partsExtraMass(m)-(state.rider||0))*k/(1+k):0; }
 function lvPayload(m){
   // what the launch vehicle must loft to LEO
   if(m&&m.tanker) return inSpaceWet(state.transfer)+partsExtraMass(m); // the tank itself is the cargo
   const manifest=missionMassManifest(m);
   if(manifest) return manifest.launchMass+(state.rider||0);
   const p=(m&&m.crew>0)?lifeSupport(m,state.eclss).total:(m?craftLoad(m,m.payload):0.05);
-  return p+partsExtraMass(m)+(state.rider||0); // BC2: avionics + fairing add lofted mass
+  return p+partsExtraMass(m)+coverMass(m,p)+(state.rider||0); // BC2: avionics + fairing add lofted mass
 }
 function legCoastDays(leg){ return leg&&leg.by!=='lv'&&Number.isFinite(leg.coastDays)?Math.max(0,leg.coastDays):0; }
 // Gravity-loss model: a low-TWR burn spends longer fighting gravity, so it delivers less of its
@@ -5913,7 +5920,7 @@ function simulateMission(m){
     }
   };
   const stackMass=()=>{let s=0; for(const key in carried) s+=carried[key]; for(const key in present) s+=present[key].dry+present[key].propLeft; return s;};
-  const legs=[]; let ok=true, inSpaceLegs=0;
+  const legs=[]; let ok=true, inSpaceLegs=0, lift=null;
   const gaMult=state.research.gravity_assist_planning?0.92:1; // gravity-assist chains shave the big injection burns
   const aeroMult=state.research.aerocapture?0.3:1; // I6: atmosphere does almost all the braking on a real capture burn — a much steeper cut than gravity-assist's trajectory shave, and a DIFFERENT leg (the insertion/capture itself, not the interplanetary injection), so the two can legitimately stack
   const legDv=(leg)=>{
@@ -5937,9 +5944,8 @@ function simulateMission(m){
       // .profile with .inclination AND the player opts into depotUse>0 for that flight.
       const phasingDv = (leg.name==='Ascent to LEO') ? depotPhasingDv(m) : 0;
       const legDvNeed = leg.dv + phasingDv;
-      const pass=perf.totalDv>=legDvNeed && perf.twr>1.0;
-      legs.push({name:leg.name, dv:legDvNeed, cap:Math.round(perf.totalDv), by:'lv', mass:upper, twr:perf.twr, pass, phasingDv:phasingDv||undefined});
-      if(!pass) ok=false;
+      const flown=orbitFigures({},m,upper,perf); lift={name:leg.name, dv:legDvNeed, by:'lv', mass:upper, twr:perf.twr, phasingDv:phasingDv||undefined}; // OV-P2: flown when somebody asks
+      const can=()=>perf.twr>1.0&&flown.totalDv>=legDvNeed; Object.defineProperties(lift,{cap:{enumerable:true,configurable:true,get:()=>Math.round(flown.totalDv)},pass:{enumerable:true,configurable:true,get:can}}); legs.push(lift);
       // depot top-off happens once in LEO — added after this leg, not counted in the LV's lift mass
       if(present.transfer && state.depotUse>0 && leg.name==='Ascent to LEO'){
         const prior=present.transfer.propLeft, topoff=state.depotUse;
@@ -5971,7 +5977,7 @@ function simulateMission(m){
   }
   if(coastBudget>0) applyCoast(coastBudget);
   const boiloff=boiloffLost>0.01?{lost:Math.round(boiloffLost*100)/100,controlled:!!state.research.cryo_boiloff_control}:null;
-  return {boiloff, legs, ok, crewMass, inSpaceLegs};
+  const out={boiloff, legs, crewMass, inSpaceLegs}; Object.defineProperty(out,'ok',{enumerable:true,configurable:true,get:()=>ok&&(!lift||lift.pass)}); return out;
 }
 
 // #7 manufacturing-visualisation: a step-by-step waterfall of how buildCost is built up.
@@ -6348,10 +6354,11 @@ function computeVehicle(){
   const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+geoRelBonus()+benchRelBonus(m,buildCost)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
   const hardware=hardwareMaturity(m); const reliability=Math.max(diff().relFloor*0.85, Math.min(diff().relCap, processRel*hardware.factor)); /* Phase 3: hardware maturity applies AFTER the company-process cap, so engine choice and engine experience matter all game */
   const launchCost=(((0.12+0.01*totalProp)*padLaunchMult()*groundLaunchMult()*doctrineMult('launch')) + assemblyFlights(m)*ASSEMBLY_LAUNCH_COST)*eraCostMult(); // step 5b: range costs grow with the era // #7: pads + #6b: Ground/Reuse research amortize launch ops; #6: dedicated assembly flights; CE3(a) doctrine launch-cost factor
-  return {payload, dragLoss:perf.dragLoss||0, sm:perf.sm, stageDv:perf.stageDv, stageTwr:perf.stageTwr, stageGravLoss:perf.stageGravLoss, gravLoss:perf.gravLoss, totalDv:perf.totalDv, liftoff:perf.liftoff, twr:perf.twr,
+  const vehicle={payload, dragLoss:perf.dragLoss||0, sm:perf.sm, stageDv:perf.stageDv, stageTwr:perf.stageTwr, stageGravLoss:perf.stageGravLoss, gravLoss:perf.gravLoss, totalDv:perf.totalDv, liftoff:perf.liftoff, twr:perf.twr,
           boostDv:perf.boostDv||0, boosters:perf.boosters||null,
           totalEng, totalProp, reliability, processRel, hardware, buildCost, launchCost, crewed,
           dryTotal:perf.sm.reduce((a,b)=>a+b.dry,0)};
+  return missionReachesOrbit(m)?orbitFigures(vehicle,m,payload,perf):vehicle;
 }
 
 // Freeze the physical launch stack into mission playback. The renderer must not infer flight
@@ -6368,7 +6375,9 @@ function flightPhysicsSpec(m, vehicle, flown){
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
   // Crewed flights fly a capsule, so they carry no payload fairing.
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
-  return Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null);
+  /* OV-P2: what the flight to orbit also needs: the nose, what is fixed outside, the cover's weight and the pad's push */
+  const orbit=missionReachesOrbit(m)?{nose:m.crew>0?'crew':fairing==='none'&&designHasNose(m)?'standard':fairing,side:(outStages()||[]).map(t=>Math.round(t.drag*1e4)/1e4),fairingMass:m.crew>0?0:(fairingPart().mass||0)+coverIn(m,v.payload),spin:padSpin(m)}:null;
+  return Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit);
 }
 // #37 Max-Q structural check: the real peak dynamic pressure (kPa) THIS vehicle experiences flying
 // THIS mission's ascent, from the same integrated trajectory the 3D flight uses (drag/thrust/gravity-
@@ -6377,7 +6386,7 @@ function flightPhysicsSpec(m, vehicle, flown){
 // choice reads against a real number. Returns 0 if the trajectory can't be built (degenerate vehicle).
 function vehicleMaxQ(m, vehicle){
   try{
-    const phys=flightPhysicsSpec(m, vehicle||computeVehicle());
+    const phys=flightPhysicsSpec(m, vehicle||computeVehicle()); if(missionReachesOrbit(m)) return orbitSolve(phys).maxQ;
     const plan=(typeof cape3dTrajectoryPlan==='function') ? cape3dTrajectoryPlan(phys, {isOrbital:missionReachesOrbit(m), reqDv:(m&&m.reqDv)||0}) : null;
     return plan && isFinite(plan.maxQKpa) ? plan.maxQKpa : 0;
   }catch(e){ return 0; }

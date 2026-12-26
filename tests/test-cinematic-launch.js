@@ -15,7 +15,7 @@ const spec={mode:'launch',isOrbital:true,crewed:false,success:true,reqDv:9400,
 const plan=cape3dTrajectoryPlan(spec.physics,{isOrbital:true,reqDv:9400});
 const B=plan.burnoutTime, stageEv=plan.stageEvents.find(e=>e.kind==='stage'), boostEv=plan.stageEvents.find(e=>e.kind==='booster');
 const prof=u=>cape3dLaunchProfile(flight3dPresentationSnapshot(spec,timing,timing.padDur+timing.ascentDur*Math.min(.9995,u)));
-check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv);
+check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); const dark=stageEv.dark||CINE_SEP_DARK; // a rocket may wait before its last stage
 
 // ---------- 1. event-aware time warp ----------
 {
@@ -46,13 +46,13 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv);
 {
   check('full thrust before the core stage separates',cape3dStagingThrottle(plan,stageEv.t-.2).throttle===1);
   check('dark coast right after core-stage separation',cape3dStagingThrottle(plan,stageEv.t+.3).throttle===0);
-  const mid=cape3dStagingThrottle(plan,stageEv.t+CINE_SEP_DARK+CINE_SEP_RELIGHT*.4);
+  const mid=cape3dStagingThrottle(plan,stageEv.t+dark+CINE_SEP_RELIGHT*.4);
   check('upper stage relights with a flash',mid.throttle>0&&mid.throttle<1&&mid.relight>.3);
-  check('thrust fully restored after the relight',cape3dStagingThrottle(plan,stageEv.t+CINE_SEP_DARK+CINE_SEP_RELIGHT+.05).throttle===1);
+  check('thrust fully restored after the relight',cape3dStagingThrottle(plan,stageEv.t+dark+CINE_SEP_RELIGHT+.05).throttle===1);
   check('booster jettison never interrupts the core plume',cape3dStagingThrottle(plan,boostEv.t+.3).throttle===1);
   const qd=prof(cape3dUnwarpAscentTime(plan,stageEv.t+.3)/1);
   check('launch profile shows the dark coast',qd.plume===0&&qd.relight===0);
-  check('launch profile at full thrust away from events',prof(.5).plume===1||Math.abs(prof(.5).t-stageEv.t)<3);
+  check('launch profile at full thrust away from events',prof(cape3dUnwarpAscentTime(plan,stageEv.t-5)).plume===1);
   check('single-stage flights have no staging dip',cape3dStagingThrottle({stageEvents:[]},10).throttle===1);
 }
 
@@ -129,7 +129,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv);
   const snapAt=T=>flight3dPresentationSnapshot(spec,timing,timing.padDur+timing.ascentDur*cape3dUnwarpAscentTime(plan,T));
   updateFlight3DReadout(snapAt(stageEv.t-3)); check('readout says POWERED ASCENT under thrust',el.textContent.includes('POWERED ASCENT'));
   updateFlight3DReadout(snapAt(stageEv.t+.3)); check('readout says MECO during the staging coast',el.textContent.includes('MECO'));
-  updateFlight3DReadout(snapAt(stageEv.t+CINE_SEP_DARK+.3)); check('readout calls the upper-stage ignition',el.textContent.includes('UPPER STAGE IGNITION'));
+  updateFlight3DReadout(snapAt(stageEv.t+dark+.3)); check('readout calls the upper-stage ignition',el.textContent.includes('UPPER STAGE IGNITION'));
   const orbSnap=p=>Object.assign(flight3dPresentationSnapshot(spec,timing,0),{phase:'orbit',phaseProgress:p});
   updateFlight3DReadout(orbSnap(.05)); check('orbit opens on the insertion burn',el.textContent.includes('INSERTION BURN'));
   updateFlight3DReadout(orbSnap(.15)); check('engine cutoff is called out',el.textContent.includes('ENGINE CUTOFF'));

@@ -3,6 +3,7 @@
 const cape3dTrajectoryCache=new Map(), cape3dTrajectoryObjectCache=typeof WeakMap!=='undefined'?new WeakMap():null;
 function cape3dTrajectoryPlan(physics, options){
   if(!physics||!physics.stages||!physics.stages.length) return null;
+  if(options&&options.isOrbital&&!physics.old){ /* OV-P2: to orbit, the flight model flies it */ const k='orbit'+JSON.stringify(physics); let p=cape3dTrajectoryObjectCache&&(cape3dTrajectoryObjectCache.get(physics)||{}).orbit||cape3dTrajectoryCache.get(k); if(!p){ p=orbitPlan(physics); cape3dTrajectoryCache.set(k,p); if(cape3dTrajectoryCache.size>64) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value); } if(cape3dTrajectoryObjectCache) cape3dTrajectoryObjectCache.set(physics,Object.assign(cape3dTrajectoryObjectCache.get(physics)||{},{orbit:p})); return p; }
   const opts=options||{}, variant=(opts.isOrbital?'o':'s')+':' +(Number(opts.reqDv)||0), objectHit=cape3dTrajectoryObjectCache&&cape3dTrajectoryObjectCache.get(physics);
   if(objectHit&&objectHit[variant]) return objectHit[variant];
   const key=JSON.stringify([physics,variant]);

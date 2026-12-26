@@ -34,8 +34,8 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
 // ---------- 3. structuralLoadAssessment: fairing sensitivity ----------
 {
   newGame('engineer');
-  state.stages[0].prop=140; state.stages.push({eng:state.stages[0].eng,prop:32,count:1,dia:state.stages[0].dia});
-  const orbital=MISSIONS.find(x=>x.reqDv>=9000)||curMission();
+  state.stages=[{eng:'solid_castor',prop:12,count:2,dia:1},{eng:'hydrolox_rl10',prop:1.8,count:1,dia:1}]; // small, light and far too strong: it climbs through thick air fast
+  const orbital=MISSIONS.find(x=>x.reqDv>=9000)||curMission(); state.activeMission=orbital.id;
   state.parts.fairing='none';   const none =structuralLoadAssessment(orbital, computeVehicle(), false);
   state.parts.fairing='standard';const std =structuralLoadAssessment(orbital, computeVehicle(), false);
   state.parts.fairing='heavy';  const heavy=structuralLoadAssessment(orbital, computeVehicle(), false);

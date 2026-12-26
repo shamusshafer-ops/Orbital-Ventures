@@ -35,7 +35,7 @@ check('the multiplier follows the frontier, not just the calendar', state.year==
 {
   newGame('engineer'); state.money=500; state.rep=500; state.completed.first_sat=true; toEra(3);
   signPassiveContract('sat_comms'); const c=state.passiveContracts[0], d=passiveDef('sat_comms');
-  check('service fee = margin + allowance at era prices', serviceFee(c,d)===round2(c.income*d.service.every+d.service.allow*eraCostMult()));
+  check('service fee = margin + allowance at era prices', serviceFee(c,d)===round2(c.income*d.service.every+d.service.allow*(missionReachesOrbit(serviceMission(c,d))?ORBIT_ALLOW:1)*eraCostMult()));
 }
 
 // ---- crash programs ----
