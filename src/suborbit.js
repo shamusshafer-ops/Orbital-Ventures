@@ -41,7 +41,7 @@ function subShown(physics,goal,f){
   const points=f.points.map(p=>{ const q=shownPoint(p); q.xKm=Math.max(0,q.xKm); return q; }); if(!points.length) return null;
   if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=(b.t<=cut?.05:.1)*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); }
   const at=t=>points.find(p=>p.t>=t-1e-6)||points[points.length-1], stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.altitudeKm,xKm:p.xKm,vx:p.vx,vy:p.vy}; }), end=points[points.length-1];
-  return {points,stageEvents,throttle:physics.throttle||null,burnoutTime:cut,waits:darkSpans(E),impactTime:end.t,maxAltitudeKm:f.apex/1000,rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:physics.cutoff?f.left:0,airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:false,goal};
+  return {points,stageEvents,throttle:physics.throttle||null,burnoutTime:cut,waits:darkSpans(E),impactTime:end.t,maxAltitudeKm:f.apex/1000,rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:physics.cutoff?f.left:0,airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:false,goal,lost:f.lost||[],ending:{end:f.end,t:f.t,hull:physics.body?f.worst/physics.body.hold:0,parts:f.hardest||0,torn:f.lost||[],...(f.events.find(e=>e.kind==='broke')||null)}};
 }
 
 /* --- on the bench --- */

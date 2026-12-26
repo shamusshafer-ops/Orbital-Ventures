@@ -6380,7 +6380,7 @@ function flightPhysicsSpec(m, vehicle, flown){
   const spec=Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit,goal?{goal}:null);
   if(goal&&flown&&(flown.thrustK||flown.ispK)) spec.kick=subPath(flightPhysicsSpec(m,v,{}),goal).kick; // a weak engine does not know it is weak: it flies the turn that was planned
   const body=m&&!orbitSketch&&!steerBlind?steerBody(m,spec):null; if(body){ spec.body=body; if(spec.kick) spec.kick=bodyKick(flightPhysicsSpec(m,v,{}),goal); }
-  return spec;
+  if(flown&&flown.day&&body) spec.day=flown.day; return spec;
 }
 // #37 Max-Q structural check: the real peak dynamic pressure (kPa) THIS vehicle experiences flying
 // THIS mission's ascent, from the same integrated trajectory the 3D flight uses (drag/thrust/gravity-
@@ -6438,7 +6438,8 @@ function flightReport(m, vehicle, sim, outcome, dockingCapability){
     distanceKm: days>0 ? Math.round(days*86400*29.78) : (m.reqDv>=9000?40000:launchDayDownrangeKm(m,v)) };
   if(outcome&&outcome.flown&&days===0){ report.planKm=Math.max(1,Math.round(outcome.flown.planKm)); report.distanceKm=Math.max(1,Math.round(outcome.flown.km)); report.flown=outcome.flown; }
   else if(outcome&&outcome.hand&&days===0&&(m.reqDv||0)<9000) report.distanceKm=Math.max(1,Math.round(outcome.hand.km));
-  if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v,outcome.flown,outcome.fault&&outcome.fault.t);
+  if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v,flownBy(outcome),outcome.fault&&outcome.fault.t);
+  if(outcome&&outcome.torn) report.torn=tornText(outcome.torn);
   if(docking.operations.length) report.docking={phase:FLIGHT_PHASE_LABEL.docking,count:docking.operations.length,guidance:docking.guidance,
     operations:docking.presentation.map(plainRecord)};
   return report;
@@ -6773,7 +6774,7 @@ function ascentLossPoint(m,v,flown,t){
 const endedInClimb=o=>!!o&&o.failPhase==='ascent'&&/^(loss|abort|scrub)$/.test(o.kind); // a partial flew on
 const lossPointText=p=>`T+${Math.round(p.t)} s, ${kmText(p.altitudeKm)} up, ${kmText(p.distanceKm)} downrange`;
 const kmText=x=>x<1?`${Math.round(x*1000)} m`:x<100?`${x.toFixed(1)} km`:`${Math.round(x).toLocaleString()} km`;
-function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability){ /* Phase 2: the roll uses the hidden truth; everything else shows belief */
+function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability,sky){ /* Phase 2: the roll uses the hidden truth; everything else shows belief */
   let out; _hazardTruth=true; try{ out=resolveFlightCore(m,v,sim,crewed,relPenalty,dockingCapability); } finally{ _hazardTruth=false; }
   /* OV-F1: the odds the player was shown. The true ones would say whether a hidden flaw exists, which an inspection charges for */
   const known=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability), shown={rel:known.R,phases:flightPhaseBreakdown(known)};
@@ -6782,9 +6783,9 @@ function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability){ /* Phase 
   out=outTell(out,m); if(!out.certain) out=abortToOrbit(out,m);
   /* OV-F2: what broke and how the flight went. The seed comes from the campaign's own stream without advancing it, so the odds and every later draw are untouched */
   const rnd=sideDraws(((Number(state.randomState)||0)^((state.flights||0)*7919)^0x5bd1e995)>>>0);
-  const flown=drawFlown(m,v,out,rnd); if(flown) out.flown=flown;
-  const fault=out.kind!=='success'&&out.subsystem?drawFault(m,v,out,rnd,flown):null; if(fault) out.fault=fault;
-  if(endedInClimb(out)){ const at=ascentLossPoint(m,v,flown,fault&&fault.t); if(at) out.lost=at; }
+  const day=sky&&!out.steer?skyDay(m,sky):null, flown=drawFlown(m,v,out,rnd,day); if(flown) out.flown=flown; out=dayTell(m,v,out,crewed,day);
+  const fault=out.kind!=='success'&&out.subsystem?drawFault(m,v,out,rnd,flownBy(out)):null; if(fault) out.fault=fault;
+  if(endedInClimb(out)){ const at=ascentLossPoint(m,v,flownBy(out),fault&&fault.t); if(at) out.lost=at; }
   return out;
 }
 /* Phase 3 — Digital Computer: a flight computer that can re-plan the ascent saves some upper-stage and staging
@@ -7003,7 +7004,7 @@ function setLaunchPolicy(id){ if(!LAUNCH_POLICIES[id]) return; state.launchPolic
 function policyChoice(kind, info){
   const p=launchPolicy(); if(p==='manual'||kind==='anomaly'||kind==='rescue') return null;
   info=info||{};
-  if(kind==='weather'){ if(p==='cautious') return 'scrub'; if(p==='bold') return 'launch'; return (info.penalty||0)>=POLICY_WEATHER_SCRUB_AT?'scrub':'launch'; }
+  if(kind==='weather'){ if(p==='cautious') return 'scrub'; if(p==='bold') return (info.penalty||0)>=.5?'scrub':'launch'; /* nobody flies into a wind that is sure to break it */ return (info.penalty||0)>=POLICY_WEATHER_SCRUB_AT?'scrub':'launch'; }
   if(kind==='live'){ if(!info.survivableAbort) return 'press'; if(p==='cautious') return (info.crewed||info.recoverable)?'abort':'press'; if(p==='bold') return 'press'; return info.crewed?'abort':'press'; } /* P1 fix: an abort of an uncrewed, unrecoverable vehicle saves nothing — press on rolls the flight as-is, the abort guarantees the loss */
   if(kind==='reserve'){ if(p==='cautious') return 'burn'; if(p==='bold') return 'bank'; return info.crewed?'burn':'bank'; }
   if(kind==='orbit'){ const ok=id=>(info.enabled||[]).includes(id); if(p!=='cautious'&&ok('raise')) return 'raise'; return ok('circularize')?'circularize':null; }
@@ -7033,8 +7034,8 @@ const WEATHER_CONDITIONS=[
 ];
 function rollWeather(m){
   if(_devForceWeather){ _devForceWeather=false; // dev menu: single-shot forced adverse weather (a real WEATHER_CONDITIONS entry)
-    const adv=WEATHER_CONDITIONS.find(c=>c.id!=='go')||WEATHER_CONDITIONS[0];
-    return {id:adv.id, label:adv.label, adverse:true, penalty:adv.penalty||0.1, clear:adv.clear||1, detail:(adv.detail||'')+' (dev-forced scrub)'};
+    const adv=WEATHER_CONDITIONS.find(c=>c.id==='storm')||WEATHER_CONDITIONS[0];
+    const sky={kind:adv.id,seed:skySeed(m)}; _sky=sky; return skyCheck(m,{id:adv.id, label:adv.label, adverse:true, penalty:adv.penalty||0.1, clear:adv.clear||1, detail:(adv.detail||'')+' (dev-forced scrub)'},sky);
   }
   const total=WEATHER_CONDITIONS.reduce((a,c)=>a+c.weight,0);
   let r=campaignRandom()*total, pick=WEATHER_CONDITIONS[0];
@@ -7043,7 +7044,7 @@ function rollWeather(m){
   // Challenger anchor: cold + solid strap-on boosters → field-joint O-ring risk
   const solidBoost=boostersFitted() && ENGINES[state.boosters.eng] && ENGINES[state.boosters.eng].solid;
   if(pick.id==='cold' && solidBoost){ penalty+=0.06; detail+=' The solid boosters’ field-joint O-rings stiffen dangerously in the cold (the Challenger lesson, 1986).'; }
-  return {id:pick.id, label:pick.label, adverse:pick.id!=='go', penalty, clear:pick.clear||1, detail};
+  const sky={kind:pick.id,seed:skySeed(m)}; _sky=sky; return skyCheck(m,{id:pick.id, label:pick.label, adverse:pick.id!=='go', penalty, clear:pick.clear||1, detail},sky);
 }
 // E1.2 slice C: holds at pad-start (before the countdown even ramps) instead of a page modal
 // before the overlay opens at all — the range-weather call is the very first thing about a launch.
@@ -7061,11 +7062,11 @@ function showWeatherModal(m,wx){
     return { title:'HOLD AT T-31s — WEATHER GO / NO-GO', color:themeColor('warn'),
       lines:[ `Countdown holding at the built-in T-31s hold for the range poll.`,
               `Range weather: ${wx.label}.`, wx.detail,
-              `Scrubbing waits ~${wx.clear} month${wx.clear>1?'s':''}. Flying through it costs −${pen}% reliability, this flight only.` ],
+              `Scrubbing waits ~${wx.clear} month${wx.clear>1?'s':''}. ${wx.breaks?'A pilot by hand might do better.':wx.flown?'Nothing else about the odds changes.':`Flying through it costs −${pen}% reliability, this flight only.`}` ],
       buttons:[
         {label:`Stand down & recycle (${wx.clear} mo) — retain this hull`, ghost:true, action:()=>scrubLaunch(args.txnId,args.revision)},
-        {label:`Launch anyway (−${pen}% reliability)`, action:()=>launchAnyway(args.txnId,args.revision)},
-        ...(btb?[{label:`${directorName(m)} (By-the-Book): procedural recycle — ${WX_RECYCLE_DAYS} days, −${Math.round(pen*WX_RECYCLE_PENALTY_MULT)}%`, ghost:true, action:()=>procRecycleLaunch(args.txnId,args.revision)}]:[]),
+        {label:wx.breaks?'Launch anyway — it is likely to be lost':wx.flown?'Launch anyway':`Launch anyway (−${pen}% reliability)`, action:()=>launchAnyway(args.txnId,args.revision)},
+        ...(btb?[{label:`${directorName(m)} (By-the-Book): procedural recycle — ${WX_RECYCLE_DAYS} days${wx.flown||wx.breaks?'':`, −${Math.round(pen*WX_RECYCLE_PENALTY_MULT)}%`}`, ghost:true, action:()=>procRecycleLaunch(args.txnId,args.revision)}]:[]),
       ] };
   }});
 }
@@ -7073,8 +7074,8 @@ function launchAnyway(txnId,revision){
   if(!_pendingLaunch) return; const p=_pendingLaunch;
   if(state.launchTxn){ const selected=selectLaunchDecision('weather','launch',txnId,revision); if(!selected.ok||selected.replay) return; }
   _pendingLaunch=null; hideModal();
-  log('note',`${p.m.name}: launch director polled GO despite ${p.wx.label.toLowerCase()} — flying with a ${Math.round(p.wx.penalty*100)}% reliability penalty.`);
-  proceedLaunch(p.m,p.v,p.sim,p.windowQuality,p.wx.penalty,p.prebuilt,p.hullId);
+  log('note',`${p.m.name}: launch director polled GO despite ${p.wx.label.toLowerCase()} — ${p.wx.flown||p.wx.breaks?'the wind will tell':`flying with a ${Math.round(p.wx.penalty*100)}% reliability penalty`}.`);
+  _sky=p.wx.sky||null; proceedLaunch(p.m,p.v,p.sim,p.windowQuality,p.wx.flown?0:p.wx.breaks?.08:p.wx.penalty,p.prebuilt,p.hullId);
 }
 const WX_RECYCLE_DAYS=7, WX_RECYCLE_PENALTY_MULT=0.5;
 function procRecycleLaunch(txnId,revision){
@@ -7084,7 +7085,7 @@ function procRecycleLaunch(txnId,revision){
     _pendingLaunch=null; hideModal(); dismissAnim();
     advanceTransactionDays(WX_RECYCLE_DAYS);
     log('note',`${p.m.name}: ${directorName(p.m)} ran a procedural recycle — ${WX_RECYCLE_DAYS} days, and the worst of the ${p.wx.label.toLowerCase()} passed.`);
-    proceedLaunch(p.m,p.v,p.sim,p.windowQuality,round2(p.wx.penalty*WX_RECYCLE_PENALTY_MULT),p.prebuilt,p.hullId);
+    _sky=null; proceedLaunch(p.m,p.v,p.sim,p.windowQuality,p.wx.flown?0:round2((p.wx.breaks?.08:p.wx.penalty)*WX_RECYCLE_PENALTY_MULT),p.prebuilt,p.hullId);
     return true;
   });
 }
@@ -7102,7 +7103,7 @@ function scrubLaunch(txnId,revision){
       state.launchTxn.receipts.weatherRecycle={applied:true,days:daysFor(p.wx.clear),atAbs:absDay()};
     }
     log('note',`${p.m.name}: scrubbed for weather (${p.wx.label}). Waited ${p.wx.clear} mo; the front passed.`);
-    proceedLaunch(p.m,p.v,p.sim,p.windowQuality,0,p.prebuilt,p.hullId);
+    _sky=null; proceedLaunch(p.m,p.v,p.sim,p.windowQuality,0,p.prebuilt,p.hullId);
     return true;
   });
 }
@@ -8069,6 +8070,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   else if(!tx) recordPadLaunch();
   if(tx) markHullLaunched(hullId,m.id,tx.id);
   else markHullLaunched(hullId,m.id);
+  const sky=_sky||{kind:'go',seed:skySeed(m)}; _sky=null; /* OV-P3c: the wind it goes into */
   state.flights++;
   state.lastFlightAbs=absMonth(); // economy tension: windfall events require recent activity
   if(!prebuilt){ // #7 final: a hangar vehicle already registered its cadence load + materials when it was queued
@@ -8084,7 +8086,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   const docking=dockingMissionCapability(m,tx&&tx.spec&&tx.spec.docking);
   // M16: subsystem-based reliability — which subsystem (if any) fails decides the story
   const team=freezeFlightTeam(m,tx); _flightTeamLive=team; /* Phase 5 */
-  const outcome=tx&&tx.outcome?plainRecord(tx.outcome):resolveFlight(m,v,sim,crewed,weatherPenalty,docking); // outcome locks at launch-time tech and frozen docking fitment
+  const outcome=tx&&tx.outcome?plainRecord(tx.outcome):resolveFlight(m,v,sim,crewed,weatherPenalty,docking,sky); // outcome locks at launch-time tech and frozen docking fitment
   if(staticFixFor(m)){ state.staticFixBonus=0; state.staticFixEng=null; }
   consumeSubsysTestCredits(m,v,sim,crewed); /* Phase 2: an integrated-test credit is spent by each real flight that flies its subsystem */
   // Time Granularity slice 4: the flight now occupies its REAL calendar duration — the cruise/ops days.
@@ -8175,7 +8177,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
     recovering: recoveryActive(m) && state.stages.length>1,
     hasCapsule: !!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
-    reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m),
+    reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,null,flownBy(state.launchTxn&&state.launchTxn.outcome)),
     night: rnd()<nightLaunchChance(), // #38: era-scaled chance of a night launch (visuals only)
     rng: { wind:(rnd()-0.5)*0.9, windFreq:1.4+rnd()*1.6, windPhase:rnd()*6.283,
            pitchJitter:(rnd()-0.5)*0.16, sep:state.stages.map(()=>(rnd()-0.5)*0.06),
@@ -8522,7 +8524,7 @@ function finalizeLaunch(ctx, ops){
     recovering: resolution.vehicleDisposition==='recovered' && snapStages.length>1 && failPhase!=='ascent',
     hasCapsule: resolution.crewCapsuleFitted!=null?resolution.crewCapsuleFitted:!!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
-    reqDv: m.reqDv||9400, failT:endedInClimb(outcome)?outcome.failAt!=null?outcome.failAt:outcome.fault?outcome.fault.t:null:null, physics:handPhysics(ctx)||flightPhysicsSpec(m,v,outcome.flown), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
+    reqDv: m.reqDv||9400, failT:endedInClimb(outcome)?outcome.failAt!=null?outcome.failAt:outcome.fault?outcome.fault.t:null:null, physics:handPhysics(ctx)||flightPhysicsSpec(m,v,flownBy(outcome)), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
     docking:plainRecord(ctx.docking||null),rendezvous:plainRecord(ctx.docking&&ctx.docking.presentation||[]),
     // #38: reuse the earlier roll if a live decision (weather/live-call/rescue) already opened this
     // overlay — resumeFlightForDecision's Object.assign would otherwise clobber A.spec.night mid-flight,

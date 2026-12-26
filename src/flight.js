@@ -626,6 +626,7 @@ function flightReportCard(spec, final){
   if(!host&&document.createElement){ host=document.createElement('aside'); host.id='flightReportCard'; host.className='flight-report-card'; wrap.appendChild(host); }
   if(!host) return false; const r=spec.report||{}, failed=final&&!spec.success;
   const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],...(failed&&r.lost?[['ENDED AT','T+'+Math.round(r.lost.t)+' s'],['HEIGHT',kmText(r.lost.altitudeKm)],['DISTANCE',kmText(r.lost.distanceKm)]]:[[final&&(!failed||r.flown)?'DISTANCE':'PLANNED DISTANCE',(x=>x?x.toLocaleString()+' km':'—')(final||!r.planKm?r.distanceKm:r.planKm)]])];
+  if(final&&r.torn) rows.push(['TORN OFF',r.torn]);
   if(final&&r.flown&&!r.lost){ rows.splice(-1,0,['PLANNED',r.planKm.toLocaleString()+' km']); if(r.flown.aim) rows.push(['RECOVERY SHIP',r.flown.aim+' km'+(r.flown.hit?' ✓':'')]); }
   if(r.docking&&r.docking.count) rows.push(['DOCKING',r.docking.count+' operation'+(r.docking.count===1?'':'s')+' · '+r.docking.guidance]);
   if(final&&failed) rows.push(['FAILURE',r.subsystem||'mission anomaly']);
@@ -1210,7 +1211,7 @@ function openFlightForDecision(ctx, decision){
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
     recovering:false, hasCapsule: !!(state.research.crew_capsule || ctx.crewed),
-    isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000), reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,ctx.v,ctx.outcome&&ctx.outcome.flown),
+    isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000), reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,ctx.v,flownBy(ctx.outcome)),
     // 2026-11-14: the planned (pre-outcome) card, so the overlay shows payload/liftoff/Δv/TWR while a
     // decision holds the launch instead of a column of dashes. Replaced by the real report on resume.
     report:(()=>{ try{ return flightReport(m,ctx.v,ctx.sim||null,null,ctx.docking); }catch(e){ return {}; } })(),

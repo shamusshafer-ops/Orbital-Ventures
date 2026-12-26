@@ -1,15 +1,15 @@
 /* OV-P3: what a rocket has to steer with, and how it flies because of it. Turns the design on the bench into the body that flight-body.js flies.
    A fixed fin only keeps it straight. An engine that swings, a steering motor, a moving fin or a gas jet can turn it, each only where it works. */
 /* An engine's listed weight includes the frame that holds it; about 60% of it hangs below the tank. */
-const JET_PUSH=110, FIN_TURN=20; // N for a jet on a stage one metre wide; degrees
+const JET_PUSH=110, FIN_TURN=20, SKIN_TOUGH=320; // N for a jet on a stage one metre wide; degrees; kPa a small part outside can stand
 
 /* The rocket for mission m, in the shape flight-body.js wants. Null when there is no drawn hull to go by. */
 function steerBody(m,spec){
   const l=outLayout(m), H=l&&l.hulls; if(!H||H.length!==spec.stages.length) return null; const items=l.items, last=H.length-1, bst=items.find(t=>t.kind==='booster'), swing=id=>((ENGINES[id]||{}).swing||0)*Math.PI/180, crew=m&&m.crew>0;
   const engAt=i=>items.filter(t=>t.kind==='engine').sort((a,b)=>a.y-b.y)[i], hulls=H.map((h,i)=>{ const s=spec.stages[i], e=ENGINES[s.engine]||{}, at=engAt(i); return {y0:h.y0,H:h.H,D:h.D,foot:at?at.y+at.h*.6:Math.max(0,h.y0-h.D*.5),eng:(e.mass||0)*600*s.count,swing:swing(s.engine),roll:s.count>1||!!e.vanes}; });
-  const top=l.height, head=H[last].y0+H[last].H, noseD=H[last].D, parts=outSpread(state.outside?state.outside.parts:outStock(l),H).map(p=>({st:p.p.st,y:p.Y,a:p.a*Math.PI/180,r:Math.hypot(p.x,p.z),kg:outShell(p)*1000,fuel:outFuel(p)*1000,push:(p.d.push||0)*1000*p.s*p.s,jets:p.d.jets?JET_PUSH*p.s*p.s:0,spin:!!p.d.spin,
-    fin:p.d.fin?{slope:FIN_FLAT(p.d.fin,p.p.k)*Math.PI/4*H[p.p.st].D**2,area:(p.d.fin[0]+p.d.fin[1])/2*p.d.fin[2]*p.s*p.s,move:p.d.move?FIN_TURN*Math.min(1.2,p.d.move)*Math.PI/180:0}:0}));
-  const ribs=parts.length?outSpread(state.outside?state.outside.parts:[],H).filter(p=>p.d.rib).length:0;
+  const top=l.height, head=H[last].y0+H[last].H, noseD=H[last].D, tail=Math.max(1,...outStock(l).map(p=>p.k)), all=outSpread(state.outside?state.outside.parts:outStock(l),H), mount=t=>(t.d.hold*Math.pow(t.s,2.4)+all.filter(e=>e.d.brace&&e.p.st===t.p.st&&hullTurn(e.a,t.a)<12&&Math.abs(e.y-t.y)<t.h/2).reduce((n,e)=>n+e.d.brace*Math.pow(e.s,2.4),0))*1000*FM_G0, parts=all.map(p=>({st:p.p.st,y:p.Y,a:Math.PI-p.a*Math.PI/180,r:Math.hypot(p.x,p.z),kg:outShell(p)*1000,fuel:outFuel(p)*1000,push:(p.d.push||0)*1000*p.s*p.s,jets:p.d.jets?JET_PUSH*p.s*p.s:0,spin:!!p.d.spin,
+    fin:p.d.fin?{slope:FIN_FLAT(p.d.fin,p.p.k)*Math.PI/4*H[p.p.st].D**2,area:(p.d.fin[0]+p.d.fin[1])/2*p.d.fin[2]*p.s*p.s,move:p.d.move?FIN_TURN*Math.min(1.2,p.d.move)*Math.PI/180:0,tol:p.d.tol*1000,lim:p.d.tol*1000/outBig(p,tail)}:0,what:outName(p.d,1),mount:p.d.fuel?mount(p):0,tough:p.d.fin||p.d.fuel||p.d.rib||p.d.low||p.d.brace?0:SKIN_TOUGH*1000}));
+  const ribs=parts.length?all.filter(p=>p.d.rib).length:0;
   const fine=o=>JSON.parse(JSON.stringify(o,(k,x)=>typeof x==='number'?Math.round(x*1e5)/1e5:x));
   return fine({top,noseD,noseLen:Math.max(noseD,Math.min(top-head,noseD*3)),load:{y:(head+top)/2,len:top-head},hulls,parts,hold:FB_HOLD*Math.max(.7,Math.min(2.5,11/(top/Math.max(...H.map(h=>h.D)))))*(1+.25*Math.min(1,ribs/6/H.length)),
     boosters:spec.boosters&&bst?{y0:bst.y,H:bst.h,r:Math.hypot(bst.x||0,bst.z||0)||H[0].D/2+(bst.D||1)/2,side:(bst.D||1)*bst.h*Math.min(2,spec.boosters.count),swing:swing(spec.boosters.engine)}:null});
@@ -26,10 +26,17 @@ function steerPlan(p,goal){ return bodyKeep((steerRough?'rough':'turn')+bodyKey(
 const bodyKick=(p,goal)=>steerPlan(p,goal).kick;
 /* How that flight ends with the tanks run dry: {end, ok, margin, km, worst, ...}. Null for a record without a body. */
 function bodySolve(p,goal){ if(!p.body||steerBlind||orbitSketch) return null; return bodyKeep((steerRough?'near':'end')+bodyKey(p,goal),()=>{ const v=fmVehicleOf(p); let f=goal?null:fbFly(v,p.body,Object.assign({},orbitSolve(p).plan,{every:1e9})); if(!f||!(f.ok&&f.margin>500&&f.trim<100)) f=fbFly(v,p.body,Object.assign({},steerPlan(p,goal),{every:1e9})); const e=f.events.find(x=>x.kind==='broke'); return {end:f.end,ok:f.ok,margin:f.margin,trim:f.trim,km:goal?bodyKm(goal,f):0,worst:f.worst/p.body.hold,maxQ:f.maxQ/1000,t:f.t,q:e?e.q/1000:0,stage:e?e.index:0}; }); }
+/* The turn as it goes in still air: what the computer has in its memory when the wind blows. Up to the moment the engine stops or it steers for the orbit. */
+const pitchProgram=(p,goal,kick,hop)=>bodyKeep('prog'+kick+(hop===undefined?'':hop)+bodyKey(p,goal),()=>{ const f=fbFlight(fmVehicleOf(p),p.body,Object.assign({},steerPlan(p,goal),{kick,quick:false},hop===undefined?null:{hop},{quick:false,every:.5,top:false})), out=[]; for(let n=0;n<200000&&f.step()&&!f.aimed&&!f.off;n++); for(const q of f.points) out.push({t:q.t,nose:Math.asin(Math.max(-1,Math.min(1,q.X[0]*q.up[0]+q.X[1]*q.up[1]+q.X[2]*q.up[2]))),path:Math.asin(Math.max(-1,Math.min(1,q.climb)))}); return out; });
 /* A launch record flown for the screen and the debrief: the body if it has one, else the point. */
+/* The turn for this day's wind. The winds are measured before a launch: when the usual turn does not reach orbit in them, another lean, or a climb without the coast, is flown instead. */
+function dayPlan(p,goal){
+  const s=steerPlan(p,goal), as=(kick,hop)=>({day:p.day,kick,hop,prog:pitchProgram(p,goal,kick,hop)}); if(goal){ const kick=p.kick||s.kick; return {day:p.day,kick,prog:pitchProgram(p,goal,kick)}; }
+  return bodyKeep('day'+JSON.stringify(p.day)+bodyKey(p,goal),()=>{ const v=fmVehicleOf(p), H=!!s.hop; let best=null; for(const [k,hop] of [[1,H],[1,!H],[.95,H],[1.05,H],[.92,!H],[1.08,!H],[.85,H],[.85,!H]]){ const q=as(s.kick*k,hop), f=fbFly(v,p.body,Object.assign({},s,{quick:false,every:1e9,top:false,throttle:p.throttle},q)), x=f.end==='broke'?-20000+f.t:f.margin; if(!best||x>best.x) best={x,q}; if(f.ok&&f.margin>50) break; } return best.q; });
+}
 function flyRecord(p,goal){
   if(!p.body){ const s=goal?null:orbitSolve(p), more=p.throttle?{throttle:p.throttle}:null; return fmFly(fmVehicleOf(p),goal?{kick:p.kick||subPath(p,goal).kick,dip:30,spin:p.spin,cutoff:p.cutoff||0,throttle:p.throttle}:more?Object.assign({},s.plan,more):s.plan); }
-  const plan=Object.assign({},steerPlan(p,goal),{quick:false,every:.25,top:false,throttle:p.throttle}); if(goal){ plan.cutoff=p.cutoff||0; if(p.kick) plan.kick=p.kick; } return fbFly(fmVehicleOf(p),p.body,plan);
+  const plan=Object.assign({},steerPlan(p,goal),{quick:false,every:.25,top:false,throttle:p.throttle}); if(goal){ plan.cutoff=p.cutoff||0; if(p.kick) plan.kick=p.kick; } if(p.day) Object.assign(plan,dayPlan(p,goal)); return fbFly(fmVehicleOf(p),p.body,plan);
 }
 /* An empty stage hangs on for a moment before it is let go. On screen the two are one, unless the wait is long. */
 function shownEvents(E){ const out=[]; E.forEach((e,i)=>{ if(e.kind==='dry'){ const s=E.slice(i+1).find(x=>x.kind==='stage'); if(!s||s.t-e.t>FM_SEP_GAP) out.push(Object.assign({},e,{kind:'cut'})); return; } const d=e.kind==='stage'&&E.slice(0,i).reverse().find(x=>x.kind==='dry'&&x.index===e.index); out.push(d&&e.t-d.t<=FM_SEP_GAP?Object.assign({},e,{t:d.t}):e); }); return out; }
@@ -77,7 +84,7 @@ const engineSwingText=e=>e.swing?`It leans ${e.swing}° each way to steer${e.van
 function steerWith(m,i){ const s=state.stages[i], e=s&&ENGINES[s.eng]; if(!e) return ''; const l=outLayout(m), P=(state.outside?state.outside.parts:l?outStock(l):[]).filter(p=>OUT_PARTS[p.def]), on=f=>P.some(p=>f(OUT_PARTS[p.def],p)), out=[];
   if(e.swing) out.push(`its engine, ${e.swing}°`); if(on((d,p)=>d.push&&p.st===i)) out.push('steering motors'); if(on((d,p)=>d.fin&&d.move&&p.st>=i)) out.push('moving fins, in air'); if(on((d,p)=>d.jets&&p.st===i)) out.push('gas jets'); if(i>0&&!e.swing&&on((d,p)=>d.spin&&p.st===i)) out.push('its spin, held still'); return out.length?out.join(', '):'nothing'; }
 function steerRowsHTML(m){ return state.stages.map((s,i)=>`<div class="shop-row"><span>${state.stages.length>1?`Stage ${i+1} steers`:'Steers'} with</span><b>${steerWith(m,i)}</b></div>`).join(''); }
-const steerFixHTML=m=>{ const r=steerRead(m); return r&&r.doom&&/balance|steering/.test(r.doom.part)?'<div class="hangar-row"><button class="btn ghost" type="button" onclick="steerFixApply()" title="Adds the lightest fins or steering motors you have that keep it straight">Make it steerable</button></div>':''; };
+const steerFixHTML=m=>{ const r=steerRead(m); return r&&!r.doom?windFixHTML(m):r&&r.doom&&/balance|steering/.test(r.doom.part)?'<div class="hangar-row"><button class="btn ghost" type="button" onclick="steerFixApply()" title="Adds the lightest fins or steering motors you have that keep it straight">Make it steerable</button></div>':''; };
 function steerFixApply(){
   if(!guardOrdinaryAction('Vehicle redesign')) return false; const m=curMission(), fix=steerFix(m), say=t=>{ if(hangarBuilding()) hangarSay(t); else announceAction(t); };
   if(!fix){ say('No fins or motors you have today can hold this one. Give it more propellant, a longer body, or a gentler engine.'); return false; }

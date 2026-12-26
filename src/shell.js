@@ -341,7 +341,7 @@ function showHotkeyHelp(){
       ${row('Esc','Close a dialog, or go back')}
       ${row('← →','During a flight: slower, faster. Every launch starts in real time')}
       ${row('Space','Launch the ready mission — or pause the clock when it is auto-running (or skip/continue a playback). On the pad: launch, then skip the countdown')}
-      ${row('W S A D Q E','Flying by hand: nose down, up, left, right, roll. R F throttle, X engine, T autopilot, P pause')}
+      ${row('W S A D Q E','Flying by hand: nose down, up, left, right, roll. R F throttle, X engine, T autopilot, C raw control, P pause')}
       ${row('p','Pause / resume the clock (any scene)')}
       ${row('+ / −','Time-warp up / down (day → week → month), except on R&amp;D')}
       ${row('F1 / F2 / F3','Advance a day / week / month (press again to auto-run)')}

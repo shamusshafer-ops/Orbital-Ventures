@@ -42,13 +42,13 @@ function cutoffForecast(m,v){
   return {cmd,km:plan.rangeKm,highKm:plan.maxAltitudeKm,burn:plan.burnoutTime,spreadKm:Math.hypot(timer,thrust)};
 }
 /* The flight as it went: the command, then the timer, then the engine's own scatter, then any fault, each with the distance it moved. */
-function drawFlown(m,v,out,rnd){
+function drawFlown(m,v,out,rnd,day){
   if(!cutoffApplies(m)) return null; const tri=()=>rnd()-rnd(), cmd=cutoffCommand(m,v), te=tri()*timerError(), thrustK=1+THRUST_SCATTER*tri(), ispK=1+ISP_SCATTER*tri(), early=.12+.2*rnd();
   const last=state.stages[state.stages.length-1], base=flightPlanFor(m,v,{cutoff:cmd}); if(!base||!base.airborne) return null;
   const at=cmd?cmd+te:0, r1=flightPlanFor(m,v,{cutoff:at}), r2=flightPlanFor(m,v,{cutoff:at,thrustK,ispK}), ev=r2.stageEvents;
   const faulty=out.kind==='partial'&&out.subsystem==='avionics'&&!(ENGINES[last.eng]&&ENGINES[last.eng].solid), cutoff=faulty?Math.max((ev.length?ev[ev.length-1].t:0)+.6,r2.burnoutTime*(1-early)):at;
-  const r3=faulty?flightPlanFor(m,v,{cutoff,thrustK,ispK}):r2, aim=rangeAim(m);
-  return {cmd,timer:cmd?te:0,thrustK,ispK,cutoff,faulty,planKm:base.rangeKm,timerKm:r1.rangeKm-base.rangeKm,scatterKm:r2.rangeKm-r1.rangeKm,faultKm:r3.rangeKm-r2.rangeKm,km:r3.rangeKm,aim,hit:!!aim&&out.kind==='success'&&Math.abs(r3.rangeKm-aim)<=aim*AIM_TOL};
+  const r3=faulty?flightPlanFor(m,v,{cutoff,thrustK,ispK}):r2, aim=rangeAim(m), r4=day?flightPlanFor(m,v,{cutoff,thrustK,ispK,day}):r3;
+  return {cmd,timer:cmd?te:0,thrustK,ispK,cutoff,faulty,planKm:base.rangeKm,timerKm:r1.rangeKm-base.rangeKm,scatterKm:r2.rangeKm-r1.rangeKm,faultKm:r3.rangeKm-r2.rangeKm,windKm:r4.rangeKm-r3.rangeKm,km:r4.rangeKm,aim,hit:!!aim&&out.kind==='success'&&Math.abs(r4.rangeKm-aim)<=aim*AIM_TOL};
 }
 const signedKm=x=>(x<0?'−':'+')+kmText(Math.abs(x));
 function flownText(f){
@@ -56,6 +56,7 @@ function flownText(f){
   if(f.cmd) by.push(Math.abs(f.timer)<.005?'the timer was on time':`the timer ran ${Math.abs(f.timer).toFixed(2)} s ${f.timer<0?'early':'late'} (${signedKm(f.timerKm)})`);
   by.push(`the engine gave ${Math.abs((f.thrustK-1)*100).toFixed(1)}% ${f.thrustK<1?'less':'more'} thrust than planned (${signedKm(f.scatterKm)})`);
   if(f.faulty) by.push(`a guidance fault shut the engine down early (${signedKm(f.faultKm)})`);
+  if(Math.abs(f.windKm||0)>=.05) by.push(`the wind carried it (${signedKm(f.windKm)})`);
   const list=by.length>1?by.slice(0,-1).join(', ')+' and '+by[by.length-1]:by[0];
   return `${f.cmd?`Set to cut off at T+${f.cmd.toFixed(1)} s`:'Set to run dry'}, for ${kmText(f.planKm)}. It landed at ${kmText(f.km)}: ${list}.`;
 }

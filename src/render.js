@@ -2694,7 +2694,7 @@ float ovCloudCover(vec3 dir,float seed,float cover){
   vec3 Q=P+w*1.25;
   float f=fbm(Q*.8+S)*.52+fbm(Q*2.6+S*1.3)*.28+fbm(Q*9.0+S*.7)*.14+fbm(Q*34.0)*.06;
   float lat=abs(dir.y);
-  f+=.07*exp(-pow(lat/.12,2.0))-.09*exp(-pow((lat-.42)/.13,2.0))+.07*exp(-pow((lat-.8)/.14,2.0));
+  f+=.07*exp(-ovSq(lat/.12))-.09*exp(-ovSq((lat-.42)/.13))+.07*exp(-ovSq((lat-.8)/.14));
   return smoothstep(cover,cover+.17,f);
 }`;
 const CAPE3D_CLOUD_SHELL_LIFT_KM=9;
@@ -2707,7 +2707,7 @@ function cape3dCloudShell(earth,radius,kmPerUnit,segW,segH){
       void main(){
         float c=ovCloudCover(vDir,uSeed,uCover); if(c<.003) discard;
         vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP), L=normalize(uSun); float ndl=dot(N,L), nv=max(dot(N,V),0.0);
-        float lit=smoothstep(-.08,.26,ndl), band=exp(-pow((ndl-.03)/.13,2.0));
+        float lit=smoothstep(-.08,.26,ndl), band=exp(-ovSq((ndl-.03)/.13));
         vec3 sunCol=mix(vec3(1.0),vec3(1.0,.55,.33),band*.85);
         float thick=smoothstep(.2,1.0,c);
         vec3 col=mix(vec3(.80,.84,.90),vec3(.98,.985,1.0),thick)*sunCol*(lit*1.1+.018);
@@ -2740,7 +2740,7 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
         c=clamp(c*uClouds2,0.0,1.0);
         float d=fbm(P/9.0)*.6+fbm(P/2.3)*.4; day*=1.0+(d-.5)*.5*uDetail*(1.0-ocean);
         day=mix(day,day*vec3(.72,.88,1.05),ocean*.55);
-        float lit=smoothstep(-.06,.24,ndl), band=exp(-pow((ndl-.03)/.13,2.0));
+        float lit=smoothstep(-.06,.24,ndl), band=exp(-ovSq((ndl-.03)/.13));
         vec3 sunCol=mix(vec3(1.0),vec3(1.0,.52,.30),band*.85);
         vec3 ground=day*sunCol*(lit*1.08+.012)*(1.0-c*.38);
         if(uShellOn>.5) ground*=1.0-ovCloudCover(normalize(vObjPos),uShellSeed,uShellCover)*.32; /* the weather layer's shade on the ground */
@@ -2989,6 +2989,7 @@ function cape3dTerrainGeometry(plan,coastX,origin,tierName){
   return geo;
 }
 const CAPE3D_TERRAIN_GLSL=`
+float ovSq(float x){ return x*x; }
 float tHash(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 float tN(vec2 x){ vec2 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(tHash(i),tHash(i+vec2(1,0)),f.x),mix(tHash(i+vec2(0,1)),tHash(i+vec2(1,1)),f.x),f.y); }
 float tFbm(vec2 p){ return .5*tN(p)+.27*tN(p*2.03+5.1)+.15*tN(p*4.07+1.7)+.08*tN(p*8.13+9.3); }`;
@@ -3001,7 +3002,7 @@ function cape3dTerrainMaterial(opts){
     uDirt:{value:col(0x7d6a4c)},uRock:{value:col(0x8a8378)},uSandDry:{value:col(0xe3d3a6)},uSandDune:{value:col(0xcdbb8a)},uSandWet:{value:col(0x9d8b66)},uMud:{value:col(0x4f5238)},
     uShallow:{value:col(0x58b3b0)},uDeep:{value:col(0x0f4a6e)},uLagoonShallow:{value:col(0x5d8f7c)},uLagoonDeep:{value:col(0x2c5f6e)},uFoam:{value:col(0xf3fbfc)},uHazeCol:{value:new THREE.Color(0x9fc0d8)}};
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,metalness:0});
-  mat.userData.terrainUniforms=u; mat.userData.capeKeepDepth=true; mat.customProgramCacheKey=()=>'ov-cape-terrain-3';
+  mat.userData.terrainUniforms=u; mat.userData.capeKeepDepth=true; mat.customProgramCacheKey=()=>'ov-cape-terrain-4';
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,u);
     shader.vertexShader=shader.vertexShader
@@ -3046,18 +3047,18 @@ function cape3dTerrainMaterial(opts){
         vec3 wc=mix(mix(uShallow,uLagoonShallow,lag),mix(uDeep,uLagoonDeep,lag)*(.85+.3*tFbm(P/18000.0+4.0)),smoothstep(.3,mix(8.0,3.0,lag),depth));
         float near=1.0-smoothstep(1500.0,7000.0,camD);
         float foam=(1.0-smoothstep(0.0,.5,depth))*(.5+.5*sin(uTime*1.3+dc*.08+n2*6.0));
-        foam+=exp(-pow((-dc-70.0+4.0*sin(uTime*.6+P.y*.01))/9.0,2.0))*(.45+.55*sin(uTime*1.1+P.y*.004+n1*5.0))*(1.0-lag);
+        foam+=exp(-ovSq((-dc-70.0+4.0*sin(uTime*.6+P.y*.01))/9.0))*(.45+.55*sin(uTime*1.1+P.y*.004+n1*5.0))*(1.0-lag);
         /* breaking water is streaked along the shore, never blotchy: stretch the breakup noise along the coast */
         foam*=smoothstep(.42,.75,tN(vec2(P.x/2.5+uTime*.4,P.y/30.0)))*(.6+.4*tN(vec2(P.x/9.0,P.y/90.0)))*near;
         wc=mix(wc,mix(uSandDry,uSandWet,.5),(1.0-smoothstep(.0,1.6,depth))*.45*(1.0-lag));
         wc=mix(wc,uFoam,clamp(foam,0.0,1.0)*.75);
         base=mix(base*mix(vTS,1.0,wet),wc,ovWater);
         diffuseColor.rgb=base;`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.42,wet*(1.0-ovWater)),.07,ovWater);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.42,wet*(1.0-ovWater)),.07+.34*smoothstep(900.0,4500.0,camD)*(.75+.5*tFbm(P/5200.0+6.0)),ovWater);')
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-        if(ovWater>.001){ vec2 Q=vTW.xz; float t=uTime, fd=1.0-smoothstep(800.0,9000.0,camD);
+        if(ovWater>.001){ vec2 Q=vTW.xz; float t=uTime, fd=1.0-smoothstep(900.0,4500.0,camD); Q+=(vec2(tN(Q*.006),tN(Q*.006+17.0))-.5)*110.0; /* from high up single waves are too small to see: they become roughness, or the sun's glint breaks into a grid */
           vec2 w=vec2(sin(Q.x*.06+t*1.3)+.6*sin((Q.x+Q.y)*.078-t*1.7)+.5*(tN(Q*.05+t*.07)-.5), cos(Q.y*.05+t*1.1)+.6*sin((Q.y-.75*Q.x)*.072+t*1.4)+.5*(tN(Q*.05-t*.06+9.0)-.5));
-          vec3 pw=vec3(w.x,0.0,w.y)*.07*ovWater*(.3+.7*fd); normal=normalize(normal+(viewMatrix*vec4(pw,0.0)).xyz); }`).replace('#include <fog_fragment>',`{ vec3 V=normalize(cameraPosition-vTW); float fres=pow(1.0-clamp(V.y,0.0,1.0),4.0);
+          vec3 pw=vec3(w.x,0.0,w.y)*.07*ovWater*fd; normal=normalize(normal+(viewMatrix*vec4(pw,0.0)).xyz); }`).replace('#include <fog_fragment>',`{ vec3 V=normalize(cameraPosition-vTW); float fres=pow(1.0-clamp(V.y,0.0,1.0),4.0);
           gl_FragColor.rgb=mix(gl_FragColor.rgb,uHazeCol*1.08,fres*ovWater*.55);
           gl_FragColor.rgb=mix(gl_FragColor.rgb,uHazeCol,(1.0-exp(-camD/110000.0))*.6); }
         #include <fog_fragment>`);
@@ -3718,7 +3719,7 @@ function cape3dVehicleMesh(source){
     // Thin swept trapezoids match the cruciform tail fins used by Terrier/Orion and Black
     // Brant-class sounding vehicles. Orbital boosters omit them and steer by thrust vectoring.
     const fin=rocketTailFinProfile(baseR,segs[0].h*scale);
-    for(let i=0;i<4;i++) cape3dTaperedFin(bottomGroup,bandMat,baseR*.96,.3,fin.rootChord,fin.span,i*Math.PI*.5,fin.thickness);
+    for(let i=0;i<4;i++) cape3dTaperedFin(bottomGroup,bandMat,baseR*.96,.3,fin.rootChord,fin.span,i*Math.PI*.5,fin.thickness).userData.outAt=i;
     g.userData.finStyle='tapered-cruciform';
     g.userData.finProfile=fin;
   }
@@ -4233,6 +4234,7 @@ function cape3dTrailSamples(plan,headT,nowT,count,maxSpanM){
 
 /* ---- THREE-side builders/updaters (browser only) ---- */
 const CINE_NOISE_GLSL=`
+float ovSq(float x){ return x*x; } /* pow() of a negative number is undefined: on some cards it gives black or missing pixels */
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
@@ -4473,7 +4475,7 @@ function cape3dAscentWorld(root,pad,base){
   // Mapping a point to the tangent leaves one free roll around its normal. Quarter-turn the map so
   // the Florida/Bahamas coastline crosses the ascent camera's foreground instead of showing an
   // undifferentiated Atlantic patch; the tangent itself remains exactly 28.4°N, 80.6°W.
-  earth.rotateOnWorldAxis(earthUp,Math.PI*.5); earth.receiveShadow=false; g.add(earth); let cloudShell=null; try{ cloudShell=cape3dCloudShell(earth,radius,1/1000,256,144); }catch(e){} if(!earthMat.userData.isFlightEarth){ try{ cape3dEarthDetail(earthMat,1/1000); }catch(e){} }
+  earth.rotateOnWorldAxis(earthUp,Math.PI*.5); earth.receiveShadow=false; earth.renderOrder=-6; /* before the ground, which fades out over it */ g.add(earth); let cloudShell=null; try{ cloudShell=cape3dCloudShell(earth,radius,1/1000,256,144); }catch(e){} if(!earthMat.userData.isFlightEarth){ try{ cape3dEarthDetail(earthMat,1/1000); }catch(e){} }
   // Aerial perspective: brightness rises toward the limb (long path through air), not a flat tint.
   let atmoMat; try{ atmoMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.FrontSide,blending:THREE.AdditiveBlending,fog:false,uniforms:{opacity:{value:0},uColor:{value:new THREE.Color(0x63b8ff)}},
     vertexShader:`varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vV=-mv.xyz; vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*mv; }`,
@@ -4807,6 +4809,13 @@ function cape3dUpdateFlightPresentation(snapshot){
 }
 /* A rocket flown by hand points anywhere: its own axes, given along the launch, up and to the right. */
 function flightPose(rocket,q){ const {X,Y}=q.axes, y=new THREE.Vector3(X[0],X[1],X[2]).normalize(), x=new THREE.Vector3(-Y[0],-Y[1],-Y[2]); x.addScaledVector(y,-x.dot(y)).normalize(); rocket.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new THREE.Vector3().crossVectors(x,y))); rocket.position.z+=q.side||0; }
+/* OV-P3c: a part the air has torn off tumbles away behind the rocket. */
+function flightTorn(root,rocket,q){
+  const lost=q.trajectory&&q.trajectory.lost, was=rocket.userData.torn||(rocket.userData.torn={}), now=q.t||0;
+  for(const e of lost||[]) if(e.t<=now&&!was[e.j]){ was[e.j]=true; let part=null; rocket.traverse(o=>{ if(o.userData&&o.userData.outAt===e.j) part=o; }); if(!part) continue; if(now-e.t>4){ part.visible=false; continue; }
+    rocket.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(part), at=box.getCenter(new THREE.Vector3()), side=rocket.worldToLocal(at.clone()).setY(0).normalize(), pivot=new THREE.Group(); root.add(pivot); pivot.position.copy(at); pivot.updateMatrixWorld(true); pivot.attach(part); pivot.userData={t:e.t,from:at.sub(rocket.position),out:side.applyQuaternion(rocket.quaternion),spin:1.5+e.j%3}; (root.userData.torn=root.userData.torn||[]).push(pivot); }
+  const T=root.userData.torn; if(!T) return; const back=new THREE.Vector3(0,-1,0).applyQuaternion(rocket.quaternion); root.userData.torn=T.filter(p=>{ const u=p.userData, s=now-u.t; if(s>6||s<0){ root.remove(p); return false; } p.position.copy(rocket.position).add(u.from).addScaledVector(back,Math.min(1,s)*s*26).addScaledVector(u.out,s*9); p.rotation.set(s*u.spin*2.1,s*u.spin,s*u.spin*3.3); return true; });
+}
 function cape3dUpdateLaunchPresentation(snapshot){
   if(!cape3d||!cape3d.root||!cape3d.root.userData.launchActive) return false;
   const root=cape3d.root;
@@ -4815,6 +4824,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
   const ascentVisual=cape3dPhysicalAscentBlend(q.altitude);
   rocket.position.copy(base); rocket.position.x+=q.offsetX||0; rocket.position.y+=q.altitude; if(q.axes) flightPose(rocket,q); else rocket.rotation.set(0,0,q.pitch||0); root.userData.launchSpace=ascentVisual.skySpace; root.userData.launchVisual=ascentVisual;
   if(snapshot&&snapshot.effects) root.userData.flightNight=!!snapshot.effects.night;
+  if(!q.failed) flightTorn(root,rocket,q);
   // E4.7 visual staging: detach spent stages/boosters at their real separation times (from
   // cape3dTrajectoryPlan's own burn integration, via cape3dSeparationStates) and let them coast
   // away under real free fall (same G0 the ascent physics uses; the scene is 1:1 real metres, so
@@ -4930,10 +4940,10 @@ function cape3dUpdateLaunchPresentation(snapshot){
     const roll=(q.downrangeKm||0)*1000/world.radius; world.earth.position.x=world.atmosphere.position.x=world.center.x+(q.offsetX||0); world.earth.rotateOnWorldAxis(world.rollAxis||(world.rollAxis=new THREE.Vector3(0,0,1)),roll);
     const space=blend.earthOpacity, em=world.earth.material;
     if(em.userData&&em.userData.isFlightEarth&&!world.earthWarm&&space<=.001){ const u=em.userData.earthDetail; cape3dSyncEarthMaterial(em,gfx); const ts=[u.uDay.value,u.uNight.value,u.uClouds.value,u.uOcean.value].filter(Boolean); if(ts.length&&ts.every(cape3dTexReady)){ try{ ts.forEach(t=>cape3d.renderer.initTexture(t)); }catch(e){} world.earthWarm=true; } }
-    if(em.userData&&em.userData.isFlightEarth){ if(space>.001) cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(!!root.userData.flightNight,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x*Math.cos(roll)-su.y*Math.sin(roll),su.x*Math.sin(roll)+su.y*Math.cos(roll),su.z); /* so night comes and goes as it rounds the Earth */ em.userData.earthDetail.uOpacity.value=space; em.userData.earthDetail.uCloudShift.value=(q.t||0)*2e-6; }
+    if(em.userData&&em.userData.isFlightEarth){ if(space>.001) cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(!!root.userData.flightNight,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x*Math.cos(roll)-su.y*Math.sin(roll),su.x*Math.sin(roll)+su.y*Math.cos(roll),su.z); /* so night comes and goes as it rounds the Earth */ em.userData.earthDetail.uOpacity.value=1; /* solid from the start: the ground above it does the fading, so nothing dark shows between them */ em.userData.earthDetail.uCloudShift.value=(q.t||0)*2e-6; }
     else { const texReady=!!(world.earthMap&&world.earthMap.image); if(texReady&&!world.textureApplied){ em.map=world.earthMap; em.color.setHex(0xd2dde6); em.needsUpdate=true; world.textureApplied=true; } }
     const ed=em.userData&&em.userData.earthDetail; if(ed){ ed.uDetail.value=1-Math.max(0,Math.min(1,(q.altitude/1000-250)/1200)); ed.uTime.value=(q.t||0); }
-    world.group.visible=space>0.001; world.earth.material.opacity=space; world.earth.material.depthWrite=space>.995; world.atmosphere.material.opacity=blend.atmosphere*(world.atmosphere.material.isShaderMaterial?.032:.026); world.stars.material.opacity=0; /* stars now live in the sky dome, always at infinity */ world.puffs.forEach(p=>p.visible=false);
+    world.group.visible=space>0.0015; /* by now the ground is drawn after the globe */ world.earth.material.opacity=space; world.earth.material.depthWrite=space>.995; world.atmosphere.material.opacity=blend.atmosphere*(world.atmosphere.material.isShaderMaterial?.032:.026); world.stars.material.opacity=0; /* stars now live in the sky dome, always at infinity */ world.puffs.forEach(p=>p.visible=false);
     cape3dApplySiteOpacity(root.userData.siteObjects,blend.capeOpacity);
   }
   cape3dUpdateSmokeTrail(cine.trail,q.trajectory,q,base,{visibility:blend.capeOpacity*(1-blend.earthOpacity*.6),night:!!root.userData.flightNight,smokeMult:plume.smokeMult,radius:6,count:gfx.trail});
