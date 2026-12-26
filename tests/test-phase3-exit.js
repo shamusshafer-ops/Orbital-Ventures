@@ -50,7 +50,7 @@ check('the rival takes the first only from the company that was busy', scoop&&sc
   load(S); const said2=dearerAfter(missionById(FIRST),comparePlan(svc())), era=ent0=>JSON.parse(ent0).ledger.entries.filter(e=>e.k==='build'||e.k==='flight').slice(2).reduce((t,e)=>t-e.a,0);
   check('the dearer second rocket was forecast', said2&&near(said2.cost,era(B.end),0.5)&&said2.cost>said2.was+2,[said2,era(B.end)]); _cmpPick=[id,FIRST]; check('…and is on the comparison', /Finishing the Vanguard Program opens the/.test(compareHTML())); resetCompare();
   const ent=(s,re)=>JSON.parse(s).ledger.entries.filter(e=>e.k==='payout'&&re.test(e.t)), pa=ent(A.end,/First Satellite/)[0], pb=ent(B.end,/First Satellite/)[0];
-  check('the largest part is what second place costs', pa&&pb&&near(pa.a/pb.a,SCOOP_PAYOUT_MULT,0.02)&&Math.abs(diff.payout-(pb.a-pa.a))<0.6,[pa,pb,diff]);
+  check('the largest part is what second place costs', pa&&pb&&[1/1.05,1,1.05].some(k=>near(pa.a/pb.a,SCOOP_PAYOUT_MULT*k,0.02)) /* either flight may earn 5% for margin to spare */&&Math.abs(diff.payout-(pb.a-pa.a))<0.6,[pa,pb,diff]);
   check('each payment is dated to its own flight', near(pa.d,A.at[FIRST],1)&&near(pb.d,B.at[FIRST],1),[pa,pb,A.at,B.at]);
   console.log(`close race    service first: ${dayToDate(A.at[id])} (${ta.p.status}), cash ${fM(A.cash)}, reputation ${Math.round(A.rep)}, second to the satellite`);
   console.log(`              race first:    ${dayToDate(B.at[id])} (${tb.p.status}), cash ${fM(B.cash)}, reputation ${Math.round(B.rep)}, first to the satellite`); console.log('              cash difference by cause:',JSON.stringify(diff)); }

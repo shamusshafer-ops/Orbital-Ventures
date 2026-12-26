@@ -992,10 +992,21 @@
   .flight3d-decision-line{margin:5px 0;color:var(--ink);font-size:12px;text-align:center}
   .flight3d-decision-actions{display:grid;gap:8px;margin-top:17px}
   .flight3d-decision-actions .btn{width:100%;min-height:34px}
+  .flight-nav{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px;border:1px solid color-mix(in srgb,var(--readout) 42%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,transparent);box-shadow:0 7px 24px rgba(0,0,0,.4);color:#e9faff;font-family:var(--mono);font-variant-numeric:tabular-nums;pointer-events:none}
+  .flight-nav.hidden{display:none!important}
+  .animwrap #flightCanvasWrap .flight-nav canvas{width:170px;height:170px;display:block}
+  .flight-nav .nav-side{width:168px;text-align:center}
+  .flight-nav .nav-side span,.flight-nav .nav-side small{display:block;color:#7bcff0;font-size:10px;letter-spacing:.12em}
+  .flight-nav .nav-side small{margin-top:8px;letter-spacing:.02em;color:#b9dced}
+  .flight-nav .nav-side strong{display:block;margin-top:4px;font-size:20px;font-weight:650;white-space:nowrap}
+  .flight-nav .nav-units{display:flex;justify-content:center;gap:4px;margin-top:9px;pointer-events:auto}
+  .flight-nav .nav-units button{padding:4px 8px;border:1px solid color-mix(in srgb,var(--readout) 40%,transparent);border-radius:4px;background:transparent;color:#b9dced;font:11px var(--mono);cursor:pointer}
+  .flight-nav .nav-units button.on{background:var(--readout);color:#04121d;font-weight:700}
   .animbar{display:flex;align-items:center;gap:14px}
   #animTitle{font-family:var(--mono);letter-spacing:.06em;color:var(--ink);font-size:14px}
   @media(max-width:700px){
     .animwrap{gap:8px}.animwrap #flightCanvasWrap{max-width:100vw;border-radius:0}
+    .flight-nav{gap:4px;padding:4px 6px;bottom:6px}.animwrap #flightCanvasWrap .flight-nav canvas{width:104px;height:104px}.flight-nav .nav-side{width:104px}.flight-nav .nav-side strong{font-size:14px}.flight-nav .nav-side small{display:none}.flight-nav .nav-units button{padding:3px 4px;font-size:9px}
     .flight3d-readout{display:none!important}.flight-report-card{right:8px;top:42px;width:146px;padding:7px 8px;font-size:9px}
     .flight-altitude{top:8px;min-width:136px;padding:6px 9px 7px}.flight-altitude strong{font-size:16px}
     .flight-orbit-hud{left:8px;bottom:8px;width:min(268px,calc(100% - 16px));padding:7px 9px;font-size:9px}.orbit-hud-grid{gap:2px 9px}
@@ -1746,7 +1757,7 @@
 
 <div id="animOverlay" class="animwrap hidden">
   <div id="animTitle">—</div>
-  <div id="flightCanvasWrap" style="position:relative;display:inline-block"><div id="flight3dHost" style="display:none;position:absolute;inset:0"></div><div id="flightZoom" style="position:relative;transform-origin:0 0"><canvas id="flightCanvas" width="900" height="520"></canvas><canvas id="flightTextCanvas" width="900" height="520" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div><div id="flight3dReadout" class="flight3d-readout hidden" role="status" aria-live="polite"></div><div id="flightOrbitHud" class="flight-orbit-hud hidden" role="status" aria-label="Orbital mission control telemetry"></div><div id="flightAltitude" class="flight-altitude hidden" role="status" aria-label="Current altitude above mean sea level"></div><div id="flight3dDecision" class="flight3d-decision hidden" role="dialog" aria-modal="true" aria-labelledby="flight3dDecisionTitle"></div></div>
+  <div id="flightCanvasWrap" style="position:relative;display:inline-block"><div id="flight3dHost" style="display:none;position:absolute;inset:0"></div><div id="flightZoom" style="position:relative;transform-origin:0 0"><canvas id="flightCanvas" width="900" height="520"></canvas><canvas id="flightTextCanvas" width="900" height="520" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div><div id="flight3dReadout" class="flight3d-readout hidden" role="status" aria-live="polite"></div><div id="flightOrbitHud" class="flight-orbit-hud hidden" role="status" aria-label="Orbital mission control telemetry"></div><div id="flightAltitude" class="flight-altitude hidden" role="status" aria-label="Current altitude above mean sea level"></div><div id="flightNav" class="flight-nav hidden" role="group" aria-label="Flight instruments"></div><div id="flight3dDecision" class="flight3d-decision hidden" role="dialog" aria-modal="true" aria-labelledby="flight3dDecisionTitle"></div></div>
   <div class="animbar">
     <span class="dim" style="font-size:12px">Mission playback</span>
     <button class="btn ghost" id="animSpeedBtn" onclick="cycleAnimSpeed()" style="min-width:90px;font-size:12px">1×  Normal</button>

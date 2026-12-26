@@ -645,7 +645,7 @@ function flightAltitudeTelemetry(snapshot){
   const label=altitudeKm<1?Math.round(altitudeKm*1000).toLocaleString()+' m':(altitudeKm<100?altitudeKm.toFixed(1):Math.round(altitudeKm).toLocaleString())+' km';
   return {visible:true,altitudeKm,label};
 }
-function clearFlightAltitude(){ const host=$('flightAltitude'); if(!host) return false; host.classList.add('hidden'); host.textContent=''; return true; }
+function clearFlightAltitude(){ clearFlightNav(); const host=$('flightAltitude'); if(!host) return false; host.classList.add('hidden'); host.textContent=''; return true; }
 function updateFlightAltitude(snapshot){
   const host=$('flightAltitude'); if(!host) return false; const q=flightAltitudeTelemetry(snapshot);
   if(!q.visible) return clearFlightAltitude();
@@ -678,7 +678,7 @@ function updateFlight3DReadout(snapshot){
     else if(phase==='reentry') speedMps=cape3dReentryProfile(snapshot).speedMps||0;
     else if(phase==='ascent'||phase==='suborbital'){ const q=cape3dLaunchProfile(snapshot); speedMps=q.speedMps||0; downrangeKm=q.downrangeKm||0; if(q.trajectory&&q.t!=null) text+='\nT+ '+flightTimeText(q.t)+clock; }
   }catch(e){}
-  if(speedMps>0) text+='\nVEL · '+(speedMps>=1000?(speedMps/1000).toFixed(2)+' km/s':Math.round(speedMps).toLocaleString()+' m/s');
+  if(speedMps>0) text+='\nVEL · '+speedText(speedMps);
   if(downrangeKm>.01) text+='\nDRANGE · '+(downrangeKm<10?downrangeKm.toFixed(2):Math.round(downrangeKm).toLocaleString())+' km';
   const report=snapshot.report||{};
   if(report.payload!=null) text+='\nPAYLOAD · '+(report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg');
@@ -984,7 +984,7 @@ function drawPostFlight(){
   const rows=[
     ['ORBIT', pe+' × '+ap+' km'],
     ['PERIOD', (fd.period||88)+' min'],
-    ['VEL', (fd.orbVel||7700).toLocaleString()+' m/s'],
+    ['VEL', speedText(fd.orbVel||7700)],
     ['INC', '28.5°'],
   ];
   if(fd.drangeKm) rows.push(['DRANGE', Math.round(fd.orbDrange||fd.drangeKm)+' km']);
@@ -1500,7 +1500,7 @@ function nullCtx2D(){
 function flight3dOwnsFrame(){ return !!(flight3dSession&&flight3dSession.active&&!flight3dSession.handedOff); }
 function drawScene(t){
   const A=animState; if(!A) return;
-  const realCtx=A.ctx; A.presentation3d=flight3dPresentationSnapshot(A.spec,A,t); updateFlightAltitude(A.presentation3d); updateFlightComeback(A.presentation3d); updateFlight3DSession(A.presentation3d);
+  const realCtx=A.ctx; A.presentation3d=flight3dPresentationSnapshot(A.spec,A,t); updateFlightAltitude(A.presentation3d); updateFlightNav(A.presentation3d); updateFlightComeback(A.presentation3d); updateFlight3DSession(A.presentation3d);
   if(flight3dOwnsFrame()) A.ctx=nullCtx2D();
   try{ drawSceneInner(t); } finally{ if(animState===A) A.ctx=realCtx; }
 }
@@ -2645,9 +2645,9 @@ function drawAscent(t,canFail){
   const telData=[
     {label:'T+', value:`${tMin}:${tSec}`, color:themeColor('readout')},
     {label:'ALT', value:real?kmText(curAlt):Math.round(curAlt)+' km'},
-    {label:'SPEED', value:Math.round(curVel).toLocaleString()+' m/s'},
-    {label:'Vx', value:vHoriz.toLocaleString()+' m/s', color:themeColor('readout')},
-    {label:'Vy', value:vVert.toLocaleString()+' m/s', color:themeColor('readout')},
+    {label:'SPEED', value:speedText(curVel)},
+    {label:'Vx', value:speedText(vHoriz), color:themeColor('readout')},
+    {label:'Vy', value:speedText(vVert), color:themeColor('readout')},
     {label:'ACC', value:accel.toFixed(1)+' g'},
     {label:'Q', value:Math.round(qNorm*maxQ)+' kPa', color:qNorm>0.8?themeColor('bad'):(qNorm>0.5?themeColor('ignite'):themeColor('ink'))},
     {label:'DRANGE', value:real?kmText(drangeKm):drangeKm+' km'},
@@ -2948,9 +2948,9 @@ function drawOrbit(ct){
   const telData=[
     {label:'T+', value:`${tMin}:${tSec}`, color:themeColor('readout')},
     {label:'ALT', value:alt+' km'},
-    {label:'SPEED', value:vel.toLocaleString()+' m/s'},
-    {label:'Vx', value:orbVx.toLocaleString()+' m/s', color:themeColor('readout')},
-    {label:'Vy', value:(orbVy>=0?'+':'')+orbVy+' m/s', color:themeColor('readout')},
+    {label:'SPEED', value:speedText(vel)},
+    {label:'Vx', value:speedText(orbVx), color:themeColor('readout')},
+    {label:'Vy', value:(orbVy>=0?'+':'')+speedText(orbVy), color:themeColor('readout')},
     {label:'PE', value:pe+' km'},
     {label:'AP', value:ap+' km'},
     {label:'PERIOD', value:period+' min'},
@@ -3071,7 +3071,7 @@ function drawReentry(rt){
   drawTelemetry([
     {label:'PHASE', value:'REENTRY', color:themeColor('ignite')},
     {label:'ALT', value:alt+' km'},
-    {label:'VEL', value:vel.toLocaleString()+' m/s'},
+    {label:'VEL', value:speedText(vel)},
     {label:'G-LOAD', value:gLoad+' g', color:(+gLoad>4?themeColor('bad'):themeColor('ink'))},
     {label:'SKIN', value:skinT+' °C', color:(skinT>900?themeColor('bad'):themeColor('ink'))},
     {label:'CHUTES', value:mainOn?'MAIN ✓':(drogueOn?'DROGUE':'STOWED'), color:mainOn?themeColor('ok'):themeColor('ink')}
@@ -3227,7 +3227,7 @@ function drawSuborbital(ct){
   const telData=[
     {label:'T+', value:real?Math.floor(real.t/60)+'m '+Math.floor(real.t%60)+'s':Math.floor(op*300/60)+'m '+Math.round(op*300%60)+'s', color:themeColor('readout')},
     {label:'ALT', value:real?kmText(real.altitudeKm):Math.max(0,apogeeKm)+' km'},
-    {label:'VEL', value:(real?Math.round(real.speedMps):vel).toLocaleString()+' m/s'},
+    {label:'VEL', value:speedText(real?real.speedMps:vel)},
     {label:'DRANGE', value:real?kmText(real.downrangeKm):drange+' km'},
     {label:'STATUS', value:real?(op>0.97?'RECOVERY':flightClimbing(real)?'COAST':'DESCENT'):op<0.45?'COAST':op<0.5?'APOGEE':op<0.85?'DESCENT':'RECOVERY', color:op>0.85?themeColor('ok'):themeColor('ink')}
   ];

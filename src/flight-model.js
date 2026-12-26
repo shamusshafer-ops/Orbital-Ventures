@@ -33,18 +33,21 @@ function fmDvLeft(v,i,left,extra){ let sum=0, above=v.payload+(extra||0); for(le
   const s=v.stages[i]; return s?sum+s.ispVac*FM_G0*Math.log((above+s.dry+left)/(above+s.dry)):sum; }
 
 /* --- one flight ---
-   plan: {kick: degrees off vertical at 60 m/s; after that the rocket follows its own path through the air (a gravity turn),
+   plan: {kick: degrees off vertical to lean to. It rises straight until it is clear of the tower, then leans over slowly, and the thicker the air rushing past, the closer it must keep to its own path.
+                Once its path has that lean it simply follows it (a gravity turn),
           hop: true to stop the engine once the arc is high enough, coast up, and light it again near the top, orbit: target height in m or 0, cutoff: seconds, spin: m/s the pad gives along the path, dt}
    For orbit, once the air is thin the computer steers: it works out the time left to burn and the climb that ends level at the target.
    A weak upper stage needs all that time and burns straight through; a strong one would be done too low, so it hops. A solid motor cannot stop, only wait to be lit.
    What the flight has to spare is the speed left in the tanks, less what it would take to put the last errors of the orbit right. */
-const FM_KICK_V=60, FM_THIN_Q=800, FM_SEP_GAP=2, FM_HEAT=1135; // m/s, Pa, s, W/m²
+/* How fast it leans, in degrees a second. A small rocket turns quicker than a big one, and one that leaps off the pad has to: 100 t at 1.5 times its weight: 1.5, a Saturn V: 0.6. */
+const fmLeanRate=(kg,twr)=>Math.max(.5,Math.min(4,1.5*Math.cbrt(1e5/kg)*Math.min(2,twr/1.5)));
+const FM_KICK_V=60, FM_CLEAR=150, FM_LEAN_OFF=25, FM_LEAN_Q=180000, FM_THIN_Q=800, FM_SEP_GAP=2, FM_HEAT=1135; // m/s, m, degrees off its path at most, Pa times degrees (less where the air is thick), Pa, s, W/m²
 function fmFly(v,plan){
-  const DT=plan.dt||.25, rt=plan.orbit?FM_RE+plan.orbit:0, w=(plan.spin==null?FM_SPIN*FM_RE*Math.cos(28.5*Math.PI/180):plan.spin)/FM_RE, kick=(plan.kick||0)*Math.PI/180, cosK=Math.cos(kick), sinK=Math.sin(kick), N=v.stages.length, hop=!!(rt&&plan.hop), B=v.boosters, ST=v.stages, {rho:TR,p:TP,a:TA,cd:TC}=FM_T;
+  const DT=plan.dt||.25, rt=plan.orbit?FM_RE+plan.orbit:0, w=(plan.spin==null?FM_SPIN*FM_RE*Math.cos(28.5*Math.PI/180):plan.spin)/FM_RE, kick=(plan.kick||0)*Math.PI/180, N=v.stages.length, hop=!!(rt&&plan.hop), B=v.boosters, ST=v.stages, {rho:TR,p:TP,a:TA,cd:TC}=FM_T;
   const above=[]; { let m=v.payload; for(let k=N-1;k>=0;k--){ m+=ST[k].dry+ST[k].prop; above[k]=m; } } // mass from stage k up, full, without the fairing
   /* x,y from the Earth's centre, not turning; then speed, both tanks, and the running sums: engine, gravity, drag, steering */
   let S=[0,FM_RE,w*FM_RE,0,ST[0].prop,B?B.prop:0,0,0,0,0], hood=v.fairing?v.fairing.mass:0, dry=above[0]-ST[0].prop+hood+(B?B.dry:0);
-  let t=0, i=0, mode=0, on=true, wait=0, boost=!!B, dropped=false, off=false, aimed=false, end='', sinAim=0, cosAim=1, cosHold=1, idle=false, toGo=0, gapWas=0, burnout=0, maxQ=0, maxQAt=0, maxQAlt=0, maxG=0, apex=0, lifted=false, cut=null, lean=2, hWas=1, A=0; // mode 0 up, 1 tipping over, 2 turning
+  let t=0, i=0, mode=0, on=true, wait=0, boost=!!B, dropped=false, off=false, aimed=false, end='', sinAim=0, cosAim=1, cosHold=1, idle=false, toGo=0, gapWas=0, burnout=0, maxQ=0, maxQAt=0, maxQAlt=0, maxG=0, apex=0, lifted=false, cut=null, leanAt=0, lean=0, leanRate=(kg=>fmLeanRate(kg,(ST[0].thrustSL+(B?B.thrustSL:0))/(kg*FM_G0)))(above[0]+(v.fairing?v.fairing.mass:0)+(B?B.prop+B.dry:0)), sinLean=0, cosLean=1, hWas=1, A=0; // mode 0 up, 1 tipping over, 2 turning
   const areaNow=()=>{ let a=0, side=0; for(let k=Math.min(i,N-1);k<N;k++){ if(ST[k].area>a) a=ST[k].area; side+=ST[k].side||0; } A=Math.max(a*.7,a*(v.dragK||1)+side)+(boost?B.area:0); }; areaNow();
   const pts=[], events=[], K1=new Float64Array(10), K2=new Float64Array(10), K3=new Float64Array(10), K4=new Float64Array(10);
   let Lr=0,Lalt=0,LV=0,Lq=0,Lm=0,LF=0,LD=0,Lg=0,Lclimb=1,Lmach=0,Lheat=0;
@@ -56,7 +59,7 @@ function fmFly(v,plan){
       if(boost){ const T=B.thrustSL+(B.thrustVac-B.thrustSL)*k; f2=T/((B.ispSL+(B.ispVac-B.ispSL)*k)*FM_G0); F+=T; }
       const lim=e.gLimit; if(lim&&F>lim*m*FM_G0){ const q=lim*m*FM_G0/F; F*=q; f1*=q; f2*=q; } }
     /* where it points: c is along the ground, d is up */
-    const climb=V>1?(ax*ux+ay*uy)/V:1; let c=0, d=1; if(aimed){ d=sinAim; c=cosAim; } else if(mode===1){ c=sinK; d=cosK; } else if(mode===2&&V>1){ d=climb; c=(ax*uy-ay*ux)/V; }
+    const climb=V>1?(ax*ux+ay*uy)/V:1; let c=0, d=1; if(aimed){ d=sinAim; c=cosAim; } else if(mode===1){ c=sinLean; d=cosLean; } else if(mode===2&&V>1){ d=climb; c=(ax*uy-ay*ux)/V; }
     let cd=0; const M=V/snd; if(rho>0){ if(M>=8) cd=.18; else { const h=M*100, n=h|0; cd=TC[n]+(TC[n+1]-TC[n])*(h-n); } }
     const tx=c*uy+d*ux, ty=d*uy-c*ux, q=.5*rho*V*V, D=q*cd*A, g=FM_MU/(r*r), k=V>1e-3?D/(m*V):0, T=F/m, along=V>1?(tx*ax+ty*ay)/V:1;
     Lr=r; Lalt=alt; LV=V; Lq=q; Lm=m; LF=F; LD=D; Lg=g; Lclimb=climb; Lmach=M; Lheat=q*V;
@@ -79,10 +82,11 @@ function fmFly(v,plan){
     here(K1); const alt=Lalt, V=LV, climb=Lclimb, F=LF, D=LD, m=Lm, g=Lg, r0=Lr;
     if(V>1&&alt>1) lifted=true; if(alt>apex) apex=alt;
     const felt=Math.abs(F-D)/(m*FM_G0); if(!off){ if(Lq>maxQ){ maxQ=Lq; maxQAt=t; maxQAlt=alt; } if(felt>maxG) maxG=felt; }
-    if(!plan.quick) pts.push({t,alt,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,speed:Math.hypot(S[2],S[3]),air:V,q:Lq,mach:Lmach,g:felt,climb,mass:m});
+    if(!plan.quick) pts.push({t,alt,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,speed:Math.hypot(S[2],S[3]),air:V,q:Lq,mach:Lmach,g:felt,climb,mass:m,nose:aimed?Math.atan2(sinAim,cosAim):mode===1?Math.PI/2-lean:mode===0?Math.PI/2:Math.asin(Math.max(-1,Math.min(1,climb)))});
     if(lifted&&alt<=0&&climb<0){ end='ground'; break; } if(!lifted&&t>5&&off){ end='pad'; break; }
     if(hood&&alt>85000&&Lheat<FM_HEAT){ dry-=hood; hood=0; events.push({t,kind:'fairing',alt,speed:V}); here(K1); }
-    if(mode===0&&V>=FM_KICK_V) mode=kick?1:2; else if(mode===1&&climb<=cosK) mode=2;
+    if(mode===0&&V>=FM_KICK_V&&alt>=FM_CLEAR){ mode=kick?1:2; leanAt=t; }
+    if(mode===1){ const deg=Math.PI/180, path=Math.acos(Math.min(1,climb)); if(path>=kick||alt>60000) mode=2; else { lean=Math.max(path,Math.min(kick,leanRate*deg*(t-leanAt+DT/2),path+deg*Math.min(FM_LEAN_OFF,FM_LEAN_Q/Math.max(1,Lq)))); sinLean=Math.sin(lean); cosLean=Math.cos(lean); } here(K1); }
     if(rt&&!off&&!aimed&&t>20&&mode===2&&Lq<FM_THIN_Q&&alt>35000&&!boost&&!hop) aimed=true;
     let soon=0; // seconds to the next moment that must be met exactly
     if(hop&&!off&&!aimed&&!boost&&mode===2&&alt>30000&&(idle||on)){
@@ -93,7 +97,7 @@ function fmFly(v,plan){
     /* the step, cut short where a tank runs dry, a wait ends or the engine is told to stop */
     let h=off&&alt>120000?DT*8:DT, ev=''; if(rt&&on&&lifted){ const a=F/m; if(a*h>30) h=30/a; if(aimed&&toGo<8*h) h=Math.max(.04,toGo/8); } if(soon>0&&soon<h) h=soon; const take=(x,what)=>{ if(x<=h+1e-9){ h=Math.max(1e-6,x); ev=what; } };
     if(wait>0) take(wait,'light');
-    if(mode===0&&lifted){ const gain=(F-D)/m-g; if(gain>0&&V<FM_KICK_V) take((FM_KICK_V-V)/gain+1e-4,'turn'); } else if(mode===1){ const rate=(lean-climb)/hWas; if(lean<2&&rate>0) take(Math.max(.002,(climb-cosK)/rate+1e-4),'turn'); lean=climb; }
+    if(mode===0&&lifted){ const gain=(F-D)/m-g; if(V<FM_KICK_V){ if(gain>0) take((FM_KICK_V-V)/gain+1e-4,'turn'); } else if(alt<FM_CLEAR) take((FM_CLEAR-alt)/V+1e-4,'turn'); }
     if(on){ if(K1[4]<0){ take(-S[4]/K1[4],'dry'); const s=ST[i]; if(s.drop&&!dropped) take(-(S[4]-(s.prop-s.drop.prop))/K1[4],'drop'); } if(boost&&K1[5]<0) take(-S[5]/K1[5],'boost'); if(plan.cutoff&&i===N-1&&plan.cutoff>t) take(plan.cutoff-t,'cut'); }
     if(!lifted&&F<=m*g){ /* held by the pad until the engines can lift it */ S[4]+=K1[4]*h; S[5]+=K1[5]*h; S[6]+=K1[6]*h; S[7]+=K1[6]*h; const a=w*h, x=S[0], y=S[1]; S[0]=x*Math.cos(a)+y*Math.sin(a); S[1]=y*Math.cos(a)-x*Math.sin(a); S[2]=w*S[1]; S[3]=-w*S[0]; }
     else { const near=rt&&on&&aimed, was=near?S.slice():null; at(K1,h/2,K2); at(K2,h/2,K3); at(K3,h,K4); for(let j=0;j<10;j++) S[j]+=h/6*(K1[j]+2*K2[j]+2*K3[j]+K4[j]);
@@ -107,7 +111,7 @@ function fmFly(v,plan){
       if(i<N-1){ events.push({t,kind:'stage',index:i,alt,speed:V}); dry-=ST[i].dry-(dropped?ST[i].drop.dry:0); i++; dropped=false; S[4]=ST[i].prop; dry-=S[4]; /* its propellant was cargo until now */ areaNow(); on=false; wait=FM_SEP_GAP; } else { stop('dry'); if(rt) end='short'; } }
     if(t>20000) end='time';
   }
-  if(!plan.quick&&(end==='orbit'||end==='short')){ here(K1); pts.push({t,alt:Lalt,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,speed:Math.hypot(S[2],S[3]),air:LV,q:Lq,mach:Lmach,g:0,climb:Lclimb,mass:Lm}); }
+  if(!plan.quick&&(end==='orbit'||end==='short')){ here(K1); pts.push({t,alt:Lalt,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,speed:Math.hypot(S[2],S[3]),air:LV,q:Lq,mach:Lmach,g:0,climb:Lclimb,mass:Lm,nose:pts.length?pts[pts.length-1].nose:Math.PI/2}); }
   const r=Math.hypot(S[0],S[1]), vr=(S[0]*S[2]+S[1]*S[3])/r, vh=(S[1]*S[2]-S[0]*S[3])/r, orbit=cut?cut.orbit:orbitNow(), sum=cut?cut.sum:S.slice(6), miss=rt?Math.hypot(Math.sqrt(FM_MU/rt)-vh,vr)+Math.max(0,rt-r)*.0012:0;
   const trim=rt?Math.hypot(Math.sqrt(FM_MU/r)-vh,vr)+Math.max(0,rt-10000-r)*.0015:0, margin=!rt?null:end==='orbit'?cut.left-trim:end==='short'?-Math.max(1,miss):-12000, ok=!!rt&&margin>=0;
   return {end,ok,margin,t,burnout,orbit,maxQ,maxQAt,maxQAlt,maxG,apex,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,events,points:pts,massEnd:Lm,sum:{engine:sum[0],gravity:sum[1],drag:sum[2],steering:sum[3]},air:cut?cut.air:0,plan};

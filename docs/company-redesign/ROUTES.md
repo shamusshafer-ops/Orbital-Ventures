@@ -234,7 +234,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 ## Preferences outside the save
 
-`ov_wide`, `ov_theme`, `ov_uiscale`, `ov_fs_optout`, `ov_sound`, `ov_anim_speed`, `ov_rail_l`, `ov_rail_r`, `ov_tlFilter`, `ov_tlCollapsed`, `ov_flight_cam`, `ov_gfx_quality`, `ov_map_quality` and `ov_map_mode` live in the browser. View density (Basic, Advanced, Expert) and launch policy live in the save. Keep both arrangements.
+`ov_wide`, `ov_theme`, `ov_uiscale`, `ov_fs_optout`, `ov_sound`, `ov_anim_speed`, `ov_speed_unit`, `ov_rail_l`, `ov_rail_r`, `ov_tlFilter`, `ov_tlCollapsed`, `ov_flight_cam`, `ov_gfx_quality`, `ov_map_quality` and `ov_map_mode` live in the browser. View density (Basic, Advanced, Expert) and launch policy live in the save. Keep both arrangements.
 
 ## Problems found while mapping
 

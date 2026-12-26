@@ -5,7 +5,7 @@ rollMissionEvents=()=>null; rollWeather=()=>({id:'clear',adverse:false,pen:0}); 
 const clear=()=>{ _pendingSetback=null; _pendingRivalDisaster=null; hideModal(); }, day=()=>{ advanceDays(1); clear(); }, near=(a,b,t)=>Math.abs(a-b)<=(t||0.011), text=h=>String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const leak=h=>(h.match(/.{40}(undefined|NaN|\[object|\$-|Infinity).{20}/)||[])[0], JOB='first_sat';
 function fresh(){ newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); state.money=400; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=999; state.uiLayer='advanced'; state.flownArchs={earlier:true}; state.engineHeritage={kerolox_mk3:8};
-  state.stages=[{eng:'kerolox_mk3',count:2,prop:60},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
+  state.stages=[{eng:'kerolox_mk3',count:2,prop:80},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
   for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='modular_design'){ state.research[r.id]=true; for(const e of [].concat(r.effect.engine||[],r.effect.engines||[])) state.unlocked[e]=true; } state.activeMission=JOB; }
 const build=()=>{ state.money=400; state.activeMission=JOB; const o=queueBuild(true,'q'+(state.orderSeq||0)+absDay()); if(!o) throw new Error('no order: '+JSON.stringify(canQueue(curMission(),computeVehicle(),null))); let g=0; while(!hangarList().some(h=>h.id===o.id)&&g++<900) day(); return hangarList().find(h=>h.id===o.id); };
 const fly=(h,kind)=>{ _devForceOutcome=kind||'success'; launchFromHangar(h.id,h.hullId,'f'+h.id+absDay()); clear(); state.activeMission=JOB; return flightLog()[flightLog().length-1]; };

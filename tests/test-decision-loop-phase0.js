@@ -13,7 +13,7 @@ const legsClose=m=>{ const sim=simulateMission(m); return sim.ok; };
 // ---------- multi-leg Resize ----------
 {
   lateGame(); state.activeMission='luna_flyby'; const m=curMission();
-  state.stages=[{eng:'f1_class',count:5,prop:500},{eng:'hydrolox_up',count:2,prop:80}]; state.transfer={eng:'hydrolox_up',prop:2};
+  state.stages=[{eng:'f1_class',count:5,prop:1000},{eng:'hydrolox_up',count:3,prop:110}]; state.transfer={eng:'hydrolox_up',prop:2};
   check('precondition: Trans-Lunar Injection is short, the ascent is fine', !legsClose(m) && simulateMission(m).legs[0].pass && !simulateMission(m).legs[1].pass);
   check('canLaunch names a short leg', /leg falls short/.test(canLaunch(computeVehicle(),m,simulateMission(m)).why||''));
   const before=JSON.stringify([state.stages,state.transfer]);

@@ -9,7 +9,7 @@ const orbitSeen=new Map();
 let orbitSketch=null; // while the designer sizes a rocket: {seen, near}. Quick looks, never shown to anyone and never kept with the real ones
 /* The best flight for one launch record: {margin, gravity, drag, steering, engine, maxQ, plan, ...}. Kept by the record, so the same rocket is flown once. */
 function orbitSolve(spec){
-  const key=JSON.stringify([spec.payload,spec.stages,spec.boosters,spec.nose,spec.side,spec.fairingMass,spec.spin]), had=orbitSeen.get(key)||(orbitSketch&&orbitSketch.seen.get(key)); if(had) return had;
+  const key=JSON.stringify([spec.payload,spec.stages,spec.boosters,spec.nose,spec.side,spec.fairingMass,spec.spin]), had=(orbitSketch?orbitSketch.seen:orbitSeen).get(key); if(had) return had;
   const v=fmVehicleOf(spec), f=fmBestAscent(v,Object.assign({spin:spec.spin,quick:true},orbitSketch?{rough:true,near:orbitSketch.near}:null)), out={margin:f.margin,ok:f.ok,end:f.end,engine:f.sum.engine,gravity:f.sum.gravity,drag:f.sum.drag,steering:f.sum.steering,maxQ:f.maxQ/1000,maxG:f.maxG,burnout:f.burnout,plan:Object.assign({},f.plan,{quick:false})};
   if(orbitSketch){ orbitSketch.seen.set(key,out); orbitSketch.near=f.margin>-2500?f.plan:null; return out; }
   orbitSeen.set(key,out); if(orbitSeen.size>3000) orbitSeen.delete(orbitSeen.keys().next().value); return out;
@@ -34,7 +34,8 @@ const idealBoost=(perf,payload)=>{ const b=perf.boosters, on=payload+perf.sm.red
 function orbitPlan(physics){
   if(!physics||!physics.stages||!physics.stages.length) return null;
   const s=orbitSolve(physics), f=fmFly(fmVehicleOf(physics),s.plan), P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
-  const points=P.map(p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000})); if(!points.length) return null; points[0].t=0;
+  const points=P.map(p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,nose:p.nose})); if(!points.length) return null; points[0].t=0;
+  for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=.05*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); } // shown turning no faster than 3° a second, where the steering takes over at once
   const last=physics.stages.length-1, E=f.events, waits=E.map((e,i)=>e.kind==='cut'||e.kind==='stage'?{a:e.t,b:(E.slice(i+1).find(x=>x.kind==='light')||e).t,from:e.kind}:null).filter(w=>w&&w.b-w.a>FM_SEP_GAP+1);
   const stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.alt/1000,xKm:p.range/1000,vx:flat(p),vy:p.climb*p.air,...(e.kind==='stage'&&waits.some(w=>w.a===e.t)?{dark:waits.find(w=>w.a===e.t).b-e.t}:null)}; });
   const end=points[points.length-1]; return {points,stageEvents,waits,burnoutTime:end.t,impactTime:end.t,maxAltitudeKm:Math.max(...points.map(p=>p.altitudeKm)),rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:Math.max(0,f.margin||0),airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:f.ok};

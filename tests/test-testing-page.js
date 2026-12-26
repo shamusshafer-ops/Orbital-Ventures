@@ -6,7 +6,7 @@ const clear=()=>{ _pendingSetback=null; _pendingRivalDisaster=null; hideModal();
 const leak=h=>(h.match(/.{40}(undefined|NaN|\[object|\$-|Infinity|null).{20}/)||[])[0], JOB='first_sat', real=teamRelCeiling, A='kerolox_mk3', B='vernier_v';
 /* `free`: no limit from the engineering teams, so that tests can show an effect */
 function fresh(free=true){ newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); state.money=400; state.rep=300; state.flights=8; state.successes=2; state.specialCooldown=999; state.uiLayer='advanced'; teamRelCeiling=free?()=>1:real;
-  state.stages=[{eng:A,count:2,prop:60},{eng:B,count:1,prop:10}]; for(const m of ['first_flight','sounding']) state.completed[m]=true; state.research.test_program=true;
+  state.stages=[{eng:A,count:2,prop:80},{eng:B,count:1,prop:10}]; for(const m of ['first_flight','sounding']) state.completed[m]=true; state.research.test_program=true;
   for(const e of [A,B]) state.unlocked[e]=true; for(const r of ['alloy_tanks','balloon_tanks','turbopump','vac_upper','kerosene']) state.research[r]=true; state.science=500; state.activeMission=JOB; }
 const S=()=>testSubject(), rowsOf=()=>testChoices(S()).rows, row=id=>rowsOf().find(r=>r.id===id), odds=()=>oddsNow(), page=()=>text(testingPageHTML());
 const build=()=>{ state.money=400; state.activeMission=JOB; const o=queueBuild(true,'q'+(state.orderSeq||0)+absDay()); if(!o) throw new Error('no order: '+JSON.stringify(canQueue(curMission(),computeVehicle(),null))); let g=0; while(!hangarList().some(h=>h.id===o.id)&&g++<900) day(); return hangarList().find(h=>h.id===o.id); };
