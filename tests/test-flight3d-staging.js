@@ -100,8 +100,7 @@ newGame('engineer');
 // ---------- 4. three-stage vehicle: two events, strictly increasing time and index ----------
 {
   const before=JSON.parse(JSON.stringify(state.stages));
-  state.stages.push({eng:state.stages[0].eng, prop:state.stages[0].prop*0.5, count:1, dia:state.stages[0].dia});
-  state.stages.push({eng:state.stages[0].eng, prop:state.stages[0].prop*0.25, count:1, dia:state.stages[0].dia});
+  state.stages=[{eng:'a4',prop:24,count:2,dia:1},{eng:'a4',prop:8,count:1,dia:1},{eng:'vernier_v',prop:2,count:1,dia:1}];
   const physics=flightPhysicsSpec(curMission(), computeVehicle());
   check('the vehicle now has three physics stages', physics.stages.length===3);
   const plan=cape3dTrajectoryPlan(physics,{isOrbital:false,reqDv:1000});

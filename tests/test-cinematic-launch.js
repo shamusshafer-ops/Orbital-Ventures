@@ -5,8 +5,8 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
 function near(a,b,tol,n){ check(n+` (${(+a).toFixed(4)} vs ${(+b).toFixed(4)})`,Math.abs(a-b)<=tol); }
 
 newGame('engineer');
-state.stages.push({eng:state.stages[0].eng,prop:state.stages[0].prop*0.4,count:1,dia:state.stages[0].dia});
-state.boosters={eng:state.stages[0].eng,prop:state.stages[0].prop*0.3,count:2};
+state.stages=[{eng:'a4',prop:24,count:2,dia:1},{eng:'hydrolox_rl10',prop:5,count:1,dia:1}]; state.activeMission='first_sat';
+state.boosters={eng:'solid_castor',prop:6,count:2};
 const timing={padDur:3200,ascentDur:7200,cruiseDur:4800,reentryDur:0,totalDur:15200};
 const spec={mode:'launch',isOrbital:true,crewed:false,success:true,reqDv:9400,
   stages:state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia})),
@@ -209,7 +209,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
     try{ for(let f=0;f<6000&&animState&&!animState.held;f++){ now+=16; animLoop(); } } finally{ performance.now=real; }
     const out=Object.assign({},counts); try{ dismissAnim(); }catch(e){} animSpeedIdx=prevIdx; return out;
   };
-  const n1=flyAt(5), n50=flyAt(50), coreEvents=plan.stageEvents.filter(e=>e.kind==='stage').length, fairing=cape3dFairingJettisonTime(plan)!=null?1:0;
+  const n1=flyAt(5), n50=flyAt(50), coreEvents=plan.stageEvents.filter(e=>e.kind==='stage').length+plan.waits.filter(w=>w.from==='cut').length, fairing=cape3dFairingJettisonTime(plan)!=null?1:0;
   check('separation sounds = real separations + fairing, once each (5x)',n1.sfxSep===plan.stageEvents.length+fairing);
   check('cutoff thuds = core-stage MECOs + orbital SECO, once each (5x)',n1.sfxCutoff===coreEvents+1);
   check('50x playback skips frames but no event sound is lost or doubled',JSON.stringify(n50)===JSON.stringify(n1));

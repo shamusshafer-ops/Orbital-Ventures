@@ -18,7 +18,7 @@ function lateGame(){ newGame('engineer'); state.money=5000; state.year=1968; sta
   RESEARCH.forEach(r=>state.research[r.id]=true); Object.keys(ENGINES).forEach(k=>state.unlocked[k]=true); }
 
 // ---------- the opening: a flyable but below-target rocket is RISKY, with the reason ----------
-newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight';
+newGame('engineer'); state.stages[0].prop=2.4; state.activeMission='first_flight';
 { const g=agree('opening');
   check('opening: the block exists under the button', /id="goNoGo"/.test(host()));
   check('opening: the default rocket is risky because of its odds', g.verdict==='risky' && /below the 70% recommended/.test(g.why));
@@ -36,7 +36,7 @@ newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight';
   check('test chips: choosing one changes the block’s odds to what the chip said', Math.abs(g2.odds.success-o1.odds)<1e-9 && g2.test.level===1);
   check('test chips: …and the money row picks up its cost', g2.money.runway>g.money.runway);
   check('static fire shows technical GO and a separate projected loss beside Commit',
-    g2.verdict==='go' && /Projected loss.*0.06M/.test(strip(host())));
+    g2.verdict==='go' && /Projected loss.*0.07M/.test(strip(host())));
   setTestLevel(0);
 }
 // not enough to fly after committing: risky, and says by how much
@@ -85,7 +85,7 @@ newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight';
   check('an unstaffed team in a late era caps the odds, and the block says so', g3.odds.ceiling!=null && (g3.odds.success>g3.odds.ceiling-0.006 ? g3.risks.some(r=>/engineering team caps/.test(r)) : true) && /team cap/.test(strip(host()))); }
 
 // ---------- one "keep this to fly" number ----------
-{ newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight'; const m=curMission();
+{ newGame('engineer'); state.stages[0].prop=2.4; state.activeMission='first_flight'; const m=curMission();
   check('the card’s reserve is the go/no-go runway', Math.abs(debriefKeepToFly(m)-flightAttemptCost(m))<0.01 && Math.abs(flightAttemptCost(m)-launchGoNoGo().money.runway)<0.01);
   check('the checklist’s attempt cost is the same runway', Math.abs(onboardingAttemptCost()-flightAttemptCost(missionById(OB_MISSION)))<0.01); }
 

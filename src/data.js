@@ -1460,28 +1460,30 @@ function supportDelta(key){ return (SUPPORT_DELTA[key]||0)*supportEraMult(); }
 
 /* minThrottle: the lowest thrust it can hold, as a part of full; deepThrottle: the same once Deep Throttling is known. With neither it only runs at full, as nearly all engines did until the 1970s.
    The J-2 changed its thrust by about a fifth through its mixture; an RL10 was run down to a tenth on the test stand; the methane engine follows Raptor. */
+/* swing: how many degrees an engine can lean to steer. No swing: a fixed nozzle, which cannot steer at all, like the plain solid motors.
+   Looked up: the Agena's 2.5 and the F-1's 6. The V-2 kept its engine still and turned graphite vanes in the jet (vanes), so its 5 is the lean of the push, an estimate. The rest are estimates too. */
 const ENGINES = {
-  a4:          {id:'a4',          name:'V-2 (A-4) Powerplant',            prop:'Alcohol/LOX', ispSL:203, ispVac:215, thrustSL:245, thrustVac:265, mass:0.95, cost:0.30, rel:0.96, base:true},
-  kerolox_mk1: {id:'kerolox_mk1', name:'Rocketdyne S-3D',  prop:'RP-1/LOX',    ispSL:255, ispVac:290, thrustSL:360, thrustVac:400, mass:1.10, cost:0.60, rel:0.96},
-  vernier_v:   {id:'vernier_v',   name:'Bell Agena XLR81',      prop:'RP-1/LOX',    ispSL:200, ispVac:315, thrustSL:55,  thrustVac:70,  mass:0.30, cost:0.45, rel:0.97},
-  kerolox_mk2: {id:'kerolox_mk2', name:'Rocketdyne MA-3 Sustainer',prop:'RP-1/LOX',    ispSL:265, ispVac:312, thrustSL:520, thrustVac:580, mass:1.35, cost:0.95, rel:0.95},
-  kerolox_mk3: {id:'kerolox_mk3', name:'Rocketdyne H-1',    prop:'RP-1/LOX',    ispSL:285, ispVac:335, thrustSL:1300,thrustVac:1450, mass:3.00, cost:2.20, rel:0.94},
-  hyper_storable:{id:'hyper_storable',name:'AJ10 Aerozine/N₂O₄',prop:'Aerozine/N₂O₄',ispSL:270,ispVac:321, thrustSL:90,  thrustVac:100,  mass:0.45, cost:0.70, rel:0.97},
-  hydrolox_up: {id:'hydrolox_up', name:'Rocketdyne J-2', prop:'LH₂/LOX',     ispSL:360, ispVac:425, thrustSL:800, thrustVac:900,  mass:1.80, cost:1.80, rel:0.95, minThrottle:.8},
-  f1_class:    {id:'f1_class',    name:'Rocketdyne F-1',  prop:'RP-1/LOX',    ispSL:263, ispVac:304, thrustSL:6700,thrustVac:7700, mass:8.40, cost:5.50, rel:0.93},
+  a4:          {id:'a4',          name:'V-2 (A-4) Powerplant',            prop:'Alcohol/LOX', ispSL:203, ispVac:215, thrustSL:245, thrustVac:265, mass:0.95, cost:0.30, rel:0.96, swing:5, vanes:true, base:true},
+  kerolox_mk1: {id:'kerolox_mk1', name:'Rocketdyne S-3D',  prop:'RP-1/LOX',    ispSL:255, ispVac:290, thrustSL:360, thrustVac:400, mass:1.10, cost:0.60, rel:0.96, swing:7},
+  vernier_v:   {id:'vernier_v',   name:'Bell Agena XLR81',      prop:'RP-1/LOX',    ispSL:200, ispVac:315, thrustSL:55,  thrustVac:70,  mass:0.30, cost:0.45, rel:0.97, swing:2.5},
+  kerolox_mk2: {id:'kerolox_mk2', name:'Rocketdyne MA-3 Sustainer',prop:'RP-1/LOX',    ispSL:265, ispVac:312, thrustSL:520, thrustVac:580, mass:1.35, cost:0.95, rel:0.95, swing:3},
+  kerolox_mk3: {id:'kerolox_mk3', name:'Rocketdyne H-1',    prop:'RP-1/LOX',    ispSL:285, ispVac:335, thrustSL:1300,thrustVac:1450, mass:3.00, cost:2.20, rel:0.94, swing:8},
+  hyper_storable:{id:'hyper_storable',name:'AJ10 Aerozine/N₂O₄',prop:'Aerozine/N₂O₄',ispSL:270,ispVac:321, thrustSL:90,  thrustVac:100,  mass:0.45, cost:0.70, rel:0.97, swing:6},
+  hydrolox_up: {id:'hydrolox_up', name:'Rocketdyne J-2', prop:'LH₂/LOX',     ispSL:360, ispVac:425, thrustSL:800, thrustVac:900,  mass:1.80, cost:1.80, rel:0.95, swing:7, minThrottle:.8},
+  f1_class:    {id:'f1_class',    name:'Rocketdyne F-1',  prop:'RP-1/LOX',    ispSL:263, ispVac:304, thrustSL:6700,thrustVac:7700, mass:8.40, cost:5.50, rel:0.93, swing:6},
   // BC4 sidegrade: high-thrust kerolox first-stage engine — more thrust, less Isp, cheaper, heavier than the S-3D
-  kerolox_le:  {id:'kerolox_le',  name:'Rocketdyne LR79',  prop:'RP-1/LOX',    ispSL:250, ispVac:278, thrustSL:480, thrustVac:520, mass:1.25, cost:0.55, rel:0.95},
+  kerolox_le:  {id:'kerolox_le',  name:'Rocketdyne LR79',  prop:'RP-1/LOX',    ispSL:250, ispVac:278, thrustSL:480, thrustVac:520, mass:1.25, cost:0.55, rel:0.95, swing:7},
   // BC4 sidegrade: small high-Isp cryo upper (RL10-class) — far higher Isp but little thrust; light + cheap
-  hydrolox_rl10:{id:'hydrolox_rl10',name:'RL10-class Cryo Upper', prop:'LH₂/LOX', ispSL:150, ispVac:450, thrustSL:90, thrustVac:110, mass:0.55, cost:1.50, rel:0.96, deepThrottle:.1},
+  hydrolox_rl10:{id:'hydrolox_rl10',name:'RL10-class Cryo Upper', prop:'LH₂/LOX', ispSL:150, ispVac:450, thrustSL:90, thrustVac:110, mass:0.55, cost:1.50, rel:0.96, swing:4, deepThrottle:.1},
   // Propulsion expansion: methane (full-flow, reusable) — high Isp AND high thrust, usable on launch stages
-  methalox:    {id:'methalox',    name:'Methalox Full-Flow (Raptor-class)', prop:'CH₄/LOX', ispSL:330, ispVac:363, thrustSL:1850, thrustVac:2000, mass:1.60, cost:1.90, rel:0.95, minThrottle:.4},
+  methalox:    {id:'methalox',    name:'Methalox Full-Flow (Raptor-class)', prop:'CH₄/LOX', ispSL:330, ispVac:363, thrustSL:1850, thrustVac:2000, mass:1.60, cost:1.90, rel:0.95, swing:15, minThrottle:.4},
   // BC4 sidegrade: vacuum-optimized methalox upper — more vac Isp, much less thrust than the full-flow booster
-  methalox_vac:{id:'methalox_vac',name:'Methalox Vacuum (RL-class)', prop:'CH₄/LOX', ispSL:170, ispVac:385, thrustSL:600, thrustVac:750, mass:1.20, cost:1.70, rel:0.95, minThrottle:.4},
+  methalox_vac:{id:'methalox_vac',name:'Methalox Vacuum (RL-class)', prop:'CH₄/LOX', ispSL:170, ispVac:385, thrustSL:600, thrustVac:750, mass:1.20, cost:1.70, rel:0.95, swing:4, minThrottle:.4},
   // Solid motors: high thrust, low Isp (little altitude compensation → SL≈Vac), cheap, very reliable to
   // ignite but no throttle and no shutdown once lit (solid:true). Usable as launch stages + strap-on boosters.
   solid_castor:{id:'solid_castor',name:'Castor Solid Motor', prop:'Solid (PBAN)', ispSL:235, ispVac:265, thrustSL:430, thrustVac:480, mass:1.10, cost:0.50, rel:0.975, solid:true, noThrottle:true},
   solid_scout: {id:'solid_scout', name:'Scout-class Solid Stage', prop:'Solid (CTPB)', ispSL:250, ispVac:278, thrustSL:100, thrustVac:120, mass:0.50, cost:0.55, rel:0.975, solid:true, noThrottle:true},
-  solid_srb:   {id:'solid_srb',   name:'Segmented Solid Booster', prop:'Solid (APCP)', ispSL:242, ispVac:268, thrustSL:13000, thrustVac:14000, mass:11.0, cost:6.50, rel:0.965, solid:true, noThrottle:true},
+  solid_srb:   {id:'solid_srb',   name:'Segmented Solid Booster', prop:'Solid (APCP)', ispSL:242, ispVac:268, thrustSL:13000, thrustVac:14000, mass:11.0, cost:6.50, rel:0.965, swing:8, solid:true, noThrottle:true},
   // M7 outer-system nuclear engines + solar-electric — in-space (transfer stage) only, blocked from launch-vehicle stages
   ntr_nerva:   {id:'ntr_nerva',   name:'NERVA (NRX) NTR', prop:'LH₂ (nuclear-thermal)', ispSL:0, ispVac:825, thrustSL:0, thrustVac:330, mass:6.80, cost:7.00, rel:0.95, transferOnly:true},
   nep_snap:    {id:'nep_snap',    name:'SNAP-derived NEP', prop:'Xe (nuclear-electric)', ispSL:0, ispVac:3000, thrustSL:0, thrustVac:5, mass:5.50, cost:9.00, rel:0.97, transferOnly:true, lowThrust:true, selfPowered:true},

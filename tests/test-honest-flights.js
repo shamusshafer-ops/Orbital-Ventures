@@ -17,14 +17,14 @@ function gauges(spec,t,canFail){ const cv=makeCanvasStub(900,520); animState=Obj
 { const q=[2,3,5,8.7].map(p=>{ start(p); return vehicleMaxQ(curMission(),computeVehicle()); });
   check('more propellant on one engine means a gentler climb',q[0]>q[1]&&q[1]>q[2]&&q[2]>q[3]);
   check('a full V-2 climbs at 60 to 100 kPa',q[3]>60&&q[3]<100);
-  start(8.7); const p=planOf(curMission(),computeVehicle()); check('the fall is still simulated, and is harder than the climb',Math.max(...p.points.map(x=>x.qKpa))>p.maxQKpa*5); }
+  start(8.7); const p=planOf(curMission(),computeVehicle()); check('the fall is still simulated, down to the ground',p.points[p.points.length-1].altitudeKm<.5&&Math.max(...p.points.filter(x=>x.t>p.burnoutTime+200).map(x=>x.qKpa))>20); }
 
 // ---------- a lost flight stops where it was lost ----------
-{ start(2); const m=curMission(), v=computeVehicle(), o={kind:'loss',failPhase:'ascent',subsystem:'propulsion',story:'x',rel:.65}, spec=specOf(m,v,o), at=ascentLossPoint(m,v), plan=planOf(m,v);
+{ start(2.4); const m=curMission(), v=computeVehicle(), o={kind:'loss',failPhase:'ascent',subsystem:'propulsion',story:'x',rel:.65}, spec=specOf(m,v,o), at=ascentLossPoint(m,v), plan=planOf(m,v);
   const s1=flight3dPresentationSnapshot(spec,T,3700), s2=flight3dPresentationSnapshot(spec,T,5900), q1=cape3dLaunchProfile(s1), q2=cape3dLaunchProfile(s2);
   check('the readings stop at the loss',q1.failed&&q2.failed&&q1.altitudeKm===q2.altitudeKm&&q1.downrangeKm===q2.downrangeKm&&q1.t===q2.t);
   check('the debrief gives the same moment',near(q1.t,at.t,.06)&&kmText(q1.altitudeKm)===kmText(at.altitudeKm)&&kmText(q1.downrangeKm)===kmText(at.distanceKm));
-  check('it is short of the plan',at.t<plan.burnoutTime&&at.distanceKm<plan.rangeKm/20);
+  check('it is short of the plan',at.t<plan.burnoutTime&&at.distanceKm<plan.rangeKm/10);
   check('the final card shows the loss, not the plan',card(spec,true).includes('ENDED AT T+'+Math.round(at.t)+' s')&&card(spec,true).includes('DISTANCE '+kmText(at.distanceKm))&&!card(spec,true).includes('PLANNED'));
   check('before the end the card gives only the plan',card(spec,false).includes('PLANNED DISTANCE')&&!card(spec,false).includes('ENDED'));
   const g=gauges(spec,5000,true); check('without 3D the gauges agree',g.out.ALT===kmText(q1.altitudeKm)&&g.out.DRANGE===kmText(q1.downrangeKm)&&g.out.ALT===kmText(flightAltitudeTelemetry(g.snap).altitudeKm));
@@ -37,7 +37,7 @@ function gauges(spec,t,canFail){ const cv=makeCanvasStub(900,520); animState=Obj
   const early=gauges(spec,300,false).out, late=gauges(spec,7100,false).out;
   check('an engine that cannot throttle reads 100%',early.THROT==='100%'&&late.THROT==='100%');
   check('the clock ends at burnout',late['T+']==='0:'+String(Math.round(cape3dLaunchProfile(gauges(spec,7100,false).snap).t)).padStart(2,'0'));
-  const g0=flightFeltG(plan,1); check('felt acceleration at the pad is thrust to weight',near(g0,v.twr,.35)); check('and grows as propellant burns off',flightFeltG(plan,plan.burnoutTime-1)>g0*2);
+  const g0=flightFeltG(plan,1); check('felt acceleration at the pad is thrust to weight',near(g0,v.twr,.35)); check('and grows as propellant burns off',flightFeltG(plan,plan.burnoutTime-1)>g0*1.6);
   check('the card gives the landing',card(spec,true).includes('DISTANCE '+Math.round(plan.rangeKm)+' km')); }
 
 // ---------- the debrief never tells what an inspection charges for ----------

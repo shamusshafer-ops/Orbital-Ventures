@@ -28,15 +28,17 @@ function subPath(p,goal){ return subKeep('path'+subKey(p,goal),()=>{
   const f=whole(kick), stop=subStop(v,p,goal,kick); return {kick,cut:stop.ok?stop.cut:0,burn:f.burnout,apexKm:f.apex/1000,rangeKm:Math.max(0,f.range)/1000,engine:f.sum.engine,gravity:f.sum.gravity,drag:f.sum.drag,steering:f.sum.steering,maxQ:f.maxQ/1000,maxG:f.maxG};
 }); }
 /* Speed to spare for the goal, in m/s, on the path that serves it best: straight up for height. Below zero it falls short. */
-function subMargin(p,goal){ return subKeep('spare'+subKey(p,goal),()=>subStop(fmVehicleOf(p),p,goal,goal.far?subPath(p,goal).kick:1).spare); }
+function subMargin(p,goal){
+  const spare=subKeep('spare'+subKey(p,goal),()=>subStop(fmVehicleOf(p),p,goal,goal.far?subPath(p,goal).kick:1).spare), b=spare>=0&&spare<500?bodySolve(p,goal):null;
+  return b&&b.end!=='broke'&&b.km<goal.km?Math.min(spare,subSpeed(goal,b.km)-subSpeed(goal,goal.km)):spare; }
 
 /* The whole flight as the screen and the debrief want it (cape3dTrajectoryPlan's shape), from the pad to the landing. */
 function subPlan(physics,goal){
-  const kick=physics.kick||subPath(physics,goal).kick, f=fmFly(fmVehicleOf(physics),{kick,dip:30,spin:physics.spin,cutoff:physics.cutoff||0,throttle:physics.throttle}), last=physics.stages.length-1, cut=f.burnout||f.t;
-  const flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air, points=f.points.map(p=>({t:p.t,xKm:Math.max(0,p.range)/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose})); if(!points.length) return null;
-  for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=(b.t<=cut?.05:.1)*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); }
-  const at=t=>points.find(p=>p.t>=t-1e-6)||points[points.length-1], stageEvents=f.events.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.altitudeKm,xKm:p.xKm,vx:p.vx,vy:p.vy}; }), end=points[points.length-1];
-  return {points,stageEvents,throttle:physics.throttle||null,waits:[],burnoutTime:cut,impactTime:end.t,maxAltitudeKm:f.apex/1000,rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:physics.cutoff?f.left:0,airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:false,goal};
+  const f=flyRecord(physics,goal), E=shownEvents(f.events), last=physics.stages.length-1, cut=f.burnout||f.t;
+  const flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air, points=f.points.map(p=>({t:p.t,xKm:Math.max(0,p.range)/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)})); if(!points.length) return null;
+  if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=(b.t<=cut?.05:.1)*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); }
+  const at=t=>points.find(p=>p.t>=t-1e-6)||points[points.length-1], stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.altitudeKm,xKm:p.xKm,vx:p.vx,vy:p.vy}; }), end=points[points.length-1];
+  return {points,stageEvents,throttle:physics.throttle||null,burnoutTime:cut,waits:darkSpans(E),impactTime:end.t,maxAltitudeKm:f.apex/1000,rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:physics.cutoff?f.left:0,airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:false,goal};
 }
 
 /* --- on the bench --- */

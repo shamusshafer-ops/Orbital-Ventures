@@ -1,7 +1,7 @@
 // The launch map, the free path, and staying with a rocket in orbit. Appended after harness.js + build/game.js.
 let pass=0, fail=0; const check=(n,c,x)=>{ if(c) pass++; else{ fail++; console.log('FAIL:',n,x==null?'':JSON.stringify(x)); } }, near=(a,b,e)=>Math.abs(a-b)<=e;
 const T={padDur:3200,ascentDur:7200,cruiseDur:4800,reentryDur:0,totalDur:16400};
-const flight=id=>{ newGame('engineer'); for(const e in ENGINES) state.unlocked[e]=true; state.activeMission=id; const d=rocketDesign(curMission(),'value'); state.stages=d.stages; state.boosters=d.boosters; const m=curMission(), v=computeVehicle(); return {success:true,isOrbital:missionReachesOrbit(m),reqDv:m.reqDv,stages:state.stages,physics:flightPhysicsSpec(m,v,{}),mode:'launch'}; };
+const flight=id=>{ newGame('engineer'); for(const e in ENGINES) state.unlocked[e]=true; state.activeMission=id; const d=rocketDesign(curMission(),'value'); state.stages=d.stages; state.boosters=d.boosters; state.outside=d.outside||null; const m=curMission(), v=computeVehicle(); return {success:true,isOrbital:missionReachesOrbit(m),reqDv:m.reqDv,stages:state.stages,physics:flightPhysicsSpec(m,v,{}),mode:'launch'}; };
 
 // ---------- the free path against plain integration ----------
 { const go=(r,vr,vh,T)=>{ let x=0,y=r,u=vh,v=vr; const h=.05, acc=(x,y)=>{ const q=Math.hypot(x,y), k=-FM_MU/(q*q*q); return [x*k,y*k]; }; for(let i=0,N=Math.round(T/h);i<N;i++){ const [ax,ay]=acc(x,y); u+=ax*h/2; v+=ay*h/2; x+=u*h; y+=v*h; const [bx,by]=acc(x,y); u+=bx*h/2; v+=by*h/2; } return {r:Math.hypot(x,y),a:Math.atan2(x,y)}; };

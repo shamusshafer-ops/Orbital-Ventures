@@ -22,7 +22,7 @@ function createFreshState(difficulty){
     successes:0, flights:0,
     research:{}, unlocked:{a4:true}, activeResearch:null,
     completed:{}, activeMission:'first_flight',
-    stages:[{eng:'a4', count:1, prop:1.4}], // enough for First Flight, a little short for the Sounding Rocket
+    stages:[{eng:'a4', count:1, prop:2.4}], // enough for First Flight, a little short for the Sounding Rocket
     boosters:{eng:null, count:0, prop:0}, // parallel strap-on boosters (count:0 = none)
     transfer:{eng:'hyper_storable', prop:10.0},
     descent:{eng:'hyper_storable', prop:6.0},
@@ -6369,9 +6369,9 @@ function flightPhysicsSpec(m, vehicle, flown){
   const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
     const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st,i), dia=stageDia(st);
-    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),count:st.count,diameterM:clampA((.42+.20*Math.cbrt(Math.max(.1,st.prop)))*dia,.35,9),thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
+    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),count:st.count,diameterM:hangarTankSize(st.prop,'small',dia).D,thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
   });
-  const bm=boosterMasses(), boosters=bm?{engine:bm.eng.id,count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:clampA(.38+.18*Math.cbrt(Math.max(.1,bm.propEach)),.32,6),thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
+  const bm=boosterMasses(), boosters=bm?{engine:bm.eng.id,count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:hangarBoosterSize(bm.propEach).D,thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
   // Crewed flights fly a capsule, so they carry no payload fairing.
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
@@ -6379,6 +6379,7 @@ function flightPhysicsSpec(m, vehicle, flown){
   const goal=subGoal(m), orbit=m?{nose:m.crew>0?'crew':fairing==='none'&&designHasNose(m)?'standard':fairing,side:(outStages()||[]).map(t=>Math.round(t.drag*1e4)/1e4),fairingMass:goal||m.crew>0?0:(fairingPart().mass||0)+coverIn(m,v.payload),spin:padSpin(m)}:null;
   const spec=Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit,goal?{goal}:null);
   if(goal&&flown&&(flown.thrustK||flown.ispK)) spec.kick=subPath(flightPhysicsSpec(m,v,{}),goal).kick; // a weak engine does not know it is weak: it flies the turn that was planned
+  const body=m&&!orbitSketch&&!steerBlind?steerBody(m,spec):null; if(body){ spec.body=body; if(spec.kick) spec.kick=bodyKick(flightPhysicsSpec(m,v,{}),goal); }
   return spec;
 }
 // #37 Max-Q structural check: the real peak dynamic pressure (kPa) THIS vehicle experiences flying
@@ -6388,7 +6389,7 @@ function flightPhysicsSpec(m, vehicle, flown){
 // choice reads against a real number. Returns 0 if the trajectory can't be built (degenerate vehicle).
 function vehicleMaxQ(m, vehicle){
   try{
-    const phys=flightPhysicsSpec(m, vehicle||computeVehicle()); if(missionReachesOrbit(m)) return orbitSolve(phys).maxQ; if(!phys.cutoff) return subPath(phys,phys.goal).maxQ;
+    const phys=flightPhysicsSpec(m, vehicle||computeVehicle()), flown=phys.cutoff?null:bodySolve(phys,missionReachesOrbit(m)?null:phys.goal); if(flown&&flown.maxQ>0) return flown.maxQ; if(missionReachesOrbit(m)) return orbitSolve(phys).maxQ; if(!phys.cutoff) return subPath(phys,phys.goal).maxQ;
     const plan=(typeof cape3dTrajectoryPlan==='function') ? cape3dTrajectoryPlan(phys, {isOrbital:missionReachesOrbit(m), reqDv:(m&&m.reqDv)||0}) : null;
     return plan && isFinite(plan.maxQKpa) ? plan.maxQKpa : 0;
   }catch(e){ return 0; }
@@ -8961,7 +8962,7 @@ function autoSizePlan(m){
   const minLoad=(slot,test)=>{ const p0=slot.get(); let hi=p0, ok=false;
     for(let k=0;k<24&&hi<slot.max;k++){ hi=Math.min(slot.max, hi*1.4+0.1); slot.set(hi); if(test()){ ok=true; break; } }
     if(!ok){ slot.set(p0); return null; }
-    const found=hi; let lo=p0; for(let k=0;k<32;k++){ const mid=(lo+hi)/2; slot.set(mid); if(test()) hi=mid; else lo=mid; }
+    const found=hi; let lo=p0; for(let k=0;k<32&&hi-lo>.004;k++){ const mid=(lo+hi)/2; slot.set(mid); if(test()) hi=mid; else lo=mid; }
     let to=Math.min(slot.max, Math.ceil(hi*10-1e-9)/10); slot.set(to);
     /* tank structure steps can make Δv non-monotonic in load: walk up to the load that is known to pass */
     while(!test()&&to<found){ to=Math.min(found, Math.round(to*10+1)/10); slot.set(to); }

@@ -135,7 +135,7 @@ function _design(m){
   if(m.id==='luna_landing'&&typeof missionArchList==='function'&&!(state.lunarArch||state.arch)){ try{ commitLunarArch('lor'); }catch(e){} } // the historical choice; a real player picks one here
   const lprops=[2,4,6,9,12,16,20,25,30,40,55,70];
   // The hangar's own "design it for me" (2026-12-26): what a player presses. BOT_DESIGNER=0 goes back to random tries, whose weak upper stages do not reach a real orbit.
-  if(process.env.BOT_DESIGNER!=='0'&&typeof rocketDesign==='function'){ let out=null; try{ const d=rocketDesign(curMission(),'value'); if(d.ok){ const use=k=>Object.assign({},d[k]||state[k]); state.stages=d.stages; for(const k of ['transfer','descent','ascent']) state[k]=use(k); if(d.powerSource) state.powerSource=d.powerSource; const v=computeVehicle(), sim=m.profile?simulateMission(m):null; if(canQueue(m,v,sim).ok) out={cost:v.buildCost+v.launchCost,stages:JSON.parse(JSON.stringify(d.stages)),transfer:use('transfer'),descent:use('descent'),ascent:use('ascent'),powerSource:d.powerSource,v}; } }catch(e){}
+  if(process.env.BOT_DESIGNER!=='0'&&typeof rocketDesign==='function'){ let out=null; try{ const d=rocketDesign(curMission(),'value'); if(d.ok){ const use=k=>Object.assign({},d[k]||state[k]); state.stages=d.stages; state.outside=d.outside||null; for(const k of ['transfer','descent','ascent']) state[k]=use(k); if(d.powerSource) state.powerSource=d.powerSource; const v=computeVehicle(), sim=m.profile?simulateMission(m):null; if(canQueue(m,v,sim).ok) out={cost:v.buildCost+v.launchCost,stages:JSON.parse(JSON.stringify(d.stages)),outside:d.outside||null,transfer:use('transfer'),descent:use('descent'),ascent:use('ascent'),powerSource:d.powerSource,v}; } }catch(e){}
     const sv=JSON.parse(save); Object.assign(state,{powerSource:sv.ps,stages:sv.stages,boosters:sv.boosters,activeMission:sv.am,transfer:sv.transfer,descent:sv.descent,ascent:sv.ascent}); return out; }
   const N=m.profile?14000:6000, massCap=padMassCap(), needDv=effectiveReqDv(m);
   for(let i=0;i<N;i++){
@@ -357,7 +357,7 @@ while(state.year<YEAR_END && stats.turns<4000){
       else if(!held){ try{ const ws=windowsFor(m.id), far=ws[ws.length-1]; state.committedWindow={missionId:m.id, abs:far.abs, quality:far.quality, trip:far.trip};
         const d0=design(m); state.committedWindow=cw0||null;
         if(d0){ const sv=JSON.stringify({stages:state.stages,transfer:state.transfer,descent:state.descent,ascent:state.ascent,am:state.activeMission});
-          state.stages=d0.stages; state.transfer=d0.transfer; state.descent=d0.descent; state.ascent=d0.ascent; if(d0.powerSource) state.powerSource=d0.powerSource; state.activeMission=m.id;
+          state.stages=d0.stages; state.outside=d0.outside||null; state.transfer=d0.transfer; state.descent=d0.descent; state.ascent=d0.ascent; if(d0.powerSource) state.powerSource=d0.powerSource; state.activeMission=m.id;
           let lead=240; try{ const q=launchCommitmentQuote(m,computeVehicle(),simulateMission(m),false); lead=q.buildDays+q.preparationDays+q.launchDays+45; }catch(e){}
           const o=JSON.parse(sv); Object.assign(state,{stages:o.stages,transfer:o.transfer,descent:o.descent,ascent:o.ascent,activeMission:o.am});
           const i=ws.findIndex(w=>w.abs>absDay()+lead); if(i>=0){ commitWindow(m.id,i); acts.push('commit window '+m.id+' '+dayToDate(ws[i].abs)); } } }catch(e){ bump(stats.stuck,'window-err'); } }
@@ -382,7 +382,7 @@ while(state.year<YEAR_END && stats.turns<4000){
       if(m&&!d) m=null; }
     if(m){
       if(d&&state.money>d.v.buildCost+d.v.launchCost+0.15){
-        state.stages=d.stages; state.transfer=d.transfer; state.descent=d.descent; state.ascent=d.ascent; if(d.powerSource) state.powerSource=d.powerSource; state.activeMission=m.id;
+        state.stages=d.stages; state.outside=d.outside||null; state.transfer=d.transfer; state.descent=d.descent; state.ascent=d.ascent; if(d.powerSource) state.powerSource=d.powerSource; state.activeMission=m.id;
         const q=queueBuild(true,R()); if(q) acts.push('build '+m.id+' ($'+d.v.buildCost.toFixed(2)+'M, '+Math.round(d.v.totalDv)+' m/s)');
         else bump(stats.stuck,'queue-refused:'+m.id);
       } else bump(stats.stuck, d?'cant-afford:'+m.id:'no-design:'+m.id);
@@ -391,7 +391,7 @@ while(state.year<YEAR_END && stats.turns<4000){
   if(process.env.BOT_CAREER==='1'&&buildQueueList().length>=3&&prodLevel('bays')<3&&state.money>prodUpgradeCost('bays')*3&&upgradeProduction('bays')) acts.push('expand bays');
   if(process.env.BOT_CAREER==='1') for(const o of (state.contractOffers||[]).filter(o=>o.service&&!contractOfferReferenced(o.id)).sort((a,b)=>a.expiresAbs-b.expiresAbs)){ // a rocket for every delivery owed
     const d=design(o); if(!d||state.money<d.v.buildCost+d.v.launchCost+0.15) continue;
-    state.stages=d.stages; state.transfer=d.transfer; state.descent=d.descent; state.ascent=d.ascent; if(d.powerSource) state.powerSource=d.powerSource; state.activeMission=o.id; if(queueBuild(true,R())) acts.push('build '+o.id); }
+    state.stages=d.stages; state.outside=d.outside||null; state.transfer=d.transfer; state.descent=d.descent; state.ascent=d.ascent; if(d.powerSource) state.powerSource=d.powerSource; state.activeMission=o.id; if(queueBuild(true,R())) acts.push('build '+o.id); }
   if(process.env.BOT_PROGRAM==='1'&&typeof startRescueStage==='function'){ const r=rescueService(), w=r&&r.work, lose=Math.max(0,-liveRecurringEconomy().net)*12; // a year of running losses stays in hand
     if(w){ const year=Math.max(rescueWorkRate(w)*12,lose); if(w.held&&state.money>year*1.5) holdRescueStage(false); else if(!w.held&&state.money<year) holdRescueStage(true); }
     else if(r&&r.done&&r.ready===null){ if(state.money>rescueRecallCost()*5+lose) recallRescue(); }

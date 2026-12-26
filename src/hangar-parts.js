@@ -74,6 +74,6 @@ const HANGAR_PART_DRAW={
 };
 function hangarRocketGroup(layout,P){
   const g=new THREE.Group(); for(const t of layout.items){ const b=cape3dBatch(), p=new THREE.Group(); HANGAR_PART_DRAW[t.kind](b,P,t); b.flush(p); p.position.y=t.y; p.userData.uid=t.uid;
-    if(t.fins&&!layout.outside){ const e=layout.items.find(x=>x.tail), y=-(e?e.h*.55:0); for(let i=0;i<4;i++) cape3dTaperedFin(p,P.accent,t.D/2*.96,y,t.D*1.7,t.D*.62,i*Math.PI/2,.07); } g.add(p); }
+    if(t.fins&&!layout.outside){ const e=layout.items.find(x=>x.tail), k=outTailSize(layout), y=-(e?Math.min(t.y-.1,Math.max(e.h*.55,outHang({D:t.D,y0:t.y},k))):0); for(let i=0;i<4;i++) cape3dTaperedFin(p,P.accent,t.D/2*.96,y,t.D*1.7,t.D*.56*Math.max(1.1,k),i*Math.PI/2,.07); } g.add(p); }
   if(layout.outside) outOnRig(g,layout,P); return g;
 }

@@ -31,8 +31,11 @@ function flightThrottleNow(){
 }
 /* The turn planned for full thrust may be wrong for less. The computer then looks for the best one for the rest of the climb, from where the rocket is now. */
 function throttleNewTurn(P,before,set){
-  const v=fmVehicleOf(P), base=orbitSolve(P).plan, see=turn=>{ const f=fmFly(v,Object.assign({},base,{quick:true,dt:.5,throttle:before.concat(Object.assign({},set,{turn}))})); return {turn,ok:f.ok,score:f.score}; }; let best=null;
-  for(const dip of FM_DIPS){ for(const hop of [false,true]) for(let kick=84;kick>1;kick/=1.4){ const f=see({kick,hop,dip}); if(!best||f.score>best.score) best=f; } for(const d of [.15,.07,.03]) for(const q of [1+d,1/(1+d)]){ const f=see(Object.assign({},best.turn,{kick:best.turn.kick*q})); if(f.score>best.score) best=f; } if(best.ok) break; } return best.ok?best.turn:null;
+  const v=fmVehicleOf(P), base=P.body?steerPlan(P,null):orbitSolve(P).plan, see=turn=>{ const plan=Object.assign({},base,{quick:true,every:1e9,throttle:before.concat(Object.assign({},set,{turn}))}), f=P.body?fbFly(v,P.body,plan):fmFly(v,Object.assign(plan,{dt:.5})); return {turn,ok:f.ok,score:f.end==='broke'?-20000+f.t:f.score==null?f.margin-3*f.trim:f.score}; }; let best=null;
+  const now=(before.length&&before[before.length-1].turn)||{kick:base.kick,hop:!!base.hop,dip:base.dip||FM_DIPS[0]}, take=turn=>{ const f=see(turn); if(!best||f.score>best.score) best=f; };
+  for(const k of [.8,.6,.45,.3,1.3]){ take(Object.assign({},now,{kick:now.kick*k})); if(best.ok) break; } // most often a gentler lean will do
+  if(!best.ok) for(const dip of P.body?[FM_DIPS[0],FM_DIPS[3]]:FM_DIPS){ for(const hop of [false,true]) for(let kick=84;kick>1;kick/=P.body?1.7:1.4) take({kick,hop,dip}); if(best.ok) break; }
+  for(const d of [.12,.05]) for(const q of [1+d,1/(1+d)]) take(Object.assign({},best.turn,{kick:best.turn.kick*q})); return best.ok?best.turn:null;
 }
 /* Would the job still be done if the engine stayed at this setting? The launch was credited at liftoff, so the film may not end another way. */
 function throttleMisses(A,was,plan){

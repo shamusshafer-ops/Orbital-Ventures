@@ -3,7 +3,7 @@ let pass=0, fail=0;
 function check(name,cond){ if(cond) pass++; else{ fail++; console.log('FAIL:',name); } }
 const near=(a,b,e)=>Math.abs(a-b)<=e, same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 animEnabled=false; let nU=0;
-const R={v2:['reach_space',[{eng:'a4',count:1,prop:8.8,dia:1}]],two:['first_sat',[{eng:'kerolox_mk1',count:6,prop:95,dia:1},{eng:'hyper_storable',count:1,prop:14,dia:1}]]};
+const R={v2full:['reach_space',[{eng:'a4',count:1,prop:6,dia:1}]],v2:['reach_space',[{eng:'a4',count:1,prop:4.4,dia:1}]],two:['first_sat',[{eng:'kerolox_mk1',count:6,prop:95,dia:1},{eng:'hyper_storable',count:1,prop:14,dia:1}]]};
 function ready(id,parts,boosters){ newGame('engineer'); _gameStarted=true; hideModal(); RESEARCH.forEach(r=>state.research[r.id]=true); state.year=1965; state.money=500; state.rep=500; state.activeMission=R[id][0]; state.stages=R[id][1].map(s=>Object.assign({},s)); state.boosters=boosters||{eng:null,count:0,prop:0}; state.build=null; state.outside=parts?{parts}:null; return curMission(); }
 const P=(def,st,a,y,n,k)=>({uid:'t'+(++nU),def,st,a,y,n,k:k||1}), rel=m=>effectiveReliability(m,computeVehicle(),null,false), said=(m,re)=>outRead(m).warn.some(w=>re.test(w.text)), hulls=m=>outLayout(m).hulls;
 
@@ -19,9 +19,9 @@ for(const id of ['v2','two']){ const m=ready(id), v=computeVehicle(), r=rel(m); 
 
 // ---------- certain faults, each said first ----------
 { const doom=(id,parts,re,part)=>{ const m=ready(id,parts), r=outRead(m); return !!r.doom&&r.doom.part.includes(part)&&said(m,re)&&r.warn.find(w=>re.test(w.text)).bad&&rel(m)<=.01; };
-  check('no fins on a V-2: it turns over',doom('v2',[],/turn over/,'balance')); check('fins too small: the same',doom('v2',[P('fin_swept',0,0,0,4,.5)],/turn over/,'balance'));
-  check('one long side tank pulls it over',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,1,1.2)]),/lopsided/,'uneven')); check('plate fins shake off in a hard climb',doom('v2',[P('fin_plate',0,0,0,4,1.4)],/shake loose/,'flat fin'));
-  check('long tanks tear off without braces',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2)]),/tear off/,'side tank')); const m=ready('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2),P('brace',0,45,.5,2),P('brace',0,45,.75,2)])); check('with braces they hold',!outRead(m).doom&&!said(m,/mounts/));
+  check('no fins on a V-2: it turns over',doom('v2',[],/tips over/,'balance')); check('fins too small: the same',doom('v2',[P('fin_swept',0,0,0,4,.5)],/tips over/,'balance'));
+  check('one long side tank pulls it over',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,1,1.2)]),/lopsided/,'uneven')); check('plate fins shake off in a hard climb',doom('v2full',[P('fin_plate',0,0,0,4,1.4)],/shake loose/,'flat fin'));
+  check('long tanks tear off without braces',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2)]),/tear off/,'side tank')); const m=ready('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2),P('brace',0,45,.5,2),P('brace',0,45,.75,2),P('brace',0,45,.65,2)])); check('with braces they hold',!outRead(m).doom&&!said(m,/mounts/));
   function outStockOf(id){ const m=ready(id); return outStock(outLayout(m)); } }
 
 // ---------- matters of odds ----------
@@ -30,8 +30,8 @@ for(const id of ['v2','two']){ const m=ready(id), v=computeVehicle(), r=rel(m); 
   check('ribs stiffen, gas jets point',h([P('rib',0,0,.5,6)],'structures')<1&&h([P('gas_jets',1,0,.5,2)],'avionics')<1&&h([P('gas_jets',0,0,.5,2)],'avionics')===1); const bo={eng:'solid_castor',count:2,prop:6}, mb=ready('two',[P('brace',0,0,.4,2)],bo); check('braces help strap-on boosters',outHaz('boosters',mb)<1); }
 
 // ---------- the flight ----------
-{ const m=ready('v2',[]), v=computeVehicle(), out=resolveFlight(m,v,null,false), rep=subsystemReport(m,v,null,false); check('it fails as the hangar said, every time',[...Array(12)].every(()=>{ const o=resolveFlight(m,v,null,false); return o.kind==='loss'&&o.subsystem==='structures'&&/too little fin/.test(o.story); })); check('nothing else is blamed',rep.subsystems.filter(s=>s.rel<1).length===1&&out.certain==='the balance of the fins'); check('it is lost in the climb, at a time',out.fault&&out.fault.t>0&&out.lost&&out.lost.altitudeKm>0);
-  finalizeLaunch({m,v,sim:null,windowQuality:1,flightExpense:1,routine:false,crewed:false,outcome:out},null); check('the debrief names it, and there is nothing to investigate',/too little fin/.test(state.lastDebrief.story)&&!state.lastDebrief.invId&&!(state.investigations||[]).length);
+{ const m=ready('v2',[]), v=computeVehicle(), out=resolveFlight(m,v,null,false), rep=subsystemReport(m,v,null,false); check('it fails as the hangar said, every time',[...Array(12)].every(()=>{ const o=resolveFlight(m,v,null,false); return o.kind==='loss'&&o.subsystem==='structures'&&/faster than it could steer/.test(o.story); })); check('nothing else is blamed',rep.subsystems.filter(s=>s.rel<1).length===1&&out.certain==='the balance of the rocket'); check('it is lost in the climb, at a time',out.fault&&out.fault.t>0&&out.lost&&out.lost.altitudeKm>0);
+  finalizeLaunch({m,v,sim:null,windowQuality:1,flightExpense:1,routine:false,crewed:false,outcome:out},null); check('the debrief names it, and there is nothing to investigate',/faster than it could steer/.test(state.lastDebrief.story)&&!state.lastDebrief.invId&&!(state.investigations||[]).length);
   const s=ready('two',[P('ullage',1,0,0,1)]), told=outTell({kind:'loss',subsystem:'separation',story:'a stage failed to separate cleanly.'},s); check('a likely cause is named too',/one side only/.test(told.story)&&!told.certain); check('but not for another fault',outTell({kind:'loss',subsystem:'propulsion',story:'x.'},s).story==='x.');
   const w=ready('two',[P('recorder',1,0,.5,1)]); check('a recorder makes readings surer',outTrust(w,'propulsion',.75)===.98&&(delete state.research.digital_computer,delete state.research.redundant_avionics,delete state.research.autonomous_navigation,outTrust(w,'propulsion',.75)===.9)); state.outside={parts:[P('camera',0,0,.5,1)]}; check('a camera sees what breaks outside',outTrust(w,'separation',.75)===1&&outTrust(w,'propulsion',.75)===.75); }
 { const m=ready('two',[P('fin_swept',0,0,0,4)]), r0=state.randomState, before=JSON.stringify(state); outRoll(m,computeVehicle(),null,false); check('a try-out leaves no trace',state.randomState===r0&&JSON.stringify(state)===before); }

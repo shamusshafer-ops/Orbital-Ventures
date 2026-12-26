@@ -1,7 +1,7 @@
 // OV-B4: the hangar is the one builder, and it can design a rocket for the job
 let pass=0, fail=0; const check=(n,ok)=>{ if(ok) pass++; else { fail++; console.log('FAIL: '+n); } }, js=x=>JSON.stringify(x);
 const near=(a,b)=>Math.abs(a-b)<1e-6, know=f=>{ for(const r of RESEARCH) if(f(r)){ state.research[r.id]=true; const e=r.effect||{}; if(e.engine) state.unlocked[e.engine]=true; if(e.engines) e.engines.forEach(x=>state.unlocked[x]=true); if(e.sigma) state.sigma=Math.min(state.sigma,e.sigma); } };
-const job=id=>{ state.activeMission=id; return curMission(); }, use=d=>{ for(const k of ['stages','boosters','transfer','descent','ascent','powerSource']) if(d[k]) state[k]=d[k]; state.outside=null; };
+const job=id=>{ state.activeMission=id; return curMission(); }, use=d=>{ for(const k of ['stages','boosters','transfer','descent','ascent','powerSource']) if(d[k]) state[k]=d[k]; state.outside=d.outside||null; };
 state.successes=6; state.money=1e5;
 
 // ---------- what it draws up flies, by the launch rules themselves ----------

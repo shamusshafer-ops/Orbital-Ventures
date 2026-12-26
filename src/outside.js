@@ -19,7 +19,7 @@ const OUT_PARTS={
   fin_wedge:{of:'frame',name:'Wedge fin',group:'Fins',w:.14,h:.82,mass:.010,cost:.004,drag:.10,fin:[.82,.58,.46],tol:190,research:'sustainer',about:'Small and very stiff. For a hard, fast climb.'},
   fin_delta:{of:'frame',name:'Delta fin',group:'Fins',w:.08,h:1.5,mass:.014,cost:.005,drag:.17,fin:[1.5,.16,.82],tol:100,research:'heavy_booster',about:'The most grip for its weight. It dislikes high air pressure.'},
   fin_grid:{of:'frame',name:'Grid fin',group:'Fins',w:.5,h:.16,mass:.016,cost:.012,drag:.20,fin:[.5,.5,.50],move:1.2,tol:170,research:'propulsive_landing',about:'A steering lattice. Strong control, plenty of drag.'},
-  fin_move:{of:'frame',name:'Steering fin',group:'Steering',w:.09,h:.98,mass:.011,cost:.006,drag:.13,fin:[.86,.52,.50],move:1,tol:125,research:'test_program',about:'A swept fin with a moving edge. It holds the rocket steady and turns it.'},
+  fin_move:{of:'frame',name:'Steering fin',group:'Steering',w:.09,h:.98,mass:.011,cost:.006,drag:.13,fin:[.86,.52,.50],move:1,tol:125,about:'A swept fin with a moving edge, as the V-2 had. It holds the rocket steady and turns it, while there is air.'},
   canard:{of:'frame',name:'Nose fin',group:'Steering',w:.2,h:.32,mass:.003,cost:.004,drag:.05,fin:[.28,.16,.34],move:1.3,tol:140,research:'flight_qualification',about:'Turns the rocket from the front, and makes it less steady.'},
   vernier:{name:'Steering motor',group:'Steering',w:.24,h:.66,mass:.012,cost:.008,drag:.06,push:9,research:'sustainer',about:'A small engine that swivels. Works with or without air.'},
   gas_jets:{name:'Gas jets',group:'Steering',w:.2,h:.3,mass:.0025,cost:.006,drag:.03,jets:true,research:'hypergolic',about:'Points the last stage while it coasts. No use lower down.'},
@@ -47,7 +47,7 @@ const OUT_PARTS={
   gauge:{of:'wire',name:'Strain gauges',group:'Return',w:.2,h:.5,mass:.002,cost:.01,drag:.01,care:.15,gauge:true,research:'rapid_inspection',about:'Feels every load. Shows which parts of a returned booster need work, and why a hull failed.'},
   tile:{of:'heat',name:'Heat tiles',group:'Return',w:.5,h:.6,mass:.008,cost:.02,drag:.01,care:.35,all:4,research:'reusable_upper_stage',about:'Takes the heat of coming home. Four round the bottom stage do the most.'},
 };
-const OUT_MAX=48, OUT_SIZES=[.5,1.6], OUT_OVERHANG=.35, OUT_DRAG=.02, OUT_GUST=.07, OUT_SWIVEL=Math.sin(5*Math.PI/180);
+const OUT_MAX=48, OUT_SIZES=[.5,1.6], OUT_TAIL=2.8, OUT_OVERHANG=.35, OUT_DRAG=.02, OUT_GUST=.07, OUT_SWIVEL=Math.sin(5*Math.PI/180);
 const outOpen=d=>!d.research||!!(state.research&&state.research[d.research]);
 const outNeeds=partNeeds, outMat=()=>partMat(state.outside&&state.outside.mat);
 const outName=(d,n)=>{ const t=d.name.toLowerCase(); return n>1?/(jets|gauges|tiles|box)$/.test(t)?t:t+'s':t; };
@@ -65,12 +65,17 @@ function outLayout(m){
   if(_outLay&&_outLay.key===key) return _outLay.l; const g=benchClone(live||stateDesignToBuild(state)); if(!g) return null; benchSyncPayloadRoot(g,dress.crewed); const l=hangarLayout(g,dress); l.hulls=outHulls(l); _outLay={key,l}; return l;
 }
 /* The old small rockets were always drawn with four fins, and flew with them. Taking those off is a change; leaving them is not. */
-function outStock(layout){ const low=layout.items.some(t=>t.fins); return low?[{uid:'s1',def:'fin_swept',st:0,a:0,y:0,n:4,k:1}]:[]; }
-const outSpan=(hull,def,k)=>{ const d=OUT_PARTS[def], h=d.h*hull.D*k/2, o=(d.fin||d.low)&&hull.first?OUT_OVERHANG*hull.D*k:0; return h-o>hull.H-h?[hull.H/2,hull.H/2]:[h-o,hull.H-h]; }; // metres above the foot of the tank
+function outStock(layout){ const low=layout.items.some(t=>t.fins); return low?[{uid:'s1',def:'fin_swept',st:0,a:0,y:0,n:4,k:outTailSize(layout)}]:[]; }
+/* The size of those fins: enough to balance the nose. A short rocket under a tall nose needs the most. */
+function outTailSize(l){ const H=l.hulls||(l.hulls=outHulls(l)), h=H[0], last=H[H.length-1]; if(!h) return 1; const head=last.y0+last.H, len=l.height-head, cg=h.y0+(H.length>1?(head-h.y0)*.42:h.H*.42), up=2*Math.PI/4*last.D**2*(l.height-Math.max(last.D,Math.min(len,last.D*3))*.55-cg);
+  for(let k=1;k<OUT_TAIL;k+=.05){ const o=outHang(h,k), y=h.y0+OUT_PARTS.fin_swept.h*h.D*k/2-o; if(2*FIN_FLAT(OUT_PARTS.fin_swept.fin,k)*Math.PI/4*h.D**2*.34*(cg-y)>up*1.1) return Math.round(k*100)/100; } return OUT_TAIL; } // two thirds of their grip is gone at five times the speed of sound, and they must still hold it when the engine stops
+const outHang=(hull,k)=>Math.max(OUT_OVERHANG*hull.D*k,Math.min(.85*hull.D*k,hull.y0-.1)); // how far a tail fin reaches below the tank, beside the engine
+const outSpan=(hull,def,k)=>{ const d=OUT_PARTS[def], h=d.h*hull.D*k/2, o=hull.first?d.fin?outHang(hull,k):d.low?OUT_OVERHANG*hull.D*k:0:0; return h-o>hull.H-h?(o?[h-o,h-o]:[hull.H/2,hull.H/2]):[h-o,hull.H-h]; }; // metres above the foot of the tank
 /* Every single piece in metres: {p,d,s,a,y,Y,r,x,z}. Y is above the pad, (x,z) where its weight sits. */
 function outSpread(parts,hulls,mat=outMat()){
   const out=[]; for(const p of parts){ const d=partMade(OUT_PARTS,p.def,mat), H=hulls[p.st]; if(!d||!H) continue; H.first=p.st===0; const [lo,hi]=outSpan(H,p.def,p.k), y=clampA(p.y*H.H,lo,hi), s=H.D*p.k, r=H.D/2, q=r+(d.fuel?.23:d.fin?.2:.06)*s; for(const a of hullTurns(p.a,p.n)) out.push({p,d,s,a,y,Y:H.y0+y,r,x:q*Math.cos(a*Math.PI/180),z:q*Math.sin(a*Math.PI/180),w:d.w*s,h:d.h*s}); } return out;
 }
+const FIN_FLAT=(f,k)=>{ const [root,tip,span]=f, s=span*k; return 8*s*s/(1+Math.sqrt(1+(2*span/(root+tip))**2))*(1+.5/(s+.5)); }; // how hard one fin turns the air, for a hull of diameter 1, after Barrowman
 const outMass=q=>q.d.mass*q.s*q.s, outFuel=q=>q.d.fuel?q.d.fuel*q.s**3:0, outShell=q=>outMass(q)+outFuel(q)*.05*q.d.light; // t, empty
 /* What the parts add to each stage, over the rocket as it always was: {dry, prop, cost, drag, drop}. `drop` is the share of dry and prop that leaves early. Null while nothing has been changed. */
 let _outAdd=null;
@@ -115,12 +120,13 @@ function outRead(m){
   const l=outLayout(m), v=computeVehicle(); if(!l||!l.hulls.length||l.hulls.length!==v.sm.length) return null; const q=vehicleMaxQ(m,v), qe=Math.min(q,110), qs=Math.min(q,85), parts=state.outside.parts, now=outForces(parts,l,v,m,qs), was=outForces(outStock(l),l,v,m,qs,'metal'), H=l.hulls, last=H.length-1;
   const haz={}, blame={}, warn=[], dooms=[], worse=(sub,k,why)=>{ haz[sub]=(haz[sub]||1)*k; if(k>1.15&&why&&(!blame[sub]||k>blame[sub].k)) blame[sub]={k,why}; }, bad=(sub,part,text,story)=>{ warn.push({bad:true,text}); dooms.push({sub,part,text,story}); }, note=text=>warn.push({bad:false,text});
   const stageWord=i=>H.length===1?'the rocket':`stage ${i+1}`, Stage=i=>stageWord(i).replace(/^./,c=>c.toUpperCase());
+  { const s=steerRead(m); if(s&&s.doom) bad(s.doom.sub,s.doom.part,s.doom.text,s.doom.story); }
   /* staying straight */
-  now.runs.forEach((r,i)=>{ const o=was.runs[i], sub=i?'separation':'structures', heavy=r.off>H[i].D*.02; if(r.r>1.1&&r.r>o.r*1.1){ if(heavy) bad(sub,'the uneven load',`${Stage(i)} is lopsided: its weight sits ${Math.round(r.off*100)} cm off centre. The engine cannot hold it straight. It will turn over.`,`the uneven load pulled ${stageWord(i)} over faster than the engine could correct, and it broke up.`); else bad(sub,'the balance of the fins',r.margin<0?'The nose catches more air than the fins, and the engine cannot hold it. It will turn over near top speed. Put fins on the bottom stage, low down.':'The fins turn it into the wind harder than it can steer. It will turn over. Use smaller fins.',`${r.margin<0?'with too little fin at the back, ':'with too much fin at the back, '}it swung sideways to the wind and broke up.`); return; }
-    const k=clampA(outEase(r.r)/outEase(o.r),.6,8); if(Math.abs(k-1)>.01) worse(sub,k,heavy?`The uneven load on ${stageWord(i)} had it steering hard all the way.`:'It was hard to hold straight, and the hull took the strain.'); if(k>1.2) note(heavy?`${Stage(i)} is lopsided by ${Math.round(r.off*100)} cm. It can be held, at a risk.`:`It is hard to hold straight: steering takes ${Math.round(r.r*100)}% of what it has.`);
+  now.runs.forEach((r,i)=>{ const o=was.runs[i], sub=i?'separation':'structures', heavy=r.off>H[i].D*.02, k=clampA(outEase(Math.min(1.2,r.r))/outEase(Math.min(1.2,o.r)),.6,4); // whether it tips over is for the flight itself to say (steering.js); this is the strain of holding it
+    if(heavy&&k>1.01){ worse(sub,k,`The uneven load on ${stageWord(i)} had it steering hard all the way.`); if(k>1.2) note(`${Stage(i)} is lopsided by ${Math.round(r.off*100)} cm. Holding it straight strains the hull.`); }
     if(r.spun.length){ if(r.spun.length<2||hullLean(r.spun.map(p=>p.a))>.3) note(`The spin motors on ${stageWord(i)} need partners opposite.`); if(r.crew) { worse('avionics',1.4,'The spin made the crew too dizzy to help.'); note('Spin motors and a crew do not mix.'); } else if(r.spin) worse('avionics',.9); } });
   /* fins that shake loose */
-  const seen=new Set(); for(const p of now.all) if(p.d.tol&&!seen.has(p.p.uid)){ seen.add(p.p.uid); const r=qe*Math.pow(p.p.k,1.2)/p.d.tol, n=outName(p.d,p.p.n), lim=Math.round(p.d.tol/Math.pow(p.p.k,1.2)); if(r>1.3) bad('structures','a '+outName(p.d,1),`The ${n} shake loose at ${lim} kPa of air pressure. This climb reaches ${Math.round(q)}. Use a stiffer fin, or a smaller one.`,`a ${outName(p.d,1)} shook itself off as the air pressure peaked, and the rocket tumbled.`); else if(r>.95){ worse('structures',1+8*(r-.95)/.35,`A ${outName(p.d,1)} had been shaking near its limit.`); note(`The ${n} are near their limit: good for ${lim} kPa, and this climb reaches ${Math.round(q)}.`); } }
+  const seen=new Set(), tail=Math.max(1,...outStock(l).map(p=>p.k)); for(const p of now.all) if(p.d.tol&&!seen.has(p.p.uid)){ seen.add(p.p.uid); const big=Math.pow(p.p.st||p.p.def!=='fin_swept'?p.p.k:Math.max(Math.min(1,p.p.k),p.p.k/tail),1.2), r=qe*big/p.d.tol, n=outName(p.d,p.p.n), lim=Math.round(p.d.tol/big); if(r>1.3) bad('structures','a '+outName(p.d,1),`The ${n} shake loose at ${lim} kPa of air pressure. This climb reaches ${Math.round(q)}. Use a stiffer fin, or a smaller one.`,`a ${outName(p.d,1)} shook itself off as the air pressure peaked, and the rocket tumbled.`); else if(r>.95){ worse('structures',1+8*(r-.95)/.35,`A ${outName(p.d,1)} had been shaking near its limit.`); note(`The ${n} are near their limit: good for ${lim} kPa, and this climb reaches ${Math.round(q)}.`); } }
   /* side tanks on their mounts */
   const pull=Math.max(1.5,v.twr*1.6), done=new Set(); for(const p of now.all) if(p.d.fuel&&!done.has(p.p.uid)){ done.add(p.p.uid); let r=0; for(const t of now.all.filter(e=>e.p===p.p)){ const b=now.all.filter(e=>e.d.brace&&e.p.st===t.p.st&&hullTurn(e.a,t.a)<12&&Math.abs(e.y-t.y)<t.h/2), G=Math.pow(t.s,2.4); r=Math.max(r,(outFuel(t)+outShell(t))*pull/(t.d.hold*G+b.reduce((n,e)=>n+e.d.brace*Math.pow(e.s,2.4),0))); }
     const n=outName(p.d,1); if(r>1.25) bad('structures','a '+n,`${Stage(p.p.st)}: the ${outName(p.d,2)} pull ${Math.round(r*100)}% of what their mounts can take. They will tear off. Add braces, or make them smaller.`,`a ${n} tore off its mount as the rocket gathered speed, and took the hull with it.`); else if(r>.9){ worse('structures',1+8*(r-.9)/.35,`A ${n} had been straining at its mount.`); note(`${Stage(p.p.st)}: the ${outName(p.d,2)} pull ${Math.round(r*100)}% of what their mounts can take. A brace would help.`); } }
@@ -143,7 +149,7 @@ function outRead(m){
   const out={doom:dooms[0]||null,haz,blame,warn,margin:now.runs[0].margin,steer:now.runs[0].r,steerWas:was.runs[0].r,marginWas:was.runs[0].margin,off:Math.max(...now.runs.map(r=>r.off)),q,back,watch:{recorder:now.all.some(e=>e.p.def==='recorder'),camera:now.all.some(e=>e.p.def==='camera'||e.d.gauge)}}; _outRead={key,v:out}; return out;
 }
 const outHaz=(sub,m)=>{ if(!state.outside) return 1; const r=outRead(m); return r&&r.haz[sub]||1; };
-const outDoom=m=>{ if(!state.outside) return null; const r=outRead(m); return r&&r.doom; };
+const outDoom=m=>{ const s=steerRead(m); if(s&&s.doom) return s.doom; if(!state.outside) return null; const r=outRead(m); return r&&r.doom; };
 /* How far the readings of a failed flight can be trusted: .75 without instruments. */
 const outTrust=(m,sub,was)=>{ const r=state.outside&&outRead(m); return !r?was:r.watch.camera&&/^(structures|separation|boosters)$/.test(sub)?1:r.watch.recorder?[.9,.92,.95,.98][partWire()]:was; };
 /* What a returning booster gains from its own parts: `care` is the share of a flight's wear it is spared. Reads only the design, so a rocket in the yard keeps its answer. */
@@ -153,8 +159,9 @@ function outReturn(design){
 }
 /* Name the part in the story of a failure it caused, or probably caused. */
 function outTell(out,m){
+  const s=out&&out.subsystem&&out.kind!=='success'?steerRead(m):null, fell=d=>{ const got=/ The escape system pulled the crew clear\.$/.exec(out.story||''); return Object.assign({},out,{certain:d.part,story:d.story+(got?got[0]:'')},d.t!=null?{certainAt:d.t}:null); }; if(s&&s.doom&&s.doom.sub===out.subsystem) return fell(s.doom);
   const r=state.outside&&out&&out.subsystem&&out.kind!=='success'?outRead(m):null; if(!r) return out;
-  if(r.doom&&r.doom.sub===out.subsystem){ const got=/ The escape system pulled the crew clear\.$/.exec(out.story||''); return Object.assign({},out,{certain:r.doom.part,story:r.doom.story+(got?got[0]:'')}); }
+  if(r.doom&&r.doom.sub===out.subsystem) return fell(r.doom);
   const b=r.blame[out.subsystem]; return b&&r.haz[out.subsystem]>=1.5?Object.assign({},out,{story:`${out.story||''} ${b.why}`.trim()}):out;
 }
 
@@ -164,7 +171,7 @@ const outYs=(p,l)=>{ const h=Object.assign(l.hulls[p.st],{first:p.st===0}), [lo,
 const outUid=parts=>{ let i=1; while(parts.some(p=>p.uid==='o'+i)) i++; return 'o'+i; };
 /* Why this part cannot go here, or null. */
 function outRefuses(parts,p,hulls){
-  const d=OUT_PARTS[p.def], H=hulls[p.st]; if(!d) return 'There is no such part.'; if(!outOpen(d)) return outNeeds(d); if(!H) return 'There is no stage there.'; if(d.fuel&&H.solid) return 'A solid rocket has no use for a side tank.'; if(d.h*H.D*p.k>H.H*1.02+(d.fin||d.low?OUT_OVERHANG*H.D*p.k:0)) return `Too long for this stage: ${d.name.toLowerCase()}. Make it smaller.`;
+  const d=OUT_PARTS[p.def], H=hulls[p.st]; if(!d) return 'There is no such part.'; if(!outOpen(d)) return outNeeds(d); if(!H) return 'There is no stage there.'; if(d.fuel&&H.solid) return 'A solid rocket has no use for a side tank.'; if(d.h*H.D*p.k>H.H*1.02+(d.fin&&p.st===0?outHang(H,p.k):d.fin||d.low?OUT_OVERHANG*H.D*p.k:0)) return `Too long for this stage: ${d.name.toLowerCase()}. Make it smaller.`;
   const rest=parts.filter(q=>q.uid!==p.uid); if(rest.reduce((n,q)=>n+q.n,0)+p.n>OUT_MAX) return `A rocket carries ${OUT_MAX} of these at most.`; if(d.max&&rest.filter(q=>q.def===p.def).reduce((n,q)=>n+q.n,0)+p.n>d.max) return `${d.max} at most: ${d.name.toLowerCase()}.`;
   const mine=outSpread([p],hulls), all=outSpread(rest,hulls); for(let i=0;i<mine.length;i++){ const m=mine[i]; for(const q of all.concat(mine.slice(i+1))) if(q.p.st===p.st&&!(m.d.brace&&q.d.fuel||q.d.brace&&m.d.fuel)&&hullMeet(m,q)) return `In the way: ${q.d.name.toLowerCase()}.`; if(boostersFitted()&&p.st===0&&!d.brace) for(const a of hullTurns(0,state.boosters.count)) if(hullTurn(a,m.a)<(d.fuel?28:16)) return 'In the way: strap-on booster.'; } return null;
 }

@@ -24,11 +24,11 @@ const g1QuoteShort=calculateLaunchQuote(Object.assign({},g1QuoteInput,{money:.40
 g1QuoteCheck('rejection has a stable reason code and exact shortfall',
   !g1QuoteShort.canCommit&&g1QuoteShort.rejection.code==='BUILD_CASH'&&g1QuoteShort.rejection.shortfall===.04);
 
-newGame('engineer'); state.stages[0].prop=2;
+newGame('engineer'); state.stages[0].prop=2.4;
 const g1QuoteMission=curMission(), g1QuoteVehicle=computeVehicle();
 const g1QuoteOpening=launchCommitmentQuote(g1QuoteMission,g1QuoteVehicle,null,false);
 g1QuoteCheck('Engineer opens with $3.50M', g1QuoteNear(state.money,3.50));
-g1QuoteCheck('First Flight build commitment remains $0.44M', g1QuoteNear(g1QuoteOpening.buildCost,.44));
+g1QuoteCheck('First Flight build commitment remains $0.45M', g1QuoteNear(g1QuoteOpening.buildCost,.45));
 g1QuoteCheck('First Flight build duration remains two months', g1QuoteOpening.buildDays===daysFor(2));
 g1QuoteCheck('First Flight build carry is explicitly $0.24M', g1QuoteNear(g1QuoteOpening.buildCarry,.24));
 g1QuoteCheck('First Flight later flight burn remains $0.14M', g1QuoteNear(g1QuoteOpening.flightBurn,.14));
@@ -37,14 +37,14 @@ g1QuoteCheck('First Flight nominal build-through-launch duration remains three m
   g1QuoteOpening.nominalFlightAbs-g1QuoteOpening.nominalReadyAbs===daysFor(1)&&g1QuoteOpening.nominalFlightAbs-absDay()===daysFor(3));
 g1QuoteCheck('First Flight modeled reliability remains 65%', g1QuoteNear(g1QuoteOpening.successProbability,.65));
 g1QuoteCheck('opening quote is additive disclosure, not a balance change',
-  g1QuoteNear(g1QuoteOpening.endToEndRunway,.94)&&g1QuoteOpening.requiredAtCommit===g1QuoteOpening.buildCost);
+  g1QuoteNear(g1QuoteOpening.endToEndRunway,.95)&&g1QuoteOpening.requiredAtCommit===g1QuoteOpening.buildCost);
 const g1OpeningNet=missionNetEconomics(g1QuoteMission,g1QuoteVehicle);
 g1QuoteCheck('stock flight separates job contribution from company cash change',
-  g1OpeningNet.directCost===.58 && g1OpeningNet.contribution===1.02 && g1OpeningNet.net===.66);
+  g1OpeningNet.directCost===.59 && g1OpeningNet.contribution===1.01 && g1OpeningNet.net===.65);
 state.testLevel=1;
 const g1TestNet=missionNetEconomics(curMission());
 g1QuoteCheck('static fire changes the standalone result to a loss',
-  g1TestNet.directCost===1.18 && g1TestNet.net===-.06 && launchGoNoGo().money.runway===1.66);
+  g1TestNet.directCost===1.19 && g1TestNet.net===-.07 && launchGoNoGo().money.runway===1.67);
 state.testLevel=0;
 
 // Same eligible satellite design with and without a rehearsal.
@@ -88,7 +88,7 @@ state.testLevel=0;
   }finally{
     rollMissionEvents=savedEvents; rollWeather=savedWeather; resolveFlight=savedResolve; animEnabled=savedAnim; recordFlightLedger=savedLedger;
   }
-  newGame('engineer'); state.stages[0].prop=2;
+  newGame('engineer'); state.stages[0].prop=2.4;
 }
 {
   const m=curMission(), arrival=absDayToParts(launchGoNoGo().quote.nominalFlightAbs);
@@ -100,11 +100,11 @@ state.testLevel=0;
   state.testLevel=0;
   state.completed[m.id]=true;
   g1QuoteCheck('reflight cannot earn a second first-time mandate', missionNetEconomics(m).mandateBonus===0);
-  newGame('engineer'); state.stages[0].prop=2;
+  newGame('engineer'); state.stages[0].prop=2.4;
 }
 const g1QuoteLabel=launchButtonLabel(g1QuoteMission,g1QuoteVehicle,null);
 g1QuoteCheck('primary label discloses build-now, later burn, and reserve stages',
-  g1QuoteLabel.includes('$0.44M')&&g1QuoteLabel.includes('$0.14M')&&g1QuoteLabel.includes('$0.12M'));
+  g1QuoteLabel.includes('$0.45M')&&g1QuoteLabel.includes('$0.14M')&&g1QuoteLabel.includes('$0.12M'));
 
 state.money=100; queueBuild(true,'g1-ready'); while(buildQueueList().length) advanceDays(1);
 const g1QuoteReady=launchCommitmentQuote(curMission(),computeVehicle(),null,true);
@@ -115,7 +115,7 @@ g1QuoteCheck('quote calculation never writes a live launch transaction', state.l
 {
   const ready=readyHullActionView(hangarList()[0]);
   g1QuoteCheck('a ready hull retains paid cost in contribution but only projects remaining spend',
-    ready.economics?.paidBuild===.44 && ready.economics?.directCost===.58 &&
+    ready.economics?.paidBuild===.45 && ready.economics?.directCost===.59 &&
     ready.economics?.net===1.34 && ready.economics?.campaignDays===daysFor(1));
   state.research.fleet_autonomy=true; recordPadLaunch();
   const parallel=readyHullActionView(hangarList()[0]);
@@ -123,7 +123,7 @@ g1QuoteCheck('quote calculation never writes a live launch transaction', state.l
     parallel.economics?.campaignDays===0 && parallel.economics?.carryCost===0);
 }
 
-newGame('engineer'); state.stages[0].prop=2; state.money=100;
+newGame('engineer'); state.stages[0].prop=2.4; state.money=100;
 const g1WindowMission=curMission(), g1WindowOriginal=g1WindowMission.window;
 g1WindowMission.window=true;
 state.engineStock={a4:1}; state.engineStockTested={a4:1};
@@ -175,7 +175,7 @@ advanceDays=g1WindowAdvance; rollWeather=g1WindowWeather; proceedLaunch=g1Window
 
 // Finance projects company overhead once even when two orders share the calendar.
 {
-  newGame('engineer'); state.stages[0].prop=2; state.money=100;
+  newGame('engineer'); state.stages[0].prop=2.4; state.money=100;
   state.passiveContracts=[{id:'test-income',income:1,monthsLeft:12}];
   const start=state.money;
   const first=queueBuild(true,'g1-first'), second=queueBuild(true,'g1-second');

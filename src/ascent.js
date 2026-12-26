@@ -78,6 +78,7 @@ function drawFault(m,v,out,rnd,flown){
   const reads=Object.keys(def.reads).map(n=>{ const a=rnd(), b=rnd(); return [n,def.reads[n][a<trust?part:others[b<.5?0:1]]]; }), u=rnd(), w=rnd(), fault={part,reads,t:null};
   if(!endedInClimb(out)) return fault;
   const plan=flightPlanFor(m,v,flown), B=plan&&plan.burnoutTime||0; if(!(B>0)) return fault; const ev=plan.stageEvents, boost=ev.find(x=>x.kind==='booster'), seps=ev.filter(x=>x.kind==='stage');
+  if(out.certainAt!=null){ fault.t=Math.max(.1,Math.min(plan.impactTime-.05,out.certainAt)); return fault; }
   let t=B*(.08+.86*u);
   if(out.subsystem==='structures'){ let top=plan.points[0]; for(const p of plan.points) if(p.t<=B&&p.qKpa>top.qKpa) top=p; t=top.t+B*.12*(u-.5); }
   else if(out.subsystem==='separation'&&seps.length) t=seps[Math.floor(w*seps.length)].t+.3;

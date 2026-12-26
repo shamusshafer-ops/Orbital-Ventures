@@ -6,6 +6,7 @@ const ORBIT_DV=9400, ORBIT_HOPELESS=8050, ORBIT_RESERVE=140; // below this much 
 /* Speed the pad gives toward an orbit of this tilt. A due-east launch gets the most. */
 const padSpin=m=>FM_SPIN*FM_RE*Math.cos(Math.max(LAUNCH_SITE_LAT,m&&m.inclination||0)*Math.PI/180);
 const orbitSeen=new Map();
+let steerBlind=0; // above zero while the designer works: rockets are sized without flying their bodies
 let orbitSketch=null; // while the designer sizes a rocket: {seen, near}. Quick looks, never shown to anyone and never kept with the real ones
 /* The best flight for one launch record: {margin, gravity, drag, steering, engine, maxQ, plan, ...}. Kept by the record, so the same rocket is flown once. */
 function orbitSolve(spec){
@@ -17,7 +18,7 @@ function orbitSolve(spec){
 /* The rocket's Δv for a launch to orbit. `ideal` is what the engines could give with no losses at all. */
 function orbitDv(spec,ideal){
   if(!(ideal>ORBIT_HOPELESS)) return {dv:Math.max(0,Math.min(ORBIT_DV-600,ideal+500)),f:null};
-  const f=orbitSolve(spec), m=f.margin; return {dv:m<=-12000?Math.min(ORBIT_DV-600,ideal+500):Math.max(0,ORBIT_DV+m-ORBIT_RESERVE),f};
+  const f=orbitSolve(spec), b=f.ok&&f.margin<500?bodySolve(spec,null):null, m=b&&(b.end==='orbit'||b.end==='short')?Math.min(f.margin,b.margin):f.margin; return {dv:m<=-12000?Math.min(ORBIT_DV-600,ideal+500):Math.max(0,ORBIT_DV+m-ORBIT_RESERVE),f};
 }
 /* Puts the flown figures on a performance record. They are worked out when somebody first reads them: most readers only want the price or the weight. */
 function orbitFigures(o,m,payload,perf){
@@ -33,10 +34,10 @@ const idealBoost=(perf,payload)=>{ const b=perf.boosters, on=payload+perf.sm.red
 /* The climb as the screen and the debrief want it (cape3dTrajectoryPlan's shape). Speeds are over the ground. */
 function orbitPlan(physics){
   if(!physics||!physics.stages||!physics.stages.length) return null;
-  const s=orbitSolve(physics), f=fmFly(fmVehicleOf(physics),physics.throttle?Object.assign({},s.plan,{throttle:physics.throttle}):s.plan), P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
-  const points=P.map(p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose})); if(!points.length) return null; points[0].t=0;
-  for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=.05*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); } // shown turning no faster than 3° a second, where the steering takes over at once
-  const last=physics.stages.length-1, E=f.events, waits=E.map((e,i)=>e.kind==='cut'||e.kind==='stage'?{a:e.t,b:(E.slice(i+1).find(x=>x.kind==='light')||e).t,from:e.kind}:null).filter(w=>w&&w.b-w.a>FM_SEP_GAP+1);
+  const f=flyRecord(physics,null), P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
+  const points=P.map(p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)})); if(!points.length) return null; points[0].t=0;
+  if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=.05*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); } // shown turning no faster than 3° a second, where the steering takes over at once
+  const last=physics.stages.length-1, E=shownEvents(f.events), waits=darkSpans(E);
   const stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.alt/1000,xKm:p.range/1000,vx:flat(p),vy:p.climb*p.air,...(e.kind==='stage'&&waits.some(w=>w.a===e.t)?{dark:waits.find(w=>w.a===e.t).b-e.t}:null)}; });
   const end=points[points.length-1]; return {points,stageEvents,throttle:physics.throttle||null,waits,burnoutTime:end.t,impactTime:end.t,maxAltitudeKm:Math.max(...points.map(p=>p.altitudeKm)),rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:Math.max(0,f.margin||0),airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:f.ok,orbit:f.ok&&f.end==='orbit'?f.state:null};
 }
