@@ -65,7 +65,7 @@ function yearEvents(v){
 const jobRep=e=>{ const a=(e.about||[]).find(x=>x[0]==='job'), m=a&&missionById(a[1]); return m&&m.rep||0; };
 const isCrewLoss=e=>e.type==='flight'&&e.kind==='bad'&&(e.about||[]).some(a=>a[0]==='person'&&a[3]==='led the crew'&&memorialRoll().some(m=>m.id===a[1]));
 /* Who mattered, with the reason. Only parts the record names: nobody is credited for a flight they did not work. */
-function yearPeople(ev){
+function yearPeople(ev,most=3){
   const all=new Map(), at=a=>all.get(a[1])||all.set(a[1],{id:a[1],name:a[2],led:[],firsts:[],flights:0,lost:null}).get(a[1]), total=ev.filter(e=>e.type==='flight').length;
   for(const e of ev.filter(e=>e.type==='flight')) for(const a of (e.about||[]).filter(a=>a[0]==='person')){ const p=at(a), job=e.msg.split(' — ')[0]; p.flights++; if(a[3]==='led the crew'){ p.led.push(job); if(isCrewLoss(e)) p.lost=job; } if(e.first) p.firsts.push([job,a[3]]); }
   const say=p=>{ if(p.lost) return `was lost on ${p.lost}.`; const lead=p.firsts.find(x=>x[1]==='led the crew'), f=lead||p.firsts[0];
@@ -73,7 +73,7 @@ function yearPeople(ev){
     if(f) return `was ${f[1]==='on console'?'on console':f[1]} for ${f[0]}, a first${p.flights>1?`, and worked ${p.flights} of ${total} flights`:''}.`; return `worked ${p.flights===total?total===1?'the only flight':`all ${total} flights`:`${p.flights} of ${total} flights`}.`; };
   const rank=p=>(p.lost?1e4:0)+(p.firsts.some(x=>x[1]==='led the crew')?1e3:0)+p.led.length*100+p.firsts.length*10+p.flights;
   /* working the flights as usual is not a reason to be named */
-  return [...all.values()].filter(p=>p.lost||p.led.length||p.firsts.length).sort((a,b)=>rank(b)-rank(a)).slice(0,3).map(p=>({id:p.id,name:p.name,why:say(p),lost:!!p.lost}));
+  return [...all.values()].filter(p=>p.lost||p.led.length||p.firsts.length).sort((a,b)=>rank(b)-rank(a)).slice(0,most).map(p=>({id:p.id,name:p.name,why:say(p),lost:!!p.lost}));
 }
 
 /* --- career records --- */

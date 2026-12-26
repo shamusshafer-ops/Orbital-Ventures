@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v112 — OV-C7.4 complete the career
+
+`look` is `{met, due, kept}`: `met` maps an ambition's id (or `standing`, for a company that stands on its own) to the day it was met, `due` is `[{k, id}]` waiting to be shown,
+and `kept` is look backs, each a plain record that is never changed. A year in `ledger.years` also holds `grant`, the government funding inside its `running` total; a year summed up
+before this has none, so its funding counts as own work. Past companies are separate records in IndexedDB (`career:<career id>`, kind `career`), holding the whole save. A v111 save
+whose current ambition is already met gets that screen at the end of the month.
+
 ## v111 — OV-C7.3 the operating cycle
 
 On each facility: `from` (the outpost that feeds it; absent is Earth), `ration` (short rations), `tank` (tonnes made there and kept), `restart` (the day a crew lands to open it

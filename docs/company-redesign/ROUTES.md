@@ -93,6 +93,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openRecordYear` | Company History, searched for one year | Company History |
 | `openHistoryRecord` | Company History on its record tab | Company History |
 | `openPrograms` | Company History on its Programs and ambition tab | Company History |
+| `openLook` | Company History on its Looking back tab: today, or one that was kept | Company History |
 | `openPublicSupport` | Finance, at the public support card | Finance |
 | `openLedgerRef` | From a payment on Finance to its rocket, site, order or department | Finance |
 | `openRoutePlan` | The bench on its Mission tab, from the route card in Solar System | Engineering |
@@ -136,6 +137,7 @@ These interrupt. OV-C2.4 decides which still stop the clock and which become inb
 | `showMilestoneModal` | A first | Company History, routine notice |
 | `showVictory` | A landmark first | Company History, routine notice |
 | `showYear`, `showYearModal` | One past year: what happened, what was promised, who mattered | Company History |
+| `showLookDue` | An ambition met, or a company that stands on its own: the way in to its look back | Company History |
 | `showInsolvencyContinuityModal` | Out of cash: financing or reorganization | Finance |
 | `showReorganizationSuccessModal` | Recovery flight succeeded | Finance |
 
@@ -194,6 +196,7 @@ The bench also holds the Last Flight card (`lastFlightCardHTML`), open investiga
 | `showStartup` | Start screen |
 | `showRecap` | Start screen, returning player |
 | `showManageSaves` | Menu: slots, export, import |
+| `showPastCompanies`, `showPastLook` | Start screen and Looking back: companies you left, each to read or take up again |
 | `showRestoreRing` | Menu: automatic backups |
 | `showHotkeyHelp` | Menu |
 | `openDepartment` | OV-C2.2 sidebar: opens a department by name |

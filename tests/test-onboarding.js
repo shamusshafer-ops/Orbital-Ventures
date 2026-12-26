@@ -31,7 +31,7 @@ _gameStarted=true;
   const html=_el.coachPanel.innerHTML;
   check('panel: rendered with a 0/6 count and a way to the job', /First Flight/.test(html) && html.includes('0/6') && html.includes('Open Commercial'));
   check('panel: visible', !_el.coachPanel.classList.contains('hidden'));
-  check('startup: New Game no longer opens the Manufacturing pop-up', /function startupBegin\(diff\)\{ hideModal\(\); newGame\(diff\); _gameStarted=true; render\(\); \}/.test(SAVE));
+  check('startup: New Game no longer opens the Manufacturing pop-up', /function startupBegin\(diff\)\{[^\n]* hideModal\(\); newGame\(diff\); _gameStarted=true; render\(\); \}/.test(SAVE));
   check('startup: New Game points first-timers at Napkin', /First time\? <b>Napkin<\/b> is the learning setting/.test(SAVE));
 }
 

@@ -136,6 +136,7 @@
   - *Also covers:* Make local propellant depend on plant output, power and stored fuel instead of research alone. Supply routes between sites belong here.
 - [ ] **OV-C7.4 · Complete the career.** Retain existing ambitions. Offer a retrospective for a sustained commercial company as well as an exploration achievement. Show fleet economics, people, failures, firsts and remaining possibilities. Support archive, reload and continued play.
   - *Also covers:* The ambition-fulfilled screen never opens because the mission's own milestone screen replaces it. Export the career record as a shareable page.
+  - *Built 2026-12-25; the owner is to try it.* `src/look-back.js`. The probe's last line is left for OV-C7.6.
 - [ ] **OV-C7.5 · Review expansion proposals.** Revisit deferred content only where a demonstrated strategic choice remains missing. Repeat the owner timing and economy check after changing the late game.
 - [ ] **OV-C7.6 · The Quiet One, the ending.** Only if C6.5 passes. Late ships can catch the probe: bring it home to a museum, repair it, or fly alongside and leave it be. No choice scores higher. The C7.4 retrospective ends on how far it got, whether anyone is still listening and the line on its plate.
 

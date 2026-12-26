@@ -90,7 +90,6 @@ newGame('engineer');
   appendAnnal('ok','Something historic.');
   const html=historyPageHTML();
   check('Company History shows the record when it is not empty', /The company record/.test(html)&&/recordSearch/.test(html));
-  check('the closing ceremony shows the annals too', /Venture annals/.test(chronicleRecordHTML()));
   check('the annals section shows the recorded entry', /Something historic\./.test(html));
   check('entries are grouped under a year', /record-year">1942</.test(html));
 

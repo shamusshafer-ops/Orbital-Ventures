@@ -61,7 +61,7 @@ function closeLedgerMonth(){
   L.months.push(rec);
   while(L.months.length>LEDGER_MONTHS){ const old=L.months.shift(), y=1942+Math.floor(old.m/12); let yr=L.years[L.years.length-1];
     if(!yr||yr.y!==y){ yr={y,open:old.open,close:old.close,groups:{}}; L.years.push(yr); }
-    yr.close=old.close; for(const k in old.flows){ const g=(CASH_KINDS[k]||CASH_KINDS.other)[0]; yr.groups[g]=round2((yr.groups[g]||0)+old.flows[k]); } }
+    yr.close=old.close; yr.grant=round2((yr.grant||0)+(old.flows.grant||0)); for(const k in old.flows){ const g=(CASH_KINDS[k]||CASH_KINDS.other)[0]; yr.groups[g]=round2((yr.groups[g]||0)+old.flows[k]); } }
   const first=L.months[0].m; while(L.entries.length&&L.entries[0].m<first) L.entries.shift();
   L.cur=newLedgerMonth(state.money);
 }

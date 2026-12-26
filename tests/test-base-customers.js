@@ -80,7 +80,7 @@ check('every flight is deferred (a live cruise)', [mc,mx,cc,tc].every(o=>o.days>
       outcome:{kind:'success', rel:0.9, story:'', failPhase:null}, rehearsed:false, famId:null, crewId:null, ab:{rel:0,payoutMult:1}} };
   (state.activeFlights=state.activeFlights||[]).push(rec);
   const m0=state.money; let got=null; const _f=finalizeLaunch; finalizeLaunch=function(ctx){ const a=state.money; const r=_f.apply(this,arguments); if(ctx&&ctx.m&&ctx.m.id===o.id) got=state.money-a; return r; };
-  for(let i=0;i<9;i++){ _pendingLive=_pendingReserve=_pendingOps=_pendingRescue=_pendingSetback=_pendingLogiMishap=_pendingLaunch=_pendingRivalDisaster=null; advance(1); }
+  for(let i=0;i<9;i++){ _pendingLive=_pendingReserve=_pendingOps=_pendingRescue=_pendingSetback=_pendingLogiMishap=_pendingLaunch=_pendingRivalDisaster=null; advance(1); hideModal(); }
   _pendingLive=_pendingReserve=_pendingOps=_pendingRescue=_pendingSetback=_pendingLogiMishap=_pendingLaunch=_pendingRivalDisaster=null; pumpFlightArrivals();
   finalizeLaunch=_f; restorePlayerChoices();
   check('the cargo flight resolves on arrival', !(state.activeFlights||[]).some(f=>f&&f.id==='flt_e2e_mc'));

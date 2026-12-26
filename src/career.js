@@ -15,7 +15,7 @@ const CAREER_POINTS=Object.freeze([
   ['scale','Scaled operations',[10,13],'Two of these: a rocket flown again, a station or base customer served, fuel delivered to the depot, a second build line.',()=>careerScale().length>=2],
   ['mars','Sustained Mars work',[13,16],'A Mars Base stays open and supplied for a year.',()=>state.career.marsSince!==null&&absDay()-state.career.marsSince>=CAREER_MARS_DAYS],
   ['outer','Outer system',[16,19],'A mission to Jupiter or beyond succeeds.',()=>['jupiter_flyby','jupiter_orbit','saturn_orbit','titan_landing','oort_precursor'].some(id=>state.completed[id]),'jupiter_flyby'],
-  ['review','Retrospective',[19,null],'You open your final record under Company History. The latest time counts.',()=>false],
+  ['review','Looking back',[19,null],'An aim is met, the company stands on its own, or you step down. The latest time counts.',()=>false],
 ].map(([id,name,hours,what,test,mission])=>Object.freeze({id,name,hours,what,test,mission})));
 function careerScale(){
   return [(state.hulls||[]).some(h=>h&&h.reuseCount>0)&&'reuse', Object.values(state.siteClients||{}).some(c=>c.done>0)&&'site customers', (state.depot>0||(state.flightLog||[]).some(f=>f.missionId==='tanker_leo'&&f.kind==='success'))&&'depot', buildSlots()>1&&'second build line'].filter(Boolean);

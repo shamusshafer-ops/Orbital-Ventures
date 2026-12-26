@@ -129,27 +129,7 @@ function legacyScore(){
   const grade= score>=140?'S':score>=100?'A':score>=65?'B':score>=35?'C':'D';
   return {score,grade,firsts,scooped,worlds,facN,safety,crewLost:state.crewLost||0,crisesResolved:cHist,crisisCount,crisisMitigated,fusionFlown,reorganizationPenalty};
 }
-// Tier 3.2: the annals archive, rendered inside the Chronicle. Milestones (chronicleEntries, the ★/●
-// firsts board above) answer "what was historic"; the annals answer "what did my agency actually DO"
-// — every significant event, grouped by era, newest era first. Scrolls independently; empty until the
-// archive has entries (existing saves start empty, by design).
-function chronicleAnnalsHTML(){
-  const a=state.annals||[];
-  if(!a.length) return '';
-  const byEra=new Map();
-  for(let i=a.length-1;i>=0;i--){ const e=a[i]; const ei=eraIndexForYear(e.y); if(!byEra.has(ei)) byEra.set(ei,[]); byEra.get(ei).push(e); }
-  const kindCol={ok:'var(--ok)',bad:'var(--bad)',note:'var(--muted)',info:'var(--muted)',rival:'var(--bad)'};
-  const blocks=[...byEra.keys()].sort((x,y)=>y-x).map(ei=>{
-    const rows=byEra.get(ei).map(e=>`<div style="display:flex;gap:8px;align-items:baseline;padding:1px 0;font-size:11px">
-        <span style="font-family:var(--mono);color:var(--dim);flex:0 0 34px">${e.y}</span>
-        <span style="flex:0 0 6px;color:${kindCol[e.kind]||'var(--muted)'}">•</span>
-        <span style="color:var(--ink)">${esc(e.msg)}</span></div>`).join('');
-    return `<div style="margin-bottom:8px"><div class="dim" style="font-size:10px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">${ERAS[ei]?ERAS[ei].name:'—'}</div>${rows}</div>`;
-  }).join('');
-  return `<div class="cc-panel-h" style="margin:0 0 4px">📜 Venture annals — ${a.length} recorded</div>
-    <div style="max-height:200px;overflow:auto;border-bottom:1px solid var(--line);padding:2px 0 6px;margin-bottom:10px">${blocks}</div>`;
-}
-function chronicleRecordHTML(onPage){ /* the page has the whole record in its own card */
+function chronicleRecordHTML(){
   const L=legacyScore(); const entries=chronicleEntries();
   const gradeCol={S:'#ffd98a',A:'#58c47a',B:'#4fd1d9',C:'#e8b64c',D:'#e0564f'}[L.grade];
   const rows=entries.map(e=>{ const y=1942+Math.floor(e.abs/12);
@@ -173,29 +153,16 @@ function chronicleRecordHTML(onPage){ /* the page has the whole record in its ow
       </div>
     </div>
     <div style="max-height:240px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:10px">${rows}</div>
-    ${onPage?'':chronicleAnnalsHTML()}
     ${chronicleTrendsHTML()}`;
 }
-/* The bookend ceremonies and retirement. The everyday record is the Company History page. */
-function showChronicle(mode){ if(mode==='retire') careerReviewed(); // mode: 'era' (1990) | 'era2' (2100) | 'era3' (2060) | 'retire'
-  // I2: a second bookend at SCORING_YEAR_2 so the post-2000 game gets its own ceremony instead of
-  // coasting on the 1990 one — framed around the "deep-space dimensions" the first ceremony predates
-  // (worlds reached, crises survived, whether the fusion-precursor capstone has flown).
-  const heading = mode==='retire' ? 'The Chronicle closes' : mode==='era3' ? 'The interplanetary age — '+SCORING_YEAR_3 : mode==='era2' ? 'A new age dawns — '+SCORING_YEAR_2 : 'An era closes — '+SCORING_YEAR;
-  const sub = mode==='retire' ? 'You step down. This is what the history books will say.' :
-              mode==='era3' ? 'The gap between the second measure and this one has been the quiet decades — this is where the interplanetary program either takes shape or stalls. History has taken its third measure.' :
-              mode==='era2' ? 'A century and a half of spaceflight — the deep frontier now within reach. The program may continue; history has taken its second measure.' :
-              'Half a century of spaceflight, scored. The program may continue — history has simply taken its first measure.';
-  showModal(`<div>
-    <h2 style="margin-bottom:2px">${heading}</h2>
-    <p class="muted" style="font-size:12px;margin:0 0 10px">${sub}</p>
-    ${chronicleRecordHTML()}
-    ${mode==='retire'
-      ? `<button class="btn launch" style="width:100%" onclick="hideModal();newGame();render()">Found a new venture ▸</button>
-         <button class="btn ghost" style="width:100%;margin-top:6px" onclick="hideModal()">…not yet — back to work</button>`
-      : `<button class="btn launch" style="width:100%" onclick="hideModal()">The program continues ▸</button>
-         <button class="btn ghost" style="width:100%;margin-top:6px" onclick="showChronicle('retire')">Retire with this legacy</button>`}
-  </div>`, true);
+/* The bookend ceremonies and stepping down. Each is the look back (OV-C7.4) with its own heading. */
+function showChronicle(mode){ // mode: 'era' (1990) | 'era3' (2060) | 'era2' (2100) | 'retire'
+  const end=mode==='retire', v=end?lookBack({k:'end'}):keepLook({k:'era',id:mode}); if(end) careerReviewed();
+  const heading=end?'Step down?':mode==='era3'?'The interplanetary age: '+SCORING_YEAR_3:mode==='era2'?'A new age dawns: '+SCORING_YEAR_2:'An era closes: '+SCORING_YEAR;
+  const sub=end?`This is what the history books will say. If you step down, ${esc(state.company)} is kept whole under Past companies, and you can take it up again.`:'History takes the measure of the company. Nothing ends here.';
+  showModal(`<h2>${heading}</h2><p class="muted">${sub}</p>
+    <div class="page-actions">${end?'<button class="btn ghost" type="button" data-first onclick="hideModal()">Not yet, back to work</button><button class="btn" type="button" onclick="stepDown()">Step down. Found a new venture ▸</button>':'<button class="btn launch" type="button" data-first onclick="hideModal()">The program continues ▸</button><button class="btn ghost" type="button" onclick="showChronicle(\'retire\')">Retire with this legacy…</button>'}</div>
+    ${lookBackHTML(v,false)}`,true);
 }
 function checkScoringDate(){
   if(state.year>=SCORING_YEAR && !state.eraScored){ state.eraScored=true;

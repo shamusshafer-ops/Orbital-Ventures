@@ -57,7 +57,8 @@ function createFreshState(difficulty){
     researchNext:null, // I5: queued "start next" research pick — auto-starts once the active project finishes and it's affordable/eligible
     researchGoal:null, // #14: pinned research goal — the tech tree persistently highlights this node's full prereq chain (and the R&D rail shows steps remaining) until it's researched or unpinned
     trackingStations:[], // #89: built tracking-station ids (see TRACKING_STATIONS, data.js). Gate itself is OFF (TRACKING_NETWORK_LIVE=false) until slice 2 ships a build UI.
-    ambition:'flag', programsAwarded:{}, ambitionFulfilled:false,
+    ambition:'flag', programsAwarded:{}, ambitionFulfilled:false, look:{met:{},due:[],kept:[]}, // OV-C7.4: aims met, look backs to show and kept (src/look-back.js)
+   
     facilities:{}, assemblyLayouts:{}, stationVisitSeq:0, // D2 visiting-berth reservations/visitors live on exact facility records
     orbitAssets:[], orbitAssetSeq:0, orbitMissionSeq:0, // D3 surviving free/docked spacecraft and separately launched targets
     orbitOps:[], orbitOpSeq:0, // D4 durable rendezvous, undock, relocation, return and transfer receipts
@@ -1071,6 +1072,7 @@ function tickMonthlyBoundary(){
     pushMetricHistory(); // #28: snapshot this month's core metrics for the dashboard sparklines
     if(state.month===0) annualReviewTick(); // spine step 7: the yearly heartbeat
     closeLedgerMonth(); // OV-C3.1: last, so the month's books include everything above
+    lookMonth(); // OV-C7.4: reads the closed books
 }
 // #28/E0.5-B: keep the dashboard's recent monthly window, but roll evicted samples into
 // quarter-sized averages for the Chronicle. This preserves a lightweight full-campaign trend instead
@@ -1251,6 +1253,7 @@ function resumeCampaignNotice(){
   if(state.review?.pending) showAnnualReview();
   else if(state.mandate?.noticePending&&!state.mandate.accepted) showMandateModal();
   else if(state.crisis?.noticePending) showCrisisModal();
+  else if(state.look?.due.length) showLookDue();
   else return false;
   return true;
 }
@@ -1548,7 +1551,6 @@ function tickPassiveContracts(){
       if(d) log('note',`${passiveContractDisplay(d).name} contract has run its term — renewable in ${cd} months.`);
     } else still.push(c);
   });
-  if(currentAmbition().met) checkAmbition(); /* flown ambitions are checked as their flight settles */
   state.passiveContracts=still;
   const cool=state.contractCooldown||{};
   for(const k in cool){ if(cool[k]>0){ cool[k]--; if(!cool[k]&&clientRecord(k)) log('note',`${clientName(k)} is ready to talk about a new contract. See Commercial.`); } }
@@ -1793,7 +1795,7 @@ function rivalsAtBody(bodyId){
 function programComplete(p){ return p.missions.every(mid=>state.completed[mid]); }
 function currentAmbition(){ return AMBITIONS.find(a=>a.id===state.ambition) || AMBITIONS.find(a=>a.id==='flag'); }
 function ambitionDone(a){ return a.met?a.met():!!state.completed[a.capstone]; }
-function setAmbition(id){ if(!guardOrdinaryAction('Changing program ambition')) return false; if(!AMBITIONS.find(a=>a.id===id)) return; state.ambition=id; log('info',`Long-term ambition set: ${AMBITIONS.find(a=>a.id===id).name}.`); render(); }
+function setAmbition(id){ if(!guardOrdinaryAction('Changing program ambition')) return false; if(!AMBITIONS.find(a=>a.id===id)) return; state.ambition=id; aimChosen(AMBITIONS.find(a=>a.id===id)); log('info',`Long-term ambition set: ${AMBITIONS.find(a=>a.id===id).name}.`); render(); }
 // the next unfinished objective across the program ladder (drives the one-more-turn nudge)
 function nextObjective(){
   for(const p of PROGRAMS){
@@ -1814,9 +1816,7 @@ function ambitionProgress(){
   return {done, total:path.length, pct: path.length?Math.round(100*done/path.length):0, capstoneDone:!!state.completed[amb.capstone]};
 }
 // award any newly-completed programs and the ambition capstone (each once); nudge the next goal.
-// returns a pendingCelebration thunk if the ambition was just fulfilled, else null.
 function checkPrograms(){
-  let celebrate=null;
   for(const p of PROGRAMS){
     if(programComplete(p) && !state.programsAwarded[p.id]){
       state.programsAwarded[p.id]=true;
@@ -1824,19 +1824,15 @@ function checkPrograms(){
       log('ok',`★ ${p.name} complete — all objectives flown. Program bonus: +${fM(p.reward.money)}, +${p.reward.rep} rep.`);
     }
   }
-  celebrate=checkAmbition();
+  checkAmbition();
   const nx=nextObjective();
   if(nx) log('note',`Next objective: ${nx.mission.name} — ${nx.program.name}.`);
-  return celebrate;
 }
+/* Each ambition is news once. Its screen waits its turn (OV-C7.4), so the milestone's own screen cannot replace it. */
 function checkAmbition(){
-  let celebrate=null; const amb=currentAmbition();
-  if(ambitionDone(amb) && !state.ambitionFulfilled){
-    state.ambitionFulfilled=true;
-    log('ok',`✦ AMBITION FULFILLED — “${amb.name}.” The dream you set out to chase is real.`);
-    celebrate=()=>showModal(`<h2>✦ ${amb.name}</h2><p class="muted">${amb.blurb}</p><p>Your founding ambition is fulfilled. Set a new horizon from the Objectives panel's <b>Programs →</b> — there is always a further frontier.</p><button class="btn" onclick="hideModal()" style="margin-top:10px">Onward</button>`);
-  }
-  return celebrate;
+  const amb=currentAmbition(), met=lookState().met; if(!ambitionDone(amb)||met[amb.id]!==undefined) return false;
+  met[amb.id]=absDay(); state.ambitionFulfilled=true; lookDue('aim',amb.id);
+  log('ok',`✦ AMBITION FULFILLED — “${amb.name}.” The dream you set out to chase is real.`); return true;
 }
 /* ---------- persistent infrastructure ---------- */
 function facilityById(id){ return FACILITY_DEFS.find(f=>f.id===id); }
@@ -8340,8 +8336,7 @@ function finalizeLaunch(ctx, ops){
       if(m.id==='luna_orbit' && !state.wonM3a){ state.wonM3a=true; pendingCelebration=victoryM3a; }
       if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=()=>victoryM3aii(m); }
       if(m.id==='mars_orbit' && !state.wonM3b){ state.wonM3b=true; pendingCelebration=()=>victoryM3b(m); }
-      const ambCeleb=checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
-      if(ambCeleb && !pendingCelebration) pendingCelebration=ambCeleb;
+      checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
     }
     if(m.proc) state.contractOffers=(state.contractOffers||[]).filter(o=>o.id!==m.id); // E1.3: one-shot — consumed on success, not reflown
     if(m.proc) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives
@@ -10161,7 +10156,7 @@ function resumeLaunchTransactionUI(){
 // This deliberately abandons old callbacks/decisions; it never resolves them
 // against the incoming campaign. Gate 2 will make launchTxn resumable.
 function resetSimTransients(){
-  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRecordPage(); resetRevisionCompare(); resetTestingPage(); resetProductionPage(); resetDelegation();
+  _campaignGeneration++; _timeNote=''; _timeWhy=''; _timeRunning=false; _attOpen={}; resetCompare(); resetCapital(); resetFleetPage(); resetRecordPage(); resetLook(); resetRevisionCompare(); resetTestingPage(); resetProductionPage(); resetDelegation();
   try{ navReset(); }catch(e){} /* Back never crosses into another campaign */
   try{ if(typeof resetBenchTransients==='function') resetBenchTransients(); }catch(e){} // E3.7: no graph/undo leaks across campaigns
   if(_tabTransitionTimer){ try{ clearTimeout(_tabTransitionTimer); }catch(e){} _tabTransitionTimer=null; }
@@ -10180,7 +10175,7 @@ function resetSimTransients(){
   _modalReturnFocus=null; _modalReturnFocusId=null;
   try{ const me=$('modal'); if(me&&me.classList){ me.classList.add('hidden'); me.setAttribute('aria-hidden','true'); } }catch(e){}
 }
-function restart(difficulty){hideModal();newGame(difficulty);render();}
+function restart(difficulty){archiveCampaign('left');hideModal();newGame(difficulty);render();}
 // ── E0.4 Slice B: focus trap for the shared modal system ──
 // Standard focus-trap selector (buttons, links, form fields, and anything explicitly tab-stoppable).
 const MODAL_FOCUSABLE_SEL='button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -10247,7 +10242,7 @@ function hideModal(){
   activeModal=null;$('modal').classList.add('hidden');
   try{ $('modal').setAttribute('aria-hidden','true'); }catch(e){}
   try{ const el=resolveReturnFocus(_modalReturnFocus,_modalReturnFocusId,id=>document.getElementById(id),document.body); if(el && typeof el.focus==='function') el.focus(); }catch(e){}
-  if(state&&(state.review?.pending||state.mandate?.noticePending||state.crisis?.noticePending)){
+  if(state&&(state.review?.pending||state.mandate?.noticePending||state.crisis?.noticePending||state.look?.due.length)){
     const owner=state;
     queueMicrotask(()=>{ if(owner===state) resumeCampaignNotice(); });
   }

@@ -9562,3 +9562,18 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Closing and opening:** a closed outpost gives no tiers or jobs, and its people come home. Flights stay cheaper for two years after closing: without that, a bot career that mothballed its station when cash ran out went bankrupt, and closing is the way out for a company in trouble. Opening takes the crew's journey (three weeks near Earth, 7 months to Mars, almost 4 years to Titan) and costs 1% of its founding price more for each year shut, up to 25%. Repair crews for far bases travel too.
 - **After:** 45 campaigns of eight years at Mars, Callisto and Titan, every delay accepted: no hungry month, no base lost. A three-module Callisto lab loses about $0.5M a month; a full one earns about $14M.
 - **Limits:** supply ships ignore launch windows, as before. A ship's load is counted in months, so a base that grows while ships are under way is not short-changed.
+
+## OV-C7.4 · Completing the career (2026-12-25)
+
+**What was wrong.** The screen for a met ambition never opened: the mission's own milestone screen took its place, and the one for The Dependable Carrier was thrown away. Only the first
+ambition of a campaign could ever be met. There was one grade, for exploration, so a good commercial company scored a D. Retiring started a new company over the old one, and so did New Game,
+whose dialog said the opposite.
+
+**What there is now** (`src/look-back.js`, suite `test-look-back.js`). A look back is one record made only of words and numbers: money and flights by year, rockets, firsts and races, people,
+failures and what became of them, customers, outposts, records, aims, and what is left. It is a tab of Company History and can be opened on any day. It is offered when an ambition is met,
+each one once, and when the company stands on its own: five whole years in a row paid for by its own work, twenty customer deliveries on time, three in four of the latest on time. Six bot
+careers showed why paying the bills is not enough: all of them did that by 1947 on prize money, while missing most of their deliveries. There are two grades, for the explorer and for the
+business; a broken promise cancels a kept one. A look back can be kept with the campaign, saved as a page with no scripts in it, and read after the company is gone. Stepping down or starting
+again keeps the whole campaign under Past companies, where it can be taken up again. The 1990, 2060 and 2100 ceremonies show the same thing.
+
+**Not done.** The ending of The Quiet One belongs to OV-C7.6. A bankrupt company is offered its loan or reorganization as before, not a look back.
