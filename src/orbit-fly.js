@@ -7,7 +7,12 @@ const OC_BANDS={low:350,medium:8000,high:20200,geosynchronous:35786}, OC_DRY={ca
 const ocDot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], ocCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], ocMix=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k], ocLen=a=>Math.sqrt(ocDot(a,a)), ocTimes=(a,k)=>[a[0]*k,a[1]*k,a[2]*k], ocUnit=a=>ocTimes(a,1/(ocLen(a)||1)), ocLess=(a,b)=>ocMix(a,b,-1);
 /* Its path round the Earth: u up, f along the ground, n to the left of the way it goes (north, for a craft going east), c the conic. Null when it is leaving. */
 function ocWay(s){ const r=ocLen(s.p), u=ocTimes(s.p,1/r), vr=ocDot(s.v,u), h=ocCross(s.p,s.v), n=ocUnit(h), vh=ocLen(h)/r, c=fmConic(r,vr,vh); return c?{r,u,vr,vh,n,f:ocCross(n,u),c}:null; }
-function ocAt(s,dt){ if(!dt) return {p:s.p.slice(),v:s.v.slice()}; const k=ocWay(s); if(!k) return {p:s.p.slice(),v:s.v.slice()}; const q=k.c.at(dt), C=Math.cos(q.turned), S=Math.sin(q.turned), U=ocMix(ocTimes(k.u,C),k.f,S), F=ocMix(ocTimes(k.f,C),k.u,-S); return {p:ocTimes(U,q.r),v:ocMix(ocTimes(U,q.vr),F,q.vh)}; }
+/* Where it is dt seconds on. Worked from the place and speed themselves, never from the shape of the orbit: for an almost round one the shape is only good to centimetres, and docking needs better. */
+function ocAt(s,dt){
+  const r0=ocLen(s.p), a=1/(2/r0-ocDot(s.v,s.v)/FM_MU); if(!dt||!(a>0)||!Number.isFinite(a)) return {p:s.p.slice(),v:s.v.slice()}; const n=Math.sqrt(FM_MU/(a*a*a)), lap=2*Math.PI/n, t=dt-Math.round(dt/lap)*lap, M=n*t, A=1-r0/a, B=ocDot(s.p,s.v)/Math.sqrt(FM_MU*a); let lo=M-2.1, hi=M+2.1, x=M;
+  for(let i=0;i<60;i++){ const f=x-A*Math.sin(x)+B*(1-Math.cos(x))-M; if(f>0) hi=x; else lo=x; let y=x-f/(1-A*Math.cos(x)+B*Math.sin(x)); if(!(y>=lo&&y<=hi)) y=(lo+hi)/2; if(Math.abs(y-x)<1e-15) { x=y; break; } x=y; }
+  const h=Math.sin(x/2), c=2*h*h, S=Math.sin(x), g=t-(x-S)/n, p=ocMix(ocTimes(s.p,1-a/r0*c),s.v,g), r=ocLen(p); return {p,v:ocMix(ocTimes(s.v,1-a/r*c),s.p,-Math.sqrt(FM_MU*a)/(r*r0)*S)};
+}
 /* Which way each word points: forward is where it is going, out is away from the Earth, north is square to its orbit. */
 function ocFrame(s){ const f=ocUnit(s.v), n=ocUnit(ocCross(s.p,s.v)); return {forward:f,back:ocTimes(f,-1),north:n,south:ocTimes(n,-1),out:ocCross(f,n),in:ocCross(n,f)}; }
 /* What an orbit is, in km, seconds, degrees and m/s. */
@@ -116,7 +121,7 @@ function orbWants(O,j){
 function orbBurned(O,j){ if(j.kind==='shape') j.dv=null; else if(j.kind==='close'){ if(j.leg===1) j.leg=2; else { j.to=0; j.leg=0; } } else j.did=true; j.lit=false; }
 /* Fly `sec` seconds. By hand the engine pushes where the nose points; the autopilot turns first, and goes gently for the last of it. */
 function orbFly(sec){
-  const O=_orb; if(!O) return; let left=sec, n=0;
+  const O=_orb; if(!O) return; if(O.dock) return orbDockFly(sec); /* OV-P4d-2 */ let left=sec, n=0;
   while(left>1e-9&&n++<4000){
     const j=O.plan&&O.plan.jobs[0];
     if(j){
@@ -134,7 +139,7 @@ function orbFly(sec){
   if(ocLen(O.s.p)<FM_RE+OC_AIR*1000){ O.down=true; O.burn=false; }
 }
 /* How it stands to the craft it is after: {b, gap (m), speed, near, tilt, beside}. */
-function orbStands(){ const O=_orb, b=O&&O.target&&ocThing(O.target); if(!b) return null; const q=ocThingAt(b,O.t), gap=ocLen(ocLess(q.p,O.s.p)), speed=ocLen(ocLess(q.v,O.s.v)); return {b,q,gap,speed,tilt:Math.acos(Math.max(-1,Math.min(1,ocDot(ocWay(O.s).n,ocWay(q).n))))*180/Math.PI,beside:gap<OC_BESIDE&&speed<OC_STILL}; }
+function orbStands(){ const O=_orb, b=O&&O.target&&ocThing(O.target); if(!b) return null; const q=O.dock?O.dock.q:ocThingAt(b,O.t), gap=ocLen(ocLess(q.p,O.s.p)), speed=ocLen(ocLess(q.v,O.s.v)); return {b,q,gap,speed,tilt:Math.acos(Math.max(-1,Math.min(1,ocDot(ocWay(O.s).n,ocWay(q).n))))*180/Math.PI,beside:gap<OC_BESIDE&&speed<OC_STILL}; }
 /* Join up with the craft alongside. It flew there itself, so the usual charge for a rendezvous is not made. */
 let _orbBeside=false;
 /* What going to meet it costs from the menu: the usual charge, and the real price of the move once their orbits differ. */

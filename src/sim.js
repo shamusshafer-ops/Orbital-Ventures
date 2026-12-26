@@ -2105,9 +2105,9 @@ function releaseStationVisitorToOrbit(facId,operationId){
   if(!ops||index<0) return false;
   const visitor=ops.dockedVisitors[index], hull=hullById(visitor.hullId); if(!hull) return false;
   const id=nextOrbitAssetId(), interfaces=visitor.actor.interfaces.map(port=>makeDockInterface(Object.assign({},port,{occupiedBy:null})));
-  const record=makeOrbitAsset({id,hullId:visitor.hullId,name:`${orbitAssetKindLabel(visitor.kind)} ${hull.serial}`,kind:visitor.kind,bodyId:'earth',
+  const record=makeOrbitAsset({id,hullId:visitor.hullId,name:visitor.kept&&visitor.kept.name||`${orbitAssetKindLabel(visitor.kind)} ${hull.serial}`,kind:visitor.kind,bodyId:'earth',path:orbFromStation(facId),
     orbit:{band:'low',inclination:28.5},vehicleSnapshot:{source:'station-visitor',missionId:visitor.missionId,actor:plainRecord(visitor.actor)},interfaces,status:'free',
-    crewId:visitor.crewId,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
+    crewId:visitor.crewId,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:visitor.kept&&visitor.kept.resources||{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
   if(orbitAssetErrors(record).length||orbitAssetById(id)||orbitAssetList().some(asset=>asset&&asset.hullId===record.hullId)) return false;
   ops.dockedVisitors.splice(index,1);
   const berth=facilityVisitingBerths(facId).find(b=>b.id===visitor.berthId); if(berth&&berth.interface.occupiedBy===operationId) berth.interface.occupiedBy=null;
@@ -2189,6 +2189,7 @@ function canPlanOrbitDocking(actorAssetId,targetAssetId){
   if(activeOrbitDockOperationForAsset(actor.id)||activeOrbitDockOperationForAsset(target.id)) return {ok:false,why:'Close or retry the existing waved-off rendezvous before planning another.'};
   if(actor.bodyId!==target.bodyId||actor.orbit.band!==target.orbit.band) return {ok:false,why:'Move both spacecraft into the same body and orbit band before rendezvous.'};
   if(ocLeft(actor)<orbitAttemptDv(actor,target)) return {ok:false,why:`${actor.name} needs ${fI(orbitAttemptDv(actor,target))} m/s to reach it.`};
+  if(actor.bent||target.bent) return {ok:false,why:`The docking port of ${(actor.bent?actor:target).name} is bent.`}; /* OV-P4d-2 */
   const pair=orbitDockPortPair(actor,target,'orbit-operation-preview',null);
   return pair.ok?{ok:true,actor,target,actorPort:pair.actorPort,targetPort:pair.targetPort,services:pair.services}:pair;
 }
@@ -2800,7 +2801,7 @@ function pendingVehicleDocking(targetAssetId){
 }
 function canFlyVehicleDocking(targetAssetId,actorKind){
   actorKind=actorKind||'capsule'; const target=orbitAssetById(targetAssetId), existing=pendingVehicleDocking(targetAssetId);
-  if(!target) return {ok:false,why:'The target spacecraft no longer exists.'};
+  if(!target) return {ok:false,why:'The target spacecraft no longer exists.'}; if(target.bent) return {ok:false,why:`The docking port of ${target.name} is bent.`};
   if(existing){
     const visit=existing.vehicleDocking, reservation=target.reservation;
     if(!reservation||reservation.operationId!==visit.operationId){

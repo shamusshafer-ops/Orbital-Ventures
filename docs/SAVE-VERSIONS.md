@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v115 — OV-P4d-2 docking by hand
+
+An orbiting craft may be `bent`: its docking port was hit too hard and cannot be used again.
+A craft that flew to a station itself carries `kept` `{name, resources}` in `dockedVisitors`, given back when it leaves.
+
 ## v114 — OV-P4d craft in orbit
 
 An orbiting craft may carry `path` `{t, p, v}`: where it was and how fast, at `t` seconds (days times 86,400 plus `orbitSec`). Null means the orbit its record speaks of.

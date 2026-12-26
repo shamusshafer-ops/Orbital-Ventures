@@ -338,7 +338,7 @@ function makeStationDockVisitor(x){
   return {schema:DOCKING_SCHEMA_VERSION,id:String(x.id||''),operationId:String(x.operationId||''),missionId:String(x.missionId||''),
     facilityId:String(x.facilityId||''),berthId:String(x.berthId||''),hullId:x.hullId==null?null:String(x.hullId),kind:['capsule','pod'].includes(x.kind)?x.kind:'pod',
     actor:makeDockActor(x.actor||{}),target:makeDockActor(x.target||{}),services:Array.isArray(x.services)?x.services.filter((key,i,a)=>DOCKING_SERVICE_KEYS.includes(key)&&a.indexOf(key)===i):[],
-    status:'docked',arrivedAbs:finiteRecordNumber(x.arrivedAbs),transfer:makeDockTransferReceipt(x.transfer||{}),crewId:x.crewId||null};
+    status:'docked',arrivedAbs:finiteRecordNumber(x.arrivedAbs),transfer:makeDockTransferReceipt(x.transfer||{}),crewId:x.crewId||null,kept:x.kept?plainRecord(x.kept):null};
 }
 function stationDockVisitorErrors(record){
   const errors=[];
@@ -399,6 +399,7 @@ function makeOrbitAsset(x){
     // doesn't need a per-kind branch; only satellites currently decay it.
     health:x.health==null?1:Math.max(0,Math.min(1,finiteRecordNumber(x.health,1))),
     path:x.path&&Array.isArray(x.path.p)&&Array.isArray(x.path.v)?plainRecord(x.path):null, // OV-P4d: its real orbit, once it has one (orbit-fly.js)
+    bent:!!x.bent, // OV-P4d-2: its docking port was hit too hard
     createdAbs:finiteRecordNumber(x.createdAbs)};
 }
 function orbitAssetErrors(record){
