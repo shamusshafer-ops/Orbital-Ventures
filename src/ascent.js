@@ -1,74 +1,12 @@
-/* OV-F2: the flight itself. One fixed 0.2 s step flies the rocket; the screen, the debrief and the money all read the result.
+/* OV-F2: the flight as the screen, the debrief and the money read it. The flight model flies it: orbit.js to orbit, suborbit.js for one that comes back down.
    Nothing here draws or depends on the frame rate. The cape3d names are older than this file. */
 const cape3dTrajectoryCache=new Map(), cape3dTrajectoryObjectCache=typeof WeakMap!=='undefined'?new WeakMap():null;
 function cape3dTrajectoryPlan(physics, options){
   if(!physics||!physics.stages||!physics.stages.length) return null;
-  if(options&&options.isOrbital&&!physics.old){ /* OV-P2: to orbit, the flight model flies it */ const k='orbit'+JSON.stringify(physics); let p=cape3dTrajectoryObjectCache&&(cape3dTrajectoryObjectCache.get(physics)||{}).orbit||cape3dTrajectoryCache.get(k); if(!p){ p=orbitPlan(physics); cape3dTrajectoryCache.set(k,p); if(cape3dTrajectoryCache.size>64) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value); } if(cape3dTrajectoryObjectCache) cape3dTrajectoryObjectCache.set(physics,Object.assign(cape3dTrajectoryObjectCache.get(physics)||{},{orbit:p})); return p; }
-  const opts=options||{}, variant=(opts.isOrbital?'o':'s')+':' +(Number(opts.reqDv)||0), objectHit=cape3dTrajectoryObjectCache&&cape3dTrajectoryObjectCache.get(physics);
-  if(objectHit&&objectHit[variant]) return objectHit[variant];
-  const key=JSON.stringify([physics,variant]);
-  if(cape3dTrajectoryCache.has(key)) return cape3dTrajectoryCache.get(key);
-  const stages=physics.stages.map(s=>Object.assign({},s)), booster=physics.boosters?Object.assign({},physics.boosters):null, reqDv=Number(opts.reqDv)||0;
-  let mass=Number(physics.liftoff)||((Number(physics.payload)||0)+stages.reduce((n,s)=>n+(Number(s.wet)||0),0)+(booster?(Number(booster.wet)||0):0));
-  let stageIndex=0, coreProp=Math.max(0,Number(stages[0].prop)||0), boosterProp=booster?Math.max(0,Number(booster.prop)||0):0, boosterAttached=!!booster;
-  const coreBurnEstimate=stages.reduce((n,s)=>{ const thrust=(Number(s.thrustSL)+Number(s.thrustVac))*.5, isp=(Number(s.ispSL)+Number(s.ispVac))*.5; return n+(thrust>0?(Number(s.prop)||0)/(thrust/(Math.max(1,isp)*G0)):0); },0);
-  // The shipped performance model treats boosters as a serial-equivalent "stage 0": combined
-  // liftoff thrust during a booster-Isp boost segment, then the untouched core stack flies on.
-  // Include that segment in the gravity-turn clock so long-burn default boosters do not compress
-  // the whole turn into the later core burn.
-  const boostBurnEstimate=booster?(()=>{ const core=stages[0]||{}, thrust=(Number(core.thrustSL)+Number(core.thrustVac)+Number(booster.thrustSL)+Number(booster.thrustVac))*.5, isp=(Number(booster.ispSL)+Number(booster.ispVac))*.5; return thrust>0?(Number(booster.prop)||0)/(thrust/(Math.max(1,isp)*G0)):0; })():0;
-  const burnEstimate=coreBurnEstimate+boostBurnEstimate;
-  const maxTurnDeg=reqDv>=9000?82:(reqDv>=6000?72:(reqDv>=2900?62:(reqDv>=1900?48:34))), maxTurn=maxTurnDeg*Math.PI/180;
-  const points=[{t:0,xKm:0,altitudeKm:0,vx:0,vy:0,speedMps:0,qKpa:0}], dt=.2, earthR=6371000, cd=.34;
-  const stageEvents=[]; // E4.7 visual staging: {t, kind:'booster'|'stage', index, altitudeKm, xKm, vx, vy} at each real drop
-  let t=0,x=0,y=0,vx=0,vy=0,burnoutTime=null,airborne=false,maxAltitude=0,maxSpeed=0,maxQKpa=0;
-  const cutoffT=Number(physics.cutoff)||0; let unusedDv=0; // OV-F2: a commanded shutdown of the last engine
-  while(t<2400){
-    const stage=stages[stageIndex]||null, powered=!!stage, rho=1.225*Math.exp(-Math.max(0,y)/8500), vacuumMix=Math.max(0,Math.min(1,1-rho/1.225));
-    let thrust=0, propBurn=0;
-    if(stage&&boosterAttached&&boosterProp>0){
-      // Serial-equivalent booster phase: core + strap-on thrust is paid from the boost segment at
-      // booster Isp, leaving coreProp untouched until BOOSTER SEP. This mirrors stackPerformance's
-      // existing contract and, critically, makes every fitted booster leave before stage 1.
-      const isp=(Number(booster.ispSL)||0)+(Number(booster.ispVac)-Number(booster.ispSL))*vacuumMix;
-      const coreThrust=(Number(stage.thrustSL)||0)+(Number(stage.thrustVac)-Number(stage.thrustSL))*vacuumMix;
-      const boostThrust=(Number(booster.thrustSL)||0)+(Number(booster.thrustVac)-Number(booster.thrustSL))*vacuumMix, combinedThrust=coreThrust+boostThrust, mdot=combinedThrust/(Math.max(1,isp)*G0), burn=Math.min(boosterProp,mdot*dt);
-      if(mdot>0){ thrust+=combinedThrust*(burn/(mdot*dt)); propBurn+=burn; boosterProp-=burn; }
-    } else if(stage){
-      const isp=(Number(stage.ispSL)||0)+(Number(stage.ispVac)-Number(stage.ispSL))*vacuumMix, stageThrust=(Number(stage.thrustSL)||0)+(Number(stage.thrustVac)-Number(stage.thrustSL))*vacuumMix, mdot=stageThrust/(Math.max(1,isp)*G0), burn=Math.min(coreProp,mdot*(cutoffT&&stageIndex===stages.length-1?Math.max(0,Math.min(dt,cutoffT-t)):dt));
-      if(mdot>0){ thrust+=stageThrust*(burn/(mdot*dt)); propBurn+=burn; coreProp-=burn; }
-    }
-    const burnP=Math.max(0,Math.min(1,t/Math.max(1,burnEstimate))), turnP=Math.max(0,Math.min(1,(burnP-.16)/.84)), turnEase=turnP*turnP*(3-2*turnP), tilt=maxTurn*turnEase;
-    const speed=Math.hypot(vx,vy), dia=stage?Math.max(.25,Number(stage.diameterM)||1):1, area=Math.PI*dia*dia*.25, dragKn=.5*rho*speed*speed*cd*area/1000, dragAx=speed>.1?dragKn/mass*(vx/speed):0, dragAy=speed>.1?dragKn/mass*(vy/speed):0;
-    // #37 Max-Q: real dynamic pressure q = ½·ρ·v² (Pa→kPa), the same ρ and speed the drag term
-    // above uses — so it reflects THIS vehicle's actual mass/thrust/diameter/gravity-turn profile,
-    // not a cosmetic reqDv approximation. Tracked as a running peak for the structural-load check.
-    const qKpa=0.5*rho*speed*speed/1000; if(burnoutTime==null&&qKpa>maxQKpa) maxQKpa=qKpa; // OV-F1: the climb only. The empty rocket falling back says nothing about the load it flew through
-    const gravity=G0*Math.pow(earthR/(earthR+Math.max(0,y)),2), ax=(thrust/mass)*Math.sin(tilt)-dragAx, ay=(thrust/mass)*Math.cos(tilt)-gravity-dragAy;
-    vx+=ax*dt; vy+=ay*dt;
-    if(y<=0&&vy<0&&powered){ y=0; vy=0; } else y+=vy*dt;
-    x=Math.max(0,x+vx*dt); mass=Math.max(.01,mass-propBurn); t+=dt;
-    if(y>1) airborne=true;
-    if(boosterAttached&&boosterProp<=1e-7){ mass=Math.max(.01,mass-(Number(booster.dry)||0)); boosterAttached=false; stageEvents.push({t,kind:'booster',index:-1,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
-    if(stage&&stage.drop&&!stage.dropped&&coreProp<=stage.prop-stage.drop.prop+1e-7){ stage.dropped=true; mass=Math.max(.01,mass-stage.drop.dry); stageEvents.push({t,kind:'tank',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); } // OV-B2b
-    const cut=!!(stage&&cutoffT&&stageIndex===stages.length-1&&coreProp>1e-7&&t>=cutoffT-1e-6);
-    if(cut) unusedDv=Number(stage.ispVac)*G0*Math.log(mass/Math.max(.01,mass-coreProp));
-    if(stage&&(cut||coreProp<=1e-7)){
-      if(stageIndex<stages.length-1){ mass=Math.max(.01,mass-(Number(stage.dry)||0)+(stage.dropped?stage.drop.dry:0)); stageEvents.push({t,kind:'stage',index:stageIndex,altitudeKm:Math.max(0,y)/1000,xKm:x/1000,vx,vy}); }
-      stageIndex++; coreProp=stageIndex<stages.length?Math.max(0,Number(stages[stageIndex].prop)||0):0;
-      if(stageIndex>=stages.length) burnoutTime=t;
-    }
-    const nowSpeed=Math.hypot(vx,vy); maxAltitude=Math.max(maxAltitude,y); maxSpeed=Math.max(maxSpeed,nowSpeed);
-    points.push({t,xKm:x/1000,altitudeKm:Math.max(0,y)/1000,vx,vy,speedMps:nowSpeed,qKpa});
-    if(burnoutTime!=null&&opts.isOrbital&&t>=burnoutTime+.4) break;
-    if(burnoutTime!=null&&airborne&&y<=0&&vy<=0) break;
-    if(!airborne&&burnoutTime!=null&&t>burnoutTime+2) break;
-  }
-  if(burnoutTime==null) burnoutTime=t;
-  const last=points[points.length-1], plan={points,stageEvents,burnoutTime,impactTime:last.t,maxAltitudeKm:maxAltitude/1000,rangeKm:last.xKm,maxSpeedMps:maxSpeed,maxQKpa,unusedDv,airborne,fairing:physics.fairing||null};
-  cape3dTrajectoryCache.set(key,plan); if(cape3dTrajectoryCache.size>64) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value);
-  if(cape3dTrajectoryObjectCache){ const variants=objectHit||{}; variants[variant]=plan; cape3dTrajectoryObjectCache.set(physics,variants); }
-  return plan;
+  const orbital=!!(options&&options.isOrbital), goal=orbital?null:physics.goal||subGoalFor(Number(options&&options.reqDv)||0), variant=orbital?'orbit':'s'+goal.far+goal.km+'/'+goal.slope, seen=cape3dTrajectoryObjectCache&&cape3dTrajectoryObjectCache.get(physics); if(seen&&seen[variant]) return seen[variant];
+  const key=variant+JSON.stringify(physics); let plan=cape3dTrajectoryCache.get(key);
+  if(!plan){ plan=orbital?orbitPlan(physics):subPlan(physics,goal); cape3dTrajectoryCache.set(key,plan); if(cape3dTrajectoryCache.size>64) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value); }
+  if(cape3dTrajectoryObjectCache) cape3dTrajectoryObjectCache.set(physics,Object.assign(seen||{},{[variant]:plan})); return plan;
 }
 function cape3dTrajectorySample(plan, phase, progress){
   if(!plan||!plan.points||!plan.points.length) return null;
@@ -79,22 +17,20 @@ function cape3dTrajectorySample(plan, phase, progress){
 }
 
 /* --- engine cutoff --- */
-const RANGE_AIMS={first_flight:60,sounding:200,reach_space:560,high_alt:1300,reentry_test:2500}; // km downrange, where the recovery ship waits
-const AIM_TOL=.1, AIM_BONUS=.15, TIMER_ERR_S=.25, TIMER_ERR_COMPUTER_S=.08, THRUST_SCATTER=.015, ISP_SCATTER=.005;
+const RANGE_AIMS={first_flight:60,sounding:100,reach_space:200,high_alt:600,reentry_test:3700}; // km downrange, where the recovery ship waits
+const AIM_TOL=.05, AIM_BONUS=.15, TIMER_ERR_S=.25, TIMER_ERR_COMPUTER_S=.08, THRUST_SCATTER=.015, ISP_SCATTER=.005;
 const rangeAim=m=>m&&RANGE_AIMS[m.id]||0;
 const timerError=()=>state.research&&state.research.digital_computer?TIMER_ERR_COMPUTER_S:TIMER_ERR_S;
 function cutoffApplies(m){ return !!m&&!m.profile&&!m.tanker&&!missionReachesOrbit(m)&&Math.round(m.days||0)===0; }
 function flightPlanFor(m,v,flown){ return cape3dTrajectoryPlan(flightPhysicsSpec(m,v,flown||{}),{isOrbital:missionReachesOrbit(m),reqDv:(m&&m.reqDv)||0}); }
-/* The span the engine can be told to stop in: late enough to make the job's speed, no later than the tanks last. */
+/* The span the engine can be told to stop in: late enough to meet the job's goal, no later than the tanks last. */
 function cutoffLimits(m,v){
   if(!cutoffApplies(m)) return null;
   const last=state.stages[state.stages.length-1], dry=flightPlanFor(m,v); if(!dry||!dry.airborne) return null;
   const burn=dry.burnoutTime, spare=v.totalDv-effectiveReqDv(m), ev=dry.stageEvents, start=(ev.length?ev[ev.length-1].t:0)+1;
   if(ENGINES[last.eng]&&ENGINES[last.eng].solid) return {ok:false,burn,why:'A solid motor burns until it is empty. It cannot be shut down.'};
   if(spare<=0||start>=burn-.3) return {ok:false,burn,why:'This rocket needs all its propellant for the job.'};
-  if(!dry._cutMin) dry._cutMin={}; const key=Math.round(spare*10);
-  if(dry._cutMin[key]==null){ let lo=start, hi=burn; for(let i=0;i<14;i++){ const mid=(lo+hi)/2; if(flightPlanFor(m,v,{cutoff:mid}).unusedDv<=spare) hi=mid; else lo=mid; } dry._cutMin[key]=Math.ceil(hi*10-1e-6)/10; }
-  const min=dry._cutMin[key]; return min<burn-.15?{ok:true,min,burn}:{ok:false,burn,why:'This rocket needs all its propellant for the job.'};
+  const p=subPath(flightPhysicsSpec(m,v,{}),subGoal(m)), min=p.cut?Math.ceil(Math.max(start,p.cut)*10-1e-6)/10:burn; return min<burn-.15?{ok:true,min,burn}:{ok:false,burn,why:'This rocket needs all its propellant for the job.'};
 }
 /* What the flight computer will carry out: seconds after liftoff, or 0 to run the tanks dry. */
 function cutoffCommand(m,v){ if(!state.cutoff||!cutoffApplies(m)) return 0; const lim=cutoffLimits(m,v); return !lim||!lim.ok||state.cutoff>=lim.burn-.05?0:Math.max(lim.min,state.cutoff); }

@@ -1263,7 +1263,7 @@ function renderPartsBench(msg){
       if(v.dragLoss>0){
         const nose=benchHasNose(b), crewed=!!(m&&m.crew>0);
         const why=nose?' (nosecone helping)':(!crewed&&curParts().fairing!=='none')?' (payload fairing helping)':crewed?' — a crewed capsule rides bare':' — a nosecone or fairing would halve this';
-        html+=`<div class="dim" style="font-size:11px;margin-top:4px">Aero drag costs ${Math.round(v.dragLoss)} m/s ${v.toOrbit?'on the way to orbit':'off stage 1'}${why.replace('would halve this',v.toOrbit?'would cut this':'would halve this')}.</div>`;
+        html+=`<div class="dim" style="font-size:11px;margin-top:4px">Aero drag costs ${Math.round(v.dragLoss)} m/s ${v.toOrbit?'on the way to orbit':'on the way up'}${why.replace('would halve this',v.flown?'would cut this':'would halve this')}.</div>`;
       }
       if(ir.boosters) html+=`<div class="dim" style="font-size:11px;margin-top:4px">${ir.boosters.count}× booster — boosts liftoff TWR and total Δv above (not shown per-stage, same as the classic bench).</div>`;
       // E3.3: auto-inferred visible stage stack. Firing order is the only physically valid order

@@ -24,7 +24,7 @@ const g1QuoteShort=calculateLaunchQuote(Object.assign({},g1QuoteInput,{money:.40
 g1QuoteCheck('rejection has a stable reason code and exact shortfall',
   !g1QuoteShort.canCommit&&g1QuoteShort.rejection.code==='BUILD_CASH'&&g1QuoteShort.rejection.shortfall===.04);
 
-newGame('engineer');
+newGame('engineer'); state.stages[0].prop=2;
 const g1QuoteMission=curMission(), g1QuoteVehicle=computeVehicle();
 const g1QuoteOpening=launchCommitmentQuote(g1QuoteMission,g1QuoteVehicle,null,false);
 g1QuoteCheck('Engineer opens with $3.50M', g1QuoteNear(state.money,3.50));
@@ -88,7 +88,7 @@ state.testLevel=0;
   }finally{
     rollMissionEvents=savedEvents; rollWeather=savedWeather; resolveFlight=savedResolve; animEnabled=savedAnim; recordFlightLedger=savedLedger;
   }
-  newGame('engineer');
+  newGame('engineer'); state.stages[0].prop=2;
 }
 {
   const m=curMission(), arrival=absDayToParts(launchGoNoGo().quote.nominalFlightAbs);
@@ -100,7 +100,7 @@ state.testLevel=0;
   state.testLevel=0;
   state.completed[m.id]=true;
   g1QuoteCheck('reflight cannot earn a second first-time mandate', missionNetEconomics(m).mandateBonus===0);
-  newGame('engineer');
+  newGame('engineer'); state.stages[0].prop=2;
 }
 const g1QuoteLabel=launchButtonLabel(g1QuoteMission,g1QuoteVehicle,null);
 g1QuoteCheck('primary label discloses build-now, later burn, and reserve stages',
@@ -123,7 +123,7 @@ g1QuoteCheck('quote calculation never writes a live launch transaction', state.l
     parallel.economics?.campaignDays===0 && parallel.economics?.carryCost===0);
 }
 
-newGame('engineer'); state.money=100;
+newGame('engineer'); state.stages[0].prop=2; state.money=100;
 const g1WindowMission=curMission(), g1WindowOriginal=g1WindowMission.window;
 g1WindowMission.window=true;
 state.engineStock={a4:1}; state.engineStockTested={a4:1};
@@ -175,7 +175,7 @@ advanceDays=g1WindowAdvance; rollWeather=g1WindowWeather; proceedLaunch=g1Window
 
 // Finance projects company overhead once even when two orders share the calendar.
 {
-  newGame('engineer'); state.money=100;
+  newGame('engineer'); state.stages[0].prop=2; state.money=100;
   state.passiveContracts=[{id:'test-income',income:1,monthsLeft:12}];
   const start=state.money;
   const first=queueBuild(true,'g1-first'), second=queueBuild(true,'g1-second');

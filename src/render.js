@@ -760,7 +760,7 @@ function renderTopbarStatus(){
   $('skipBtn').disabled=!ar;
 }
 function renderSceneMain(){
-  if(state.tab==='command')renderCommandCenter(); else { stopCCScene(); pauseCapeGame(); pauseCape3D(); }
+  if(state.tab==='command')renderCommandCenter(); else { stopCCScene(); pauseCapeGame(); if(!flight3dOwnsFrame()) pauseCape3D(); /* a flight is being shown on it, whatever the page behind is */ }
   if(state.tab!=='bench'){ pauseVehGame(); hangarRest(); }
   if(state.tab!=='map'){ pauseMapGame(); pauseMap3D(); }
   if(state.tab!=='station'&&state.tab!=='base') pauseAssembly3D();
@@ -3879,13 +3879,13 @@ function cape3dLaunchProfile(snapshot){
   const phase=snapshot&&snapshot.phase||'pad', p=Math.max(0,Math.min(1,(snapshot&&snapshot.phaseProgress)||0)), ignition=Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0));
   const ascent=phase==='ascent', suborbital=phase==='suborbital', orbital=!!(snapshot&&(snapshot.isOrbital||snapshot.isCislunar)), reqDv=(snapshot&&snapshot.reqDv)||0;
   const lostP=snapshot&&snapshot.effects&&snapshot.effects.ascentFailure?Math.min(p,snapshot.effects.failFrac||ASCENT_FAIL_FRAC):p; // a lost rocket stops climbing
-  const physics=snapshot&&snapshot.vehicle&&snapshot.vehicle.physics, trajectory=cape3dTrajectoryPlan(physics,{isOrbital:orbital,reqDv}), sample=trajectory&&(phase==='pad'?trajectory.points[0]:(ascent?cape3dAscentAt(trajectory,lostP):cape3dTrajectorySample(trajectory,phase,p)));
+  let physics=snapshot&&snapshot.vehicle&&snapshot.vehicle.physics, trajectory=cape3dTrajectoryPlan(physics,{isOrbital:orbital,reqDv}), sample=trajectory&&(phase==='pad'?trajectory.points[0]:(ascent?cape3dAscentAt(trajectory,lostP):cape3dTrajectorySample(trajectory,phase,p))), coast=ascent&&trajectory&&trajectory.orbit&&snapshot.coastT!=null?orbitCoastSample(trajectory,snapshot.coastT):null; if(coast) sample=coast; // in orbit, engine off, still watched
   if(sample&&(phase==='pad'||ascent||suborbital)){
     const failed=!!(snapshot&&snapshot.effects&&snapshot.effects.ascentFailure), vacuum=Math.max(0,Math.min(1,sample.altitudeKm/85)), lowAtmos=Math.max(0,1-sample.altitudeKm/18), pathUp=sample.speedMps>1?Math.atan2(sample.vy,Math.max(0,sample.vx)):Math.PI/2, pitch=sample.nose!=null?sample.nose-Math.PI/2:pathUp-Math.PI/2; // where it points; steering, that is not quite where it goes
     // Cape geometry is authored in metres. Keeping the flight in that same unit makes a
     // 100 m tower clear at ~0.1 km on the MSL instrument—not several kilometres later.
-    const stg=ascent?cape3dStagingThrottle(trajectory,sample.t):{throttle:1,relight:0};
-    return {phase,progress:p,t:sample.t,targetAltitudeKm:trajectory.maxAltitudeKm,apogeeKm:trajectory.maxAltitudeKm,altitudeKm:sample.altitudeKm,altitude:sample.altitudeKm*CAPE3D_METERS_PER_KM,downrangeKm:sample.xKm,offsetX:sample.xKm*CAPE3D_METERS_PER_KM,speedMps:sample.speedMps,maxSpeedMps:trajectory.maxSpeedMps,qKpa:Number(sample.qKpa)||0,maxQKpa:Number(trajectory.maxQKpa)||0,mach:cape3dMach(sample.speedMps,sample.altitudeKm),relight:failed?0:stg.relight,pitch,pathUp,plume:failed?0:(phase==='pad'?ignition:(ascent?stg.throttle:0)),light:failed?0:(phase==='pad'?ignition*2.2:(ascent?2.8*Math.max(stg.throttle,stg.relight):0)),smoke:failed?0:(phase==='pad'?ignition:(ascent?lowAtmos*.9:0)),vacuum,failed,splash:suborbital&&sample.altitudeKm<.5,splashProgress:suborbital?Math.max(0,Math.min(1,(p-.992)/.008)):0,failureProgress:Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.failureProgress)||0)),trajectory};
+    const stg=coast?{throttle:0,relight:0}:ascent?cape3dStagingThrottle(trajectory,sample.t):{throttle:1,relight:0}; if(ascent&&trajectory.throttle&&!coast) stg.throttle*=flightLevelAt(trajectory,sample.t);
+    return {phase,progress:p,t:sample.t,targetAltitudeKm:trajectory.maxAltitudeKm,apogeeKm:trajectory.maxAltitudeKm,altitudeKm:sample.altitudeKm,altitude:sample.altitudeKm*CAPE3D_METERS_PER_KM,downrangeKm:sample.xKm,offsetX:(coast?trajectory.rangeKm:sample.xKm)*CAPE3D_METERS_PER_KM,coast,speedMps:sample.speedMps,maxSpeedMps:trajectory.maxSpeedMps,qKpa:Number(sample.qKpa)||0,maxQKpa:Number(trajectory.maxQKpa)||0,mach:cape3dMach(sample.speedMps,sample.altitudeKm),relight:failed?0:stg.relight,pitch,pathUp,plume:failed?0:(phase==='pad'?ignition:(ascent?stg.throttle:0)),light:failed?0:(phase==='pad'?ignition*2.2:(ascent?2.8*Math.max(stg.throttle,stg.relight):0)),smoke:failed?0:(phase==='pad'?ignition:(ascent?lowAtmos*.9:0)),vacuum,failed,splash:suborbital&&sample.altitudeKm<.5,splashProgress:suborbital?Math.max(0,Math.min(1,(p-.992)/.008)):0,failureProgress:Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.failureProgress)||0)),trajectory};
   }
   // Compatibility path for old/replay specs that predate the per-vehicle physics record: an
   // integrated gravity turn (cape3dParametricPlan) rather than three independent parametric curves.
@@ -4924,9 +4924,11 @@ function cape3dUpdateLaunchPresentation(snapshot){
     // photo map once ready. The old "hide Earth until texture" guard left only the atmosphere
     // shell on screen, which read as an opaque pale haze.
     if(world.earthBaseQuaternion){ world.earth.quaternion.copy(world.earthBaseQuaternion); world.earth.rotateOnWorldAxis(world.earthUp,(q.t||0)*.000012); }
+    /* The rocket flies on a level line, so the Earth stays below it and rolls by the distance flown. */
+    const roll=(q.downrangeKm||0)*1000/world.radius; world.earth.position.x=world.atmosphere.position.x=world.center.x+(q.offsetX||0); world.earth.rotateOnWorldAxis(world.rollAxis||(world.rollAxis=new THREE.Vector3(0,0,1)),roll);
     const space=blend.earthOpacity, em=world.earth.material;
     if(em.userData&&em.userData.isFlightEarth&&!world.earthWarm&&space<=.001){ const u=em.userData.earthDetail; cape3dSyncEarthMaterial(em,gfx); const ts=[u.uDay.value,u.uNight.value,u.uClouds.value,u.uOcean.value].filter(Boolean); if(ts.length&&ts.every(cape3dTexReady)){ try{ ts.forEach(t=>cape3d.renderer.initTexture(t)); }catch(e){} world.earthWarm=true; } }
-    if(em.userData&&em.userData.isFlightEarth){ if(space>.001) cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(!!root.userData.flightNight,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x,su.y,su.z); em.userData.earthDetail.uOpacity.value=space; em.userData.earthDetail.uCloudShift.value=(q.t||0)*2e-6; }
+    if(em.userData&&em.userData.isFlightEarth){ if(space>.001) cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(!!root.userData.flightNight,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x*Math.cos(roll)-su.y*Math.sin(roll),su.x*Math.sin(roll)+su.y*Math.cos(roll),su.z); /* so night comes and goes as it rounds the Earth */ em.userData.earthDetail.uOpacity.value=space; em.userData.earthDetail.uCloudShift.value=(q.t||0)*2e-6; }
     else { const texReady=!!(world.earthMap&&world.earthMap.image); if(texReady&&!world.textureApplied){ em.map=world.earthMap; em.color.setHex(0xd2dde6); em.needsUpdate=true; world.textureApplied=true; } }
     const ed=em.userData&&em.userData.earthDetail; if(ed){ ed.uDetail.value=1-Math.max(0,Math.min(1,(q.altitude/1000-250)/1200)); ed.uTime.value=(q.t||0); }
     world.group.visible=space>0.001; world.earth.material.opacity=space; world.earth.material.depthWrite=space>.995; world.atmosphere.material.opacity=blend.atmosphere*(world.atmosphere.material.isShaderMaterial?.032:.026); world.stars.material.opacity=0; /* stars now live in the sky dome, always at infinity */ world.puffs.forEach(p=>p.visible=false);
@@ -4943,7 +4945,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
   // low-altitude climb (where most of the visual interest — staging, the pad falling away — is)
   // and only grows gently at orbital altitudes, capped so it can never run away.
   const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()), siteFrame=camMode==='cinematic'?cape3dAscentSiteFraming(q.altitude):{mix:0,targetSiteWeight:0,distanceFloor:0}, siteTarget=new THREE.Vector3(base.x,base.y+24,base.z), cameraTarget=target.clone().lerp(siteTarget,siteFrame.targetSiteWeight);
-  const chaseDist=cape3dLaunchChaseDist(q.altitude)*director.distMul, baseDist=Math.max(chaseDist,siteFrame.distanceFloor)*lc.distMul, az=director.az+lc.azOff, el=cape3dLaunchHorizonElevation(q.altitude,director.el)+lc.elOff, ce=Math.cos(el), lowRise=70*Math.max(0,1-Math.min(1,q.altitude/12000));
+  const settle=q.coast?Math.min(1,snapshot.coastT/20):0, chaseDist=cape3dLaunchChaseDist(q.altitude)*director.distMul*(1-.55*settle*settle*(3-2*settle)), /* in orbit the camera closes in on what is left of the rocket */ baseDist=Math.max(chaseDist,siteFrame.distanceFloor)*lc.distMul, az=director.az+lc.azOff, el=cape3dLaunchHorizonElevation(q.altitude,director.el)+lc.elOff, ce=Math.cos(el), lowRise=70*Math.max(0,1-Math.min(1,q.altitude/12000));
   const eye=new THREE.Vector3(cameraTarget.x+baseDist*ce*Math.sin(az), cameraTarget.y+lowRise+baseDist*Math.sin(el), cameraTarget.z+baseDist*ce*Math.cos(az));
   if(cape3d.flightFill){
     cape3d.flightFill.position.copy(eye); cape3d.flightFill.target.position.copy(target); cape3d.flightFill.target.updateMatrixWorld();
@@ -5985,7 +5987,7 @@ function renderStages(){
     const im=ispMult(), tm=thrustMult();
     const _hf=engineHeritageFrac(st.eng), _hn=engineHeritageFlights(st.eng);
     const _tags=`${eng.solid?` · <span style="color:var(--ok)">solid: −15% build, no restart</span>`:''}${_hf>0?` · <span style="color:var(--readout)">heritage ${_hn} flt: −${Math.round(ENG_HERITAGE_COST_MAX*_hf*100)}% build, +${(engineHeritageRelBonus(st.eng)*100).toFixed(1)}% rel</span>`:''}`;
-    const engSpec = eng.name ? `${eng.name} · Isp ${eng.ispSL||0}/${eng.ispVac||0}s · ${fI(eng.thrustSL||0)}/${fI(eng.thrustVac||0)} kN ea${st.count>1?` · ${st.count}× = ${fI(thrVac)} kN vac`:''} · ${(eng.mass||0).toFixed(2)} t ea${(im>1||tm>1)?` · R&D +${Math.round((im-1)*100)}% Isp/+${Math.round((tm-1)*100)}% thr`:''}${_tags}` : '—';
+    const engSpec = eng.name ? `${eng.name} · Isp ${eng.ispSL||0}/${eng.ispVac||0}s · ${fI(eng.thrustSL||0)}/${fI(eng.thrustVac||0)} kN ea · ${engineThrottleText(eng.id)}${st.count>1?` · ${st.count}× = ${fI(thrVac)} kN vac`:''} · ${(eng.mass||0).toFixed(2)} t ea${(im>1||tm>1)?` · R&D +${Math.round((im-1)*100)}% Isp/+${Math.round((tm-1)*100)}% thr`:''}${_tags}` : '—';
     const thrustPct=Math.round(thrusts[i]/maxThrust*100);
     const div=document.createElement('div'); div.className='stage stage-card'+(collapsed?' collapsed':'')+(benchSelStage===i?' rocket-sel':'');
     div.setAttribute('ondragover','stageDragOver(event)');
@@ -7837,6 +7839,7 @@ function renderReadout(){
   if(v.twr<=1.0) flags+=`<div class="flag bad">▲ Liftoff TWR ${v.twr.toFixed(2)} ≤ 1 — won't leave the pad (add engines or cut mass).</div>`;
   else if(v.twr<1.2) flags+=`<div class="flag warn">△ Liftoff TWR ${v.twr.toFixed(2)} is marginal — leaves the pad sluggishly. (Upper-stage TWR is shown per stage but is advisory: Δv here is the ideal rocket equation, with no gravity-loss penalty.)</div>`;
   if(v.toOrbit){ if(v.gravLoss>1700) flags+=`<div class="flag warn">▾ Gravity takes ${fI(v.gravLoss)} m/s on the way up. A slow climb pays more: add thrust to get some of it back.</div>`; }
+  else if(v.flown){ if(v.gravLoss>1200) flags+=`<div class="flag warn">▾ Gravity takes ${fI(v.gravLoss)} m/s while the engines burn. Add thrust to get some of it back.</div>`; }
   else if(v.gravLoss>200){ const worst=(v.stageGravLoss||[]).reduce((b,l,i)=>l>(b.l||0)?{l,i}:b,{l:0,i:0}); flags+=`<div class="flag ${v.gravLoss>800?'warn':''}">▾ Gravity losses −${fI(v.gravLoss)} m/s from low thrust-to-weight${(v.stageGravLoss&&v.stageGravLoss.length>1)?` (worst: stage ${worst.i+1})`:''} — add or upsize engines to recover that Δv.</div>`; }
   if(meets && v.twr>1.2) flags+=`<div class="flag ok">✓ Cleared to fly. Reliability ${Math.round(rel*100)}%.</div>`;
   if(bayBuildDelta(m)>0) flags+=`<div class="flag warn">△ Over assembly-bay capacity (${vehicleUnits(m)}/${bayCapacity()} units) — build runs +${bayBuildDelta(m)} mo and −${(overstretchRelPenalty(m)*100).toFixed(1)}% reliability. Expand Assembly Bays in Orbital Ops.</div>`;
@@ -7870,7 +7873,7 @@ function renderReadout(){
 
     <div class="metrics">
       <div class="metric" title="Thrust-to-weight ratio at liftoff. Below 1.0 the vehicle can't lift off at all; below ~1.2 it wastes Δv fighting gravity on the way up (see Gravity loss)."><div class="k">Liftoff TWR</div><div class="v" style="color:${v.twr>1.2?'var(--ink)':(v.twr>1?'var(--warn)':'var(--bad)')}">${v.twr.toFixed(2)}</div></div>
-      <div class="metric" title="${v.toOrbit?'Speed gravity takes back on the way to orbit. Every rocket pays about 900 to 1,600 m/s':'Δv bled by stages whose TWR is below nominal — raise thrust to recover it'}"><div class="k">Gravity loss</div><div class="v" style="color:${v.gravLoss>(v.toOrbit?2000:800)?'var(--bad)':(v.gravLoss>(v.toOrbit?1700:200)?'var(--warn)':'var(--ink)')}">${v.gravLoss>1?'−'+fI(v.gravLoss)+' m/s':'—'}</div></div>
+      <div class="metric" title="${v.toOrbit?'Speed gravity takes back on the way to orbit. Every rocket pays about 900 to 1,600 m/s':'Speed gravity takes back while the engines burn. More thrust gets some of it back'}"><div class="k">Gravity loss</div><div class="v" style="color:${v.gravLoss>(v.toOrbit?2000:1500)?'var(--bad)':(v.gravLoss>(v.toOrbit?1700:1200)?'var(--warn)':'var(--ink)')}">${v.gravLoss>1?'−'+fI(v.gravLoss)+' m/s':'—'}</div></div>
       <div class="metric" title="${relTip}"><div class="k">${domDot('engineering')}Reliability</div><div class="v">${Math.round(rel*100)}%</div></div>
       <div class="metric"><div class="k">Liftoff mass</div><div class="v">${v.liftoff.toFixed(1)} t</div></div>
       <div class="metric"><div class="k">Payload</div><div class="v">${v.payload>=1?v.payload.toFixed(2)+' t':(v.payload*1000).toFixed(0)+' kg'}</div></div>
@@ -7882,7 +7885,7 @@ function renderReadout(){
     ${benchAnalysisOpen(flags)}${missionNetHTML(m,v,null,economics)}<div class="adv-only">${buildCostBreakdownHTML(m)}${subsystemBreakdownHTML(m,v)}</div>
     ${massFractionHTML(v)}
 
-    <div class="eq">${v.toOrbit?'Δv = 9,400 + what the flight to orbit has to spare':'Δv = Isp · g₀ · ln(m₀/m_f) − gravity loss'}<br>
+    <div class="eq">${v.toOrbit?'Δv = 9,400 + what the flight to orbit has to spare':`Δv = ${fI(need)} + what the flight has to spare for ${subGoalText(subGoal(m))}`}<br>
       stage 1: ${ispEff} · 9.81 · ln(${v.liftoff.toFixed(1)}/${(v.liftoff-state.stages[0].prop).toFixed(1)}) = ${fI(v.stageDv[0]+(v.stageGravLoss?v.stageGravLoss[0]:0))} m/s${(v.stageGravLoss&&v.stageGravLoss[0]>1)?` − ${fI(v.stageGravLoss[0])} grav = ${fI(v.stageDv[0])}`:''}<br>
       σ ${curSigma()} · ${v.totalEng} engine${v.totalEng>1?'s':''} · ${state.stages.length} stage${state.stages.length>1?'s':''}</div>
 

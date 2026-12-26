@@ -562,7 +562,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   // — the outcome was already resolved by the sim long before this animation opened.
   const DEEP_FAIL_FRAC=.42;
   const deepFailure=(phase==='orbit'||phase==='transfer')&&!!(spec&&spec.success===false&&spec.failPhase==='deep')&&phaseP>=DEEP_FAIL_FRAC;
-  return {phase,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null,outside:(spec&&spec.outside)||null,craft:(spec&&spec.craft)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,failFrac,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-failFrac)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
+  return {phase,coastT:phase==='ascent'&&d.coast&&!d.coast.done?d.coast.sec:null,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null,outside:(spec&&spec.outside)||null,craft:(spec&&spec.craft)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,failFrac,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-failFrac)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
 }
 function flight3dAvailable(){ return FLIGHT3D&&typeof cape3dAvailable==='function'&&cape3dAvailable()&&typeof startCape3D==='function'; }
 function flight3dRestoreCape(s){
@@ -664,8 +664,8 @@ function updateFlight3DReadout(snapshot){
     // Powered vs coasting is stated, not implied: the dark coast between stages and the relight read here too.
     let st='ASCENT';
     if(snapshot.effects&&snapshot.effects.crewEscaped) st='LAUNCH ESCAPE — CREW CLEAR'; else if(snapshot.effects&&snapshot.effects.ascentFailure) st='VEHICLE LOSS';
-    else { try{ const q=cape3dLaunchProfile(snapshot); if(q&&q.trajectory){ st=q.plume<=.02?'MECO · STAGE COAST':(q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'); const w=(q.trajectory.waits||[]).find(w=>q.t>=w.a&&q.t<w.b); if(w){ st='COASTING UP'; clock='\nENGINE LIGHTS IN · '+flightTimeText(Math.ceil(w.b-q.t)); } } }catch(e){} }
-    text+='\n'+st+' · '+p+'%';
+    else { try{ const q=cape3dLaunchProfile(snapshot); if(q&&q.coast) st='IN ORBIT · LAP '+q.coast.lap; else if(q&&q.trajectory){ st=q.plume<=.02?'MECO · STAGE COAST':(q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'); const w=(q.trajectory.waits||[]).find(w=>q.t>=w.a&&q.t<w.b); if(w){ st='COASTING UP'; clock='\nENGINE LIGHTS IN · '+flightTimeText(Math.ceil(w.b-q.t)); } } }catch(e){} }
+    text+='\n'+st+(snapshot.coastT!=null?'':' · '+p+'%');
   }
   else if(phase==='orbit') text+='\n'+(deepFail?'SPACECRAFT LOST':(p<Math.round(ORBIT_SECO_FRAC*100)?'INSERTION BURN':(p<Math.round(ORBIT_SECO_FRAC*100)+6?'ENGINE CUTOFF · ORBIT':'COAST · EARTH ORBIT')))+' · '+p+'%';
   else if(phase==='transfer') text+='\n'+(deepFail?'SPACECRAFT LOST':'CISLUNAR TRANSFER')+' · '+p+'%';
@@ -676,9 +676,9 @@ function updateFlight3DReadout(snapshot){
   try{
     if(phase==='orbit') speedMps=7800;
     else if(phase==='reentry') speedMps=cape3dReentryProfile(snapshot).speedMps||0;
-    else if(phase==='ascent'||phase==='suborbital'){ const q=cape3dLaunchProfile(snapshot); speedMps=q.speedMps||0; downrangeKm=q.downrangeKm||0; if(q.trajectory&&q.t!=null) text+='\nT+ '+flightTimeText(q.t)+clock; }
+    else if(phase==='ascent'||phase==='suborbital'){ const q=cape3dLaunchProfile(snapshot); speedMps=q.speedMps||0; downrangeKm=q.downrangeKm||0; if(q.trajectory&&q.t!=null) text+='\nT+ '+flightTimeText(q.t)+clock; if(q.coast){ const o=orbitReached(q.trajectory); text+='\nORBIT · '+o.pe+' × '+o.ap+' km · '+o.minutes+' min\nORBITAL SPEED · '+speedText(q.coast.orbitMps); } }
   }catch(e){}
-  if(speedMps>0) text+='\nVEL · '+speedText(speedMps);
+  if(speedMps>0) text+='\n'+(snapshot.coastT!=null?'OVER GROUND · ':'VEL · ')+speedText(speedMps);
   if(downrangeKm>.01) text+='\nDRANGE · '+(downrangeKm<10?downrangeKm.toFixed(2):Math.round(downrangeKm).toLocaleString())+' km';
   const report=snapshot.report||{};
   if(report.payload!=null) text+='\nPAYLOAD · '+(report.payload>=1?report.payload.toFixed(2)+' t':Math.round(report.payload*1000)+' kg');
@@ -715,7 +715,7 @@ function updateFlight3DSession(snapshot){
   }catch(e){ flight3dHandoffToFallback(s,e); return false; }
 }
 function endFlight3DSession(){
-  const s=flight3dSession; flight3dSession=null; clearFlight3DDecision(); clearFlight3DReadout(); clearFlightOrbitHud(); clearFlightAltitude(); const host=$('flight3dHost'), fallback=$('flightZoom'); if(host) host.style.display='none'; if(fallback) fallback.style.visibility='';
+  const s=flight3dSession; flight3dSession=null; setFlightMap(false); clearFlight3DDecision(); clearFlight3DReadout(); clearFlightOrbitHud(); clearFlightAltitude(); const host=$('flight3dHost'), fallback=$('flightZoom'); if(host) host.style.display='none'; if(fallback) fallback.style.visibility='';
   if(!s||typeof cape3d==='undefined'||!cape3d) return false;
   if(!s.handedOff) cape3dExitFlightPresentation();
   return flight3dRestoreCape(s);
@@ -819,13 +819,15 @@ function flightClock(spec,A){
   const lost=spec.success===false&&spec.failPhase==='ascent', arc=!lost&&spec.success!==false&&spec.mode!=='depart'&&!spec.isOrbital&&!spec.isCislunar&&plan.impactTime>plan.burnoutTime;
   return {plan,climb:A.ascentDur*(lost?flightFailFrac(spec):1),arc:arc?A.cruiseDur:0};
 }
-function flightInRealTime(){ const A=animState; return !!(A&&A.clock&&A.virtT-(A.padDur||0)<A.clock.climb+A.clock.arc); }
+function flightInRealTime(){ const A=animState; return flightCoasting(A)||!!(A&&A.clock&&A.virtT-(A.padDur||0)<A.clock.climb+A.clock.arc); }
 function flightClockStep(A,wallMs,speed){
   const c=A.clock; let ms=clampWallDt(wallMs)*speed; if(!flightInRealTime()){ A.virtT+=ms; return; }
+  if(flightCoasting(A)){ A.coast.sec+=Math.min(REAL_MAX_WALL_DT,wallMs)*speed/1000; return; }
   let at=A.virtT-(A.padDur||0); if(at<0){ const use=Math.min(ms,-at); at=use<-at?at+use:0; A.virtT=(A.padDur||0)+at; return; } // the countdown
   const B=c.plan.burnoutTime, sec=Math.min(REAL_MAX_WALL_DT,wallMs)*speed/1000;
   if(at<c.climb){ const T=cape3dWarpAscentTime(c.plan,at/A.ascentDur)+sec; at=T>=B?c.climb:Math.min(c.climb,cape3dUnwarpAscentTime(c.plan,T)*A.ascentDur); }
   else at=Math.min(c.climb+c.arc,at+sec/(c.plan.impactTime-B)*A.cruiseDur);
+  if(!A.coast&&at>=c.climb&&flightCanCoast(A)){ A.coast={sec:0,done:false}; A.virtT=(A.padDur||0)+c.climb-.01; if(A.sfxEnginePhase==='ascent'){ sfxStop(); sfxCutoff(); A.sfxEnginePhase='coast'; } syncAnimSpeedBtn(); return; } // it is in orbit: stay with it until told to go on
   A.virtT=(A.padDur||0)+at; if(at>=c.climb+c.arc){ launchSpeedStart(false); syncAnimSpeedBtn(); } // what follows is a scene again, at its own speed
 }
 function flightTimeText(s){ s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600), two=x=>String(x).padStart(2,'0'); return (h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60); }
@@ -834,7 +836,7 @@ function animLoop(){
   const now=performance.now();
   const wallDt=now-A.prevWall;
   A.prevWall=now;
-  flightClockStep(A,wallDt,animSpeed());
+  flightThrottleStep(now); flightClockStep(A,wallDt,animSpeed());
   const t=A.virtT;
   try{ drawScene(t); }catch(e){ console.error('Animation error:',e); endAnim(); return; }
   if(t>=A.totalDur){ endAnim(true); return; }
@@ -885,11 +887,12 @@ function resetFlightZoom(){ flightCam={z:1,x:0,y:0}; applyFlightZoom(); }
 function initFlightZoom(){
   const wrap=$('flightCanvasWrap'); if(!wrap||wrap._zoomInit) return; wrap._zoomInit=true;
   let drag=false, lx=0, ly=0, moved=0;
+  { const map=$('flightMap'); if(map) map.addEventListener('wheel',flightMapWheel,{passive:false}); }
   wrap.addEventListener('wheel',e=>{ e.preventDefault(); const r=wrap.getBoundingClientRect(); const cx=e.clientX-r.left, cy=e.clientY-r.top, z0=flightCam.z;
     flightCam.z=Math.min(3,Math.max(1, flightCam.z*(e.deltaY<0?1.12:0.89)));
     flightCam.x=cx-(cx-flightCam.x)*(flightCam.z/z0); flightCam.y=cy-(cy-flightCam.y)*(flightCam.z/z0);
     flightClampPan(r.width,r.height); applyFlightZoom(); },{passive:false});
-  wrap.addEventListener('pointerdown',e=>{ const decision=$('flight3dDecision'); if(decision&&!decision.classList.contains('hidden')) return; if(flight3dSession&&!flight3dSession.handedOff){ drag='3d'; moved=0; lx=e.clientX; ly=e.clientY; try{wrap.setPointerCapture(e.pointerId);}catch(_){} return; } if(flightCam.z<=1) return; drag='2d'; moved=0; lx=e.clientX; ly=e.clientY; try{wrap.setPointerCapture(e.pointerId);}catch(_){}});
+  wrap.addEventListener('pointerdown',e=>{ if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,#flightMap')){ moved=0; return; } /* a press on a control is not a drag: taking the pointer here would take its click too */ const decision=$('flight3dDecision'); if(decision&&!decision.classList.contains('hidden')) return; if(flight3dSession&&!flight3dSession.handedOff){ drag='3d'; moved=0; lx=e.clientX; ly=e.clientY; try{wrap.setPointerCapture(e.pointerId);}catch(_){} return; } if(flightCam.z<=1) return; drag='2d'; moved=0; lx=e.clientX; ly=e.clientY; try{wrap.setPointerCapture(e.pointerId);}catch(_){}});
   wrap.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY; moved+=Math.abs(dx)+Math.abs(dy); if(drag==='3d'){ if(typeof cape3d!=='undefined'&&cape3d){ const p=cape3d.flightPan||(cape3d.flightPan={x:0,y:0}); p.x=Math.max(-420,Math.min(420,p.x-dx*1.4)); p.y=Math.max(-280,Math.min(280,p.y+dy*1.1)); } return; } const r=wrap.getBoundingClientRect(); flightCam.x+=dx; flightCam.y+=dy; flightClampPan(r.width,r.height); applyFlightZoom(); });
   wrap.addEventListener('pointerup',()=>{ drag=false; });
   wrap.addEventListener('pointercancel',()=>{ drag=false; });
@@ -912,6 +915,7 @@ function presentPendingDecisionNow(A){
 }
 function skipAnim(){
   const A=animState; if(!A) return;
+  if(A.coast) A.coast.done=true;
   if(A.pendingDecision){ presentPendingDecisionNow(A); return; }
   if(A.held){ dismissAnim(); return; }
   cancelAnimationFrame(A.raf); sfxStop(); sfxCleanupClickHandler(A); animState=null; endFlight3DSession(); $('animOverlay').classList.add('hidden'); if(A.done) A.done();
@@ -1500,7 +1504,7 @@ function nullCtx2D(){
 function flight3dOwnsFrame(){ return !!(flight3dSession&&flight3dSession.active&&!flight3dSession.handedOff); }
 function drawScene(t){
   const A=animState; if(!A) return;
-  const realCtx=A.ctx; A.presentation3d=flight3dPresentationSnapshot(A.spec,A,t); updateFlightAltitude(A.presentation3d); updateFlightNav(A.presentation3d); updateFlightComeback(A.presentation3d); updateFlight3DSession(A.presentation3d);
+  const realCtx=A.ctx; A.presentation3d=flight3dPresentationSnapshot(A.spec,A,t); updateFlightAltitude(A.presentation3d); updateFlightNav(A.presentation3d); updateFlightTanks(A.presentation3d); updateFlightMap(A.presentation3d); updateFlightComeback(A.presentation3d); updateFlight3DSession(A.presentation3d);
   if(flight3dOwnsFrame()) A.ctx=nullCtx2D();
   try{ drawSceneInner(t); } finally{ if(animState===A) A.ctx=realCtx; }
 }
@@ -2936,10 +2940,11 @@ function drawOrbit(ct){
   }
   A._deorbitState={deorbiting, deorbitBurning, entryInterface};
   const fd=A.flightData||{};
-  const alt=Math.round((180+(R.bow||0)*30)+op*15);
-  const vel=Math.round(7680+op*120);
-  const period=Math.round(88+alt*0.06);
-  const pe=alt-8, ap=alt+12;
+  const real=A.clock&&A.clock.plan.toOrbit?orbitReached(A.clock.plan):null; // the orbit this rocket flew itself into
+  const alt=real?Math.round((real.pe+real.ap)/2):Math.round((180+(R.bow||0)*30)+op*15);
+  const vel=real?real.speed:Math.round(7680+op*120);
+  const period=real?real.minutes:Math.round(88+alt*0.06);
+  const pe=real?real.pe:alt-8, ap=real?real.ap:alt+12;
   const ascentT=fd.tPlus||520;
   const totalSec=ascentT+Math.round(op*period*60);
   const tMin=Math.floor(totalSec/60), tSec=(totalSec%60).toString().padStart(2,'0');

@@ -81,11 +81,11 @@ newGame('engineer');
     {eng:'kerolox_mk1',prop:12,count:1,dia:1},
     {eng:'hyper_storable',prop:4,count:1,dia:1}
   ];
-  state.boosters={eng:'a4',prop:20,count:2};
+  state.boosters={eng:'a4',prop:4,count:2}; // boosters and core burn together, so the ones with less fuel leave first
   const physics=flightPhysicsSpec(curMission(),computeVehicle()), plan=cape3dTrajectoryPlan(physics,{isOrbital:false,reqDv:1000});
   const boosterEvent=plan.stageEvents.find(e=>e.kind==='booster'), coreEvent=plan.stageEvents.find(e=>e.kind==='stage'&&e.index===0);
-  check('default 20 t boosters always produce a real separation event',!!boosterEvent);
-  check('default long-burn boosters separate strictly before the first core stage',!!coreEvent&&boosterEvent.t<coreEvent.t&&plan.stageEvents[0]===boosterEvent);
+  check('boosters always produce a real separation event',!!boosterEvent);
+  check('short-burn boosters separate strictly before the first core stage',!!coreEvent&&boosterEvent.t<coreEvent.t&&plan.stageEvents[0]===boosterEvent);
   const atCore=cape3dSeparationStates(plan,coreEvent.t), boostState=atCore.find(s=>s.kind==='booster'), coreState=atCore.find(s=>s.kind==='stage'&&s.index===0);
   check('by first-stage separation the boosters are already gone',boostState.separated&&boostState.fallTime>0&&coreState.separated);
 

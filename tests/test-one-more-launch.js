@@ -38,7 +38,7 @@ queueBuild(true,'rh'); { let g=0; while(!hangarList().length&&g++<600) advanceDa
 {
   state.activeMission='sounding';
   const m=curMission(), need=effectiveReqDv(m), v0=computeVehicle(), prop0=state.stages[0].prop;
-  check('precondition: the proven rocket is just short for Sounding Rocket', v0.totalDv<need && need-v0.totalDv<100);
+  check('precondition: the proven rocket is just short for Sounding Rocket', v0.totalDv<need && need-v0.totalDv<120);
   const p=autoSizePlan(m);
   check('autoSizePlan closes the gap', p.ok && p.dv>=need && p.to>p.from);
   check('…with the smallest 0.1 t step that works', (()=>{ state.stages[p.stage].prop=Math.round((p.to-0.1)*10)/10; const v=computeVehicle(); state.stages[p.stage].prop=prop0; return v.totalDv<need*AUTOSIZE_MARGIN; })());

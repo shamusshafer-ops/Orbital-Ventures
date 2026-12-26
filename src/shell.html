@@ -992,21 +992,32 @@
   .flight3d-decision-line{margin:5px 0;color:var(--ink);font-size:12px;text-align:center}
   .flight3d-decision-actions{display:grid;gap:8px;margin-top:17px}
   .flight3d-decision-actions .btn{width:100%;min-height:34px}
-  .flight-nav{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px;border:1px solid color-mix(in srgb,var(--readout) 42%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg) 72%,transparent);box-shadow:0 7px 24px rgba(0,0,0,.4);color:#e9faff;font-family:var(--mono);font-variant-numeric:tabular-nums;pointer-events:none}
+  .flight-nav{position:absolute;z-index:8;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid color-mix(in srgb,var(--readout) 30%,transparent);border-radius:10px;background:color-mix(in srgb,var(--bg) 58%,transparent);color:#e9faff;font-family:var(--mono);font-variant-numeric:tabular-nums;pointer-events:none}
   .flight-nav.hidden{display:none!important}
-  .animwrap #flightCanvasWrap .flight-nav canvas{width:170px;height:170px;display:block}
-  .flight-nav .nav-side{width:168px;text-align:center}
-  .flight-nav .nav-side span,.flight-nav .nav-side small{display:block;color:#7bcff0;font-size:10px;letter-spacing:.12em}
-  .flight-nav .nav-side small{margin-top:8px;letter-spacing:.02em;color:#b9dced}
-  .flight-nav .nav-side strong{display:block;margin-top:4px;font-size:20px;font-weight:650;white-space:nowrap}
-  .flight-nav .nav-units{display:flex;justify-content:center;gap:4px;margin-top:9px;pointer-events:auto}
-  .flight-nav .nav-units button{padding:4px 8px;border:1px solid color-mix(in srgb,var(--readout) 40%,transparent);border-radius:4px;background:transparent;color:#b9dced;font:11px var(--mono);cursor:pointer}
+  .animwrap #flightCanvasWrap .flight-nav canvas{width:96px;height:96px;display:block}
+  .flight-nav .nav-side{width:104px;text-align:center}
+  .flight-nav .nav-side span,.flight-nav .nav-side small{display:block;color:#7bcff0;font-size:9px;letter-spacing:.1em}
+  .flight-nav .nav-side small{margin-top:4px;letter-spacing:0;color:#b9dced;line-height:1.35}
+  .flight-nav .nav-side strong{display:block;margin-top:1px;font-size:14px;font-weight:650;white-space:nowrap}
+  .flight-nav .nav-units{display:flex;justify-content:center;gap:2px;margin-top:4px;pointer-events:auto}
+  .flight-nav .nav-units button{min-height:24px;padding:2px 5px;border:1px solid color-mix(in srgb,var(--readout) 40%,transparent);border-radius:4px;background:transparent;color:#b9dced;font:10px var(--mono);cursor:pointer}
   .flight-nav .nav-units button.on{background:var(--readout);color:#04121d;font-weight:700}
+  .flight-nav .nav-throttle{width:100px;text-align:center;padding-right:8px;border-right:1px solid color-mix(in srgb,var(--readout) 25%,transparent)}
+  .flight-nav .nav-fuel{width:218px;padding-left:9px;border-left:1px solid color-mix(in srgb,var(--readout) 25%,transparent)}
+  .flight-nav :is(.nav-throttle,.nav-dv)>span{color:#7bcff0;font-size:9px;letter-spacing:.1em}.flight-nav :is(.nav-throttle,.nav-dv)>strong{font-size:14px;font-weight:650;white-space:nowrap}
+  .flight-nav .nav-throttle>:is(span,strong,small){display:block}.flight-nav .nav-throttle>small{margin-top:3px;font-size:9px;line-height:1.2;color:#b9dced}
+  .flight-nav .thr-bar{position:relative;height:7px;margin-top:3px;border-radius:4px;background:color-mix(in srgb,var(--readout) 16%,transparent);overflow:hidden}.flight-nav .thr-bar i{display:block;height:100%;background:#ffb02e}.flight-nav .thr-bar b{position:absolute;top:0;bottom:0;width:2px;margin-left:-2px;background:#fff}
+  .flight-nav .nav-dv{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px}
+  .flight-nav .tank{display:grid;grid-template-columns:54px 1fr 32px 62px;align-items:center;gap:4px;font-size:10px;line-height:15px;color:#b9dced;white-space:nowrap}.flight-nav .tank i{height:6px;border-radius:3px;background:color-mix(in srgb,var(--readout) 16%,transparent);overflow:hidden}.flight-nav .tank i b{display:block;height:100%;background:#6fe3ff}.flight-nav .tank em,.flight-nav .tank u{font-style:normal;text-decoration:none;text-align:right}
+  .flight-nav .tank.on{color:#fff;font-weight:650}.flight-nav .tank.on i b{background:#ffb02e}.flight-nav .tank.gone{opacity:.45}
+  .animwrap #flightCanvasWrap #flightMap{position:absolute;inset:0;z-index:7;width:100%;height:100%;display:block}
+  .animwrap #flightCanvasWrap #flightMap.hidden{display:none!important}
+  #flightMap:not(.hidden)~.flight-report-card{display:none}
   .animbar{display:flex;align-items:center;gap:14px}
   #animTitle{font-family:var(--mono);letter-spacing:.06em;color:var(--ink);font-size:14px}
   @media(max-width:700px){
     .animwrap{gap:8px}.animwrap #flightCanvasWrap{max-width:100vw;border-radius:0}
-    .flight-nav{gap:4px;padding:4px 6px;bottom:6px}.animwrap #flightCanvasWrap .flight-nav canvas{width:104px;height:104px}.flight-nav .nav-side{width:104px}.flight-nav .nav-side strong{font-size:14px}.flight-nav .nav-side small{display:none}.flight-nav .nav-units button{padding:3px 4px;font-size:9px}
+    .flight-nav{gap:3px;padding:3px 5px;bottom:5px;flex-wrap:wrap;justify-content:center;width:min(300px,94%);box-sizing:border-box}.flight-nav .nav-throttle{order:4;border:0;padding:0;width:78px}.flight-nav .nav-throttle>small{display:none}.flight-nav .nav-fuel{order:5;border:0;padding:0;width:190px}.flight-nav .tank{font-size:9px;grid-template-columns:46px 1fr 28px 54px}.animwrap #flightCanvasWrap .flight-nav canvas{width:78px;height:78px}.flight-nav .nav-side{width:92px}.flight-nav .nav-side strong{font-size:12px}.flight-nav .nav-side small{display:none}.flight-nav .nav-units button{padding:2px 3px;font-size:9px}
     .flight3d-readout{display:none!important}.flight-report-card{right:8px;top:42px;width:146px;padding:7px 8px;font-size:9px}
     .flight-altitude{top:8px;min-width:136px;padding:6px 9px 7px}.flight-altitude strong{font-size:16px}
     .flight-orbit-hud{left:8px;bottom:8px;width:min(268px,calc(100% - 16px));padding:7px 9px;font-size:9px}.orbit-hud-grid{gap:2px 9px}
@@ -1757,13 +1768,15 @@
 
 <div id="animOverlay" class="animwrap hidden">
   <div id="animTitle">—</div>
-  <div id="flightCanvasWrap" style="position:relative;display:inline-block"><div id="flight3dHost" style="display:none;position:absolute;inset:0"></div><div id="flightZoom" style="position:relative;transform-origin:0 0"><canvas id="flightCanvas" width="900" height="520"></canvas><canvas id="flightTextCanvas" width="900" height="520" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div><div id="flight3dReadout" class="flight3d-readout hidden" role="status" aria-live="polite"></div><div id="flightOrbitHud" class="flight-orbit-hud hidden" role="status" aria-label="Orbital mission control telemetry"></div><div id="flightAltitude" class="flight-altitude hidden" role="status" aria-label="Current altitude above mean sea level"></div><div id="flightNav" class="flight-nav hidden" role="group" aria-label="Flight instruments"></div><div id="flight3dDecision" class="flight3d-decision hidden" role="dialog" aria-modal="true" aria-labelledby="flight3dDecisionTitle"></div></div>
+  <div id="flightCanvasWrap" style="position:relative;display:inline-block"><div id="flight3dHost" style="display:none;position:absolute;inset:0"></div><div id="flightZoom" style="position:relative;transform-origin:0 0"><canvas id="flightCanvas" width="900" height="520"></canvas><canvas id="flightTextCanvas" width="900" height="520" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div><div id="flight3dReadout" class="flight3d-readout hidden" role="status" aria-live="polite"></div><div id="flightOrbitHud" class="flight-orbit-hud hidden" role="status" aria-label="Orbital mission control telemetry"></div><div id="flightAltitude" class="flight-altitude hidden" role="status" aria-label="Current altitude above mean sea level"></div><canvas id="flightMap" class="hidden" role="img" aria-label="Map of the flight path"></canvas><div id="flightNav" class="flight-nav hidden" role="group" aria-label="Flight instruments"></div><div id="flight3dDecision" class="flight3d-decision hidden" role="dialog" aria-modal="true" aria-labelledby="flight3dDecisionTitle"></div></div>
   <div class="animbar">
     <span class="dim" style="font-size:12px">Mission playback</span>
     <button class="btn ghost" id="animSpeedBtn" onclick="cycleAnimSpeed()" style="min-width:90px;font-size:12px">1×  Normal</button>
     <span class="dim" style="font-size:11px">[← slower · faster →]</span>
     <button class="btn ghost" id="flightCamBtn" onclick="cycleFlightCamera()" title="Camera: Cinematic director / steady Tracking / Close chase / long-lens Ground tracker [C]" style="font-size:12px">Camera: Cinematic</button>
     <button class="btn ghost" id="gfxQualityBtn" onclick="cycleGfxQuality()" title="Launch graphics quality (Auto picks from your hardware)" style="font-size:12px">Graphics: Auto</button>
+    <button class="btn ghost" id="flightMapBtn" onclick="toggleFlightMap()" aria-pressed="false" title="Show the flight path on a map [M]. Roll the wheel to zoom" style="font-size:12px">Map</button>
+    <button class="btn hidden" id="flightContinueBtn" onclick="flightContinue()">Continue mission ▸</button>
     <button class="btn" onclick="skipAnim()">Skip ▸</button>
   </div>
 </div>

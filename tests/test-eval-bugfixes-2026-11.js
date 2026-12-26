@@ -70,7 +70,7 @@ newGame('engineer');
   const plan=cape3dTrajectoryPlan(flightPhysicsSpec(m,v),{isOrbital:false,reqDv:m.reqDv});
   const landX=Math.round(plan.points.reduce((mx,p)=>Math.max(mx,p.xKm||0),0));
   const rep=flightReport(m,v,null,null);
-  check('trajectory lands well downrange (precondition, ~86 km for the opening rocket)', landX>40);
+  check('trajectory lands well downrange (precondition, about 17 km for the opening rocket)', landX>10);
   check('debrief distance == trajectory landing downrange', rep.distanceKm===landX);
   const orb=MISSIONS.find(x=>x.id==='first_sat');
   check('orbital launch-day missions keep their orbit-scale distance', flightReport(orb,v,null,null).distanceKm===40000);

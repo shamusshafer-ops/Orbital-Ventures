@@ -52,7 +52,7 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   const sl=structuralLoadAssessment(curMission(), computeVehicle(), false);
   check('a modest early vehicle sits around Nominal/Low, not Severe', sl.band==='Nominal'||sl.band==='Low');
   state.stages[0].prop=2; const hot=structuralLoadAssessment(curMission(), computeVehicle(), false);
-  check('a big engine on a small tank climbs harder than a full one', hot.maxQ>sl.maxQ*3 && hot.band==='High');
+  check('a big engine on a small tank climbs harder than a full one', hot.maxQ>sl.maxQ*3 && /High|Severe/.test(hot.band));
   check('the bench says what eases a hard climb', /more propellant or fewer engines/.test(structuralLoadFlag(curMission(), computeVehicle())));
 }
 

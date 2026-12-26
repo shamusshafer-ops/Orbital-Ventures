@@ -8,7 +8,7 @@ const g1StateB=createFreshState('engineer');
 g1StateCheck('fresh-state factory is deterministic', JSON.stringify(g1StateA)===JSON.stringify(g1StateB));
 g1StateA.stages[0].prop=999; g1StateA.departments.propulsion.training=7; g1StateA.annals.push({x:1});
 g1StateCheck('fresh-state factory returns independent nested graphs',
-  g1StateB.stages[0].prop===2&&g1StateB.departments.propulsion.training===0&&g1StateB.annals.length===0);
+  g1StateB.stages[0].prop===1.4&&g1StateB.departments.propulsion.training===0&&g1StateB.annals.length===0);
 g1StateCheck('fresh campaign owns explicit canonical collections and schema',
   g1StateB.schemaId===CAMPAIGN_SCHEMA_ID&&Array.isArray(g1StateB.annals)&&Array.isArray(g1StateB.hulls)&&
   Array.isArray(g1StateB.buildQueue)&&Array.isArray(g1StateB.hangar)&&g1StateB.launchTxn===null);

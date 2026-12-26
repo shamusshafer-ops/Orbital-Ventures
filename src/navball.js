@@ -26,7 +26,7 @@ function navBallDraw(g,size,att){
   const line=(pts,col,w)=>{ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); let on=false; for(const p of pts){ if(p.z<=.02){ on=false; continue; } if(on) g.lineTo(p.x,p.y); else g.moveTo(p.x,p.y); on=true; } g.stroke(); };
   for(let p=-80;p<=80;p+=10){ const pts=[]; for(let h=0;h<=360;h+=6) pts.push(at(p,h)); line(pts,p?'rgba(255,255,255,'+(p%30?.2:.5)+')':'#fff',p?1:2.2); }
   for(let h=0;h<360;h+=45){ const pts=[]; for(let p=-80;p<=80;p+=8) pts.push(at(p,h)); line(pts,'rgba(255,255,255,.38)',1); }
-  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font='600 '+Math.round(size*.068)+'px monospace';
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font='600 '+Math.round(size*.095)+'px monospace';
   const word=(t,p,h)=>{ const v=at(p,h); if(v.z>.3) g.fillText(t,v.x,v.y); }; for(const [t,h] of [['N',0],['E',90],['S',180],['W',270]]) for(const p of [5,45]) word(t,p,h);
   for(const p of [-60,-30,30,60]) for(const h of [att.heading-14,att.heading+166]) word(Math.abs(p),p,h);
   /* where it is really going, and where it came from */
@@ -37,13 +37,13 @@ function navBallDraw(g,size,att){
   g.save(); g.translate(c,c); g.strokeStyle='#ffb02e'; g.lineWidth=3.2; g.lineJoin='round'; g.beginPath(); g.moveTo(-size*.2,0); g.lineTo(-size*.075,0); g.lineTo(0,size*.06); g.lineTo(size*.075,0); g.lineTo(size*.2,0); g.stroke(); g.fillStyle='#ffb02e'; g.beginPath(); g.arc(0,0,2.4,0,Math.PI*2); g.fill(); g.strokeStyle='rgba(190,215,230,.55)'; g.lineWidth=3; g.beginPath(); g.arc(0,0,R+1,0,Math.PI*2); g.stroke(); g.restore();
 }
 let flightNavShown=null;
-function clearFlightNav(){ const host=$('flightNav'); flightNavShown=null; if(host) host.classList.add('hidden'); return false; }
-function flightNavHTML(){ return `<div class="nav-side"><span>SPEED</span><strong id="navSpeed"></strong><div class="nav-units" role="group" aria-label="Speed unit">${Object.entries(SPEED_UNITS).map(([k,u])=>`<button type="button" data-unit="${k}" onclick="setSpeedUnit('${k}')">${u.label}</button>`).join('')}</div></div><canvas id="navBall" width="340" height="340" role="img" aria-label="Nav ball"></canvas><div class="nav-side"><span id="navClimbWord">CLIMB</span><strong id="navClimb"></strong><small id="navPoint"></small></div>`; }
+function clearFlightNav(){ const host=$('flightNav'); flightNavShown=null; flightTanksShown=''; if(host) host.classList.add('hidden'); return false; }
+function flightNavHTML(){ return flightTanksHTML()+`<div class="nav-side"><span>SPEED</span><strong id="navSpeed"></strong><div class="nav-units" role="group" aria-label="Speed unit">${Object.entries(SPEED_UNITS).map(([k,u])=>`<button type="button" data-unit="${k}" onclick="setSpeedUnit('${k}')">${u.label}</button>`).join('')}</div></div><canvas id="navBall" width="224" height="224" role="img" aria-label="Nav ball"></canvas><div class="nav-side"><span id="navClimbWord">CLIMB</span><strong id="navClimb"></strong><small id="navPoint"></small></div>`+flightFuelHTML(); }
 function updateFlightNav(snapshot){
   const host=$('flightNav'); if(!host) return false; let n=null; try{ n=flightNavTelemetry(snapshot); }catch(e){} if(!n) return clearFlightNav();
   if(!host.dataset.built){ host.innerHTML=flightNavHTML(); host.dataset.built='1'; }
   const key=[n.pitch.toFixed(1),n.heading.toFixed(1),n.prograde?n.prograde.pitch.toFixed(1):'',speedText(n.speed),speedText(n.climb)].join(); if(key===flightNavShown) return true; flightNavShown=key; host.classList.remove('hidden');
-  $('navSpeed').textContent=speedText(n.speed); $('navClimbWord').textContent=n.climb<-.5?'SINKING':'CLIMB'; $('navClimb').textContent=speedText(Math.abs(n.climb)); $('navPoint').textContent=`Nose ${Math.round(n.pitch)}° up · heading ${String(Math.round(n.heading)).padStart(3,'0')}°`;
+  $('navSpeed').textContent=speedText(n.speed); $('navClimbWord').textContent=n.climb<-.5?'SINKING':'CLIMB'; $('navClimb').textContent=speedText(Math.abs(n.climb)); $('navPoint').textContent=`Nose ${Math.abs(Math.round(n.pitch))}° ${Math.round(n.pitch)<0?'down':'up'} · ${String(Math.round(n.heading)).padStart(3,'0')}°`;
   if(host.querySelectorAll) for(const b of host.querySelectorAll('[data-unit]')){ const on=b.dataset.unit===speedUnit; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }
   const cv=$('navBall'), g=cv&&cv.getContext&&cv.getContext('2d'); if(g&&g.ellipse) navBallDraw(g,cv.width,n); return true;
 }

@@ -30,7 +30,7 @@ const f9=p=>({payload:p,stages:[{prop:411e3,dry:24.1e3,thrustSL:7607e3,thrustVac
   const hood=Object.assign(f9(20000),{fairing:{mass:1900}}), h=m(hood), inside=m(f9(21900)); const e=h.events.find(x=>x.kind==='fairing'); check('the cover falls away in thin air',e&&e.alt>85000&&e.alt<180000,e&&e.alt); check('so its weight costs less than cargo would',h.margin<a.margin&&h.margin>inside.margin+50); }
 
 // ---------- OV-P2: it decides ----------
-newGame('engineer'); state.activeMission='first_flight'; { const v=computeVehicle(), m=curMission(); check('a flight that comes back down keeps the older sum',!v.toOrbit&&orbitClimbHTML(v)===''&&!('spin' in flightPhysicsSpec(m,v))); }
+newGame('engineer'); state.activeMission='first_flight'; { const v=computeVehicle(), m=curMission(); check('a flight that comes back down is flown too',v.flown&&!v.toOrbit&&/peaks/.test(orbitClimbHTML(v))&&'spin' in flightPhysicsSpec(m,v)); }
 for(const r of RESEARCH) if((r.eraMin||0)<=1){ state.research[r.id]=true; const e=r.effect||{}; if(e.engine) state.unlocked[e.engine]=true; if(e.engines) e.engines.forEach(x=>state.unlocked[x]=true); }
 state.successes=6; state.money=1e4;
 for(const id of ['first_sat','crew_orbit']){ state.activeMission=id; const m=curMission(), d=rocketDesign(m,'value'); state.stages=d.stages; state.boosters=d.boosters; const v=computeVehicle(), s=orbitSolve(flightPhysicsSpec(m,v,{})), f=fmFly(fmVehicleOf(flightPhysicsSpec(m,v,{})),s.plan);

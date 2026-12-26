@@ -16,7 +16,7 @@ check('with room on an orbital rocket, an engineer asks',!!a&&a.who.id===ENG.id&
 check('closing it answers nothing',(hideModal(),state.quiet===null&&asks()===1));
 { const crew=state.staff; state.staff=[]; check('someone has to be there to ask',!quietAsk()); state.staff=crew; const y=state.year; state.year=1990; check('it is an early question',!quietAsk()); state.year=y; }
 quietAnswer(false); check('no is final',state.quiet.said==='no'&&asks()===0&&!h.spec.rider&&!quietAsk()&&quietCost()===0); advanceDays(40); check('and nothing comes of it',asks()===0&&!hangarList().some(x=>x.spec.rider));
-start(); h=build(); { const left=q=>{ h.spec.stages[0].prop=q; return withOrderSpec(h,()=>computeVehicle().totalDv-effectiveReqDv(curMission())); }; let lo=5, hi=160; for(let i=0;i<40;i++){ const mid=(lo+hi)/2; if(left(mid)<4) lo=mid; else hi=mid; } check('a rocket that would fall short with it aboard is left alone',left(hi)>0&&quietSpare(h)===null&&!quietAsk()); }
+start(); h=build(); { h.spec.stages[0].count=1; /* one engine: three would leap off the pad, and such a rocket's margin jumps about */ const left=q=>{ h.spec.stages[0].prop=q; return withOrderSpec(h,()=>computeVehicle().totalDv-effectiveReqDv(curMission())); }; let lo=5, hi=160; for(let i=0;i<40;i++){ const mid=(lo+hi)/2; if(left(mid)<4) lo=mid; else hi=mid; } check('a rocket that would fall short with it aboard is left alone',left(hi)>0&&quietSpare(h)===null&&!quietAsk()); }
 
 // ---------- yes ----------
 start(); h=build(); const R0=state.randomState; showQuietPlate(); check('there is room for one line',/room for one line/.test(body())&&/maxlength="60"/.test($('modalBody').innerHTML)); quietAnswer(true,'  For   <b>Ada</b>, who counted  '+'x'.repeat(90));

@@ -18,7 +18,7 @@ function lateGame(){ newGame('engineer'); state.money=5000; state.year=1968; sta
   RESEARCH.forEach(r=>state.research[r.id]=true); Object.keys(ENGINES).forEach(k=>state.unlocked[k]=true); }
 
 // ---------- the opening: a flyable but below-target rocket is RISKY, with the reason ----------
-newGame('engineer'); state.activeMission='first_flight';
+newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight';
 { const g=agree('opening');
   check('opening: the block exists under the button', /id="goNoGo"/.test(host()));
   check('opening: the default rocket is risky because of its odds', g.verdict==='risky' && /below the 70% recommended/.test(g.why));
@@ -85,7 +85,7 @@ newGame('engineer'); state.activeMission='first_flight';
   check('an unstaffed team in a late era caps the odds, and the block says so', g3.odds.ceiling!=null && (g3.odds.success>g3.odds.ceiling-0.006 ? g3.risks.some(r=>/engineering team caps/.test(r)) : true) && /team cap/.test(strip(host()))); }
 
 // ---------- one "keep this to fly" number ----------
-{ newGame('engineer'); state.activeMission='first_flight'; const m=curMission();
+{ newGame('engineer'); state.stages[0].prop=2; state.activeMission='first_flight'; const m=curMission();
   check('the card’s reserve is the go/no-go runway', Math.abs(debriefKeepToFly(m)-flightAttemptCost(m))<0.01 && Math.abs(flightAttemptCost(m)-launchGoNoGo().money.runway)<0.01);
   check('the checklist’s attempt cost is the same runway', Math.abs(onboardingAttemptCost()-flightAttemptCost(missionById(OB_MISSION)))<0.01); }
 

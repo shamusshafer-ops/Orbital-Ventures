@@ -23,19 +23,19 @@ const mv=()=>[curMission(),computeVehicle()];
   const solid=Object.values(ENGINES).find(e=>e.solid); if(solid){ const eng=state.stages[0].eng; state.stages[0].eng=solid.id; const l=cutoffLimits(m,computeVehicle()); check('a solid motor cannot be shut down',!l||!l.ok); state.stages[0].eng=eng; } }
 
 // ---------- the order belongs to one rocket ----------
-{ start(3); const h=build(); setCutoff(h.id,19.64); check('it is kept on the rocket',h.spec.cutoff===19.6); const html=strip(withOrderSpec(h,()=>cutoffPanelHTML(h)));
-  check('the panel gives the plan',/Cut off at T\+19\.6 s/.test(html)&&/in the recovery area/.test(html)&&/60 km out/.test(html)); check('reading it leaves the bench alone',state.cutoff===null);
+{ start(3); const h=build(); setCutoff(h.id,21.44); check('it is kept on the rocket',h.spec.cutoff===21.4); const html=strip(withOrderSpec(h,()=>cutoffPanelHTML(h)));
+  check('the panel gives the plan',/Cut off at T\+21\.4 s/.test(html)&&/in the recovery area/.test(html)&&/60 km out/.test(html)); check('reading it leaves the bench alone',state.cutoff===null);
   check('Operations shows it',/Engine cutoff/.test(operationsPageHTML())); setCutoff(h.id,null); check('and it can be cleared',h.spec.cutoff===null);
-  setCutoff(h.id,19.6); const back=JSON.parse(JSON.stringify(state)); check('a save keeps it',hangarList.call(null)&&back.hangar[0].spec.cutoff===19.6);
+  setCutoff(h.id,21.4); const back=JSON.parse(JSON.stringify(state)); check('a save keeps it',hangarList.call(null)&&back.hangar[0].spec.cutoff===21.4);
   fly(h,'success'); const next=build(); check('the next rocket starts without one',!next.spec.cutoff); }
 
 // ---------- the account of a flight adds up ----------
-{ let sum=true, hits=0, planned=0; for(let i=0;i<200;i++){ start(3); state.cutoff=19.6; state.randomState=1000+i*77; const [m,v]=mv(), f=drawFlown(m,v,{kind:'success'},sideDraws(i*9973)); planned=f.planKm; if(!near(f.planKm+f.timerKm+f.scatterKm+f.faultKm,f.km,1e-6)||f.faultKm!==0) sum=false; if(f.hit) hits++; }
+{ let sum=true, hits=0, planned=0; for(let i=0;i<200;i++){ start(3); state.cutoff=21.4; state.randomState=1000+i*77; const [m,v]=mv(), f=drawFlown(m,v,{kind:'success'},sideDraws(i*9973)); planned=f.planKm; if(!near(f.planKm+f.timerKm+f.scatterKm+f.faultKm,f.km,1e-6)||f.faultKm!==0) sum=false; if(f.hit) hits++; }
   check('plan, timer, engine and fault add up to the landing',sum); check('a good aim usually finds the ship, not always',hits>120&&hits<200&&near(planned,60,3));
   start(3); const [m,v]=mv(), p=drawFlown(m,v,{kind:'partial',subsystem:'avionics'},sideDraws(5)); check('a guidance fault lands short, and is named apart',p.faulty&&p.faultKm<-5&&/guidance fault/.test(flownText(p))&&/Set to run dry/.test(flownText(p))); }
 
 // ---------- same command, same draws, same flight ----------
-{ const go=()=>{ start(3); state.randomState=4242; state.cutoff=19.6; const [m,v]=mv(); return resolveFlight(m,v,null,false); }; const a=go(), b=go(); check('the same order and draws give the same flight',same(a,b)&&!!a.flown);
+{ const go=()=>{ start(3); state.randomState=4242; state.cutoff=21.4; const [m,v]=mv(); return resolveFlight(m,v,null,false); }; const a=go(), b=go(); check('the same order and draws give the same flight',same(a,b)&&!!a.flown);
   start(3); state.randomState=4242; const [m,v]=mv(), r0=state.randomState; resolveFlightCore(m,v,null,false); const core=state.randomState; state.randomState=r0; resolveFlight(m,v,null,false); check('it takes no campaign draws',state.randomState===core);
   check('a save keeps every figure',same(plainRecord(a),JSON.parse(JSON.stringify(a)))); }
 
