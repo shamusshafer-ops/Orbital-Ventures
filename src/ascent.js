@@ -8,6 +8,8 @@ function cape3dTrajectoryPlan(physics, options){
   if(!plan){ plan=orbital?orbitPlan(physics):subPlan(physics,goal); cape3dTrajectoryCache.set(key,plan); if(cape3dTrajectoryCache.size>64) cape3dTrajectoryCache.delete(cape3dTrajectoryCache.keys().next().value); }
   if(cape3dTrajectoryObjectCache) cape3dTrajectoryObjectCache.set(physics,Object.assign(seen||{},{[variant]:plan})); return plan;
 }
+/* Puts a flown record in place of the planned one for this launch (a flight by hand). */
+function setTrajectoryPlan(physics,options,plan){ const goal=options.isOrbital?null:physics.goal||subGoalFor(Number(options.reqDv)||0), variant=options.isOrbital?'orbit':'s'+goal.far+goal.km+'/'+goal.slope; if(cape3dTrajectoryObjectCache) cape3dTrajectoryObjectCache.set(physics,{[variant]:plan}); }
 function cape3dTrajectorySample(plan, phase, progress){
   if(!plan||!plan.points||!plan.points.length) return null;
   const p=Math.max(0,Math.min(1,progress||0)), end=phase==='ascent'?plan.burnoutTime:plan.impactTime, start=phase==='suborbital'?plan.burnoutTime:0, time=start+(end-start)*p, pts=plan.points;
@@ -50,7 +52,7 @@ function drawFlown(m,v,out,rnd){
 }
 const signedKm=x=>(x<0?'−':'+')+kmText(Math.abs(x));
 function flownText(f){
-  if(!f||!(f.km>0)) return ''; const by=[];
+  if(!f||!(f.km>0)) return ''; if(f.byHand) return `You flew it. It landed ${kmText(f.km)} away.`; const by=[];
   if(f.cmd) by.push(Math.abs(f.timer)<.005?'the timer was on time':`the timer ran ${Math.abs(f.timer).toFixed(2)} s ${f.timer<0?'early':'late'} (${signedKm(f.timerKm)})`);
   by.push(`the engine gave ${Math.abs((f.thrustK-1)*100).toFixed(1)}% ${f.thrustK<1?'less':'more'} thrust than planned (${signedKm(f.scatterKm)})`);
   if(f.faulty) by.push(`a guidance fault shut the engine down early (${signedKm(f.faultKm)})`);

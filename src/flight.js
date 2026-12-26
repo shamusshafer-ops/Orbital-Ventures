@@ -692,7 +692,7 @@ function showFlight3DDecision(spec){
   for(const line of (spec.lines||[])){ const p=document.createElement('p'); p.className='flight3d-decision-line'; p.textContent=line; panel.appendChild(p); }
   const actions=document.createElement('div'); actions.className='flight3d-decision-actions';
   for(const b of (spec.buttons||[])){ const btn=document.createElement('button'); btn.type='button'; btn.className='btn'+(b.ghost?' ghost':''); btn.textContent=b.label; btn.addEventListener('click',()=>{ clearFlight3DDecision(); b.action(); }); actions.appendChild(btn); }
-  panel.appendChild(actions); host.appendChild(panel); host.classList.remove('hidden'); const first=actions.querySelector&&actions.querySelector('button'); if(first&&first.focus) first.focus(); return true;
+  panel.appendChild(actions); host.appendChild(panel); host.classList.remove('hidden'); const first=actions.querySelector&&(spec.focus&&actions.querySelectorAll('button')[spec.focus]||actions.querySelector('button')); if(first&&first.focus) first.focus(); return true;
 }
 function updateFlight3DSession(snapshot){
   const s=flight3dSession; if(!s) return false; s.snapshot=snapshot;
@@ -784,7 +784,7 @@ document.addEventListener('keydown',function(e){
 });
 const FLIGHT_GL_OPTIONS={alpha:false,antialias:true,stencil:true,premultipliedAlpha:false};
 function playMission(spec, done, seedP){
-  $('animTitle').textContent=spec.title+(spec.crewed?'  ·  crewed':'');
+  $('animTitle').textContent=spec.title+(spec.crewed?'  ·  crewed':''); { const h=$('flightHand'); if(h) h.classList.add('hidden'); }
   $('animOverlay').classList.remove('hidden');
   try{ sizeFlightCanvas(); }catch(e){}
   try{ launchSpeedStart(spec.mode!=='arrive'); syncAnimSpeedBtn(); syncFlightViewBtns(); }catch(e){}
@@ -836,14 +836,14 @@ function animLoop(){
   const now=performance.now();
   const wallDt=now-A.prevWall;
   A.prevWall=now;
-  flightThrottleStep(now); flightClockStep(A,wallDt,animSpeed());
+  flightThrottleStep(now); if(A.hand){ handClock(A,wallDt,animSpeed()); if(A.hand&&A.hand.end){ try{ drawScene(A.virtT); }catch(e){} handFinish(A.hand); return; } } else flightClockStep(A,wallDt,animSpeed());
   const t=A.virtT;
   try{ drawScene(t); }catch(e){ console.error('Animation error:',e); endAnim(); return; }
   if(t>=A.totalDur){ endAnim(true); return; }
   A.raf=requestAnimationFrame(animLoop);
 }
 function endAnim(hold){
-  const A=animState; if(!A) return;
+  const A=animState; if(!A) return; if(A.hand){ handSkip(); return; } // the picture failed: the computer flies it home
   cancelAnimationFrame(A.raf);
   sfxStop(); updateFlightComeback(null);
   if(hold && A.spec.mode==='depart'){ // Slice B: hold on the cruise-begins card until the player dismisses it
@@ -914,7 +914,7 @@ function presentPendingDecisionNow(A){
   return !!A.held;
 }
 function skipAnim(){
-  const A=animState; if(!A) return;
+  const A=animState; if(!A) return; if(A.hand){ handSkip(); return; }
   if(A.coast) A.coast.done=true;
   if(A.pendingDecision){ presentPendingDecisionNow(A); return; }
   if(A.held){ dismissAnim(); return; }
@@ -1250,7 +1250,7 @@ function resumeFlightForDecision(finalSpec, finish){
   else totalDur=A.ascentDur+A.cruiseDur+reentryDur+(A.spec.dock?dockingCardDuration(A.spec):1200);
   totalDur+=A.padDur;
   A.reentryDur=reentryDur; A.totalDur=totalDur; A.recovering=!!A.spec.recovering;
-  A.done=finish; A.pendingDecision=null; A._openedForDecision=false; clearFlight3DDecision();
+  handPlace(A); A.done=finish; A.pendingDecision=null; A._openedForDecision=false; clearFlight3DDecision();
   A.held=false; A.prevWall=performance.now();
   animLoop();
   return true;

@@ -26,7 +26,7 @@ let throttleHeld=0, throttleStepAt=0, throttleNote={text:'',until:0};
 const throttleSay=text=>{ throttleNote={text,until:performance.now()+3500}; return false; };
 /* What the pilot can do now: {t, plan, tanks, engine, min}, or null when there is no climb to steer. */
 function flightThrottleNow(){
-  const A=animState; if(!A||A.held||!A.clock||flightCoasting(A)||!flight3dOwnsFrame()) return null; const at=A.virtT-(A.padDur||0); if(at<=0||at>=A.clock.climb) return null;
+  const A=animState; if(A&&A.hand){ const H=A.hand, id=H.physics.stages[H.f.i].engine, tanks=H.n&&flightTanksAt(H.live,H.physics,H.T); if(!tanks) return null; tanks.level=H.level; return {A,t:H.T,plan:H.live,tanks,engine:id,min:engineThrottleMin(id)}; } if(!A||A.held||!A.clock||flightCoasting(A)||!flight3dOwnsFrame()) return null; const at=A.virtT-(A.padDur||0); if(at<=0||at>=A.clock.climb) return null;
   const plan=A.clock.plan, t=cape3dWarpAscentTime(plan,at/A.ascentDur), tanks=flightTanksAt(plan,A.spec.physics,t); if(!tanks) return null; const engine=A.spec.physics.stages[tanks.stage].engine; return {A,t,plan,tanks,engine,min:engineThrottleMin(engine)};
 }
 /* The turn planned for full thrust may be wrong for less. The computer then looks for the best one for the rest of the climb, from where the rocket is now. */
@@ -44,6 +44,7 @@ function throttleMisses(A,was,plan){
   return Math.abs(plan.rangeKm-first.rangeKm)>Math.max(2,first.rangeKm*AIM_TOL)?'the recovery ship':'';
 }
 function setFlightThrottle(level){
+  if(_hand) return handThrottle(level);
   const n=flightThrottleNow(); if(!n) return throttleSay('No engine is running'); if(!n.tanks.on) return throttleSay('The engine is off'); if(!n.min) return throttleSay(`${ENGINES[n.engine]?ENGINES[n.engine].name:'This engine'}: full thrust only`);
   const k=Math.round(Math.max(n.min,Math.min(1,level))*100)/100, {A}=n; if(Math.abs(k-n.tanks.level)<.005) return false; const P=A.spec.physics, bMin=P.boosters?engineThrottleMin(P.boosters.engine):null;
   const before=(P.throttle||[]).filter(e=>e.t<n.t-1e-6), last=before[before.length-1], set=Object.assign({t:n.t,i:n.tanks.stage,k,b:bMin?Math.max(bMin,k):1},last&&last.turn?{turn:last.turn}:null), orbital=!!(A.spec.isOrbital||A.spec.isCislunar);

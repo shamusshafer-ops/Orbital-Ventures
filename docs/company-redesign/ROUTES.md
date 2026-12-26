@@ -118,6 +118,7 @@ These interrupt. OV-C2.4 decides which still stop the clock and which become inb
 | `showLanding` | Choose who flies the Moon landing, and fly it | Operations |
 | `openLandView` | Builds the cockpit and the 3D Moon behind it | Operations |
 | `showLandingDeep` | The same landing from the pilot's seat, when 3D is available | Operations |
+| `openPad` | The launch waits on the pad: who flies, then Launch. Also picks up a flight by hand after a reload | Operations |
 | `openFlightForDecision` | Opens playback at one of the calls above | Operations |
 | `showInstantCall` | The same calls with instant playback | Operations |
 | `showFlight3DDecision` | The same calls over the 3D view | Operations |
@@ -234,7 +235,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 ## Preferences outside the save
 
-`ov_wide`, `ov_theme`, `ov_uiscale`, `ov_fs_optout`, `ov_sound`, `ov_anim_speed`, `ov_speed_unit`, `ov_rail_l`, `ov_rail_r`, `ov_tlFilter`, `ov_tlCollapsed`, `ov_flight_cam`, `ov_gfx_quality`, `ov_map_quality` and `ov_map_mode` live in the browser. View density (Basic, Advanced, Expert) and launch policy live in the save. Keep both arrangements. During a launch the flight view also has a Map button (M), and in orbit a Continue mission button; neither is saved. Left Shift and Left Ctrl move the throttle while an engine burns; that is not saved either.
+`ov_wide`, `ov_theme`, `ov_uiscale`, `ov_fs_optout`, `ov_sound`, `ov_anim_speed`, `ov_speed_unit`, `ov_pilot`, `ov_rail_l`, `ov_rail_r`, `ov_tlFilter`, `ov_tlCollapsed`, `ov_flight_cam`, `ov_gfx_quality`, `ov_map_quality` and `ov_map_mode` live in the browser. View density (Basic, Advanced, Expert) and launch policy live in the save. Keep both arrangements. During a launch the flight view also has a Map button (M), and in orbit a Continue mission button; neither is saved. Left Shift and Left Ctrl move the throttle while an engine burns; that is not saved either. Every launch waits on the pad for Space, which also skips the countdown. Flown by hand: W and S tip the nose down and up, A and D turn it, Q and E roll it, R and F also move the throttle, X stops or lights the engine, T hands over to the autopilot or takes it back, P or Esc pauses. The launch in the save holds the pilot's orders.
 
 ## Problems found while mapping
 

@@ -6437,6 +6437,7 @@ function flightReport(m, vehicle, sim, outcome, dockingCapability){
     stages:(v.sm||[]).length,crew:m.crew||0,outcome:kind,failure:(outcome&&outcome.story)||'',subsystem:(outcome&&outcome.subsystem)||'',
     distanceKm: days>0 ? Math.round(days*86400*29.78) : (m.reqDv>=9000?40000:launchDayDownrangeKm(m,v)) };
   if(outcome&&outcome.flown&&days===0){ report.planKm=Math.max(1,Math.round(outcome.flown.planKm)); report.distanceKm=Math.max(1,Math.round(outcome.flown.km)); report.flown=outcome.flown; }
+  else if(outcome&&outcome.hand&&days===0&&(m.reqDv||0)<9000) report.distanceKm=Math.max(1,Math.round(outcome.hand.km));
   if(endedInClimb(outcome)) report.lost=outcome.lost||ascentLossPoint(m,v,outcome.flown,outcome.fault&&outcome.fault.t);
   if(docking.operations.length) report.docking={phase:FLIGHT_PHASE_LABEL.docking,count:docking.operations.length,guidance:docking.guidance,
     operations:docking.presentation.map(plainRecord)};
@@ -7775,7 +7776,7 @@ let _launchMutationDepth=0;  // no save boundary may observe a partially applied
 function beginResolve(ctx){
   // E1.2 slice A: routine uncrewed reflights are now eligible too (previously the only excluded
   // case) — liveCallFlag's routine-aware threshold is what actually controls how often it fires.
-  const flag=liveCallFlag(ctx.outcome, ctx.routine);
+  const flag=ctx.byHand?null:liveCallFlag(ctx.outcome, ctx.routine); // the pilot has made those calls already
   if(flag){ _pendingLive=ctx; ctx.liveFlag=flag; showLiveCallModal(ctx, flag); return; }
   postResolve(ctx);
 }
@@ -8090,7 +8091,6 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   // Early/suborbital missions are days:0 (early game provably unchanged); deep missions become major
   // time commitments (overhead, R&D, rivals, facilities all advance during the mission). Intentional
   // payoff of daily time. If the long cruise bankrupts the company, the gameOver modal is already up.
-  const missionDays=Math.round(m.days||0);
   const ctx={m,v,sim,windowQuality,flightExpense,routine,crewed,outcome,team,rehearsed:!!state.rehearsal,docking:plainRecord(docking),
              depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,localFuel:localFuelUsed(sim), /* OV-C7.3 */
              transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
@@ -8105,6 +8105,12 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
     tx.applied.liftoff=true; tx.nextAction='begin-resolution';
   }
   _launchMutationDepth=Math.max(0,_launchMutationDepth-1);
+  if(holdOnPad(ctx)) return true; // OV-P3b: on the pad until somebody launches it
+  return continueLaunch(ctx);
+}
+/* The rest of a launch, once the rocket has gone: by the autopilot, or by hand and then with what came of it in ctx.outcome. */
+function continueLaunch(ctx){
+  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)?0:Math.round(m.days||0);
   // P1 1.2a/1.2b: a long interplanetary cruise (crewed or not) becomes a live flight. The outcome is already
   // locked (resolved above at launch-time tech); it is APPLIED on arrival as the player runs the clock, via
   // pumpFlightArrivals() — instead of one fast-forward. Short flights stay fully synchronous (byte-identical).
@@ -8120,7 +8126,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
     // Slice B: end the launch-day session with a "cruise begins / ETA" outro card in the overlay, then
     // settle. Animation-off / headless takes the byte-identical synchronous settle below (balance-neutral).
     const settle=()=>{ _flightResolving=false; if(!evaluateTerminalAfterTransaction()){ render(); pumpFlightArrivals(); resumeCampaignNotice(); } }; // release launch-day atomicity; cruise ownership remains durable on the flight
-    if(animEnabled) playMission(buildDepartSpec(m, crewed, missionDays, rec.arriveAbs), settle);
+    if(animEnabled){ const spec=buildDepartSpec(m, crewed, missionDays, rec.arriveAbs); spec.physics=handPhysics(ctx)||spec.physics; if(!resumeFlightForDecision(spec,settle)) playMission(spec,settle); }
     else settle();
     return;
   }
@@ -8516,7 +8522,7 @@ function finalizeLaunch(ctx, ops){
     recovering: resolution.vehicleDisposition==='recovered' && snapStages.length>1 && failPhase!=='ascent',
     hasCapsule: resolution.crewCapsuleFitted!=null?resolution.crewCapsuleFitted:!!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
-    reqDv: m.reqDv||9400, failT:endedInClimb(outcome)&&outcome.fault?outcome.fault.t:null, physics:flightPhysicsSpec(m,v,outcome.flown), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
+    reqDv: m.reqDv||9400, failT:endedInClimb(outcome)?outcome.failAt!=null?outcome.failAt:outcome.fault?outcome.fault.t:null:null, physics:handPhysics(ctx)||flightPhysicsSpec(m,v,outcome.flown), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
     docking:plainRecord(ctx.docking||null),rendezvous:plainRecord(ctx.docking&&ctx.docking.presentation||[]),
     // #38: reuse the earlier roll if a live decision (weather/live-call/rescue) already opened this
     // overlay — resumeFlightForDecision's Object.assign would otherwise clobber A.spec.night mid-flight,
@@ -10151,6 +10157,7 @@ function resumeLaunchTransactionUI(){
       showOrbitalManeuverDecision(ctx); return true;
     }
     if(d.kind==='landing'){ openLanding(ctx,d); return true; }
+    if(d.kind==='pilot'){ if(animEnabled&&flight3dAvailable()) openPad(ctx,d); else { selectLaunchDecision('pilot','auto',tx.id,d.revision); continueLaunch(ctx); } return true; }
     if(d.kind==='anomaly'){
       const ev=MISSION_ANOMALIES.find(x=>x.id===data.eventId);
       if(ev){ _pendingOps=ctx; showAnomalyModal(ev,ctx); return true; }
@@ -10180,7 +10187,7 @@ function resetSimTransients(){
   _pendingDiscovery=null; _pendingHearing=null; _pendingRivalDisaster=null;
   _pendingResearchDone=[]; _timeInterrupted=false; _timeAutoHiddenUnit=null;
   _devForceOutcome=null; _devForceLiveCall=false; _devForceReserve=false; _devForceWeather=false;
-  _landing=null; closeLandView(); _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
+  _landing=null; handReset(); closeLandView(); _pendingLaunch=null; _pendingOps=null; _pendingOrbitOps=null; _pendingLive=null;
   _pendingReserve=null; _pendingRescue=null; _flightResolving=false; _launchMutationDepth=0; _flightSeq=0;
   try{ _reorganizationClockDepth=0; _reorganizationModalLocked=false; _administrativeArrivalHold=null; }catch(e){}
   _procStaffSeq=0; _victoryWire=null; activeModal=null;

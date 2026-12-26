@@ -159,7 +159,7 @@ function outReturn(design){
 }
 /* Name the part in the story of a failure it caused, or probably caused. */
 function outTell(out,m){
-  const s=out&&out.subsystem&&out.kind!=='success'?steerRead(m):null, fell=d=>{ const got=/ The escape system pulled the crew clear\.$/.exec(out.story||''); return Object.assign({},out,{certain:d.part,story:d.story+(got?got[0]:'')},d.t!=null?{certainAt:d.t}:null); }; if(s&&s.doom&&s.doom.sub===out.subsystem) return fell(s.doom);
+  const s=out&&out.subsystem&&out.kind!=='success'?steerRead(m):null, fell=d=>{ const got=/ The escape system pulled the crew clear\.$/.exec(out.story||''); return Object.assign({},out,{certain:d.part,story:d.story+(got?got[0]:'')},d.t!=null?{certainAt:d.t}:null); }; if(s&&s.doom&&s.doom.sub===out.subsystem) return Object.assign(fell(s.doom),{steer:true}); // a pilot may do better, or worse
   const r=state.outside&&out&&out.subsystem&&out.kind!=='success'?outRead(m):null; if(!r) return out;
   if(r.doom&&r.doom.sub===out.subsystem) return fell(r.doom);
   const b=r.blame[out.subsystem]; return b&&r.haz[out.subsystem]>=1.5?Object.assign({},out,{story:`${out.story||''} ${b.why}`.trim()}):out;

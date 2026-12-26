@@ -34,8 +34,13 @@ const idealBoost=(perf,payload)=>{ const b=perf.boosters, on=payload+perf.sm.red
 /* The climb as the screen and the debrief want it (cape3dTrajectoryPlan's shape). Speeds are over the ground. */
 function orbitPlan(physics){
   if(!physics||!physics.stages||!physics.stages.length) return null;
-  const f=flyRecord(physics,null), P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
-  const points=P.map(p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)})); if(!points.length) return null; points[0].t=0;
+  return orbitShown(physics,flyRecord(physics,null));
+}
+/* A point of a flown body or point flight, as the screen wants it. */
+const shownPoint=p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air:0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)});
+function orbitShown(physics,f){
+  const P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
+  const points=P.map(shownPoint); if(!points.length) return null; points[0].t=0;
   if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=.05*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); } // shown turning no faster than 3° a second, where the steering takes over at once
   const last=physics.stages.length-1, E=shownEvents(f.events), waits=darkSpans(E);
   const stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.alt/1000,xKm:p.range/1000,vx:flat(p),vy:p.climb*p.air,...(e.kind==='stage'&&waits.some(w=>w.a===e.t)?{dark:waits.find(w=>w.a===e.t).b-e.t}:null)}; });

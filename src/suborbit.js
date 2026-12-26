@@ -34,8 +34,11 @@ function subMargin(p,goal){
 
 /* The whole flight as the screen and the debrief want it (cape3dTrajectoryPlan's shape), from the pad to the landing. */
 function subPlan(physics,goal){
-  const f=flyRecord(physics,goal), E=shownEvents(f.events), last=physics.stages.length-1, cut=f.burnout||f.t;
-  const flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air, points=f.points.map(p=>({t:p.t,xKm:Math.max(0,p.range)/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?flat(p):0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)})); if(!points.length) return null;
+  return subShown(physics,goal,flyRecord(physics,goal));
+}
+function subShown(physics,goal,f){
+  const E=shownEvents(f.events), last=physics.stages.length-1, cut=f.burnout||f.t;
+  const points=f.points.map(p=>{ const q=shownPoint(p); q.xKm=Math.max(0,q.xKm); return q; }); if(!points.length) return null;
   if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=(b.t<=cut?.05:.1)*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); }
   const at=t=>points.find(p=>p.t>=t-1e-6)||points[points.length-1], stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.altitudeKm,xKm:p.xKm,vx:p.vx,vy:p.vy}; }), end=points[points.length-1];
   return {points,stageEvents,throttle:physics.throttle||null,burnoutTime:cut,waits:darkSpans(E),impactTime:end.t,maxAltitudeKm:f.apex/1000,rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:physics.cutoff?f.left:0,airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:false,goal};

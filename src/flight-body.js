@@ -7,7 +7,7 @@
    Not modelled: bending of the hull, sloshing, how one part's wake touches the next. */
 
 /* body: {top, noseD, load:{y}, hulls:[{y0,H,D,foot,eng:kg,swing:rad,rate:rad/s,n:engines,roll:bool}], boosters:{y0,H,r,swing}|null, parts:[{st,y,a:rad,r,kg,fuel:kg, fin:{area,slope,move:rad}|0, push:N, jets:N}], hold: kPa·degrees the hull stands} */
-const FB_FIN_M=[[0,1],[.8,1.15],[1,1.35],[1.3,1.25],[2,.85],[3,.6],[5,.4],[9,.25]], FB_STALL=.3, FB_CROSS=.75, FB_SEG=8, FB_HOLD=450, FB_FLAW=.0012, FB_FREE=.5, TURN_THIN=6*Math.PI/180, FB_SPIN_Q=2000; /* Pa: a spinning stage keeps its nose where it was let go, until the air is thicker than this */ // rad; part of a cylinder's drag from the side; pieces; kPa·deg; rad the engines sit out of true; s between a stage letting go and the next engine
+const FB_FIN_M=[[0,1],[.8,1.15],[1,1.35],[1.3,1.25],[2,.85],[3,.6],[5,.4],[9,.25]], FB_STALL=.3, FB_CROSS=.75, FB_SEG=8, FB_HOLD=450, FB_FLAW=.0012, FB_FREE=.5, TURN_THIN=6*Math.PI/180, FB_SPIN_Q=2000, FB_ORBIT_LOW=25000; /* Pa: a spinning stage keeps its nose where it was let go, until the air is thicker than this. Then: metres an orbit flown by hand may be lower than planned */ // rad; part of a cylinder's drag from the side; pieces; kPa·deg; rad the engines sit out of true; s between a stage letting go and the next engine
 const fbLook=(L,x)=>{ let i=1; while(i<L.length-1&&x>L[i][0]) i++; const [a,p]=L[i-1], [b,q]=L[i]; return p+(q-p)*Math.max(0,Math.min(1,(x-a)/(b-a))); };
 
 /* Weight, balance point and how hard it is to turn. Liquid sinks as it is used, in two tanks one over the other; a solid burns from the middle outward. */
@@ -20,7 +20,9 @@ function fbMass(v,B,i,left,bl,hood,boost,drop){
   const h=Mh/M; return {m:M,h,y:My/M,z:Mz/M,I:Math.max(1,I-M*h*h),R:Math.max(1,R)};
 }
 
-/* One flight. plan is what fmFly takes. step(input) moves it on; input {hand, pitch, yaw, roll: -1 to 1, level} is the pilot's, or nothing for the computer. */
+/* One flight. plan is what fmFly takes. step(input) moves it on; the input is the pilot's, or nothing for the computer:
+   {hand, pitch, yaw, roll: -1 to 1, level, levelB: throttles, engine: false to stop it and true to light it again, drift: [rad/s, rad/s] a failing gyro}.
+   With hand off the computer flies, from wherever the rocket is by then. plan.live: a flight on screen, which goes on after the tanks are dry. */
 function fbFlight(v,B,plan){
   const ST=v.stages, N=ST.length, BO=v.boosters, {rho:TR,p:TP,a:TA,cd:TC}=FM_T, D2=Math.PI/180, w=(plan.spin==null?FM_SPIN*FM_RE*Math.cos(28.5*D2):plan.spin)/FM_RE, rt=plan.orbit?FM_RE+plan.orbit:0;
   const above=[]; { let m=v.payload; for(let k=N-1;k>=0;k--){ m+=ST[k].dry+ST[k].prop; above[k]=m; } }
@@ -64,7 +66,7 @@ function fbFlight(v,B,plan){
   const toTop=()=>{ const {r,vr}=flat(), rv=r*vr, a=-FM_MU/(2*energy()); if(rv<=0) return 0; if(!(a>0)) return 1e9; const es=rv/Math.sqrt(FM_MU*a), E=Math.atan2(es,1-r/a); return (Math.PI-E+es)*Math.sqrt(a*a*a/FM_MU); };
   const steer=()=>{ const {r,vr,vh}=flat(), need=Math.max(0,Math.sqrt(FM_MU/rt)-vh)/cosHold; let go=need, T=0;
     for(let k=f.i;k<N&&go>0;k++){ const s=ST[k], p=k===f.i?S[13]:s.prop, ve=s.ispVac*FM_G0, flow=s.thrustVac/ve*(k===f.i?f.lv:1), m0=k===f.i?mp.m:above[k], dv=ve*Math.log(m0/(m0-p)); T+=go>dv?p/flow+(k<N-1?FM_SEP_GAP:0):m0/flow*(1-Math.exp(-go/ve)); go-=dv; }
-    toGo=T; const a=(L.push||ST[f.i].thrustVac)/mp.m; if(T>4) sinAim=Math.max(-.5,Math.min(.95,(6*(rt-r)/(T*T)-4*vr/T+L.g-vh*vh/r)/a)); else sinAim=Math.max(-.3,Math.min(.6,(L.g-vh*vh/r-vr/Math.max(1,T))/a));
+    toGo=T; const a=(L.push||ST[f.i].thrustVac)/mp.m; if(T>4) sinAim=Math.max(-.5,Math.min(.95,(6*(f.hand&&r>rt?0:rt-r)/(T*T)-4*vr/T+L.g-vh*vh/r)/a)); else sinAim=Math.max(-.3,Math.min(.6,(L.g-vh*vh/r-vr/Math.max(1,T))/a));
     const lo=Math.sin(Math.max(-1.5,Math.asin(Math.max(-1,Math.min(1,L.climb)))-dip*D2)); if(sinAim<lo) sinAim=lo; cosAim=Math.sqrt(1-sinAim*sinAim); cosHold=Math.max(.5,(cosAim+1)/2); };
   const say=(kind,more)=>f.events.push(Object.assign({t:f.t,kind,alt:L.alt,speed:L.gV},more)), stop=why=>{ f.cut={why,left:fmDvLeft(v,f.i,Math.max(0,S[13]),f.hood),orbit:orbitNow(),sum:Array.from(S.slice(15,19)),air:L.gV}; f.burnout=f.t; f.on=false; f.off=true; f.aimed=false; f.mode=2; };
   /* the strength of the steering, in newton metres at full stick: [roll, pitch and yaw], now */
@@ -83,45 +85,57 @@ function fbFlight(v,B,plan){
   /* the computer's hands: turn toward the mark, no faster than it can stop again */
   const pilot=(h,inp)=>{ const g=grip(), aR=g[0]/mp.R, aT=g[1]/mp.I, W=[S[10],S[11],S[12]], hand=!!(inp&&inp.hand), most=Math.max(4*D2,Math.min(20*D2,leanRate*D2*4)); let need=[0,0,0]; f.grip=[aR,aT]; const flip=Math.sqrt(Math.max(0,upset().worst)/mp.I), kp=Math.max(1.3,1.1*flip), kd=Math.max(4,2.6*flip); f.flip=flip; // the faster it would swap ends, the quicker the computer must be
     if(hand&&inp.raw) need=[aR*(inp.roll||0),aT*(inp.yaw||0),aT*(inp.pitch||0)]; else {
-      let wy=0, wz=0; const turning=hand&&(inp.pitch||inp.yaw); if(hand&&(turning||!f.mark)){ f.mark=null; wy=(inp.yaw||0)*most; wz=(inp.pitch||0)*most; if(!turning&&Math.hypot(W[1],W[2])<1.5*D2) f.mark=L.X.slice(); }
-      else { if(!hand) f.mark=null; const n=hand?f.mark:want(), c=dot(n,L.X)/Math.hypot(n[0],n[1],n[2]), ang=Math.acos(Math.max(-1,Math.min(1,c))), eY=-dot(n,L.Z), eZ=dot(n,L.Y), s=Math.hypot(eY,eZ)||1, r=Math.min(kp*ang,Math.sqrt(aT*ang),L.q<300&&f.t>30?TURN_THIN:most*2); wy=eY/s*r; wz=eZ/s*r; if(ang<.0005){ wy=wz=0; } f.miss=ang;
+      let wy=0, wz=0; const turning=hand&&(inp.pitch||inp.yaw); if(hand&&(turning||!f.mark)){ f.mark=null; f.press=turning?(f.press||0)+h:0; const rate=Math.min(most,10*D2,Math.max(D2,.3*B.hold*D2/Math.max(.1,L.q/1000)))*Math.min(1,.2+f.press*.8); wy=(inp.yaw||0)*rate; wz=(inp.pitch||0)*rate; /* gentler where the air is thick */ if(!turning&&Math.hypot(W[1],W[2])<1.5*D2) f.mark=L.X.slice(); }
+      else { if(!hand) f.mark=null; else if(inp.drift){ const [dy,dz]=inp.drift, k=f.mark; for(let j=0;j<3;j++) k[j]+=(L.Y[j]*dy+L.Z[j]*dz)*h; const z=Math.hypot(k[0],k[1],k[2]); for(let j=0;j<3;j++) k[j]/=z; } const n=hand?f.mark:want(), c=dot(n,L.X)/Math.hypot(n[0],n[1],n[2]), ang=Math.acos(Math.max(-1,Math.min(1,c))), eY=-dot(n,L.Z), eZ=dot(n,L.Y), s=Math.hypot(eY,eZ)||1, r=Math.min(kp*ang,Math.sqrt(aT*ang),L.q<300&&f.t>30?TURN_THIN:most*2); wy=eY/s*r; wz=eZ/s*r; if(ang<.0005){ wy=wz=0; } f.miss=ang;
         if(!hand){ const z=Math.hypot(n[0],n[1],n[2]), was=f.told; f.told=[n[0]/z,n[1]/z,n[2]/z]; if(was&&f.toldAt===f.i+'/'+f.mode+f.aimed+f.idle){ const d=[0,1,2].map(j=>(f.told[j]-was[j])/hWas), c=.1, F=f.lead=f.lead?f.lead.map((x,j)=>x+(d[j]-x)*c):d; const m=Math.hypot(F[0],F[1],F[2]), k=m>most?most/m:1; wy-=k*dot(F,L.Z); wz+=k*dot(F,L.Y); } else f.lead=null; f.toldAt=f.i+'/'+f.mode+f.aimed+f.idle; } }
       const lim=x=>Math.max(-.5*aT,Math.min(.5*aT,x)); need=[-2*W[0]+(hand?(inp.roll||0)*most*2:0),kd*(wy-W[1]),kd*(wz-W[2])]; f.sum[1]=lim(f.sum[1]+need[1]*h*.6); f.sum[2]=lim(f.sum[2]+need[2]*h*.6); need[1]+=f.sum[1]; need[2]+=f.sum[2]; }
     const slew=h/(flip>2?.12:.25); [aR,aT,aT].forEach((a,j)=>{ const x=a>1e-9?Math.max(-1,Math.min(1,need[j]/a)):0; f.u[j]+=Math.max(-slew,Math.min(slew,x-f.u[j])); }); };
-  f.L=L; f.S=S; f.small=[0,0]; const note=()=>f.points.push({t:f.t,alt:L.alt,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,speed:Math.sqrt(v2()),air:L.V,q:L.q,mach:L.M,g:L.felt,climb:L.climb,mass:mp.m,left:Math.max(0,S[13]),bl:f.boost?Math.max(0,S[14]):0,stage:f.i,boosting:f.boost,on:f.on,level:f.lv,off:L.off,side:S[2],u:f.u.slice(),X:L.X,Y:L.Y,nose:turnOf(Math.atan2(dot(L.X,L.u),L.X[0]*L.u[1]-L.X[1]*L.u[0])),yaw:Math.asin(Math.max(-1,Math.min(1,L.X[2])))});
+  f.L=L; f.S=S; f.small=[0,0]; const note=()=>f.points.push({t:f.t,alt:L.alt,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,speed:Math.sqrt(v2()),air:L.V,q:L.q,mach:L.M,g:L.felt,climb:L.climb,mass:mp.m,left:Math.max(0,S[13]),bl:f.boost?Math.max(0,S[14]):0,stage:f.i,boosting:f.boost,on:f.on,level:f.lv,off:L.off,side:S[2],u:f.u.slice(),X:L.X,Y:L.Y,Z:L.Z,up:L.u,air3:L.air,push:L.push,nose:turnOf(Math.atan2(dot(L.X,L.u),L.X[0]*L.u[1]-L.X[1]*L.u[0])),yaw:Math.asin(Math.max(-1,Math.min(1,L.X[2])))});
+  /* where it is after the last step, without moving it: what a screen needs between two steps */
+  f.peek=()=>{ mp=fbMass(v,B,f.i,S[13],S[14],f.hood,f.boost,f.drop); rates(S,K1); note(); return f.points.pop(); };
+  f.guide=()=>f.aimed&&!f.off&&f.on?want():null;
+  const handOrbit=()=>{ const o=orbitNow(); if(o.perigee>=(f.off?100000:plan.orbit-FB_ORBIT_LOW)){ if(!f.off) stop('orbit'); f.end='orbit'; } return !!f.end; };
+  f.orbitNow=orbitNow; f.w=w; f.orbitGoal=plan.orbit||0; f.tilt=()=>{ const x=S[1]*S[5]-S[2]*S[4], y=S[2]*S[3]-S[0]*S[5], z=S[0]*S[4]-S[1]*S[3]; return Math.acos(Math.max(-1,Math.min(1,-z/(Math.hypot(x,y,z)||1)))); }; // how far its path leans out of the plane it was launched in
   f.step=inp=>{
     if(f.end) return false; mp=fbMass(v,B,f.i,S[13],S[14],f.hood,f.boost,f.drop); while(ti<TH.length&&TH[ti].t<=f.t+1e-9){ if(TH[ti].i===f.i){ f.lv=TH[ti].k; f.lvB=TH[ti].b; } const c=TH[ti].turn; if(c){ dip=c.dip; if(f.mode<2) kick=c.kick*D2; hop=!!(rt&&c.hop); } ti++; }
-    if(inp&&inp.level!=null) f.lv=inp.level; { const was=f.held; f.held=f.i>0&&f.spin&&!f.off&&!(L.q>FB_SPIN_Q); if(f.held&&!was){ S[10]=S[11]=S[12]=0; f.u=[0,0,0]; } } rates(S,K1); const alt=L.alt, V=L.gV;
+    const hand=f.hand=!!(inp&&inp.hand); if(inp&&inp.level!=null){ f.lv=inp.level; f.lvB=inp.levelB==null?1:inp.levelB; }
+    if(hand){ if(f.idle){ f.idle=false; f.quiet=true; } if(!f.off&&!f.boost&&!ST[f.i].solid&&!(f.hang>0)&&!(f.wait>0)){ if(inp.engine===false&&f.on){ if(f.askAt==null) f.askAt=f.t; if(f.t-f.askAt>3||Math.hypot(S[11],S[12])<.03*D2||!(f.grip&&f.grip[1]>.01)){ f.askAt=null; /* the turning is stopped first: without its engine it may have nothing to stop it with */ f.on=false; f.quiet=true; f.quietAt=f.t; } } else if(inp.engine&&f.quiet){ f.on=true; f.quiet=false; } } }
+    else if(f.quiet&&!f.off&&rt){ f.quiet=false; if(L.alt>30000&&f.mode===2){ hop=f.idle=true; f.aimed=false; } else f.on=true; } // the computer takes back a rocket with its engine stopped
+    { const was=f.held; f.held=f.i>0&&f.spin&&!f.off&&!(L.q>FB_SPIN_Q); if(f.held&&!was){ S[10]=S[11]=S[12]=0; f.u=[0,0,0]; } } rates(S,K1); const alt=L.alt, V=L.gV;
     if(V>1&&alt>1) f.lifted=true; if(alt>f.apex) f.apex=alt; if((!f.off||f.t===f.burnout)&&L.q>f.maxQ){ f.maxQ=L.q; f.maxQAt=f.t; f.maxQAlt=alt; } if(!f.off&&L.felt>f.maxG) f.maxG=L.felt;
     const load=L.q/1000*Math.min(90,L.off/D2); if(load>f.worst){ f.worst=load; f.worstAt=f.t; }
     if(f.t-said>=(plan.every||.25)-1e-9){ said=f.t; note(); }
-    if(f.lifted&&alt<=0&&L.climb<0){ f.end='ground'; return false; } if(!f.lifted&&f.t>5&&f.off){ f.end='pad'; return false; } if(plan.top&&f.off&&f.lifted&&L.climb<0){ f.end='top'; return false; }
-    if(load>B.hold&&(!f.off||!rt&&L.climb>0&&alt>=f.apex)){ f.end='broke'; if(!f.off) f.burnout=f.t; say('broke',{load,index:f.i,off:L.off,q:L.q}); return false; }
+    if(f.lifted&&alt<=0&&L.climb<0){ f.end='ground'; return false; } if(!f.lifted&&f.t>5&&(f.off||f.quiet)){ f.end='pad'; return false; } if(plan.top&&f.off&&f.lifted&&L.climb<0){ f.end='top'; return false; }
+    if(load>B.hold&&(!f.off&&!f.quiet||!rt&&L.climb>0&&alt>=f.apex)){ f.end='broke'; if(!f.off) f.burnout=f.t; say('broke',{load,index:f.i,off:L.off,q:L.q}); return false; }
+    if(plan.live&&(rt&&(f.off||f.quiet)&&load>B.hold*3&&L.climb<0||!(V<20000))){ f.end='fell'; return false; }
     if(f.hood&&alt>85000&&L.heat<FM_HEAT){ f.hood=0; say('fairing'); mp=fbMass(v,B,f.i,S[13],S[14],0,f.boost,f.drop); }
     if(f.mode===0&&V>=FM_KICK_V&&alt>=FM_CLEAR){ f.mode=kick?1:2; leanAt=f.t; }
     if(f.mode===1){ const path=Math.acos(Math.min(1,L.climb)); if(path>=kick||alt>60000) f.mode=2; else f.lean=Math.max(path,Math.min(kick,leanRate*D2*(f.t-leanAt),path+Math.min(D2*Math.min(dip,25,FM_LEAN_Q/Math.max(1,L.q)),.35*grip()[1]/Math.max(1,Math.abs(upset().worst))))); }
     if(rt&&!f.off&&!f.aimed&&f.t>20&&f.mode===2&&L.q<FM_THIN_Q&&alt>35000&&!f.boost&&!hop) f.aimed=true;
-    let soon=0; if(hop&&!f.off&&!f.aimed&&!f.boost&&f.mode===2&&alt>30000&&(f.idle||f.on)){
+    if(rt&&plan.live&&!f.off&&(hand||f.quiet)&&alt>100000&&handOrbit()) return false;
+    f.cue=''; if(hand&&hop&&!f.off&&!f.boost&&f.mode===2&&alt>30000){ // a climb planned with a coast: the pilot is told when to stop the engine, and when to light it
+      if(f.quiet){ steer(); f.late=toTop()-toGo/2-2-Math.acos(Math.max(-1,Math.min(1,L.X[0]*L.u[1]-L.X[1]*L.u[0])))/Math.max(4*D2,Math.min(20*D2,leanRate*D2*4)); /* a little early: a hand is slower, and the nose has wandered in the coast */ f.cue=f.late>0?'coast':'light'; f.aimed=true; } else if(f.on&&!f.aimed&&!ST[f.i].solid&&L.q<FM_THIN_Q*4&&orbitNow().apogee>=plan.orbit+Math.max(0,100000-alt)*.06){ f.cue='cut'; f.cueAt=f.cueAt||f.t; if(f.t-f.cueAt>8) f.aimed=true; } }
+    let soon=0; if(hop&&!hand&&!f.off&&!f.aimed&&!f.boost&&f.mode===2&&alt>30000&&(f.idle||f.on)){
       if(f.on&&!ST[f.i].solid&&L.q<FM_THIN_Q*4){ const short=plan.orbit+Math.max(0,100000-alt)*.06-orbitNow().apogee; if(short>0){ if(gapWas>short) soon=short/((gapWas-short)/hWas)+1e-3; gapWas=short; } else { f.on=false; f.idle=true; say('cut',{index:f.i}); } }
       if(f.idle){ steer(); const late=toTop()-toGo/2; if(late>.01) soon=late; else { f.idle=false; f.on=true; f.aimed=true; say('light',{index:f.i}); } } }
-    else if(hop&&!f.off&&!f.aimed&&f.on&&!f.boost&&f.mode===2&&alt>90000&&L.climb<=0) f.aimed=true;
+    else if(hop&&!hand&&!f.off&&!f.aimed&&f.on&&!f.boost&&f.mode===2&&alt>90000&&L.climb<=0) f.aimed=true;
     if(rt&&f.on&&f.aimed) steer();
-    const thick=L.q>300||f.t<20; let h=thick?.04:f.off?(alt>120000?1:.1):L.q<20&&f.t>60?.2:.1, ev=''; if(f.flip>2.5) h=Math.min(h,.02); if(plan.dt&&thick) h=plan.dt; if(rt&&f.on&&f.aimed&&toGo<8*h) h=Math.max(.02,toGo/8); if(soon>0&&soon<h) h=soon; const take=(x,what)=>{ if(x<=h+1e-9){ h=Math.max(1e-6,x); ev=what; } };
+    const thick=L.q>300||f.t<20; let h=thick?.04:f.off?(alt>120000?1:.1):L.q<20&&f.t>60?.2:.1, ev=''; if(f.flip>2.5) h=Math.min(h,plan.live?Math.max(.003,.25/f.flip):.02); if(plan.dt&&thick) h=plan.dt; if(rt&&f.on&&f.aimed&&toGo<8*h) h=Math.max(.02,toGo/8); if(soon>0&&soon<h) h=soon; const take=(x,what)=>{ if(x<=h+1e-9){ h=Math.max(1e-6,x); ev=what; } };
     if(ti<TH.length) take(TH[ti].t-f.t,'throttle'); if(f.hang>0) take(f.hang,'part'); if(f.wait>0) take(f.wait,'light');
     if(f.on){ if(K1[13]<0){ take(-S[13]/K1[13],'dry'); const s=ST[f.i]; if(s.drop&&!f.drop) take(-(S[13]-(s.prop-s.drop.prop))/K1[13],'drop'); } if(f.boost&&K1[14]<0) take(-S[14]/K1[14],'boost'); if(plan.cutoff&&f.i===N-1&&plan.cutoff>f.t) take(plan.cutoff-f.t,'cut'); }
     if(!f.lifted&&L.push<=mp.m*L.g){ S[13]+=K1[13]*h; S[14]+=K1[14]*h; S[15]+=K1[15]*h; S[16]+=K1[15]*h; const a=w*h, x=S[0], y=S[1]; S[0]=x*Math.cos(a)+y*Math.sin(a); S[1]=y*Math.cos(a)-x*Math.sin(a); S[3]=w*S[1]; S[4]=-w*S[0]; }
-    else { if(!f.held) pilot(h,inp); const near=rt&&f.on&&f.aimed&&!(inp&&inp.hand), goal=-FM_MU/(2*(rt||1)), was=near?energy():0; for(let j=0;j<NS;j++) X[j]=S[j]+K1[j]*h/2; rates(X,K2); for(let j=0;j<NS;j++) S[j]+=K2[j]*h; const n=Math.hypot(S[6],S[7],S[8],S[9]); for(let j=6;j<10;j++) S[j]/=n;
+    else { if(!f.held) pilot(h,inp); const near=rt&&f.on&&f.aimed&&!hand, goal=-FM_MU/(2*(rt||1)), was=near?energy():0; for(let j=0;j<NS;j++) X[j]=S[j]+K1[j]*h/2; rates(X,K2); for(let j=0;j<NS;j++) S[j]+=K2[j]*h; const n=Math.hypot(S[6],S[7],S[8],S[9]); for(let j=6;j<10;j++) S[j]/=n;
       if(!f.lifted){ S[10]=S[11]=0; S[12]=-w; } if(near&&energy()>=goal){ const now=energy(), back=h*(now-goal)/Math.max(1e-9,now-was); for(let j=0;j<6;j++) S[j]-=K2[j]*back; for(let j=13;j<NS;j++) S[j]-=K2[j]*back; f.t+=h-back; stop('orbit'); f.end='orbit'; return false; } }
     f.t+=h; hWas=h; if(f.wait>0) f.wait=ev==='light'?0:f.wait-h; if(f.hang>0) f.hang=ev==='part'?0:f.hang-h;
     if(ev==='part'&&f.late<60&&L.climb>0&&!nextHolds()){ f.hang+=.5; f.wait+=.5; f.late+=.5; ev=''; } // a stage let go in thick air would be turned over: the computer coasts to thinner air first
     if(ev==='part'){ say('stage',{index:f.i}); f.i++; f.lv=f.lvB=1; f.drop=false; S[13]=ST[f.i].prop; shape(); f.sum=[0,0,0]; } // the empty stage holds the rest straight until just before the next engine lights
-    else if(ev==='light'){ if(hop&&!f.aimed&&orbitNow().apogee>=plan.orbit) f.idle=true; else { f.on=true; say('light',{index:f.i}); } }
+    else if(ev==='light'){ if(hop&&!hand&&!f.aimed&&orbitNow().apogee>=plan.orbit) f.idle=true; else { f.on=true; say('light',{index:f.i}); } }
     else if(ev==='boost'){ S[14]=0; f.boost=false; shape(); say('booster'); } else if(ev==='drop'){ f.drop=true; say('tank',{index:f.i}); } else if(ev==='cut') stop('command');
-    else if(ev==='dry'){ S[13]=0; if(f.boost){ f.boost=false; S[14]=0; say('booster'); } if(f.i<N-1){ say('dry',{index:f.i}); f.on=false; f.hang=FM_SEP_GAP-FB_FREE; f.wait=FM_SEP_GAP; } else { stop('dry'); if(rt) f.end='short'; } }
+    else if(ev==='dry'){ S[13]=0; if(f.boost){ f.boost=false; S[14]=0; say('booster'); } if(f.i<N-1){ say('dry',{index:f.i}); f.on=false; f.hang=FM_SEP_GAP-FB_FREE; f.wait=FM_SEP_GAP; } else { stop('dry'); if(rt&&!(plan.live&&!handOrbit())) f.end=f.end||'short'; } }
     if(f.t>20000) f.end='time'; return !f.end;
   };
   f.result=()=>{ if(f.end&&said<f.t&&mp){ said=f.t; rates(S,K1); note(); } const {r,vr,vh}=flat(), sum=f.cut?f.cut.sum:Array.from(S.slice(15,19)), orbit=f.cut?f.cut.orbit:orbitNow(), miss=rt?Math.hypot(Math.sqrt(FM_MU/rt)-vh,vr)+Math.max(0,rt-r)*.0012:0, trim=rt?Math.hypot(Math.sqrt(FM_MU/r)-vh,vr)+Math.max(0,rt-10000-r)*.0015:0, left=f.cut?f.cut.left:0;
-    const margin=!rt?null:f.end==='orbit'?(trim>150?Math.min(left-trim,-trim):left-trim):f.end==='short'?-Math.max(1,miss):-12000; return {end:f.end,ok:!!rt&&margin>=0,margin,trim,t:f.t,burnout:f.burnout,orbit,maxQ:f.maxQ,maxQAt:f.maxQAt,maxQAlt:f.maxQAlt,maxG:f.maxG,apex:f.apex,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,worst:f.worst,worstAt:f.worstAt,events:f.events,points:f.points,sum:{engine:sum[0],gravity:sum[1],drag:sum[2],steering:sum[3]},left,state:{r,vr,vh,w},plan}; };
+    const margin=!rt?null:f.end==='orbit'?(trim>150?Math.min(left-trim,-trim):left-trim):f.end==='short'?-Math.max(1,miss):-12000; return {end:f.end,quietAt:f.quiet?f.quietAt:0,tilt:f.tilt(),ok:!!rt&&margin>=0,margin,trim,t:f.t,burnout:f.burnout,orbit,maxQ:f.maxQ,maxQAt:f.maxQAt,maxQAlt:f.maxQAlt,maxG:f.maxG,apex:f.apex,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,worst:f.worst,worstAt:f.worstAt,events:f.events,points:f.points,sum:{engine:sum[0],gravity:sum[1],drag:sum[2],steering:sum[3]},left,state:{r,vr,vh,w},plan}; };
   return f;
 }
 const fbFly=(v,B,plan)=>{ const f=fbFlight(v,B,plan); for(let n=0;n<200000&&f.step();n++); return f.result(); };

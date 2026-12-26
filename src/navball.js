@@ -10,7 +10,7 @@ function launchHeading(physics){ if(!physics||physics.spin==null) return 90; con
 /* What the instruments say at this moment, in degrees and m/s, or null when there is nothing honest to show. */
 function flightNavTelemetry(snapshot){
   const phase=snapshot&&snapshot.phase; if(!['pad','ascent','suborbital'].includes(phase)||(snapshot.effects&&snapshot.effects.ascentFailure)) return null;
-  const q=cape3dLaunchProfile(snapshot), heading=launchHeading(snapshot.vehicle&&snapshot.vehicle.physics); if(!q) return null;
+  const q=cape3dLaunchProfile(snapshot), heading=launchHeading(snapshot.vehicle&&snapshot.vehicle.physics); if(!q) return null; if(q.trajectory&&q.trajectory.live&&phase!=='pad') return q.trajectory.nav;
   const deg=180/Math.PI, speed=phase==='pad'?0:q.speedMps||0, path=q.pathUp!=null?q.pathUp*deg:90+(q.pitch||0)*deg, pitch=phase==='pad'?90:90+(q.pitch||0)*deg;
   return {pitch,heading,roll:0,speed,climb:speed*Math.sin(path/deg),prograde:speed>5?{pitch:path,heading}:null};
 }
@@ -31,6 +31,7 @@ function navBallDraw(g,size,att){
   for(const p of [-60,-30,30,60]) for(const h of [att.heading-14,att.heading+166]) word(Math.abs(p),p,h);
   /* where it is really going, and where it came from */
   const mark=(p,h,back)=>{ const v=at(p,h); if(v.z<=0) return; const r=size*.052; g.strokeStyle='#d7ff3e'; g.lineWidth=2.4; g.beginPath(); g.arc(v.x,v.y,r,0,Math.PI*2); for(const a of back?[Math.PI/6,Math.PI*5/6,Math.PI*1.5]:[0,Math.PI,Math.PI*1.5]){ g.moveTo(v.x+Math.cos(a)*r,v.y+Math.sin(a)*r); g.lineTo(v.x+Math.cos(a)*r*1.9,v.y+Math.sin(a)*r*1.9); } if(back){ g.moveTo(v.x-r*.7,v.y-r*.7); g.lineTo(v.x+r*.7,v.y+r*.7); g.moveTo(v.x+r*.7,v.y-r*.7); g.lineTo(v.x-r*.7,v.y+r*.7); } else { g.moveTo(v.x+1.5,v.y); g.arc(v.x,v.y,1.5,0,Math.PI*2); } g.stroke(); };
+  if(att.guide){ const v=at(att.guide.pitch,att.guide.heading), r=size*.07; if(v.z>0){ g.strokeStyle='#4fc3ff'; g.lineWidth=3; g.beginPath(); for(let i=0;i<4;i++){ const a=i*Math.PI/2; g.moveTo(v.x+Math.cos(a)*r*.45,v.y+Math.sin(a)*r*.45); g.lineTo(v.x+Math.cos(a)*r*1.3,v.y+Math.sin(a)*r*1.3); } g.stroke(); } } // where the autopilot would point
   if(att.prograde){ mark(att.prograde.pitch,att.prograde.heading,false); mark(-att.prograde.pitch,att.prograde.heading+180,true); }
   const s=g.createRadialGradient(-R*.3,-R*.35,R*.2,0,0,R); s.addColorStop(0,'rgba(255,255,255,.14)'); s.addColorStop(.6,'rgba(0,0,0,0)'); s.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=s; g.fillRect(-R,-R,2*R,2*R); g.restore();
   /* the nose, fixed in the middle */
@@ -42,7 +43,7 @@ function flightNavHTML(){ return flightTanksHTML()+`<div class="nav-side"><span>
 function updateFlightNav(snapshot){
   const host=$('flightNav'); if(!host) return false; let n=null; try{ n=flightNavTelemetry(snapshot); }catch(e){} if(!n) return clearFlightNav();
   if(!host.dataset.built){ host.innerHTML=flightNavHTML(); host.dataset.built='1'; }
-  const key=[n.pitch.toFixed(1),n.heading.toFixed(1),n.prograde?n.prograde.pitch.toFixed(1):'',speedText(n.speed),speedText(n.climb)].join(); if(key===flightNavShown) return true; flightNavShown=key; host.classList.remove('hidden');
+  const key=[n.pitch.toFixed(1),n.heading.toFixed(1),(n.roll||0).toFixed(1),n.guide?n.guide.pitch.toFixed(1)+'/'+n.guide.heading.toFixed(1):'',n.prograde?n.prograde.heading.toFixed(1):'',n.prograde?n.prograde.pitch.toFixed(1):'',speedText(n.speed),speedText(n.climb)].join(); if(key===flightNavShown) return true; flightNavShown=key; host.classList.remove('hidden');
   $('navSpeed').textContent=speedText(n.speed); $('navClimbWord').textContent=n.climb<-.5?'SINKING':'CLIMB'; $('navClimb').textContent=speedText(Math.abs(n.climb)); $('navPoint').textContent=`Nose ${Math.abs(Math.round(n.pitch))}° ${Math.round(n.pitch)<0?'down':'up'} · ${String(Math.round(n.heading)).padStart(3,'0')}°`;
   if(host.querySelectorAll) for(const b of host.querySelectorAll('[data-unit]')){ const on=b.dataset.unit===speedUnit; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }
   const cv=$('navBall'), g=cv&&cv.getContext&&cv.getContext('2d'); if(g&&g.ellipse) navBallDraw(g,cv.width,n); return true;
