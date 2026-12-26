@@ -204,18 +204,18 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
   const flyAt=mult=>{
     Object.keys(counts).forEach(k=>counts[k]=0);
     const prevIdx=animSpeedIdx; animSpeedIdx=ANIM_SPEEDS.findIndex(x=>x.mult===mult);
-    playMission(Object.assign({},spec,{title:'R',mode:'launch',success:true,failPhase:null,rng:{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[],apogee:1,bow:0}}),()=>{});
+    playMission(Object.assign({},spec,{title:'R',mode:'launch',success:true,failPhase:null,rng:{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[],apogee:1,bow:0}}),()=>{}); animSpeedIdx=ANIM_SPEEDS.findIndex(x=>x.mult===mult); // the launch itself starts in real time
     let now=performance.now(); const real=performance.now; performance.now=()=>now; animState.prevWall=now;
     try{ for(let f=0;f<6000&&animState&&!animState.held;f++){ now+=16; animLoop(); } } finally{ performance.now=real; }
     const out=Object.assign({},counts); try{ dismissAnim(); }catch(e){} animSpeedIdx=prevIdx; return out;
   };
-  const n1=flyAt(1), n50=flyAt(50), coreEvents=plan.stageEvents.filter(e=>e.kind==='stage').length, fairing=cape3dFairingJettisonTime(plan)!=null?1:0;
-  check('separation sounds = real separations + fairing, once each (1x)',n1.sfxSep===plan.stageEvents.length+fairing);
-  check('cutoff thuds = core-stage MECOs + orbital SECO, once each (1x)',n1.sfxCutoff===coreEvents+1);
+  const n1=flyAt(5), n50=flyAt(50), coreEvents=plan.stageEvents.filter(e=>e.kind==='stage').length, fairing=cape3dFairingJettisonTime(plan)!=null?1:0;
+  check('separation sounds = real separations + fairing, once each (5x)',n1.sfxSep===plan.stageEvents.length+fairing);
+  check('cutoff thuds = core-stage MECOs + orbital SECO, once each (5x)',n1.sfxCutoff===coreEvents+1);
   check('50x playback skips frames but no event sound is lost or doubled',JSON.stringify(n50)===JSON.stringify(n1));
   check('a successful flight never plays the loss sound',n1.sfxBoom===0);
   sfxSep=o1; sfxCutoff=o2; sfxIgnitionBurst=o3; sfxBoom=o4;
-  console.log('  sound counts 1x',JSON.stringify(n1),'50x',JSON.stringify(n50));
+  console.log('  sound counts 5x',JSON.stringify(n1),'50x',JSON.stringify(n50));
 }
 // ---------- 13. recovery + nozzle heat ----------
 {
@@ -248,15 +248,15 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
   // Reentry sounds fire once each, identically at 1x and 50x, on a crewed orbital return.
   const counts={sep:0,splash:0,burn:0}, o1=sfxSep,o2=sfxSplash,o3=sfxBurn; sfxSep=()=>{counts.sep++;}; sfxSplash=()=>{counts.splash++;}; sfxBurn=()=>{counts.burn++;};
   const fly=mult=>{ counts.sep=counts.splash=counts.burn=0; const prev=animSpeedIdx; animSpeedIdx=ANIM_SPEEDS.findIndex(x=>x.mult===mult);
-    playMission(Object.assign({},spec,{title:'C',crewed:true,success:true,failPhase:null,rng:{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[],apogee:1,bow:0}}),()=>{});
+    playMission(Object.assign({},spec,{title:'C',crewed:true,success:true,failPhase:null,rng:{wind:0,windFreq:1,windPhase:0,pitchJitter:0,sep:[],apogee:1,bow:0}}),()=>{}); animSpeedIdx=ANIM_SPEEDS.findIndex(x=>x.mult===mult); // the launch itself starts in real time
     let now=performance.now(); const real=performance.now; performance.now=()=>now; animState.prevWall=now;
     try{ for(let f=0;f<9000&&animState&&!animState.held;f++){ now+=16; animLoop(); } } finally{ performance.now=real; }
     const out=Object.assign({},counts); try{ dismissAnim(); }catch(e){} animSpeedIdx=prev; return out; };
-  const c1=fly(1), c50=fly(50);
+  const c1=fly(5), c50=fly(50);
   check('a crewed return plays one splash and one plasma roar',c1.splash===1&&c1.burn>=1);
-  check('reentry sounds are identical at 1x and 50x',JSON.stringify(c1)===JSON.stringify(c50));
+  check('reentry sounds are identical at 5x and 50x',JSON.stringify(c1)===JSON.stringify(c50));
   sfxSep=o1; sfxSplash=o2; sfxBurn=o3;
-  console.log('  reentry sound counts 1x',JSON.stringify(c1),'50x',JSON.stringify(c50));
+  console.log('  reentry sound counts 5x',JSON.stringify(c1),'50x',JSON.stringify(c50));
 }
 
 // ---------- 15. hygiene ----------

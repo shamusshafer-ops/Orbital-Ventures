@@ -220,7 +220,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 | `Escape` | Close dialog, leave a drill, then go to Command Center | **Changed.** Close, then Back |
 | `Space` | Fly the ready mission, or pause the clock | Keep |
 | `Enter` | Change playback speed. Closing the Infrastructure dialog went with the dialog in OV-C2.6 | Keep in playback |
-| `ArrowLeft` `ArrowRight` | Playback speed during a flight: slower, faster | **New** (2026-12-26). Every launch starts at a quarter speed |
+| `ArrowLeft` `ArrowRight` | Playback speed during a flight: slower, faster | **New** (2026-12-26). Every launch starts in real time |
 | `F1` `F2` `F3` | Day, week, month | Keep |
 | `p` | Pause or resume | Keep |
 | `+` `-` | Clock speed, or tech tree zoom | Keep |

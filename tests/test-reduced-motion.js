@@ -80,7 +80,7 @@ function pumpFlight(stepMs, maxFrames){
 
   newGame('engineer');
   global.__mockReducedMotion = false;
-  playMission(baseSpec(), ()=>{}); animSpeedIdx = 5; // a launch starts at a quarter speed
+  playMission(baseSpec(), ()=>{}); animSpeedIdx = 5; // a launch starts in real time
   let seenNonzeroShake = false;
   {
     const realNow = performance.now; let virtualNow = performance.now();

@@ -22,7 +22,7 @@ function resetShellTransients(){
   _liftoffArmed=false; _liftoff=null; _liftoffRAF=0;
   try{ closeDevPanel(); }catch(e){}
 }
-const ANIM_SPEEDS=[{label:'0.1×  Slow-mo',mult:0.1},{label:'¼×  Slow-mo',mult:0.25},{label:'1×  Normal',mult:1},{label:'2×  Fast',mult:2},{label:'5×  Fast',mult:5},{label:'10×  Fast',mult:10},{label:'25×  Fast',mult:25},{label:'50×  Fast',mult:50}];
+const ANIM_SPEEDS=[{label:'0.1×  Slow-mo',mult:0.1},{label:'¼×  Slow-mo',mult:0.25},{label:'1×  Normal',mult:1},{label:'2×  Fast',mult:2},{label:'5×  Fast',mult:5},{label:'10×  Fast',mult:10},{label:'25×  Fast',mult:25},{label:'50×  Fast',mult:50},{label:'100×  Fast',mult:100}];
 // Default 1× Normal (owner request 2026-11-14; was 0.1× slow-mo). The player's last choice is a
 // display preference persisted in localStorage like theme/wide (not the save), so picking slow-mo once sticks.
 const ANIM_SPEED_DEFAULT_IDX=ANIM_SPEEDS.findIndex(s=>s.mult===1);
@@ -135,11 +135,11 @@ function cycleAnimSpeed(){
   setAnimSpeed((animSpeedIdx+1)%ANIM_SPEEDS.length);
 }
 // The button's label must come from animSpeedIdx (default or the persisted choice), not static markup.
-function syncAnimSpeedBtn(){ const b=$('animSpeedBtn'); if(b) b.textContent=ANIM_SPEEDS[animSpeedIdx].label; }
+function syncAnimSpeedBtn(){ const b=$('animSpeedBtn'); if(b) b.textContent=flightInRealTime()?(animSpeed()===1?'Real time':ANIM_SPEEDS[animSpeedIdx].label.split(' ')[0]+' real time'):ANIM_SPEEDS[animSpeedIdx].label; }
 function animSpeed(){ return ANIM_SPEEDS[animSpeedIdx].mult; }
-/* Every launch starts on the pad at a quarter speed (owner, 2026-12-26). The arrow keys change it from there, for that flight only;
-   scenes that are not a launch keep the speed last chosen for them. */
-const LAUNCH_SPEED_IDX=ANIM_SPEEDS.findIndex(s=>s.mult===.25); let animSpeedKept=null;
+/* Every launch plays in real time: one second on screen is one second of flight (owner, 2026-12-26). The arrow keys multiply that, for that flight only;
+   the scenes after the climb, and those that are not a launch, keep the speed last chosen for them. */
+const LAUNCH_SPEED_IDX=ANIM_SPEEDS.findIndex(s=>s.mult===1); let animSpeedKept=null;
 function launchSpeedStart(isLaunch){ if(animSpeedKept!=null){ animSpeedIdx=animSpeedKept; animSpeedKept=null; } if(isLaunch){ animSpeedKept=animSpeedIdx; animSpeedIdx=LAUNCH_SPEED_IDX; } }
 function setAnimSpeed(i){ animSpeedIdx=Math.max(0,Math.min(ANIM_SPEEDS.length-1,i)); if(animSpeedKept==null) try{ localStorage.setItem('ov_anim_speed', String(animSpeedIdx)); }catch(e){} syncAnimSpeedBtn(); }
 /* Left slower, right faster. Heard before anything else on the page, so a focused button or the view behind cannot take the key. */
@@ -339,7 +339,7 @@ function showHotkeyHelp(){
       ${row('b','Back to the previous screen')}
       ${row('Tab / Shift+Tab','Move to the next / previous control')}
       ${row('Esc','Close a dialog, or go back')}
-      ${row('← →','During a flight: slower, faster. Every launch starts at ¼ speed')}
+      ${row('← →','During a flight: slower, faster. Every launch starts in real time')}
       ${row('Space','Launch the ready mission — or pause the clock when it is auto-running (or skip/continue a playback)')}
       ${row('p','Pause / resume the clock (any scene)')}
       ${row('+ / −','Time-warp up / down (day → week → month), except on R&amp;D')}

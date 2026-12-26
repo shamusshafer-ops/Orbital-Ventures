@@ -658,13 +658,13 @@ function updateFlight3DReadout(snapshot){
   const host=$('flight3dReadout'); if(!host||!snapshot) return false;
   const p=Math.round(Math.max(0,Math.min(1,snapshot.phaseProgress||0))*100), phase=snapshot.phase;
   const deepFail=snapshot.effects&&snapshot.effects.deepFailure;
-  let text='FLIGHT 3D';
+  let text='FLIGHT 3D', clock='';
   if(phase==='pad') text+='\nCOUNTDOWN · '+p+'%';
   else if(phase==='ascent'){
     // Powered vs coasting is stated, not implied: the dark coast between stages and the relight read here too.
     let st='ASCENT';
     if(snapshot.effects&&snapshot.effects.crewEscaped) st='LAUNCH ESCAPE — CREW CLEAR'; else if(snapshot.effects&&snapshot.effects.ascentFailure) st='VEHICLE LOSS';
-    else { try{ const q=cape3dLaunchProfile(snapshot); if(q&&q.trajectory){ st=q.plume<=.02?'MECO · STAGE COAST':(q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'); } }catch(e){} }
+    else { try{ const q=cape3dLaunchProfile(snapshot); if(q&&q.trajectory){ st=q.plume<=.02?'MECO · STAGE COAST':(q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'); const w=(q.trajectory.waits||[]).find(w=>q.t>=w.a&&q.t<w.b); if(w){ st='COASTING UP'; clock='\nENGINE LIGHTS IN · '+flightTimeText(Math.ceil(w.b-q.t)); } } }catch(e){} }
     text+='\n'+st+' · '+p+'%';
   }
   else if(phase==='orbit') text+='\n'+(deepFail?'SPACECRAFT LOST':(p<Math.round(ORBIT_SECO_FRAC*100)?'INSERTION BURN':(p<Math.round(ORBIT_SECO_FRAC*100)+6?'ENGINE CUTOFF · ORBIT':'COAST · EARTH ORBIT')))+' · '+p+'%';
@@ -676,7 +676,7 @@ function updateFlight3DReadout(snapshot){
   try{
     if(phase==='orbit') speedMps=7800;
     else if(phase==='reentry') speedMps=cape3dReentryProfile(snapshot).speedMps||0;
-    else if(phase==='ascent'||phase==='suborbital'){ const q=cape3dLaunchProfile(snapshot); speedMps=q.speedMps||0; downrangeKm=q.downrangeKm||0; }
+    else if(phase==='ascent'||phase==='suborbital'){ const q=cape3dLaunchProfile(snapshot); speedMps=q.speedMps||0; downrangeKm=q.downrangeKm||0; if(q.trajectory&&q.t!=null) text+='\nT+ '+flightTimeText(q.t)+clock; }
   }catch(e){}
   if(speedMps>0) text+='\nVEL · '+(speedMps>=1000?(speedMps/1000).toFixed(2)+' km/s':Math.round(speedMps).toLocaleString()+' m/s');
   if(downrangeKm>.01) text+='\nDRANGE · '+(downrangeKm<10?downrangeKm.toFixed(2):Math.round(downrangeKm).toLocaleString())+' km';
@@ -759,6 +759,7 @@ function setupFlightState(spec, done, ctx, cv, viewCanvas, seedP){
   // than resetting the rocket to the ground. Defaults to 0 (today's ground-level start) for every other caller.
   const seedT=clampA(seedP||0,0,0.85)*ascentDur;
   animState={spec,done,ctx,cv,viewCanvas:viewCanvas||cv,t0:performance.now(),padDur,ascentDur,cruiseDur,reentryDur,totalDur,stars,path,raf:0,trail:[],particles:[],debris:[],rePlasma:[],reSplash:[],shakeX:0,shakeY:0,lastT:0,virtT:seedT,prevWall:performance.now(),sfxSepFired:{},sfxBoomFired:false,sfxEnginePhase:null,recovering:!!spec.recovering,_splashed:false,_splashX:null,reRing:0,ignite:1,_engineStarted:false,pendingDecision:spec._pendingDecisionSeed||null}; // E1.2 slice C: seeded from spec (not set after playMission returns) so the FIRST synchronous animLoop frame already sees it
+  animState.clock=flightClock(spec,animState); syncAnimSpeedBtn();
   animState.presentation3d=flight3dPresentationSnapshot(spec,animState,seedT);
   sfxInit();
   const totalProp=spec.stages.reduce((a,s)=>a+s.prop,0)+(spec.transferProp||0);
@@ -810,12 +811,30 @@ function playMission(spec, done, seedP){
 // canvas-fallback animation straight to the end. Clamping resumes it smoothly instead of jump-cutting.
 const ANIM_MAX_WALL_DT=50;
 function clampWallDt(dt){ return dt>ANIM_MAX_WALL_DT ? ANIM_MAX_WALL_DT : dt; }
+/* OV-P2b: the real-time clock. A launch is drawn by how far through the climb it is, and that measure runs unevenly. This turns seconds of flight into it,
+   so 1× is the true pace from liftoff until the engine stops, or until splashdown for a flight that comes back down. A lost rocket leaves the clock where it is lost. */
+const REAL_MAX_WALL_DT=250; // a slow computer still keeps true time; a hidden tab does not run ahead
+function flightClock(spec,A){
+  if(spec.mode==='arrive'||!spec.physics) return null; const plan=cape3dTrajectoryPlan(spec.physics,{isOrbital:!!(spec.isOrbital||spec.isCislunar),reqDv:spec.reqDv||0}); if(!plan||!(plan.burnoutTime>0)) return null;
+  const lost=spec.success===false&&spec.failPhase==='ascent', arc=!lost&&spec.success!==false&&spec.mode!=='depart'&&!spec.isOrbital&&!spec.isCislunar&&plan.impactTime>plan.burnoutTime;
+  return {plan,climb:A.ascentDur*(lost?flightFailFrac(spec):1),arc:arc?A.cruiseDur:0};
+}
+function flightInRealTime(){ const A=animState; return !!(A&&A.clock&&A.virtT-(A.padDur||0)<A.clock.climb+A.clock.arc); }
+function flightClockStep(A,wallMs,speed){
+  const c=A.clock; let ms=clampWallDt(wallMs)*speed; if(!flightInRealTime()){ A.virtT+=ms; return; }
+  let at=A.virtT-(A.padDur||0); if(at<0){ const use=Math.min(ms,-at); at=use<-at?at+use:0; A.virtT=(A.padDur||0)+at; return; } // the countdown
+  const B=c.plan.burnoutTime, sec=Math.min(REAL_MAX_WALL_DT,wallMs)*speed/1000;
+  if(at<c.climb){ const T=cape3dWarpAscentTime(c.plan,at/A.ascentDur)+sec; at=T>=B?c.climb:Math.min(c.climb,cape3dUnwarpAscentTime(c.plan,T)*A.ascentDur); }
+  else at=Math.min(c.climb+c.arc,at+sec/(c.plan.impactTime-B)*A.cruiseDur);
+  A.virtT=(A.padDur||0)+at; if(at>=c.climb+c.arc){ launchSpeedStart(false); syncAnimSpeedBtn(); } // what follows is a scene again, at its own speed
+}
+function flightTimeText(s){ s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600), two=x=>String(x).padStart(2,'0'); return (h?h+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60); }
 function animLoop(){
   const A=animState; if(!A||A.held) return;
   const now=performance.now();
-  const wallDt=clampWallDt(now-A.prevWall);
+  const wallDt=now-A.prevWall;
   A.prevWall=now;
-  A.virtT+=wallDt*animSpeed();
+  flightClockStep(A,wallDt,animSpeed());
   const t=A.virtT;
   try{ drawScene(t); }catch(e){ console.error('Animation error:',e); endAnim(); return; }
   if(t>=A.totalDur){ endAnim(true); return; }
