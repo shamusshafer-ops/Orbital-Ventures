@@ -7746,10 +7746,10 @@ function renderBenchLaunch(){
   const primaryHTML=readyView
     ? `<button class="launch" style="width:100%" onclick="launchFromHangar('${readyRec.id}','${readyRec.hullId}','${readyView.action.id}')" ${actionButtonAttrs(readyView.action)}>${readyView.check.ok?readyView.label:'Hull grounded'}</button>
        <div class="dim" style="font-size:12px;text-align:center;margin-top:4px">${esc(rocketName(readyRec.hullId))} is built and waiting in the hangar</div>${beforeFlyingHTML(m,readyRec)}${withOrderSpec(readyRec,()=>cutoffPanelHTML(readyRec))}
-       ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}
+       ${goNoGoHTML(gng,missionNetHTML(m,readyView.vehicle,readyView.simulation,gng.economics))}${withOrderSpec(readyRec,()=>flightCompareHTML())}
        <button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?'Or commit another build — '+fM(quote.cashNow)+' now':'Another build unavailable'}</button>`
     : `<button class="launch" ${sizePlan?'data-waiting ':''}style="width:100%" onclick="launch(false,null,'${launchAction.id}')" ${actionButtonAttrs(launchAction)}>${chk.ok?launchLabel:'Commit unavailable'}</button>
-    ${goNoGoHTML(sizePlan&&gng?Object.assign({},gng,{why:'this rocket falls short of the job'}):gng,quoteStages)}`; /* the brief above already gives the numbers */
+    ${goNoGoHTML(sizePlan&&gng?Object.assign({},gng,{why:'this rocket falls short of the job'}):gng,quoteStages)}${flightCompareHTML()}`; /* the brief above already gives the numbers */
   const onOrder=buildQueueList().find(o=>o.missionId===m.id), handoff=readyView?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('operations')">Review it in Operations →</button>`
     :onOrder?`<button class="btn ghost bench-handoff" type="button" onclick="setTab('production')">✓ On order. Follow it in Production →</button>`:'';
   const brief=benchBriefHTML(m,readyView?readyView.vehicle:v,readyView?readyView.simulation:sim,!!readyView,sizePlan);

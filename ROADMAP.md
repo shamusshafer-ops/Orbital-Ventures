@@ -66,6 +66,15 @@
   - *Done when:* pilot and autopilot share one flight model, a reload cannot replay a bad landing, and payment happens once. *Drop if:* the owner always chooses the autopilot.
 
 <a id="phase-3"></a>
+## True flight
+
+**Player outcome.** Whether my rocket reaches orbit is decided by flying it, with real gravity, air and speed, not by a sum beside the flight.
+
+- [ ] **OV-P1 · The new flight model, beside the old one.** *Built 2026-12-26; the owner is to try it.* `src/flight-model.js`: round turning Earth, 1976 standard air, drag by Mach number, boosters burning beside the core, steering to orbit. Checked against V-2, Saturn V and Falcon 9. Engineering has a trial panel that compares both; nothing in the game reads it.
+- [ ] **OV-P2 · The new model decides.** Only after the owner's word on OV-P1. It replaces the speed budget for reaching orbit. The game's own orbital designs have 200 to 1,400 m/s more to spare in it, so jobs, prices and the auto-designer need a new balance. Parts fixed outside and a chosen fairing must count in the drag first.
+- [ ] **OV-P3 · A rocket that can tip over.** Balance point, fins, engine swivel and wind.
+- [ ] **OV-P4 · Real orbits, reentry and landings through air.**
+
 ## Phase 3 — Company management
 
 **Player outcome.** A customer is a relationship and a promise competes for resources. Having cash creates choices.
@@ -180,3 +189,4 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-25 | Owner approved Honest flights ahead of OV-C6.5, after a design and engineering review | OV-F1 is next. Owner then approved programmable engine cutoff (OV-F2) and a piloted landing (OV-F3) to follow it |
 | 2026-12-22 | Owner added The Knock, an idea proposed by Claude: an engineer who may know something the odds do not | C6.7 and C6.8, beside The Quiet One. The real mechanic is trust: a company can teach its people to stay quiet. Build C6.7 small and judge it before the rest. |
 | 2026-12-25 | Owner asked for every branch to be brought into `main` as one version. It is for personal use, so file size and local storage do not matter for now; they will optimize later | `ov-b5-stations`, `blender-rocket-parts`, `outposts-assembly`, the July bench pass and the solar map notes are merged. Do not hold back art or features to save space |
+| 2026-12-26 | Owner asked for correct physics and approved a new flight model on its own branch, in JavaScript, beside the current one | OV-P1 is built on `ov-p1-flight-model`. The model reads nothing from the game, so it could move to another engine later |
