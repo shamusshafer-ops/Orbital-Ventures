@@ -107,7 +107,7 @@ function personnelLeadHTML(){
 function sitesLeadHTML(){
   const low=needsYouItems().filter(it=>String(it.key||'').startsWith('supply|')), next=FACILITY_DEFS.find(d=>!facilityBuilt(d.id)&&canFound(d.id).ok);
   if(low.length) return pageLeadHTML(low.map(it=>esc(it.label)).join('<br>'),'A site without provisions stops producing and its crew lives on reserves.',low.map(it=>{ const id=it.key.slice(7); return pageButton(`Supply ${facilityById(id).name}`,`goOutpost('${id}')`,true); }).join(''),'--bad');
-  if(next){ const cost=facilityFoundCost(next.id); return pageLeadHTML(`You can found ${esc(next.name)}`,`It costs ${fM(cost)}, takes ${next.foundMonths} months and leaves ${fM(round2(state.money-cost))}. A site also needs supply for as long as you run it.`,pageButton('Plan it on the board',next.body==='earth'?"setTab('station')":"setTab('base')")); }
+  if(next){ const cost=foundTotal(next.id); return pageLeadHTML(`You can found ${esc(next.name)}`,`It costs ${fM(cost)}, takes ${next.foundMonths} months and leaves ${fM(round2(state.money-cost))}. A site also needs supply for as long as you run it.`,pageButton('Plan it on the board',next.body==='earth'?"setTab('station')":"setTab('base')")); }
   const any=FACILITY_DEFS.some(d=>facilityBuilt(d.id));
   return pageLeadHTML(any?'Every site is supplied':'Nothing is built yet',any?'Expand a site below, or open it to manage modules and crew.':'Crewed Orbit unlocks the first station. Planning one costs nothing.',pageButton('Open the last board','openOutposts()'),any?'--ok':'');
 }

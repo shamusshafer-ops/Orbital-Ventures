@@ -9550,3 +9550,15 @@ The owner's rule: improvement is about materials getting tougher and lighter, an
 - **Changing your mind:** more is free, less costs three months of the difference. Kept leases renew every three years, 5% dearer up to three times.
 - **Measured (five years, ready-made outposts, the most they take):** a three-module station goes from about −$0.5M to +$0.2M a month and keeps a quarter of its science; a lunar hub earns $6.7M a month more.
 - **Not brought over from November:** Grand Programs and the lower payouts for deep-space firsts.
+
+## OV-C7.3 · Closing the operating cycle (2026-12-25)
+
+- **Measured first:** a Mars base on automatic resupply, with unlimited money, starved 40% of the time and was abandoned within 4 to 7 years unless it was Self-Sufficient. One ship could be under way at a time, and it carried what was missing on the day it left. Callisto and Titan were worse. Spares had the same fault. A mothballed hub still gave its discounts and jobs, and Mars return fuel needed no base on Mars.
+- **Supply lines** (`src/supply.js`): a ship is judged by the day it lands. Far bases get several at once, start with ships already on the way, and keep three months in hand for the longest delay. Spares follow the same rule.
+- **Shortage:** a fast ship (40% sooner, 2.5 times the price) or short rations (stores last two thirds longer, a quarter less work). "Needs you" and the Infrastructure page say when it runs out and when the next ship lands.
+- **Fuel made there:** each base has a tank (10 t, 25 more for each plant or depot module), filled before anything goes to the low-orbit depot. Moon and Mars return burns take the tonnes their own tanks lack. The Belt keeps its claim.
+- **One base feeds another:** a Self-Sufficient base supplies any base farther out at half the price, and burns its own fuel to do it. It is not faster: the distances are no shorter.
+- **Customers:** cargo that arrives at a closed outpost waits up to two years and is paid for once, when it opens; after that, or if the outpost is lost, half. Visitors who find it closed pay half.
+- **Closing and opening:** a closed outpost gives no discounts, tiers or jobs, and its people come home. Opening takes the crew's journey (three weeks near Earth, 7 months to Mars, almost 4 years to Titan) and costs 1% of its founding price more for each year shut, up to 25%. Repair crews for far bases travel too.
+- **After:** 45 campaigns of eight years at Mars, Callisto and Titan, every delay accepted: no hungry month, no base lost. A three-module Callisto lab loses about $0.5M a month; a full one earns about $14M.
+- **Limits:** supply ships ignore launch windows, as before. A ship's load is counted in months, so a base that grows while ships are under way is not short-changed.

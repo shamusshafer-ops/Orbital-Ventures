@@ -87,7 +87,8 @@ check('…once', state.rep===rep1);
   check('a mothballed base consumes no provisions and earns nothing over a month', f.supply===sup0);
   check('reactivating costs 10% of the founding price', near(reactivateCost('lunar_base'),facilityFoundCost('lunar_base')*0.1));
   const m1=state.money; reactivateFacility('lunar_base');
-  check('…and brings it back', !facilityMothballed('lunar_base') && near(state.money,m1-reactivateCost('lunar_base'),1e-6));
+  const paid=m1-state.money; check('…a crew is sent, and it stays closed until they land', facilityMothballed('lunar_base') && f.restart>absDay() && near(paid,facilityFoundCost('lunar_base')*0.1)); f.restart=absDay(); supplyDay();
+  check('…and brings it back', !facilityMothballed('lunar_base') && !f.restart && near(state.money,m1-paid,1e-6)); /* OV-C7.3 */
   const h=mothballHTML(def); check('the outpost panel offers the mothball control', /Mothball Lunar Base/.test(h)); }
 
 console.log(pass+'/'+(pass+fail)+' checks passed');

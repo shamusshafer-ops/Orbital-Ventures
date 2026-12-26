@@ -153,7 +153,7 @@ function gearList(fid){ const fs=facilityState(fid), out=[]; gearKeep(fid).forEa
 const spareCost=(fid,n)=>round2(SPARE_COST*n*bodyResupplyMult(facilityById(fid).body)*eraCostMult());
 const sparesComing=fs=>(fs.sparesDue||[]).reduce((n,s)=>n+s.n,0);
 function buySpares(fid,n,own){
-  if(!own&&!guardOrdinaryAction('Station spares')) return false; const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def) return false; gearKeep(fid); n=Math.min(n,stationFacts(fs,def.body).crates-(fs.spares||0)-sparesComing(fs)); const cost=spareCost(fid,Math.max(1,n)); if(n<1||state.money<cost) return false;
+  if(!own&&!guardOrdinaryAction('Station spares')) return false; const fs=facilityState(fid), def=facilityById(fid); if(!fs||!def) return false; gearKeep(fid); n=Math.min(n,sparesRoom(fid)); const cost=spareCost(fid,Math.max(1,n)); if(n<1||state.money<cost) return false;
   state.money=round2(state.money-cost); bookCash(-cost,'supply',`${def.name} spares`,fid); (fs.sparesDue=fs.sparesDue||[]).push({abs:absDay()+Math.max(20,logiTransitDays(def.body)),n}); if(!own){ log('note',`${def.name}: ${n} crate${n===1?'':'s'} of spares on the way (−${fM(cost)}).`); render(); } return true;
 }
 function keepSpares(fid,n){ const fs=facilityState(fid); if(!fs||!guardOrdinaryAction('Station spares')) return; gearKeep(fid); fs.keepSpares=Math.max(0,Math.min(stationFacts(fs).crates,n)); render(); }
@@ -173,8 +173,13 @@ function crewLeaves(fid,why){
 function loseCrewMember(id,place,story){ const p=personById(id); state.staff=(state.staff||[]).filter(s=>s.id!==id); if(p){ addMemorial(id,p.name,place,story); spawnReplacementFor(id); } if(state.assignedAstronaut===id) state.assignedAstronaut=null; }
 const returnCost=fid=>round2(2.5*bodyResupplyMult(facilityById(fid).body)*eraCostMult());
 function crewReturns(fid){ // a repair crew brings what it needs to breathe
-  if(!guardOrdinaryAction('Sending a crew')) return false; const fs=facilityState(fid), def=facilityById(fid); if(!fs||!fs.empty) return false; const down=gearList(fid).filter(g=>g.vital&&g.left<=0), cost=round2(returnCost(fid)+spareCost(fid,Math.max(1,down.reduce((n,g)=>n+g.big,0)))); if(state.money<cost) return false;
-  state.money=round2(state.money-cost); bookCash(-cost,'supply',`${def.name}, a new crew`,fid); for(const g of down){ fs.mends=(fs.mends||0)+1; Object.assign(fs.gear[g.i].parts[g.k][g.j],{left:gearLife(modGearOf(stationModuleDef(fs.gear[g.i].id)).gear[g.k].months,[fid,g.i,g.k,g.j,'m',fs.mends].join('|')),told:0}); } fs.empty=null; fs.supply=Math.max(fs.supply||0,3); log('ok',`${def.name}: ${stationOps(fs).crewManaged?'it is safe again, and ready for the crew you assign':'people are aboard again'} (−${fM(cost)}). ${down.length?'They mended what keeps them alive first.':''}`); render(); return true;
+  if(!guardOrdinaryAction('Sending a crew')) return false; const fs=facilityState(fid), def=facilityById(fid); if(!fs||!fs.empty||fs.restart) return false; const down=gearList(fid).filter(g=>g.vital&&g.left<=0), cost=round2(returnCost(fid)+spareCost(fid,Math.max(1,down.reduce((n,g)=>n+g.big,0)))); if(state.money<cost) return false;
+  state.money=round2(state.money-cost); bookCash(-cost,'supply',`${def.name}, a new crew`,fid);
+  if(lineFar(fid)){ fs.restart=absDay()+restartDays(fid); fs.lineWas=true; log('note',`${def.name}: a repair crew is on its way (−${fM(cost)}). It lands ${dayToDate(fs.restart)}, and supplies follow it.`); render(); return true; } // OV-C7.3
+  crewAboard(fid,down); log('ok',`${def.name}: ${stationOps(fs).crewManaged?'it is safe again, and ready for the crew you assign':'people are aboard again'} (−${fM(cost)}). ${down.length?'They mended what keeps them alive first.':''}`); render(); return true;
+}
+function crewAboard(fid,down){
+  const fs=facilityState(fid); for(const g of down){ fs.mends=(fs.mends||0)+1; Object.assign(fs.gear[g.i].parts[g.k][g.j],{left:gearLife(modGearOf(stationModuleDef(fs.gear[g.i].id)).gear[g.k].months,[fid,g.i,g.k,g.j,'m',fs.mends].join('|')),told:0}); } fs.empty=null; fs.supply=Math.max(fs.supply||0,3);
 }
 const returnPrice=fid=>round2(returnCost(fid)+spareCost(fid,Math.max(1,gearList(fid).filter(g=>g.vital&&g.left<=0).reduce((n,g)=>n+g.big,0))));
 /* Once a month: spares arrive, things wear, the crew mends what it can, and what it cannot is told in time. */
@@ -184,7 +189,7 @@ function gearTick(fid){
   for(const g of gearList(fid)){ const G=modGearOf(stationModuleDef(fs.gear[g.i].id)), x=G.fixed, rate=(1+(hazard-1)*(1-Math.min(.7,x.guard||0)))*hot*care*(g.out?1-Math.min(.45,x.plate||0):1); if(g.c.left<=0) continue; g.c.left=Math.max(0,Math.round((g.c.left-rate)*100)/100); g.left=g.c.left;
     if(g.left<=GEAR_TOLD&&!g.c.told){ g.c.told=1; if(fs.selfMend===false||mendWhy(fid,g)) log('note',`${def.name}: the ${g.name.toLowerCase()} in the ${g.where} is wearing out. About ${craftMonths(g.left)} left.`); }
     if(fs.selfMend!==false&&g.left<=1&&mendGear(fid,g,true)) continue; if(g.left<=0) log('bad',`${def.name}: the ${g.name.toLowerCase()} in the ${g.where} has failed. ${mendWhy(fid,g)}`); }
-  if(fs.selfMend!==false) for(const g of gearList(fid)) if(g.left<=0) mendGear(fid,g,true); const short=fs.keepSpares-fs.spares-sparesComing(fs); if(short>0) buySpares(fid,short,true);
+  if(fs.selfMend!==false) for(const g of gearList(fid)) if(g.left<=0) mendGear(fid,g,true); sparesMonth(fid);
   const N=stationFacts(fs,def.body); if(!N.people||N.people<=N.breath){ if(fs.thin) log('ok',`${def.name}: the air is good again.`); fs.thin=0; return; } fs.thin=(fs.thin||0)+1; const left=N.reserve-fs.thin, why=!N.lit?'the power failed and the air with it':N.air<N.people?'the air could no longer be cleaned':'the oxygen ran out';
   if(left<0) crewLeaves(fid,why); else log('bad',`${def.name}: ${stationWarnings(fs,def.body)[0].text} Bottled air for ${left<1?'less than a month':craftMonths(left)}. ${N.seats>=N.people?'The lifeboat is ready.':N.seats?`Lifeboat seats for only ${N.seats}.`:'There is no lifeboat.'}`);
 }

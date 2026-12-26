@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v111 — OV-C7.3 the operating cycle
+
+On each facility: `from` (the outpost that feeds it; absent is Earth), `ration` (short rations), `tank` (tonnes made there and kept), `restart` (the day a crew lands to open it
+again), `closed` (the day it was mothballed), `lineWas` (it was kept supplied before), `lineBroke` (told once that a ship could not be paid). `held` (`[{id, site, name, customer,
+pay, until}]`) is customers' cargo that waits at a closed outpost. A flight's `ctx.localFuel` (`{site, tons}`) is fuel set aside for its way home. Offers for the Moon carry `site`.
+Several `logistics` flights may head for the same outpost. A v110 save opens with empty tanks, and far bases get their first extra ships in the month after.
+
 ## v110 — OV-B7 outpost tenants
 
 `leases` (`{tenant: {site, q, rate, since, until, due, got, short, weak, times, paid, last}}`), `leaseAway` (`{tenant: month they will talk again}`) and `leaseTold`

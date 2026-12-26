@@ -1665,7 +1665,7 @@ const CONTRACT_ARCHETYPES=[
     req:st=>typeof baseTier==='function' && baseTier('lunar_base')>=2,
     weight:st=>1+0.5*baseTier('lunar_base'),
     build:eraIdx=>{ const days=8+Math.floor(campaignRandom()*7), crew=2;
-      return { name:'Lunar Base Crew Exchange', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'deep_space', body:'moon',
+      return { name:'Lunar Base Crew Exchange', site:'lunar_base', reqDv:9400, payload:0, crew, days, minRep:0, reqResearch:'deep_space', body:'moon',
         modules:['lv','transfer','crew'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'},{name:'Trans-Earth Injection', dv:900, by:'transfer'}],
         payout:round2((32+4*eraIdx)*0.6*(1+0.1*(baseTier('lunar_base')-2))), rep:10,
@@ -1674,7 +1674,7 @@ const CONTRACT_ARCHETYPES=[
     req:st=>typeof baseTier==='function' && baseTier('lunar_base')>=2,
     weight:st=>1+0.5*baseTier('lunar_base'),
     build:eraIdx=>{ const payload=round2(2+Math.floor(campaignRandom()*4));
-      return { name:'Lunar Base Science Cargo', reqDv:9400, payload, crew:0, days:5, minRep:0, reqResearch:'deep_space', body:'moon',
+      return { name:'Lunar Base Science Cargo', site:'lunar_base', reqDv:9400, payload, crew:0, days:5, minRep:0, reqResearch:'deep_space', body:'moon',
         modules:['lv','transfer'],
         profile:[{name:'Ascent to LEO', dv:9400, by:'lv'},{name:'Trans-Lunar Injection', dv:3120, by:'transfer'},{name:'Lunar Orbit Insertion', dv:900, by:'transfer'}],
         payout:round2((16+2.5*eraIdx)*0.6*(1+0.1*(baseTier('lunar_base')-2))+payload*1.5), rep:6,

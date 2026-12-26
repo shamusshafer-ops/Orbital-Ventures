@@ -325,8 +325,9 @@ function needsYouItems(){
     if(rescueService()&&rescueService().work&&rescueService().work.held) add('🛟','Rescue Service work is on hold',()=>setTab('sites'),'var(--warn)','rescue-held');
     for(const inv of (state.investigations||[]).filter(x=>x.status==='open'&&!x.program).slice(-2))
       add('🔍',`Investigation open — ${(SUBSYS_LABEL[inv.sub]||inv.sub).toLowerCase()} (${inv.mName})`,()=>{ setTab('bench'); coachPulse(`[data-inv="${inv.id}"]`); },'var(--warn)','inv|'+inv.id);
+    for(const d of FACILITY_DEFS){ const why=facilityBuilt(d.id)&&lineTrouble(d.id); if(why) add('📦',`${d.name} ${why}`,()=>goOutpost(d.id),'var(--bad)','supply|'+d.id); } // OV-C7.3
     for(const id of Object.keys(state.leases||{})) if(leaseOf(id).short) add('🤝',`${leaseDef(id).tenant} are not getting what they rent at ${facilityById(leaseOf(id).site).name}`,()=>goOutpost(leaseOf(id).site),'var(--warn)');
-    for(const id of Object.keys(state.facilities||{})){ if(!facilityBuilt(id)) continue; const mf=supplyManifest(id,12);
+    for(const id of Object.keys(state.facilities||{})){ if(!siteOpen(id)||out.some(i=>i.key==='supply|'+id)) continue; const mf=supplyManifest(id,12);
       if(mf&&mf.shortfall!=null&&mf.shortfall-absDay()<=90) add('📦',`${facilityById(id).name} runs out of provisions ${dayToDate(mf.shortfall)}`,()=>goOutpost(id),'var(--bad)','supply|'+id); }
     const m=curMission();
     if(m&&isMajorFlight(m)){ const tm=plannedTeam(m), tired=[tm.director,...CONSOLE_SEATS.map(x=>tm.console[x.key])].filter(id=>id&&staffFatigue(id)>=60);
@@ -527,7 +528,7 @@ function tabAlerts(){
   // Station: standing resupply shortfall — any built facility starved or ≤2 months of provisions with
   // no shipment already en route. (Replaces a call to resupplyShortfall(), a function that never
   // existed — the typeof guard meant this badge silently never fired. Audit 2026-07-13, M1.)
-  try{ if(FACILITY_DEFS.some(d=>facilityBuilt(d.id) && !resupplyInTransit(d.id) && (facilityStarved(d.id) || facilitySupply(d.id)<=2))) a.station.push('Resupply shortfall'); }catch(e){}
+  try{ if(FACILITY_DEFS.some(d=>facilityBuilt(d.id) && (lineTrouble(d.id) || !lineFar(d.id) && siteOpen(d.id) && !resupplyInTransit(d.id) && facilitySupply(d.id)<=2))) a.station.push('Resupply shortfall'); }catch(e){}
   return a;
 }
 function renderTabBadges(){
@@ -7928,9 +7929,10 @@ function renderProfileReadout(m){
   const legRows=sim.legs.map(l=>{
     const VEHICLE_LABEL={transfer:'transfer stage',descent:'descent stage',ascent:'ascent stage'};
     let detail;
-    if(l.isru) detail=`<span style="color:var(--ok)">${l.isru}</span> covers this burn — no carried propellant spent`;
+    if(l.isru) detail=l.local?`<span style="color:var(--ok)">${l.local.tons.toFixed(1)} t made at ${esc(facilityById(l.local.site).name)}</span>, of ${l.local.have.toFixed(1)} t in its tank`:`<span style="color:var(--ok)">${l.isru}</span> covers this burn — no carried propellant spent`;
     else if(l.by==='lv') detail=`LV lofts ${l.mass.toFixed(1)} t · capacity ${fI(l.cap)} m/s${l.twr?` · TWR ${l.twr.toFixed(2)}`:''}`;
     else detail=`${VEHICLE_LABEL[l.by]||l.by} pushes ${l.mass.toFixed(1)} t · tank gives ${fI(l.cap)} m/s${l.ga?` · <span style="color:var(--ok)">gravity assist −8%</span>`:''}`;
+    if(!l.isru&&l.local) detail+=`. <span style="color:var(--warn)">${esc(localFuelText(l.local))}</span>`;
     const depotNote = (l.name==='Ascent to LEO' && state.depotUse>0) ? ` · <span style="color:var(--readout)">+${state.depotUse.toFixed(1)} t from depot after this leg</span>` : '';
     const phasingNote = l.phasingDv ? ` · <span style="color:var(--warn)">+${fI(l.phasingDv)} m/s rendezvous phasing — this mission's plane doesn't match the depot's</span>` : '';
     return `<div class="leg ${l.pass?'':'bad'}">
@@ -11968,7 +11970,7 @@ function manifestHTML(facId){
   const span=[12,24,36].map(n=>`<a href="#" onclick="state.manifestMonths=${n};render();return false" style="color:${mf.months===n?'var(--ink)':'var(--readout)'};${mf.months===n?'font-weight:700':''}">${n}</a>`).join(' · ');
   return `<div class="manifest" data-fac="${facId}" style="margin-top:10px;border:1px solid var(--line);border-radius:5px;padding:7px 9px;font-size:12px">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="mission-tag" style="margin:0">Supply manifest</div><span class="dim" style="font-size:11px">months: ${span}</span></div>
-    <div style="margin-top:3px">Provisions <b>${mf.stockNow.toFixed(1)} mo</b> on hand, −${mf.drain}/mo · ${head}</div>
+    <div style="margin-top:3px">Provisions <b>${mf.stockNow.toFixed(1)} mo</b> on hand, −${round2(mf.drain)}/mo · ${head}</div>
     <div style="display:flex;gap:1px;height:24px;margin-top:5px" aria-label="Projected provisions by month">${cells}</div>
     <div style="font-size:11px;margin-top:5px;line-height:1.5">${ev||'<span class="dim">Nothing scheduled.</span>'}</div>
     <div style="font-size:11px;margin-top:5px">${split}</div>
@@ -11991,8 +11993,9 @@ function outpostSwitcherHTML(currentId){
 /* Phase 7: mothball / reactivate — cut a facility's carrying cost to zero when cash is short */
 function mothballHTML(def){
   if(!facilityBuilt(def.id)) return '';
-  if(facilityMothballed(def.id)) return `<div class="flag warn" style="margin-top:8px">⏸ Mothballed — no output, no carrying cost. <button class="btn" style="margin-left:6px" onclick="reactivateFacility('${def.id}')" ${state.money>=reactivateCost(def.id)?'':'disabled'}>Reactivate · ${fM(reactivateCost(def.id))}</button></div>`;
-  return `<div class="dim" style="font-size:12px;margin-top:8px">Short of cash? <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="mothballFacility('${def.id}')" title="Safe the systems and stand the crew down: no output, no opex, no provisions consumed. Reactivating costs ${fM(reactivateCost(def.id))}.">⏸ Mothball ${esc(def.name)}</button></div>`;
+  if((facilityState(def.id)||{}).restart) return `<div class="flag warn" style="margin-top:8px">A crew is on its way. It opens ${dayToDate(facilityState(def.id).restart)}, with ${facilitySupplyMonths(def.id)} months of supplies in the stores${shipsTo(def.id).length?` and ${shipsTo(def.id).length} more ship${shipsTo(def.id).length===1?'':'s'} on the way`:''}.</div>`;
+  if(facilityMothballed(def.id)) return `<div class="flag warn" style="margin-top:8px">⏸ Mothballed — no output, no carrying cost. <button class="btn" style="margin-left:6px" onclick="reactivateFacility('${def.id}')" ${state.money>=reactivateCost(def.id)?'':'disabled'}>Reactivate · ${fM(reactivateCost(def.id))}</button> <span class="dim">Opens ${restartDays(def.id)>60?`in ${craftMonths(restartDays(def.id)/30)}`:'in three weeks'}. The price rises 1% of its founding cost a year.</span></div>`;
+  return `<div class="dim" style="font-size:12px;margin-top:8px">Short of cash? <button class="btn ghost" style="font-size:12px;padding:2px 8px" onclick="mothballFacility('${def.id}')" title="Safe the systems and stand the crew down: no output, no opex, no provisions consumed, and no discounts, tenants or jobs from it. Reactivating costs ${fM(reactivateCost(def.id))} and takes ${craftMonths(restartDays(def.id)/30)}.">⏸ Mothball ${esc(def.name)}</button></div>`;
 }
 /* Phase 4: the base's progression ladder — where it is, what the next tier needs, what it would give */
 function baseTierLadderHTML(def,fs){
@@ -12053,7 +12056,7 @@ function renderStationFacilityStats(built, cur, focusId, focusFn){ // E1.8: base
       ${cell('Resupply', fM(resupplyCostFull(def.id)/FAC_SUPPLY_MONTHS)+'/mo', `${fM(resupplyCostFull(def.id))} a full ${FAC_SUPPLY_MONTHS}-mo load${facilityGreenhouses(fs)?' · '+facilityGreenhouses(fs)+' greenhouse':''}`)}
       ${cell('Running cost', fM(facilityOpex(def.id))+'/mo', pr.income>=facilityOpex(def.id)?'income covers it':`${fM(facilityOpex(def.id)-pr.income)}/mo short`)}
     </div>
-    ${stationHealthHTML(def,fs)}${manifestHTML(def.id)}    ${pw.net<0?`<div class="flag warn">△ Power-starved — production running at 60%. Dock a Solar Power Truss.</div>`:''}
+    ${stationHealthHTML(def,fs)}${supplyLineHTML(def,fs)}${manifestHTML(def.id)}    ${pw.net<0?`<div class="flag warn">△ Power-starved — production running at 60%. Dock a Solar Power Truss.</div>`:''}
     ${crew.req>crew.cap?`<div class="flag warn">△ Under-crewed (${crew.cap}/${crew.req}) — output at ${Math.round(crew.factor*100)}%. Dock a Habitat (each adds 3 crew).</div>`:''}
     ${list.length>=facilityPortCap(fs,def)?`<div class="flag warn">△ All ${facilityPortCap(fs,def)} ports occupied — a Docking Node adds 3 more.</div>`:''}
     ${mothballHTML(def)}${baseTierLadderHTML(def,fs)}${synHTML}${crewHTML}${contractHTML}${dockHTML}`;
@@ -12596,8 +12599,7 @@ function mapAssetModel(){
     get(def.body).facility={def, fs, health:facilityHealth(def,fs), modules:facilityModuleList(fs).length};
   });
   // ISRU plants come online with their research after reaching the body
-  if(state.research.lunar_isru) get('moon').isru=true;
-  if(state.research.mars_isru)  get('mars').isru=true;
+  for(const d of FACILITY_DEFS) if(isSurfaceBase(d)&&siteOpen(d.id)&&modHas(facilityModuleList(facilityState(d.id)),'isru_plant')) get(d.body).isru=true; // OV-C7.3: a plant, not only the knowledge
   if(state.research.belt_volatiles) get('belt').isru=true;
   if((state.depot||0)>0.05) get('earth').depotT=round2(state.depot);
   if((state.pgmRoyalty||0)>0) get('belt').beltClaim=true;
@@ -12872,7 +12874,7 @@ function bodyCardHTML(){
   const routePills=[];
   if(r.depotResearch) routePills.push(`<span class="pill ${r.depotTons>0?'ok':''}">LEO depot · ${r.depotTons>0?r.depotTons.toFixed(1)+' t ready':'empty'}</span>`);
   else routePills.push(`<span class="pill lock">LEO depot · research orbital_depot</span>`);
-  if(r.isru) routePills.push(`<span class="pill ${r.isru.online?'ok':'lock'}" title="${r.isru.research}">${r.isru.label} · ${r.isru.online?'online (free '+r.isru.leg+')':'locked'}</span>`);
+  if(r.isru) routePills.push(`<span class="pill ${r.isru.online?'ok':'lock'}" title="${r.isru.research}">${r.isru.label} · ${!r.isru.known?'locked':!r.isru.site?'online (free '+r.isru.leg+')':r.isru.online?r.isru.tons.toFixed(1)+' t ready':'needs a working '+facilityById(r.isru.site).name}</span>`);
   const transferLine = plan.transferLeg
     ? `<div class="sub" style="margin-top:6px">Transfer opportunity: <b>${plan.transferLeg.label}</b> — ${fI(plan.transferLeg.dv)} m/s${plan.anyWindows?' · window-dependent':''}.</div>` : '';
   const nextWinLine = plan.nextWindow
@@ -13113,7 +13115,7 @@ function renderInfrastructure(){
         </div>
         <div class="metrics">
           <div class="metric"><div class="k">Income</div><div class="v" style="color:var(--ok)">+${fM(pr.income)}/mo</div></div>
-          ${pr.fuel>0?`<div class="metric"><div class="k">Propellant → depot</div><div class="v">+${yours(def,'fuel').toFixed(1)} t/mo</div></div>`:''}
+          ${pr.fuel>0?`<div class="metric"><div class="k">Propellant → ${(fs.tank||0)<tankMax(def.id)-.05?'its tank':'depot'}</div><div class="v">+${yours(def,'fuel').toFixed(1)} t/mo</div>${tankMax(def.id)?`<div class="dim" style="font-size:12px">${(fs.tank||0).toFixed(1)} of ${tankMax(def.id)} t in its tank</div>`:''}</div>`:''}
           <div class="metric"><div class="k">Science</div><div class="v" style="color:var(--readout)">+${yours(def,'sci').toFixed(1)} ⚛/mo</div></div>
           ${leasesAt(def.id).length?`<div class="metric"><div class="k">Tenants</div><div class="v" style="color:var(--ok)">+${fM(leasesAt(def.id).reduce((s,id)=>s+leasePays(id),0))}/mo</div></div>`:''}
           <div class="metric"><div class="k">Prestige</div><div class="v">+${pr.rep.toFixed(1)}/mo</div></div>
@@ -13121,12 +13123,12 @@ function renderInfrastructure(){
         </div>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button class="btn" style="flex:1" onclick="goOutpost('${def.id}')">Modules and crew</button>
-          <button class="btn" style="flex:1" onclick="${orbitalVisit?`flyStationVisit('${def.id}','resupply',false)`:`resupplyFacility('${def.id}')`}" ${rsReady?'':'disabled'}>${orbitalVisit&&pendingStationVisit(def.id,'resupply')?'📦 Resupply visit planned':(resupplyInTransit(def.id)?'📦 Resupply en route':(facilitySupply(def.id)>=supplyMax(def.id)?'Fully provisioned':`${orbitalVisit?'Fly resupply':'Resupply'} · ${fM(rsC)}`))}</button>
+          <button class="btn" style="flex:1" onclick="${orbitalVisit?`flyStationVisit('${def.id}','resupply',false)`:`resupplyFacility('${def.id}')`}" ${rsReady?'':'disabled'}>${orbitalVisit&&pendingStationVisit(def.id,'resupply')?'📦 Resupply visit planned':(!lineFar(def.id)&&resupplyInTransit(def.id)?'📦 Resupply en route':((lineFar(def.id)?shipLoad(def.id)<LINE_LEAST:facilitySupply(def.id)>=supplyMax(def.id))?(shipsTo(def.id).length?`${shipsTo(def.id).length} ship${shipsTo(def.id).length===1?'':'s'} on the way`:'Fully provisioned'):`${orbitalVisit?'Fly resupply':'Resupply'} · ${fM(rsC)}`))}</button>
           <button class="btn" style="flex:1" onclick="expandFacility('${def.id}')" ${canEx?'':'disabled'}>Expand → ${fs.modules+1} · ${fM(ec)} · ${em} mo</button>
         </div>
         ${canEx?'':affordWidgetHTML(ec)}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px">
-          <span class="dim" title="When on, this base automatically reorders resupply the moment its provisions fall to ${supplyOrderAt(def.id)} months or below — same cost, market price and en-route gate as clicking Resupply yourself. It can spend during a fuel-price spike, so watch the log.">Auto-resupply</span>
+          <span class="dim" title="When on, this base automatically ${lineFar(def.id)?'sends a supply ship whenever its stores would be low on the day it lands, several at once if need be. Each costs the same as sending it':`reorders resupply the moment its provisions fall to ${supplyOrderAt(def.id)} months or below — same cost and market price as clicking Resupply`} yourself. It can spend during a fuel-price spike, so watch the log.">Auto-resupply</span>
           <button class="btn ghost" style="font-size:12px;padding:4px 10px;${fs.autoResupply?'border-color:var(--ignite);color:var(--ignite)':''}" onclick="toggleAutoResupply('${def.id}')">${fs.autoResupply?'On ✓':'Off'}</button>
         </div>
         ${facilitySupply(def.id)>=supplyMax(def.id)?'':'<div class="dim" style="font-size:11px;margin-top:4px">Resupply cost incl. propellant at market rate.</div>'}
@@ -13137,9 +13139,9 @@ function renderInfrastructure(){
     return `<div class="card" style="margin-bottom:12px;opacity:${reqDone?1:0.7}">
       <div class="mission-name" style="font-size:15px"><span style="color:${def.color}">${def.icon} ${def.name}</span> ${reqDone?'<span class="pill">foundable</span>':`<span class="pill lock">needs ${reqName}</span>`}</div>
       <div class="sub" style="margin:2px 0 8px">${def.blurb}</div>
-      <div class="dim" style="font-size:12px;margin-bottom:8px">Found at ${bodyName}: ${fM(facilityFoundCost(def.id))}${hubDiscountFor(def.id)?' (staged from your Logistics Hub, −30%)':''} · ${def.foundMonths} mo. Then expand it module by module — it produces income and propellant, and makes missions to ${bodyName} cheaper and more reliable, forever.</div>
-      ${reqDone?coreChoiceHTML(def):''}<button class="btn launch" onclick="foundFacility('${def.id}')" ${chk.ok?'':'disabled'}>${chk.ok?`Establish ${def.name} · ${fM(coreCost(def.id))}`:chk.why}</button>
-      ${(reqDone&&!chk.ok&&state.money<coreCost(def.id))?affordWidgetHTML(coreCost(def.id)):''}
+      <div class="dim" style="font-size:12px;margin-bottom:8px">Found at ${bodyName}: ${fM(facilityFoundCost(def.id))}${hubDiscountFor(def.id)?' (staged from your Logistics Hub, −30%)':''} · ${def.foundMonths} mo. ${aheadCost(def.id)?`Another ${fM(aheadCost(def.id))} sends ${aheadShips(def.id).length} supply ship${aheadShips(def.id).length===1?'':'s'} ahead, because one takes ${craftMonths(shipDays(def.id)/30)} to get there. `:''}Then expand it module by module — it produces income and propellant, and makes missions to ${bodyName} cheaper and more reliable, forever.</div>
+      ${reqDone?coreChoiceHTML(def):''}<button class="btn launch" onclick="foundFacility('${def.id}')" ${chk.ok?'':'disabled'}>${chk.ok?`Establish ${def.name} · ${fM(foundTotal(def.id))}`:chk.why}</button>
+      ${(reqDone&&!chk.ok&&state.money<foundTotal(def.id))?affordWidgetHTML(foundTotal(def.id)):''}
     </div>`;
   });
   /* built first, then what could be founded; the rest folds away */

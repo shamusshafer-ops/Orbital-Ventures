@@ -963,10 +963,10 @@ function tickContinuousDay(){
     const factor=facilitySupplyFactor(fid)*crisisFacilityMult(), pr=facilityProduction(facilityById(fid), facilityState(fid)); // B4: an ISRU Supply Shock crisis cuts every stream this facility produces
     state.money+=perDay(pr.income*factor); bookFlow(perDay(pr.income*factor),'sites'); state.rep+=perDay(pr.rep*factor);
     const left=leaseDay(fid,pr,factor); /* OV-B7: tenants are served first */
-    if(left.fuel>0) state.depot+=perDay(left.fuel);
+    if(left.fuel>0) state.depot+=tankFill(fid,perDay(left.fuel)); /* OV-C7.3: its own tank first */
     if(left.sci>0) state.science=(state.science||0)+perDay(left.sci);
   }
-  leaseDue();
+  leaseDue(); supplyDay();
   { const ss=sciStaffMonthly(); if(ss>0) state.science=(state.science||0)+perDay(ss); } /* spine step 8: the Science Division produces science directly */
   // Gate 3 support is an expense-side daily offset, never an upfront cash
   // grant. Applying it here—before the daily insolvency check—makes its 90-day
@@ -981,15 +981,13 @@ function tickMonthlyBoundary(){
     craftTick(); // OV-B3: what you built and sent up
     tickPassiveContracts(); // passive-income contracts pay monthly, then age toward expiry/cooldown
     leaseTick(); // OV-B7: outpost tenants pay for the month
+    supplyMonth(); // OV-C7.3: lines to bases being reopened, and cargo that waited
     tickScienceProgram(); // E1.7: space telescope standing program — monthly drip + discovery-event roll
     for(const fid in (state.facilities||{})){ // M17: facility bookkeeping — supply drain + starvation/abandon (production payout is now the daily flow in tickContinuousDay)
       if(!facilityBuilt(fid)||facilityMothballed(fid)||facilityState(fid).empty) continue; /* Phase 7: mothballed or empty — no provisions consumed, no starvation */
       const fdef=facilityById(fid), fst=facilityState(fid);
       fst.supply=Math.max(0,(fst.supply!=null?fst.supply:FAC_SUPPLY_MONTHS)-facilitySupplyDrain(fid)); // CE4(b): consume a month of provisions
-      if(fst.autoResupply && facilitySupply(fid)<=supplyOrderAt(fid) && canResupply(fid).ok){ // 2.4: auto-reorder — same gate/cost/lifecycle as a manual click; canResupply blocks a second order in transit + the money-gate
-        log('note',`${fdef.icon} ${fdef.name}: auto-resupply triggered — supply at ${facilitySupplyMonths(fid)} mo of provisions.`);
-        resupplyFacility(fid); // instant (LEO/Moon) tops fst.supply back to full before the starvation check below; Mars launches a shipment and keeps draining
-      }
+      if(fst.autoResupply) lineMonth(fid); // 2.4 auto-reorder, OV-C7.3: near Earth it fills the stores before the check below; a far base has the next ship sent in time
       if(fst.supply<=0) rescueSite(fid); /* OV-C5.3 */
       if(fst.supply<=0){ // CE4(b): an unsupplied crewed outpost decays — rep/politics bleed, then crew evacuate a module
         fst.starvedMonths=(fst.starvedMonths||0)+1;
@@ -2939,7 +2937,7 @@ function baseTierFor(def, fs){
   if(list.length>=8) t=5;
   return t;
 }
-function baseTier(id){ const def=facilityById(id), fs=facilityState(id); return facilityBuilt(id)?baseTierFor(def,fs):0; }
+function baseTier(id){ const def=facilityById(id), fs=facilityState(id); return siteOpen(id)?baseTierFor(def,fs):0; } /* OV-C7.3: a closed base offers nothing */
 function baseTierResupplyMult(t){ return t>=4?0.5:t>=3?0.75:1; }
 /* ---------- Eval follow-up #6 (2026-12-22): station tiers ----------
    A station's modules each earned less than they cost to run and never changed what the station WAS. Like a base, its tier is
@@ -3015,7 +3013,7 @@ function facilityProduction(def, fs){
 // home-field bonus for missions to a body that hosts one of your bases
 function facilityBonus(body){
   const def=FACILITY_DEFS.find(f=>f.body===body);
-  if(!def || !facilityBuilt(def.id)) return {buildDiscount:0, relBump:0};
+  if(!def || !siteOpen(def.id)) return {buildDiscount:0, relBump:0};
   const mod=Math.max(1, facilityState(def.id).modules||1);
   return {buildDiscount:Math.min(0.25, 0.05*mod)+(baseTier(def.id)>=3?0.10:0), relBump:Math.min(0.03, 0.008*mod)}; /* Phase 4: an Industrial Base builds the hardware it needs on-site */
 }
@@ -3065,9 +3063,9 @@ function bodyResupplyMult(body){ return BODY_RESUPPLY_MULT[body]||1; }
 const LOGI_TRANSIT_DAYS={earth:0, moon:4, mars:210, callisto:1000, titan:1400}; // C8: an outer-system resupply is a multi-year commitment — the base must be provisioned for the wait, which is the real difficulty of holding one
 function logiTransitDays(body){ return LOGI_TRANSIT_DAYS[body]||0; }
 function facilitySupply(id){ const fs=facilityState(id); if(!fs) return 0; return fs.supply!=null?fs.supply:FAC_SUPPLY_MONTHS; } // legacy facilities default to fully provisioned
-function facilitySupplyDrain(id){ return 1+leaseEats(id); } // one month of provisions consumed per calendar month, and what a hub's guests eat (OV-B7)
+function facilitySupplyDrain(id){ return (1+leaseEats(id))*((facilityState(id)||{}).ration?RATION_EATS:1); } // one month of provisions consumed per calendar month, and what a hub's guests eat (OV-B7)
 function facilityStarved(id){ return facilityBuilt(id) && facilitySupply(id)<=0; }
-function facilitySupplyFactor(id){ return facilityStarved(id)?FAC_STARVE_PROD:1; } // starved bases run at reduced output
+function facilitySupplyFactor(id){ return facilityStarved(id)?FAC_STARVE_PROD:(facilityState(id)||{}).ration?RATION_WORK:1; } // starved bases run at reduced output
 function facilitySupplyMonths(id){ return Math.round(facilitySupply(id)/facilitySupplyDrain(id)); } // months of runway remaining
 // Slice 2.2: resupply cost now floats with the live propellant market and cryo boil-off.
 const LOGI_FUEL_FRAC=0.45;           // fraction of a resupply's cost that is propellant (rest: food/spares/crew consumables)
@@ -3081,7 +3079,7 @@ function boiloffMargin(months, controlled){ // extra-propellant factor needed to
   return 1/(1-frac);
 }
 const FUEL_BUY_BASE=round2(FUEL_BASE*(1+FUEL_SPREAD)); // baseline buy price the flat resupply cost implicitly assumed
-function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=isSurfaceBase(def)?baseTierResupplyMult(baseTierFor(def,fs)):(stationTierFor(def,fs)>=3?0.75:1); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-stationFacts(fs,def.body).cut); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
+function resupplyCostFull(id,as){ const def=facilityById(id), fs=as||facilityState(id); if(!def||!fs) return 0; const mod=Math.max(1,fs.modules||1); const fission=state.research.surface_fission_power?0.75:1; /* a base that makes its own power ships fewer consumables */ const tierMult=isSurfaceBase(def)?baseTierResupplyMult(baseTierFor(def,fs)):(stationTierFor(def,fs)>=3?0.75:1); /* Phase 4: industrial / self-sufficient bases ship less */ const grn=Math.max(0.5, 1-stationFacts(fs,def.body).cut); /* greenhouses grow food on-site */ const feedMod=Math.max(1, mod-facilityGreenhouses(fs)); /* a greenhouse feeds itself */
   const base=FAC_RESUPPLY_PER_MODULE*feedMod*bodyResupplyMult(def.body)*hazardResupplyMult(def.body)*fission*grn*tierMult; // pre-2.2 flat cost; C8: hostile environments cost more to sustain (inert at hazard 0, i.e. every pre-C8 body)
   // 2.2: fold in the live fuel market (marketRatio) and cryo boil-off margin (boiloffRatio) on the propellant fraction only.
   const marketRatio=fuelBuyPrice()/FUEL_BUY_BASE;                         // 1.0 at baseline fuel price → neutral
@@ -3090,28 +3088,29 @@ function resupplyCostFull(id){ const def=facilityById(id), fs=facilityState(id);
   const boiloffRatio=boiloffMargin(months, controlled)/boiloffMargin(months, false); // 1.0 without cryo (base assumes uncontrolled); <1 with cryo → discount
   return round2(base*(1-LOGI_FUEL_FRAC + LOGI_FUEL_FRAC*marketRatio*boiloffRatio));
 }
-function resupplyCost(id){ const missing=Math.max(0, supplyMax(id)-facilitySupply(id)); return round2(resupplyCostFull(id)*(missing/FAC_SUPPLY_MONTHS)); } // pay for what you actually ship up
-// Slice 2.1: a resupply shipment already in cruise toward this facility (Mars only, in practice)
+function resupplyCost(id,fast){ const load=shipLoad(id,fast); return round2(resupplyCostFull(id)*(load/FAC_SUPPLY_MONTHS)*(feedsNow(id,load)?FEED_PRICE:1)*(fast?LINE_FAST_PRICE:1)); } // pay for what you actually ship up
+// Slice 2.1: a resupply shipment already in cruise toward this facility. OV-C7.3: a far base has several, see shipsTo()
 function resupplyInTransit(id){ return (state.activeFlights||[]).find(f=>f&&f.kind==='logistics'&&f.facId===id)||null; }
 // 2.3: every resupply shipment still genuinely in cruise (not yet at its arrival) — the reqLogi gate + mishap target pool
 function logiFlightsInTransit(){ return (state.activeFlights||[]).filter(f=>f&&f.kind==='logistics'&&f.deferred&&absDay()<(f.arriveAbs||0)); }
-function canResupply(id){
+function canResupply(id,fast){
   if(!facilityBuilt(id)) return {ok:false,why:'No facility.'};
-  if(facilityMothballed(id)) return {ok:false,why:'Mothballed — reactivate it first.'};
-  if(resupplyInTransit(id)) return {ok:false,why:'Resupply en route.'}; // 2.1: one shipment in flight at a time
-  if(facilitySupply(id)>=supplyMax(id)) return {ok:false,why:'Fully provisioned.'};
-  if(state.money<resupplyCost(id)) return {ok:false,why:'Not enough capital.'};
+  if(facilityMothballed(id)&&!facilityState(id).restart) return {ok:false,why:'Mothballed — reactivate it first.'};
+  if(!lineFar(id)&&resupplyInTransit(id)) return {ok:false,why:'Resupply en route.'}; // near Earth, one shipment at a time
+  if(lineFar(id)?shipLoad(id,fast)<LINE_LEAST:facilitySupply(id)>=supplyMax(id)) return {ok:false,why:lineFar(id)?'The stores will still be full when it lands.':'Fully provisioned.'};
+  if(state.money<resupplyCost(id,fast)) return {ok:false,why:'Not enough capital.'};
   return {ok:true};
 }
 function resupplyFacility(id, source){
   if(!guardOrdinaryAction('Facility resupply')) return false;
-  const chk=canResupply(id); if(!chk.ok) return;
+  const fast=source==='fast'&&lineFar(id), chk=canResupply(id,fast); if(!chk.ok) return;
   const def=facilityById(id), fs=facilityState(id);
   const premium=source==='contract' ? (stationOps(fs).resupplyContract?.premium||STATION_RESUPPLY_CONTRACT_PREMIUM) : 0;
-  const cost=round2(resupplyCost(id)*(1+premium));
+  const cost=round2(resupplyCost(id,fast)*(1+premium));
   if(state.money<cost) return;
-  const missing=Math.max(0, supplyMax(id)-facilitySupply(id)); // months actually shipped (matches the cost basis)
-  const transit=logiTransitDays(def.body);
+  const missing=shipLoad(id,fast), from=feedsNow(id,missing); // months actually shipped (matches the cost basis), and the outpost that sends them, if not Earth
+  const transit=shipDays(id,fast);
+  if(from) facilityState(from).tank=round2(facilityState(from).tank-feedTons(id,missing));
   state.money-=cost; bookCash(-cost,'supply',`${def.name} resupply`,id); // 2.1: pay on order, regardless of whether the run is instant or a live cruise
   if(transit<DEFER_CRUISE_DAYS){ // Earth/Moon: resolves instantly, byte-identical to pre-2.1 behavior
     fs.supply=supplyMax(id); fs.starvedMonths=0;
@@ -3125,7 +3124,7 @@ function resupplyFacility(id, source){
   state.activeFlights.push({ id:'flt'+(++_flightSeq), kind:'logistics', deferred:true, facId:id,
     monthsShipped:missing, launchAbs, arriveAbs:launchAbs+transit,
     name:`Resupply — ${def.name}`, crew:0 });
-  log('note',`${def.icon} ${def.name}: resupply shipment launched${source==='contract'?' under contract':''} — arrival in ~${Math.round(transit/30)} mo (${transit} d), ${missing.toFixed(1)} mo of provisions aboard (−${fM(cost)}). The base draws down its reserves until it lands.`);
+  log('note',`${def.icon} ${def.name}: resupply shipment launched${source==='contract'?' under contract':''} — arrival in ~${Math.round(transit/30)} mo (${transit} d), ${missing.toFixed(1)} mo of provisions aboard${from?`, from ${facilityById(from).name}`:''} (−${fM(cost)}).`);
   render();
 }
 function tickStationOperations(){
@@ -3142,9 +3141,7 @@ function tickStationOperations(){
     const c=ops.resupplyContract;
     if(c && absMonth()>=c.untilAbs){ ops.resupplyContract=null; log('note',`${def.icon} ${def.name}: resupply contract expired.`); }
     const contractCost=round2(resupplyCost(fid)*(1+(ops.resupplyContract?.premium||STATION_RESUPPLY_CONTRACT_PREMIUM)));
-    if(stationContractActive(fs) && facilitySupply(fid)<=supplyOrderAt(fid) && canResupply(fid).ok && state.money>=contractCost){
-      resupplyFacility(fid, 'contract');
-    }
+    if(stationContractActive(fs) && !fs.autoResupply && (!canResupply(fid).ok || state.money>=contractCost)) lineMonth(fid,'contract');
   }
 }
 // Slice 2.4: per-facility auto-reorder. When fs.autoResupply is ON, the monthly tick auto-fires
@@ -3181,6 +3178,7 @@ function supplyManifest(facId, months){
   const revenue=[...buildQueueList(),...hangarList()].filter(o=>o.missionId&&!(missionById(o.missionId)||{}).stationVisit&&o.kind!=='station-module').length;
   /* month-by-month stock; auto-reorder or an active contract tops up at the threshold (instant near Earth) */
   const auto=!!fs.autoResupply||stationContractActive(fs), instant=logiTransitDays(def.body)<DEFER_CRUISE_DAYS;
+  for(const q of lineAhead(facId,months)) events.push({abs:now+q.at, kind:'supply', label:`Next ship lands (${q.load.toFixed(1)} mo)`, months:q.load, ahead:true}); /* OV-C7.3 */
   let stock=facilitySupply(facId), shortfall=null, low=null, reorders=0; const curve=[];
   for(let m=1;m<=months;m++){
     const t0=now+(m-1)*DPM, t1=now+m*DPM;
@@ -3191,15 +3189,18 @@ function supplyManifest(facId, months){
     if(low==null&&stock<=2) low=t1;
     if(shortfall==null&&stock<=0) shortfall=t1;
   }
+  if(shortfall!=null&&!instant){ const g=lineGap(facId); if(g!=null&&Math.abs(g-shortfall)<45) shortfall=g; } /* one date for one thing */
   /* launches the window needs: a cargo pod carries a full load (FAC_SUPPLY_MONTHS) at best */
   const supplyNeed=auto?0:Math.max(0,Math.ceil((months*drain-facilitySupply(facId))/supplyMax(facId))-events.filter(e=>e.kind==='supply'&&!e.unbuilt).length);
   const launches={supply:supplyNeed, crew:events.filter(e=>e.kind==='crew').length, construction:events.filter(e=>e.kind==='construction').length, revenue};
   const recoveries=[];
   if(shortfall!=null||low!=null){
     const buy=canResupply(facId);
-    recoveries.push({id:'buy', label:`Buy provisions now — ${fM(resupplyCost(facId))}`, detail:instant?'arrives at once':`ships now, arrives in ~${Math.round(logiTransitDays(def.body)/30)} mo`, action:`resupplyFacility('${facId}')`, ok:buy.ok, why:buy.ok?'':buy.why});
+    if(instant||shipLoad(facId)>=LINE_LEAST) recoveries.push({id:'buy', label:`Buy provisions now — ${fM(resupplyCost(facId))}`, detail:instant?'arrives at once':`ships now, arrives in ~${Math.round(logiTransitDays(def.body)/30)} mo`, action:`resupplyFacility('${facId}')`, ok:buy.ok, why:buy.ok?'':buy.why});
+    if(!instant&&shipLoad(facId,true)>=LINE_LEAST){ const fast=canResupply(facId,true); recoveries.push({id:'fast', label:`Send a fast ship — ${fM(resupplyCost(facId,true))}`, detail:`arrives in ~${Math.round(shipDays(facId,true)/30)} mo`, action:`resupplyFacility('${facId}','fast')`, ok:fast.ok, why:fast.ok?'':fast.why}); }
+    if(!fs.ration) recoveries.push({id:'ration', label:'Short rations', detail:'the stores last two thirds longer, and a quarter less work gets done', action:`setRation('${facId}',true)`, ok:true, why:''});
     if(def.body==='earth'&&!visit){ const fv=canFlyStationVisit(facId,'resupply'); recoveries.push({id:'fly', label:'Fly a cargo pod', detail:`tops the station up on docking; the tenants pay for what it delivers — build it before the shortfall`, action:`flyStationVisit('${facId}','resupply',false)`, ok:fv.ok, why:fv.ok?'':fv.why}); }
-    if(!fs.autoResupply) recoveries.push({id:'auto', label:'Turn on auto-reorder', detail:`buys provisions whenever stock falls to ${AUTO_RESUPPLY_THRESHOLD} mo`, action:`toggleAutoResupply('${facId}')`, ok:true, why:''});
+    if(!fs.autoResupply) recoveries.push({id:'auto', label:'Turn on auto-reorder', detail:instant?`buys provisions whenever stock falls to ${AUTO_RESUPPLY_THRESHOLD} mo`:'sends ships in time, several at once', action:`toggleAutoResupply('${facId}')`, ok:true, why:''});
   }
   events.sort((a,b)=>(a.abs==null?1e12:a.abs)-(b.abs==null?1e12:b.abs));
   return {facId, months, stockNow:round2(facilitySupply(facId)), drain, curve, shortfall, low, auto, reorders, events, launches, recoveries,
@@ -3211,40 +3212,40 @@ function supplyManifest(facId, months){
    and costs nothing — no opex, no provisions consumed, no wear — and reactivating it costs 10% of its founding price. */
 const MOTHBALL_REACTIVATE_FRAC=0.10;
 function facilityMothballed(id){ const fs=facilityState(id); return !!(fs&&fs.mothballed); }
-function reactivateCost(id){ return round2(facilityFoundCost(id)*MOTHBALL_REACTIVATE_FRAC); }
+function reactivateCost(id){ const at=(facilityState(id)||{}).closed; return round2(facilityFoundCost(id)*Math.min(RESTART_MOST,MOTHBALL_REACTIVATE_FRAC+RESTART_AGE*Math.floor(at?(absDay()-at)/365:0))); } /* OV-C7.3: 1% more for every year it stood empty */
 function mothballFacility(id){
   if(!guardOrdinaryAction('Mothballing a facility')) return false;
   const fs=facilityState(id), def=facilityById(id); if(!fs||!facilityBuilt(id)||fs.mothballed) return false;
-  fs.mothballed=true; fs.autoResupply=false; fs.starvedMonths=0;
+  fs.mothballed=true; fs.lineWas=!!fs.autoResupply; fs.autoResupply=false; fs.starvedMonths=0; fs.closed=absDay(); fs.crewIds=[]; fs.crewManaged=false; crewStints(fs); /* OV-C7.3: your own people come home */
   recordEvent('site','note',`${def.name} mothballed.`,[aboutSite(id)]);
   log('note',`${def.icon} ${def.name} mothballed — systems safed, crew stood down. No output and no carrying cost until you reactivate it (${fM(reactivateCost(id))}).`);
   render(); return true;
 }
 function reactivateFacility(id){
   if(!guardOrdinaryAction('Reactivating a facility')) return false;
-  const fs=facilityState(id), def=facilityById(id), cost=reactivateCost(id); if(!fs||!fs.mothballed) return false;
+  const fs=facilityState(id), def=facilityById(id), cost=reactivateCost(id), days=restartDays(id); if(!fs||!fs.mothballed||fs.restart) return false;
   if(state.money<cost){ log('note',`Reactivating ${def.name} needs ${fM(cost)}.`); render(); return false; }
-  state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} reactivated`,id); fs.mothballed=false;
-  recordEvent('site','ok',`${def.name} reactivated.`,[aboutSite(id)]);
-  log('ok',`${def.icon} ${def.name} reactivated (−${fM(cost)}). Check its provisions — it resumes consuming them now.`);
+  state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} reactivated`,id); fs.restart=absDay()+days;
+  if(lineFar(id)) fs.lineWas=true; recordEvent('site','ok',`${def.name} reactivated.`,[aboutSite(id)]);
+  log('ok',`${def.icon} ${def.name}: a crew is on its way to open it again (−${fM(cost)}). It opens ${dayToDate(fs.restart)}, with ${facilitySupplyMonths(id)} months of supplies in the stores${lineFar(id)?', and ships follow':''}.`);
   render(); return true;
 }
 function canFound(id){
   const def=facilityById(id); if(!def) return {ok:false,why:'Unknown facility.'};
   if(facilityBuilt(id)) return {ok:false,why:'Already established.'};
   if(def.reqMission && !state.completed[def.reqMission]) return {ok:false,why:`Requires a completed ${MISSIONS.find(m=>m.id===def.reqMission).name}.`};
-  if(state.money<coreCost(id)) return {ok:false,why:'Not enough capital.'};
+  if(state.money<foundTotal(id)) return {ok:false,why:'Not enough capital.'};
   return {ok:true};
 }
 function foundFacility(id){ // OV-B6: with the first module picked in pickCore(), or the ready-made one
   if(!guardOrdinaryAction('Founding a facility')) return false;
   const chk=canFound(id); if(!chk.ok) return;
   const def=facilityById(id), core=coreFor(id);
-  { const cost=coreCost(id); state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} founded`,id); } /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
+  { const cost=coreCost(id); state.money-=cost; bookCash(-cost,'sitebuild',`${def.name} founded`,id); const food=aheadCost(id); if(food){ state.money=round2(state.money-food); bookCash(-food,'supply',`${def.name}, supplies sent ahead`,id); } } /* Phase 4: a Logistics Hub elsewhere stages the founding cheaper */
   advance(def.foundMonths); // construction — facility is not yet producing
   if(state.over){ render(); return; }
   state.facilities[id]={built:true, modules:1, since:state.year, supply:FAC_SUPPLY_MONTHS, starvedMonths:0, autoResupply:false, crewIds:[], crewManaged:false, rotationDueAbs:absMonth()+STATION_ROTATION_MONTHS}; // CE4(b): founded fully provisioned; 2.4: auto-resupply opt-in, off by default
-  if(core) state.facilities[id].moduleList=[core.id]; state.facilities[id].supply=supplyMax(id); if(state.coreFor) delete state.coreFor[id];
+  if(core) state.facilities[id].moduleList=[core.id]; state.facilities[id].supply=supplyMax(id); if(lineFar(id)){ state.facilities[id].autoResupply=true; sendAhead(id); } /* OV-C7.3: nobody founds a far base without a line to it */ if(state.coreFor) delete state.coreFor[id];
   log('ok',`★ ${def.name} established — your first permanent presence at ${BODIES.find(b=>b.id===def.body).name}. It will grow and produce for decades.`);
   recordEvent('site','ok',`${def.name} founded at ${BODIES.find(b=>b.id===def.body).name}.`,[aboutSite(id),aboutJob(missionById(def.reqMission))]);
   render();
@@ -5269,7 +5270,7 @@ function bodyRoutes(bodyId){
   let isru=null;
   for(const m of bodyMissions(bodyId)){
     const f=ISRU_FREE_LEG[m.id];
-    if(f){ isru={mission:m.id, leg:f.leg, label:f.label, research:f.research, online:!!state.research[f.research]}; break; }
+    if(f){ const known=!!state.research[f.research]; isru={mission:m.id, leg:f.leg, label:f.label, research:f.research, site:f.site||null, known, tons:f.site&&facilityBuilt(f.site)?tankFree(f.site):0, online:known&&(!f.site||siteOpen(f.site))}; break; }
   }
   return {depotResearch, depotTons:round2(state.depot||0), isru};
 }
@@ -5573,11 +5574,12 @@ function stackPerformance(stages, payload){
   const gravLoss=stageGravLoss.reduce((a,b)=>a+b,0)+boostGravLoss;
   return {sm,stageDv,totalDv,stageTwr,stageGravLoss,gravLoss,liftoff,twr,boostDv,boosters:bm};
 }
-// Legs that ISRU makes "free" once the relevant tech is researched, keyed by mission id.
+// Legs that can use propellant made on the spot once the tech is researched, keyed by mission id. OV-C7.3: with a `site`, the
+// tonnes come out of that base's tank (localFuelFor in supply.js). The Belt has no base: its claim is the plant.
 const ISRU_FREE_LEG = {
-  luna_landing: {leg:'Ascent to Lunar Orbit', research:'lunar_isru', label:'Lunar ISRU'},
-  mars_orbit:   {leg:'Trans-Earth Injection', research:'mars_isru',  label:'Mars ISRU'},
-  mars_landing: {leg:'Ascent to Mars Orbit', research:'mars_isru',  label:'Mars ISRU'}, // I1: ISRU fuels the ascent vehicle, not just TEI — the classic Mars-architecture application
+  luna_landing: {site:'lunar_base', leg:'Ascent to Lunar Orbit', research:'lunar_isru', label:'Lunar ISRU'},
+  mars_orbit:   {site:'mars_base', leg:'Trans-Earth Injection', research:'mars_isru',  label:'Mars ISRU'},
+  mars_landing: {site:'mars_base', leg:'Ascent to Mars Orbit', research:'mars_isru',  label:'Mars ISRU'}, // I1: ISRU fuels the ascent vehicle, not just TEI — the classic Mars-architecture application
   belt_mining:  {leg:'Trans-Earth Injection', research:'belt_volatiles', label:'Belt Volatiles ISRU'},
 };
 // I6: orbital-capture legs at atmosphere-bearing bodies — Mars, Jupiter, Saturn — that Aerocapture
@@ -5893,8 +5895,6 @@ function simulateMission(m){
   const present={};
   for(const key in manifest.stages){ const stage=manifest.stages[key]; present[key]={eng:stage.eng,dry:stage.dry,propLeft:stage.prop,boiloffFraction:0}; }
   const carried=Object.assign({},manifest.fixed);
-  const isru=ISRU_FREE_LEG[m.id];
-  const isruActive = isru && state.research[isru.research];
   // Profile legs have no authored ephemeris. Optional coastDays is coast immediately before that
   // leg. Otherwise legacy m.days is one post-departure coast before the next burn (or tail coast).
   // Explicit coastDays consumes m.days; only an unallocated remainder is tail coast.
@@ -5952,10 +5952,6 @@ function simulateMission(m){
         // already-accrued loss while allowing the added propellant to participate in later coasts.
         present.transfer.boiloffFraction=prior?present.transfer.boiloffFraction*prior/(prior+topoff):0;
       }
-    }else if(isruActive && leg.name===isru.leg){
-      // ISRU-produced propellant covers this burn entirely — no mass drawn from carried tanks
-      inSpaceLegs++;
-      legs.push({name:leg.name, dv:legDv(leg), cap:legDv(leg), by:leg.by, mass:stackMass(), pass:true, isru:isru.label});
     }else{
       inSpaceLegs++;
       const mod=present[leg.by];
@@ -5964,10 +5960,13 @@ function simulateMission(m){
         const mBefore=stackMass()-(leg.alone&&present.transfer?present.transfer.dry+present.transfer.propLeft:0); // OV-B1b: the transfer stage waits in orbit
         const isp=(ENGINES[mod.eng]||ENGINES.a4).ispVac;
         const dvNeed=legDv(leg); const ga=dvNeed<leg.dv;
+        /* OV-C7.3: fuel made there makes up what its own tanks lack. The transfer stage waits in orbit while the ascent stage climbs. */
+        const local=localFuelFor(m,leg,stackMass()-((leg.alone||leg.by==='ascent')&&present.transfer?present.transfer.dry+present.transfer.propLeft:0),mod.propLeft,isp,dvNeed);
+        if(local&&local.ok){ legs.push({name:leg.name, dv:dvNeed, cap:dvNeed, by:leg.by, mass:mBefore, pass:true, isru:local.label, local:local.site?local:undefined}); mod.propLeft=0; if(leg.dropAfter) for(const d of leg.dropAfter) if(d!=='lv') delete present[d]; continue; }
         const burned=mBefore-(mBefore/Math.exp(dvNeed/(isp*G0)));
         const cap=isp*G0*Math.log(mBefore/Math.max(mBefore-mod.propLeft, mBefore*0.001));
         const pass=burned<=mod.propLeft+1e-9;
-        legs.push({name:leg.name, dv:dvNeed, cap:Math.round(cap), by:leg.by, mass:mBefore, pass, ga, alone:leg.alone||undefined});
+        legs.push({name:leg.name, dv:dvNeed, cap:Math.round(cap), by:leg.by, mass:mBefore, pass, ga, alone:leg.alone||undefined, local:!pass&&local||undefined});
         if(pass) mod.propLeft-=burned; else ok=false;
       }
     }
@@ -7609,7 +7608,7 @@ function canLaunch(v,m,sim,prebuilt,frozenDockingBuild){
     if(v.twr<=1.0) return {ok:false,why:'Thrust-to-weight ≤ 1 — it will not leave the pad.'};
   }else if(m.profile){
     const pw=powerViable(m); if(!pw.ok) return {ok:false,why:pw.why};
-    if(!sim||!sim.ok) return {ok:false,why:'A mission leg falls short — size the launch vehicle and transfer stage for every burn.'};
+    if(!sim||!sim.ok){ const dry=sim&&sim.legs.find(l=>!l.pass), home=dry&&dry.local; return {ok:false,why:'A mission leg falls short — size the launch vehicle and transfer stage for every burn.'+(home?' '+localFuelText(home):'')}; }
     if((state.depotUse||0) > state.depot) return {ok:false,why:`Depot only holds ${state.depot.toFixed(1)} t — reduce the depot draw.`};
   }else{
     { const cap=padMassCap();
@@ -8085,7 +8084,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   // payoff of daily time. If the long cruise bankrupts the company, the gameOver modal is already up.
   const missionDays=Math.round(m.days||0);
   const ctx={m,v,sim,windowQuality,flightExpense,routine,crewed,outcome,team,rehearsed:!!state.rehearsal,docking:plainRecord(docking),
-             depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,
+             depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,localFuel:localFuelUsed(sim), /* OV-C7.3 */
              transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
              crewId:crewed?state.assignedAstronaut:null, ab:crewed?astroBonus():{rel:0,payoutMult:1}}; // 1.2b/S1: snapshot crew + bonus at launch; store famId (not the object) so a mid-cruise save round-trips cleanly
   recordLiftoff(m,tx,hullId,ctx);
@@ -8309,6 +8308,7 @@ function finalizeLaunch(ctx, ops){
       log('ok',`${m.name}: SUCCESS. Delivered ${delivered.toFixed(1)} t to the LEO depot (now ${state.depot.toFixed(1)} t). +${fM(payout)}, +${rep} rep, +${sciGain} sci.${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
       flightNote=` (${delivered.toFixed(1)} t to LEO depot)`;
     }else{
+      payout=settleAtSite(m,payout); /* OV-C7.3: is anybody there? */
       state.money+=payout; bookCash(payout,'payout',m.name,ctx.hullId); state.rep+=rep; flightRevenue=payout;
       fulfillSpecialIfMatch(m.id); // special contract bonus on a matching routine/repeat flight
       const qTxt = m.window?(windowQuality>1.05?' Favorable window geometry boosted the payload value.':windowQuality<0.92?' A marginal window cut into the payload value.':''):'';
@@ -8320,9 +8320,10 @@ function finalizeLaunch(ctx, ops){
     const launchedDepotUse=ctx.depotUse==null?(state.depotUse||0):ctx.depotUse;
     if(m.profile && launchedDepotUse>0){ state.depot=Math.max(0,state.depot-launchedDepotUse);
       if(!state.wonM3bii && !pendingCelebration){ state.wonM3bii=true; pendingCelebration=()=>victoryM3bii('depot'); } }
+    localFuelSpend(ctx);
     if(m.profile && !routine){
       const isru=ISRU_FREE_LEG[m.id];
-      if(isru && state.research[isru.research] && !state.wonM3bii && !pendingCelebration){ state.wonM3bii=true; pendingCelebration=()=>victoryM3bii('isru'); }
+      if(isru && state.research[isru.research] && (!isru.site||ctx.localFuel) && !state.wonM3bii && !pendingCelebration){ state.wonM3bii=true; pendingCelebration=()=>victoryM3bii('isru'); }
     }
     if(!routine && !m.proc){ // E1.3: a procedural contract is neither an authored "first" nor a routine reflight — no firsts/milestone tracking, see below
       state.completed[m.id]=true;
