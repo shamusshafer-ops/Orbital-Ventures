@@ -3013,7 +3013,7 @@ function facilityProduction(def, fs){
 // home-field bonus for missions to a body that hosts one of your bases
 function facilityBonus(body){
   const def=FACILITY_DEFS.find(f=>f.body===body);
-  if(!def || !siteOpen(def.id)) return {buildDiscount:0, relBump:0};
+  if(!def || !siteOpen(def.id)&&!siteRemembered(def.id)) return {buildDiscount:0, relBump:0};
   const mod=Math.max(1, facilityState(def.id).modules||1);
   return {buildDiscount:Math.min(0.25, 0.05*mod)+(baseTier(def.id)>=3?0.10:0), relBump:Math.min(0.03, 0.008*mod)}; /* Phase 4: an Industrial Base builds the hardware it needs on-site */
 }

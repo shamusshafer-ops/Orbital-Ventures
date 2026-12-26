@@ -2,11 +2,13 @@
    An outpost lives on what is on its way to it. A supply ship is judged by the day it lands, not the day it leaves: stockAt() says what will be in the stores then,
    and a ship carries what is missing on that day. So a far base has several ships under way at once, and lineWants() is the only judge of when the next one goes.
    Return burns use tonnes from the tank of the base they start from (fs.tank), filled by its own plant before anything goes to the depot. localFuelFor() is its only judge.
-   A closed outpost (mothballed, or nobody aboard) gives nothing to anyone: ask siteOpen(). Opening it again takes as long as the crew needs to get there (fs.restart).
+   A closed outpost (mothballed, or nobody aboard) gives nothing to anyone: ask siteOpen(). Only the cheaper flights last two years more. Opening it again takes as long as the crew needs to get there (fs.restart).
    Spares follow the same rule (sparesRoom).
    On a facility: from (site that feeds it), ration, tank, restart, closed, lineWas, lineBroke. state.held: cargo that waits at a closed outpost, with its pay. */
-const LINE_SPARE=3, LINE_FAST=.6, LINE_FAST_PRICE=2.5, LINE_LEAST=1, RATION_EATS=.6, RATION_WORK=.75, FEED_PRICE=.5, FEED_FUEL=.15, FEED_TIER=4, TANK_BASE=10, TANK_PLANT=25, HELD_MONTHS=24, HELD_PART=.5, RESTART_DAYS=20, RESTART_AGE=.01, RESTART_MOST=.25;
+const LINE_SPARE=3, LINE_FAST=.6, LINE_FAST_PRICE=2.5, LINE_LEAST=1, RATION_EATS=.6, RATION_WORK=.75, FEED_PRICE=.5, FEED_FUEL=.15, FEED_TIER=4, TANK_BASE=10, TANK_PLANT=25, HELD_MONTHS=24, HELD_PART=.5, RESTART_DAYS=20, RESTART_AGE=.01, RESTART_MOST=.25, KNOWN_DAYS=730;
 const siteOpen=fid=>facilityBuilt(fid)&&!facilityMothballed(fid)&&!facilityState(fid).empty;
+/* What was learned there makes flights cheaper for a while after it is mothballed. Closing is what a company without money does, and must not be what ruins it. */
+const siteRemembered=fid=>{ const fs=facilityState(fid); return facilityBuilt(fid)&&!!fs.mothballed&&!fs.empty&&fs.closed!=null&&absDay()-fs.closed<KNOWN_DAYS; };
 const lineFar=fid=>logiTransitDays(facilityById(fid).body)>=DEFER_CRUISE_DAYS;
 const lineOn=fid=>{ const fs=facilityState(fid); return !!fs&&(!!fs.autoResupply||stationContractActive(fs)||!!(fs.restart&&fs.lineWas)); };
 const shipDays=(fid,fast)=>Math.round(logiTransitDays(facilityById(fid).body)*(fast?LINE_FAST:1));
