@@ -48,7 +48,7 @@ const steerCan=(b,i)=>{ const s=steerParts(b,i); return s.swing||s.push||s.fins|
 let _steerRead=null, _steerBusy=false;
 /* Does the rocket on the bench hold its course? {doom:{sub,part,text,story,t}|null, worst, body}. The hangar, the odds and the launch all read it. */
 function steerRead(m){
-  if(!m||steerBlind||orbitSketch||_steerBusy) return null; const key=[steerRough,benchDesignSig(),m.id,m._arch&&m._arch.id,JSON.stringify(curParts()),JSON.stringify(state.transfer),JSON.stringify(state.outside),state.cutoff||0,Object.keys(state.research||{}).length,m.payload].join('|'); if(_steerRead&&_steerRead.key===key) return _steerRead.v;
+  if(!m||steerBlind||orbitSketch||_steerBusy) return null; const key=[steerRough,benchDesignSig(),m.id,m._arch&&m._arch.id,JSON.stringify(curParts()),JSON.stringify(state.transfer),JSON.stringify(state.outside),JSON.stringify(state.capsule||0),state.cutoff||0,Object.keys(state.research||{}).length,m.payload].join('|'); if(_steerRead&&_steerRead.key===key) return _steerRead.v;
   _steerBusy=true; let v=null; try{ v=steerJudge(m); } finally{ _steerBusy=false; } _steerRead={key,v}; return v;
 }
 function steerJudge(m){

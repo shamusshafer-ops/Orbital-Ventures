@@ -4,7 +4,7 @@
    read here, and one good flight is never offered as proof of a cause. Nothing here changes a flight or asks a question. */
 
 /* The part, as a player would say it, and whether it is plural. */
-const PART_WORDS={propulsion:['engines',1],boosters:['boosters',1],structures:['structure',0],separation:['stage separation',0],avionics:['guidance system',0],deep_propulsion:['deep-space engine',0],docking:['docking system',0],life_support:['life-support system',0]};
+const PART_WORDS={propulsion:['engines',1],boosters:['boosters',1],structures:['structure',0],separation:['stage separation',0],avionics:['guidance system',0],deep_propulsion:['deep-space engine',0],docking:['docking system',0],life_support:['life-support system',0],capsule:['capsule',0]};
 const partWord=s=>(PART_WORDS[s]||['rocket',0])[0], partMany=s=>!!(PART_WORDS[s]||[])[1], partDid=s=>s==='structures'?'held':'worked';
 
 /* --- writing --- */
@@ -68,7 +68,7 @@ function rocketFigureSVG(config,paint,sub,tone,label){
     if(sub==='propulsion'&&!tr||sub==='deep_propulsion'&&tr) mark(x,y-3,w,11); if(sub==='structures'&&!tr) mark(x,top,w,h); if(sub==='separation'&&i) mark(x,y-3,w,8); y=top; });
   if(s.boosters){ const b=s.boosters, w=b.w*k, h=b.h*k, w0=s.segs[0].w*k; for(const q of [-1,1]){ const x=cx+q*(w0/2+w/2+1); out=bells(x,w,H-18,1)+`<rect x="${n(x-w/2)}" y="${n(H-18-h)}" width="${n(w)}" height="${n(h)}" rx="${n(w*.3)}" fill="#dfe5e8" stroke="#27333d"/>`+out; if(sub==='boosters') mark(x-w/2,H-18-h,w,h+8); } }
   const tw=s.segs[s.segs.length-1].w*k, nh=Math.max(10,18*k); out+=s.nose==='capsule'?`<path d="M${n(cx-tw/2)} ${n(y)}L${n(cx-tw*.2)} ${n(y-nh)}L${n(cx+tw*.2)} ${n(y-nh)}L${n(cx+tw/2)} ${n(y)}Z" fill="#ccd4da" stroke="#27333d"/>`:`<path d="M${n(cx-tw/2)} ${n(y)}Q${n(cx-tw*.4)} ${n(y-nh)} ${n(cx)} ${n(y-nh*1.5)}Q${n(cx+tw*.4)} ${n(y-nh)} ${n(cx+tw/2)} ${n(y)}Z" fill="#dce4ea" stroke="#27333d"/>`;
-  if(sub==='avionics') mark(cx-tw/2,y-2,tw,7); if(sub==='docking'||sub==='life_support') mark(cx-tw/2,y-nh,tw,nh);
+  if(sub==='avionics') mark(cx-tw/2,y-2,tw,7); if(sub==='docking'||sub==='life_support'||sub==='capsule') mark(cx-tw/2,y-nh,tw,nh);
   if(sub==='separation'&&s.segs.length<2) mark(cx-tw/2,y-4,tw,6);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${out}${marks.join('')}</svg>`;
 }

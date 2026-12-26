@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v113 — OV-P4b the capsule
+
+`capsule` is null for the stock capsule, or `{shield, chute, brake, lift}`: kg of heat shield on each m², m² of parachute, m/s of braking motor, and whether it steers with lift.
+An order freezes its own in `spec.capsule`, a flight in `ctx.capsule`, and a saved design keeps it too.
+
 ## v112 — OV-C7.4 complete the career
 
 `look` is `{met, due, kept}`: `met` maps an ambition's id (or `standing`, for a company that stands on its own) to the day it was met, `due` is `[{k, id}]` waiting to be shown,

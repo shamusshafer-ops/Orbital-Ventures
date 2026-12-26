@@ -34,7 +34,7 @@ function createFreshState(difficulty){
     log:[], annals:[], rivalFired:{}, rivalDates:{}, scooped:{}, rivalThreat:{}, rivalState:{}, rivalLead:0, bailouts:0,
     staff:[], assignedAstronaut:null, persEventCooldown:5, proceduralStaffDefs:[],
     departments:defaultDepartments(), // #19: org layer over hired staff (per-dept lead + training)
-    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, outside:null, crafts:{}, craftNow:null, craftUp:[], craftSeq:0, probes:{}, probeSeq:0, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
+    econEvents:[], eventCooldown:6, pgmRoyalty:0, launchPolicy:'nominal', reflights:{}, review:null, lastDebrief:null, flightTeam:null, staticFixBonus:0, staticFixEng:null, flaws:{}, flawPart:{}, flawBelief:{}, cutoff:null, rider:0, lander:null, robot:null, outside:null, capsule:null, crafts:{}, craftNow:null, craftUp:[], craftSeq:0, probes:{}, probeSeq:0, quiet:null, knocks:[], landing:{hand:0,flown:0,rims:{},auto:null}, subsysTrim:{}, subsysTest:{}, investigations:[], invSeq:0, serviceDelivered:0, procDelivered:0, // spine step 2: absMonth of each recent paid re-flight, per mission
     passiveContracts:[], contractCooldown:{}, contractCancels:{}, contractSignings:{}, engineHeritage:{}, partHeritage:{}, // passive-income contracts (repeatable + cooldown + diminishing)
     publicSupport:SUPPORT_BASE, // #8: program politics — public mood dial
     production:{bays:1,foundry:1,pads:1,qa:1}, // #7: manufacturing capacity — leveled production lines
@@ -3689,7 +3689,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, craft:craftSpec(m)}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, capsule:state.capsule||null, craft:craftSpec(m)}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3709,7 +3709,7 @@ function loadOrderSpec(s){
   if(typeof s.rehearsal==='boolean') state.rehearsal=s.rehearsal;
   state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
   if('craft' in s) state.craftNow=s.craft?plainRecord(s.craft):null; // OV-B3: the satellite this rocket was built to carry
-  if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; if('outside' in s) state.outside=s.outside?plainRecord(s.outside):null; // OV-B1, OV-B2
+  if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; if('outside' in s) state.outside=s.outside?plainRecord(s.outside):null; if('capsule' in s) state.capsule=s.capsule?plainRecord(s.capsule):null; // OV-B1, OV-B2, OV-P4b
   state.rider=s.rider||0; // OV-C6.5: tonnes of probe aboard this one rocket
 }
 // Gate 1 quote authority. `calculateLaunchQuote` is deliberately pure: it
@@ -3841,6 +3841,7 @@ function launchGoNoGo(given){ /* given: a specific finished hull (Operations); o
   const after=round2(state.money-runway);
   const risks=[];
   if(chk.ok){
+    { const x=capsuleDoom(m); if(x) risks.push(x.text.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase())); } /* OV-P4b */
     if(after<0) risks.push(hull?`you can't yet cover the flight — ${fM(-after)} short`:`you can commit the build but can't yet pay to fly it — ${fM(-after)} short`);
     if(odds<target) risks.push(`${Math.round(odds*100)}% to succeed is below the ${Math.round(target*100)}% recommended${m.crew>0?' for a crewed flight':''}`);
     if(m.crew>0&&!state.research.launch_escape) risks.push('no escape system — a failure loses the crew');
@@ -6497,7 +6498,7 @@ function buildMonths(m){
    lose the vehicle (abort if a launch-escape system is fitted), and deep-space
    propulsion or life-support faults strand a crew on the way home. */
 const PARTIAL_PAYOUT_MULT = 0.45;
-const SUBSYS_LABEL = {propulsion:'Propulsion', boosters:'Boosters', structures:'Structures', separation:'Staging', avionics:'Guidance', deep_propulsion:'Deep-space propulsion', docking:'Rendezvous & docking', life_support:'Life support'};
+const SUBSYS_LABEL = {propulsion:'Propulsion', boosters:'Boosters', structures:'Structures', separation:'Staging', avionics:'Guidance', deep_propulsion:'Deep-space propulsion', docking:'Rendezvous & docking', life_support:'Life support', capsule:'Capsule'}; // capsule: OV-P4b, only ever the way home
 // Which engineering specialties reduce each vehicle subsystem's fragility. New disciplines fold
 // into an existing subsystem: materials strengthens structures, software strengthens avionics.
 // A subsystem with only its original specialty behaves exactly as before (byte-identical when the
@@ -6597,7 +6598,9 @@ function teamRelLimit(m,v,sim,crewed,dockingCapability){
   let w=0,k=0; for(const f of subsystemFragilities(m,v,sim,crewed,dockingCapability)){ w+=f.weight/outHaz(f.key,m); k+=f.weight*partsHazardMult(f.key,m); } // f.weight already carries what is fixed outside
   return w>0?Math.min(TEAM_REL_CEIL_FULL,Math.pow(c,k/w)):c;
 }
+let _climbOnly=0; // above zero while a flight is settled as far as orbit; the way home is judged after it (capsuleReturns)
 function effectiveReliability(m,v,sim,crewed,dockingCapability,noTeamLimit){
+  if(!_climbOnly&&capsuleDoom(m)) return .01; // OV-P4b: it would fly, and the crew would not come home
   if(outDoom(m)) return .01; // OV-B2: a fault the hangar has already named. It will not get there
   let rel=v.reliability;
   if(sim) rel=Math.max(0.30, rel*Math.pow(0.985, sim.inSpaceLegs));
@@ -6676,7 +6679,7 @@ function subsystemFragilities(m,v,sim,crewed,dockingCapability){
 // distribute the mission failure probability across subsystems so the product of
 // their reliabilities equals the overall R (rel_i = R^(weight_i / sum_weights))
 function subsystemReport(m,v,sim,crewed,relMult=1,dockingCapability){
-  const R=effectiveReliability(m,v,sim,crewed,dockingCapability)*(relMult||1); // #20: weather/ops penalties scale R for one flight
+  let R; _climbOnly++; try{ R=effectiveReliability(m,v,sim,crewed,dockingCapability)*(relMult||1); } finally{ _climbOnly--; } // #20: weather/ops penalties scale R for one flight
   const frs=subsystemFragilities(m,v,sim,crewed,dockingCapability);
   const W=frs.reduce((a,f)=>a+f.weight,0)||1, doom=outDoom(m), doomed=doom&&(frs.find(f=>f.key===doom.sub)||frs[0]).key;
   if(doom) return {R, subsystems:frs.map(f=>Object.assign({},f,f.key===doomed?{rel:0,p:1}:{rel:1,p:0}))};
@@ -6777,7 +6780,7 @@ const kmText=x=>x<1?`${Math.round(x*1000)} m`:x<100?`${x.toFixed(1)} km`:`${Math
 function resolveFlight(m,v,sim,crewed,relPenalty=0,dockingCapability,sky){ /* Phase 2: the roll uses the hidden truth; everything else shows belief */
   let out; _hazardTruth=true; try{ out=resolveFlightCore(m,v,sim,crewed,relPenalty,dockingCapability); } finally{ _hazardTruth=false; }
   /* OV-F1: the odds the player was shown. The true ones would say whether a hidden flaw exists, which an inspection charges for */
-  const known=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability), shown={rel:known.R,phases:flightPhaseBreakdown(known)};
+  const known=subsystemReport(m,v,sim,crewed,1-(relPenalty||0),dockingCapability), shown={rel:capsuleDoom(m)?.01:known.R,phases:flightPhaseBreakdown(known)};
   out.shown=shown;
   if(out.nearMiss){ const s=known.subsystems.find(x=>x.key===out.nearMiss.key); if(s) out.nearMiss.rel=s.rel; }
   out=outTell(out,m); if(!out.certain) out=abortToOrbit(out,m);
@@ -7520,7 +7523,7 @@ function showRescueModal(ctx, outcome){
     if(afford) buttons.push({label:`Mount a rescue (${cost?fM(cost):'standby ship'}, ~${months} mo, ${chancePct}%)`, action:()=>mountRescue(args.txnId,args.revision)});
     if(impro) buttons.push({label:`${directorName(m)} (Improviser): jury-rig a return — free, ~${IMPROVISE_MONTHS} mo, ${Math.round(chance*IMPROVISE_CHANCE_MULT*100)}%`, action:()=>improviseRescue(args.txnId,args.revision)});
     buttons.push({label:'Abandon the mission (crew lost)', ghost:true, action:()=>abandonRescue(args.txnId,args.revision)});
-    return { title:'CREW STRANDED IN DEEP SPACE', color:themeColor('bad'),
+    return { title:outcome.capsule==='stuck'?'CREW STUCK IN ORBIT':'CREW STRANDED IN DEEP SPACE', color:themeColor('bad'),
       lines:[ `A ${sub} failure left the crew stranded but alive — they can't get home alone.`,
               afford ? 'A rescue is a long shot: a fast-tracked launch, a hard rendezvous, the clock against you.'
                      : `A rescue would cost ${fM(cost)} — not affordable right now.` ],
@@ -8093,7 +8096,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
   // Early/suborbital missions are days:0 (early game provably unchanged); deep missions become major
   // time commitments (overhead, R&D, rivals, facilities all advance during the mission). Intentional
   // payoff of daily time. If the long cruise bankrupts the company, the gameOver modal is already up.
-  const ctx={m,v,sim,windowQuality,flightExpense,routine,crewed,outcome,team,rehearsed:!!state.rehearsal,docking:plainRecord(docking),
+  const ctx={m,v,sim,windowQuality,flightExpense,routine,crewed,outcome,team,capsule:crewed?plainRecord(capsuleOf(m)):null,rehearsed:!!state.rehearsal,docking:plainRecord(docking),
              depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,localFuel:localFuelUsed(sim), /* OV-C7.3 */
              transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
              crewId:crewed?state.assignedAstronaut:null, ab:crewed?astroBonus():{rel:0,payoutMult:1}}; // 1.2b/S1: snapshot crew + bonus at launch; store famId (not the object) so a mid-cruise save round-trips cleanly
@@ -8246,11 +8249,13 @@ function finalizeLaunch(ctx, ops){
   let {m,v,sim,windowQuality,flightExpense,routine,crewed,outcome}=ctx;
   if(ops.outcomeOverride && ops.outcomeOverride!==outcome.kind)
     outcome=Object.assign({},outcome,{kind:ops.outcomeOverride, story:(ops.story||ops.log||outcome.story)});
+  { const o=capsuleReturns(ctx,m,outcome,ops,true); if(o!==outcome) ctx.outcome=outcome=o; } // OV-P4b: a capsule that cannot leave orbit
   // #20 slice 3: a strand becomes a rescue decision — the crew is alive but can't get home
   if(outcome.kind==='strand' && crewed && ctx.crewId && !ops.rescueResolved){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
   if(!ops.landing&&holdForLanding(ctx,ops,outcome)) return; // OV-F3: the last kilometre is flown before anything is paid
+  outcome=capsuleReturns(ctx,m,outcome,ops); // OV-P4b: and one that does not bring them home
   const _craft=craftArrives(m,outcome,ops,tx,ctx.hullId); outcome=_craft.outcome; ops=_craft.ops; // OV-B3: what the satellite you built can do once it is there
   outcome=rescueWrongOrbit(m,outcome,ops); /* OV-C5.3: a company tug may put a wrong orbit right */
   _launchMutationDepth++;
@@ -8418,7 +8423,7 @@ function finalizeLaunch(ctx, ops){
     recordLoss(INVESTOR_CONF_SEV_CREWED); // Option C: always crewed by definition
     loseAssignedCrew(ctx.crewId, m.name, outcome.story);
     advance(6); // grounding + investigation
-    log('bad',`${m.name}: LOST IN DEEP SPACE — ${outcome.story} A long inquiry follows, −${rep} rep.`, null, phaseDetail);
+    log('bad',`${m.name}: ${outcome.capsule?'LOST IN ORBIT':'LOST IN DEEP SPACE'} — ${outcome.story} A long inquiry follows, −${rep} rep.`, null, phaseDetail);
     crewLossPage(ctx,m,outcome);
     applyEraStakes('loss of the crew'); // CE4(c): era-scaled compounding setback
     state.poachHeat=Math.max(state.poachHeat||0, POACH_HEAT_ON_FATAL); // E1.1: instability rivals press on
@@ -8443,7 +8448,7 @@ function finalizeLaunch(ctx, ops){
       loseAssignedCrew(ctx.crewId, m.name, outcome.story);
       advance(6); // grounding + investigation
       state.crewLost=(state.crewLost||0)+m.crew; // chronicle: the price paid
-      log('bad',`${m.name}: CATASTROPHE. ${ops.landing?'':`The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — `}${outcome.story} Vehicle lost with all ${m.crew} aboard. Six-month stand-down, −${rep} rep.${ops.landing?'':' Fit a launch-escape system before flying crew again.'}`, null, phaseDetail);
+      log('bad',`${m.name}: CATASTROPHE. ${ops.landing||failPhase==='return'?'':`The ${SUBSYS_LABEL[outcome.subsystem].toLowerCase()} failed — `}${outcome.story} Vehicle lost with all ${m.crew} aboard. Six-month stand-down, −${rep} rep.${ops.landing||failPhase==='return'?'':' Fit a launch-escape system before flying crew again.'}`, null, phaseDetail);
       crewLossPage(ctx,m,outcome);
       applyEraStakes('loss of the crew and vehicle'); // CE4(c): era-scaled compounding setback
       state.poachHeat=Math.max(state.poachHeat||0, POACH_HEAT_ON_FATAL); // E1.1: instability rivals press on
@@ -8515,7 +8520,7 @@ function finalizeLaunch(ctx, ops){
     ? {count:launchSpec.boosters.count,prop:launchSpec.boosters.prop,eng:launchSpec.boosters.eng,solid:!!(ENGINES[launchSpec.boosters.eng]&&ENGINES[launchSpec.boosters.eng].solid)}
     : boosterSpec();
   const resolution=tx&&tx.resolution||resolvedLaunchDisposition(null,ctx,outcome);
-  const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId),
+  const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId), home:homeOf(m,ctx.capsule||null),
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
     stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside, craft:launchSpec.craft?launchSpec.craft.design:modCargo(m),
     boosters: snapBoost,

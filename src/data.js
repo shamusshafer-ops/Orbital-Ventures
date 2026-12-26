@@ -2323,7 +2323,7 @@ function fullBenchSnapshot(){
   return JSON.parse(JSON.stringify({
     stages:state.stages, boosters:state.boosters, transfer:state.transfer, descent:state.descent, ascent:state.ascent,
     eclss:state.eclss, powerSource:state.powerSource, recovery:state.recovery, engineOut:!!state.engineOut,
-    livery:curLivery(), parts:curParts(), outside:state.outside||null
+    livery:curLivery(), parts:curParts(), outside:state.outside||null, capsule:state.capsule||null
   }));
 }
 function applyFullSnapshot(s){
@@ -2333,7 +2333,7 @@ function applyFullSnapshot(s){
   if(s.transfer) state.transfer=JSON.parse(JSON.stringify(s.transfer));
   if(s.descent) state.descent=JSON.parse(JSON.stringify(s.descent));
   if(s.ascent) state.ascent=JSON.parse(JSON.stringify(s.ascent));
-  if(s.eclss) state.eclss=s.eclss;
+  if(s.eclss) state.eclss=s.eclss; if('capsule' in s) state.capsule=s.capsule?plainRecord(s.capsule):null;
   if(s.powerSource) state.powerSource=s.powerSource;
   if(typeof s.recovery==='boolean') state.recovery=s.recovery;
   if(typeof s.engineOut==='boolean') state.engineOut=s.engineOut;
@@ -2714,7 +2714,7 @@ function lifeSupport(m, eclssId){
   const recovery = eclssRecovery(eclssId); // base tier + crew-research recycling bonus (capped)
   const consumables = m.crew*m.days*DAILY_CONSUMABLE*(1-recovery);
   const system = t.sysBase + t.perCrew*m.crew;
-  const capsule = CAPSULE.base + CAPSULE.perCrew*m.crew + (state.research.launch_escape?CAPSULE.les:0);
+  const capsule = CAPSULE.base + CAPSULE.perCrew*m.crew + (state.research.launch_escape?CAPSULE.les:0) + (state.capsule?capsuleExtra(m):0); // OV-P4b
   const total = capsule + system + consumables + (m.payload||0);
   return {consumables, system, capsule, total, recovery, baseRecovery:t.recovery};
 }

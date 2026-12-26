@@ -4548,31 +4548,8 @@ function cape3dTransferWorld(root){
   const model=cape3dFlightCraftModel(null,.62,10,58,false), craft=model.craft, plume=model.plume; g.add(craft); root.add(g); return {group:g,earth,moon,craft,plume};
 }
 // ---- Reentry (realism pass) ----
-// Presentation profile for a crewed capsule's return. The sim only says the return succeeded; this paces it on
-// real milestones: entry interface 120 km, peak heating / comms blackout ~60–75 km, drogues ~7 km, mains ~3 km,
-// splashdown. Phase boundaries (drogue .52, mains .66, splash .96) are unchanged so readouts and tests agree.
-const REENTRY_DROGUE_P=.52, REENTRY_MAINS_P=.66, REENTRY_SPLASH_P=.96, REENTRY_KM_PER_UNIT=.1;
-function cape3dReentryAltitudeKm(p){
-  const x=Math.max(0,Math.min(1,Number(p)||0));
-  if(x<=REENTRY_DROGUE_P){ const u=x/REENTRY_DROGUE_P; return 7+113*Math.pow(1-u,1.35); }
-  if(x<=REENTRY_MAINS_P) return 7-4*(x-REENTRY_DROGUE_P)/(REENTRY_MAINS_P-REENTRY_DROGUE_P);
-  if(x<=REENTRY_SPLASH_P) return 3*(1-(x-REENTRY_MAINS_P)/(REENTRY_SPLASH_P-REENTRY_MAINS_P));
-  return 0;
-}
-function cape3dReentrySpeedMps(altKm,p){
-  const a=Math.max(0,Number(altKm)||0), x=Number(p)||0;
-  if(x>=REENTRY_SPLASH_P) return 0; if(x>=REENTRY_MAINS_P) return 9; if(x>=REENTRY_DROGUE_P) return 90-60*(x-REENTRY_DROGUE_P)/(REENTRY_MAINS_P-REENTRY_DROGUE_P);
-  // Orbital speed holds until the air thickens, then the capsule sheds it hard between ~80 and ~25 km.
-  return 160+7640/(1+Math.exp(-(a-48)/9));
-}
-function cape3dReentryProfile(snapshot){
-  const p=Math.max(0,Math.min(1,(snapshot&&snapshot.phaseProgress)||0)), alt=cape3dReentryAltitudeKm(p), speed=cape3dReentrySpeedMps(alt,p);
-  const heat=alt>32?Math.exp(-Math.pow((alt-64)/20,2)):Math.max(0,Math.exp(-Math.pow((alt-64)/20,2))*(alt-20)/12);
-  const gLoad=Math.max(0,Math.min(1,Math.exp(-Math.pow((alt-52)/16,2))));
-  return {progress:p,altitudeKm:alt,speedMps:speed,plasma:Math.max(0,Math.min(1,heat)),blackout:heat>.35,gLoad,
-    drogue:Math.max(0,Math.min(1,(p-REENTRY_DROGUE_P)/.06)),mains:Math.max(0,Math.min(1,(p-REENTRY_MAINS_P)/.08)),splash:p>=REENTRY_SPLASH_P,
-    splashProgress:Math.max(0,Math.min(1,(p-REENTRY_SPLASH_P)/(1-REENTRY_SPLASH_P))),flightPath:p<REENTRY_DROGUE_P?.12+1.1*Math.pow(p/REENTRY_DROGUE_P,1.6):Math.PI*.5};
-}
+// How the capsule comes down is flown in entry.js (cape3dReentryProfile). This only draws it.
+const REENTRY_KM_PER_UNIT=.1;
 // Parachute canopy: an open hemisphere with alternating gores (Apollo orange/white), plus rigging lines.
 function cape3dCanopyTexture(){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=32; const c=cv.getContext('2d');
@@ -4622,7 +4599,7 @@ function cape3dReentryWorld(root){
   // A couple of cumulus decks the capsule sinks through under its chutes.
   // One cumulus cell on the descent path (the capsule sinks through it) plus a few soft distant ones; the planet's
   // own cloud map carries the deck, so these stay sparse.
-  const clouds=[], ctex=cape3dCloudTexture(); for(let i=0;i<6;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex,transparent:true,opacity:0,depthWrite:false})); const a=i*2.1+.6, r=i===0?0:2600+(i%3)*1400; s.userData={x:i===0?20:Math.cos(a)*r,z:i===0?-30:-1800-Math.abs(Math.sin(a))*r,alt:i===0?2.1:1.8+(i%2)*.4,base:i===0?.55:.32}; s.scale.set(i===0?420:1600+(i%3)*500,i===0?240:420+(i%2)*120,1); s.renderOrder=CINE_AIR_ORDER; g.add(s); clouds.push(s); }
+  const clouds=[], ctex=cape3dCloudTexture(); for(let i=0;i<6;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex,transparent:true,opacity:0,depthWrite:false})); const a=i*2.1+.6, r=i===0?0:2600+(i%3)*1400; s.userData={x:i===0?20:Math.cos(a)*r,z:i===0?-30:-1800-Math.abs(Math.sin(a))*r,alt:i===0?2.1:1.8+(i%2)*.4,base:i===0?.55:.32}; s.scale.set(i===0?260:1600+(i%3)*500,i===0?80:420+(i%2)*120,1); /* the near one stays clear of the sea, which would cut it off */ s.renderOrder=CINE_AIR_ORDER; g.add(s); clouds.push(s); }
   root.add(g);
   return {group:g,earth,earthBaseQ,R,sea,capsule,shield,shieldMat,shock,wake,glow,trail,drogue,drogues,mains:mainsG,mainCanopies:mains,splash,rings,spray,clouds,
     plasma:shock, atmo:null, ocean:sea};
@@ -4635,21 +4612,20 @@ function cape3dUpdateReentryPresentation(snapshot){
   world.group.visible=true; root.userData.launchActive=false; root.userData.orbitActive=false; root.userData.reentryActive=true; root.userData.reentryProgress=q.progress; root.userData.reentryAltKm=q.altitudeKm; root.userData.launchSpace=1; detachCape3DInput();
   // Capsule rides at the origin; the planet sits altitude-below it and streams past at the capsule's speed.
   const cap=world.capsule, altU=q.altitudeKm/REENTRY_KM_PER_UNIT, bob=q.splash?Math.sin(clock*1.6)*1.4:0;
-  cap.position.set(0,bob,0);
+  cap.position.set(0,bob,0); cap.visible=!q.lost; // OV-P4b: burned through; only the glowing trail is left
   // Heat shield (local -Y) faces the direction of travel at a ~15° trim angle; upright and swinging under canopies.
-  const faceTravel=-(Math.PI*.5-q.flightPath), trim=q.drogue>0?0:.26*(1-q.progress/REENTRY_DROGUE_P);
+  const faceTravel=-(Math.PI*.5-q.flightPath), trim=q.drogue>0?0:.26*(1-q.progress/q.marks.drogue);
   const tilt=q.mains>0?(1-q.mains)*.2+Math.sin(clock*.9)*.05*q.mains:(q.drogue>0?.18+Math.sin(clock*2.1)*.08:faceTravel+trim+Math.sin(clock*7)*.02*q.gLoad);
   cap.rotation.set(0,0,tilt);
   const em=world.earth.material; if(em.userData&&em.userData.isFlightEarth){ cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(night,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x,su.y,su.z); em.userData.earthDetail.uDetail.value=1-Math.max(0,Math.min(1,(q.altitudeKm-250)/1200)); em.userData.earthDetail.uCloudShift.value=q.progress*.0008; }
-  const downrange=q.progress<REENTRY_DROGUE_P?(1-Math.pow(1-q.progress/REENTRY_DROGUE_P,2))*.28:.28;
-  world.earth.quaternion.copy(world.earthBaseQ); world.earth.rotateOnWorldAxis(new THREE.Vector3(0,0,1),-.28+downrange); // surface flows from left to right beneath the descent
+  world.earth.quaternion.copy(world.earthBaseQ); world.earth.rotateOnWorldAxis(new THREE.Vector3(0,0,1),-q.toGoKm/6371); // surface flows from left to right beneath the descent
   world.earth.position.set(0,-altU-world.R-(q.splash?2:22),0);
   // Local sea and cloud decks for the last few km (the planet texture is ~10 km/texel up close).
   const seaA=Math.max(0,Math.min(1,(6-q.altitudeKm)/4)); world.sea.material.opacity=seaA*.92; world.sea.visible=seaA>.01; world.sea.position.y=-altU-(q.splash?2:22)+.2; if(world.sea.material.map) world.sea.material.map.offset.set(clock*.004,clock*.0025);
   world.clouds.forEach(s=>{ const d=s.userData, y=(d.alt-q.altitudeKm)/REENTRY_KM_PER_UNIT; s.position.set(d.x,y,d.z); s.material.opacity=d.base*Math.max(0,Math.min(1,(9-q.altitudeKm)/3))*Math.max(0,Math.min(1,(q.altitudeKm-(d.alt-.5))/.4))*(night?.25:1); s.visible=s.material.opacity>.01; });
   // Plasma: bow shock ahead of the shield, hot wake streaming behind, glowing shield, ionised trail.
   const P=q.plasma, dir=new THREE.Vector3(-Math.cos(q.flightPath),-Math.sin(q.flightPath),0).normalize(); // velocity direction (down-left)
-  world.shock.visible=P>.01; world.shock.position.copy(dir).multiplyScalar(14); world.shock.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir); world.shock.material.uniforms.uI.value=P*(night?1.25:1); world.shock.material.uniforms.uTime.value=clock;
+  world.shock.visible=P>.01&&!q.lost; world.shock.position.copy(dir).multiplyScalar(14); world.shock.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir); world.shock.material.uniforms.uI.value=P*(night?1.25:1); world.shock.material.uniforms.uTime.value=clock;
   world.shieldMat.emissiveIntensity=P*2.2;
   if(world.wake){ const on=P>.02&&gfx.shaderPlume; world.wake.group.visible=on; if(on){ world.wake.group.position.copy(dir).multiplyScalar(-10); world.wake.group.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),dir.clone().negate());
     cape3dApplyShaderPlume(world.wake,{family:'plasma',vacuum:.35,width:1.6,length:1.0+P*.8,outerOpacity:P*.42,coreOpacity:P*.7,hotOpacity:P*.6,shockOpacity:0,outerColor:0xff5a2a,coreColor:0xffa070,hotColor:0xffe0d0},clock,{radius:16,length:230}); } }
@@ -5101,7 +5077,7 @@ function cape3dTick(){
   const t=cape3d._motionT;
   const root=cape3d.root, launchActive=!!(root&&root.userData.launchActive), atmo=skyAtmosphere(cape3dFlightSkyClock(t,launchActive||!!(root&&root.userData.reentryActive),root&&root.userData.flightNight)), c=atmo.mid.split(',').map(Number), reentryP=root&&root.userData.reentryActive?(root.userData.reentryProgress||0):null, spaceMix=Math.max(0,Math.min(1,((root&&root.userData.orbitActive)?1:(root&&root.userData.launchSpace)||0)));
   const cb=atmo.bot.split(',').map(Number), ct=atmo.top.split(',').map(Number), sky=new THREE.Color((c[0]+cb[0])/510,(c[1]+cb[1])/510,(c[2]+cb[2])/510), space=new THREE.Color(0x020914); cape3d.scene.background.copy(sky).lerp(space,spaceMix); if(cape3d.scene.fog){ cape3d.scene.fog.color.copy(cape3d.scene.background); cape3d.scene.fog.density=(root&&root.userData.orbitActive)||reentryP!=null?0:(launchActive&&root.userData.launchVisual?root.userData.launchVisual.fogDensity:CAPE3D_HAZE); }
-  if(reentryP!=null){ cape3d.scene.background.copy(space).lerp(new THREE.Color(0x315d77),Math.min(.72,reentryP*.78)); if(cape3d.scene.fog){ cape3d.scene.fog.color.copy(cape3d.scene.background); cape3d.scene.fog.density=.000025+reentryP*.00007; } }
+  if(reentryP!=null){ const reentrySky=Math.max(0,Math.min(1,(60-(root.userData.reentryAltKm||0))/50)); /* black until there is air */ cape3d.scene.background.copy(space).lerp(new THREE.Color(0x315d77),reentrySky*.72); if(cape3d.scene.fog){ cape3d.scene.fog.color.copy(cape3d.scene.background); cape3d.scene.fog.density=.000025+reentrySky*.00007; } }
   const sunA=Math.max(.03,atmo.sunA), az=(atmo.sunX-.5)*Math.PI*1.6, alt=(.15+(1-atmo.sunY)*.75)*Math.PI*.5;
   cape3d.sun.position.set(800*Math.cos(alt)*Math.cos(az),800*Math.sin(alt),800*Math.cos(alt)*Math.sin(az)); cape3d.sunAz=az;
   if(cape3d.sky){ const dome=cape3d.sky, u=dome.material.uniforms, fade=reentryP!=null?0:1-spaceMix; dome.visible=fade>.01;
@@ -6115,6 +6091,7 @@ function renderCrew(){
     </div>
     ${landerFlown(m)?`<h3>On the Moon</h3>${landerLifeHTML(landerOf(m)||LANDER_STOCK)}`:''}
     ${recNote}
+    ${capsuleHTML(m)}
     <div class="eq">consumables = ${m.crew} crew × ${m.days} d × 5 kg × (1 − ${(ls.recovery*100)|0}% recovery) = ${(ls.consumables*1000).toFixed(0)} kg<br>
       ${state.research.launch_escape?'<span style="color:var(--ok)">abort tower fitted — crew survive a launch failure</span>':'<span style="color:var(--bad)">no escape system — a launch failure means loss of crew</span>'}</div>`;
 }
@@ -7542,6 +7519,7 @@ function debriefNextMoves(d){
   let m=null; try{ m=curMission(); }catch(e){}
   /* anything short of success wants a remedy — an in-flight abort was the named subsystem flagging marginal */
   const sub=d.subsystem, subName=(SUBSYS_LABEL[sub]||'vehicle').toLowerCase(), failed=!d.success;
+  if(sub==='capsule'){ add({icon:'🔧', label:'Change the capsule', detail:'It fails the same way every time until its design changes. No test or research helps.', action:'capsuleShow()'}); return moves; } // OV-P4b
   /* a Δv shortfall is fixed by the bench's own Resize button directly below this card — not repeated here */
   let relNow=null; try{ relNow=m?computeVehicle().reliability:null; }catch(e){}
   /* Phase 1: below-target odds on the next flight are the go/no-go block's job (RISKY + its test buttons);

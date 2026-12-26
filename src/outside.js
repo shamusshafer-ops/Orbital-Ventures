@@ -118,7 +118,7 @@ const outEase=r=>1+14*Math.max(0,r-.3)**2;
 let _outRead=null;
 /* The verdict. {doom:{sub,part,story,text}|null, haz:{sub:mult}, blame:{sub:text}, warn:[{bad,text}], margin, steer, watch} or null for the rocket as it always was. */
 function outRead(m){
-  if(!state.outside||!m) return null; const key=[benchDesignSig(),m.id,m._arch&&m._arch.id,JSON.stringify(curParts()),JSON.stringify(state.transfer),JSON.stringify(state.outside),Object.keys(state.research||{}).length,state.engineOut,state.cutoff,state.recovery].join('|'); if(_outRead&&_outRead.key===key) return _outRead.v;
+  if(!state.outside||!m) return null; const key=[benchDesignSig(),m.id,m._arch&&m._arch.id,JSON.stringify(curParts()),JSON.stringify(state.transfer),JSON.stringify(state.outside),JSON.stringify(state.capsule||0),Object.keys(state.research||{}).length,state.engineOut,state.cutoff,state.recovery].join('|'); if(_outRead&&_outRead.key===key) return _outRead.v;
   const l=outLayout(m), v=computeVehicle(); if(!l||!l.hulls.length||l.hulls.length!==v.sm.length) return null; const q=vehicleMaxQ(m,v), qe=Math.min(q,110), qs=Math.min(q,85), parts=state.outside.parts, now=outForces(parts,l,v,m,qs), was=outForces(outStock(l),l,v,m,qs,'metal'), H=l.hulls, last=H.length-1;
   const haz={}, blame={}, warn=[], dooms=[], worse=(sub,k,why)=>{ haz[sub]=(haz[sub]||1)*k; if(k>1.15&&why&&(!blame[sub]||k>blame[sub].k)) blame[sub]={k,why}; }, bad=(sub,part,text,story)=>{ warn.push({bad:true,text}); dooms.push({sub,part,text,story}); }, note=text=>warn.push({bad:false,text});
   const stageWord=i=>H.length===1?'the rocket':`stage ${i+1}`, Stage=i=>stageWord(i).replace(/^./,c=>c.toUpperCase());
