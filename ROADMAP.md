@@ -30,7 +30,7 @@
 - [ ] **OV-B6 · Homes in space.** Built 2026-12-25; the owner is to try it. Start an outpost with a first module of your own, change any module that is already there, or take it off. What is inside decides how long a crew can stay, and you set the tour. Nine more parts; broken parts look broken.
 - [ ] **OV-B7 · Tenants.** Built 2026-12-25; the owner is to try it. Customers rent laboratory work, buy propellant or stay at a hub, and you set how much on each outpost's page. They are served before you, pay for what they really get, and leave after three bad months.
 
-**Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 and OV-R3 are the owner's and do not hold up building.
+**Next: the owner's verdicts.** OV-C6.5 and OV-C6.7 are built and wait for their keep-or-drop tests. OV-C6.5 decides OV-C6.6 and OV-C7.6; OV-C6.7 decides OV-C6.8. OV-C5.1 now needs the owner's play time. OV-R2 and OV-R3 are the owner's and do not hold up building. On the flight model, OV-P4 is next.
 
 ## Rules
 
@@ -203,3 +203,4 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-26 | Owner: rockets turn too hard at liftoff; add a nav ball and a choice of m/s, mph or km/h. The aim is player flight | The lean after liftoff is gentler and the balance was measured again. Nav ball and speed units are built. OV-P3 is the groundwork for steering by hand |
 | 2026-12-26 | Owner: move the suborbital flights onto the new model | One model flies everything from the pad. Jobs that come back down are won by height or distance, not by a speed figure |
 | 2026-12-26 | Owner: full rotation from the start; keys ask for a turn, raw control later; choose who flies on the pad, Space to launch and again to skip the countdown; results count, good or bad; the autopilot flies with whatever stability the design has | OV-P3 is split in three: the body (P3a, built), flying by hand (P3b), wind and raw control (P3c) |
+| 2026-12-26 | Owner: fly by hand whenever the craft can, for no extra money; the reward is a cheaper or better craft, and the fun. Parts carry real stress and can fail. |
