@@ -7,7 +7,8 @@ const DOCK_SIZE={
   capsule:{nose:2.67,wide:1.32,boxes:[[-1.3,1.3,-1.3,1.3,-2.3,2]]}, target:{nose:.92,wide:.75,boxes:[[-.7,.7,-.7,.7,-.65,.75]]},
   pod:{nose:2.14,wide:1.1,boxes:[[-1.07,1.07,-1.07,1.07,-1.8,1.9],[-4.8,-1.3,-.65,.65,.2,.4],[1.3,4.8,-.65,.65,.2,.4]]}, satellite:{nose:1.4,wide:1,boxes:[[-.75,.75,-1,1,-1,1],[-5.5,5.5,-.6,.6,-.1,.1]]},
   station:{nose:4.62,wide:1.7,boxes:[[-1.6,1.6,-1.6,1.6,-4.2,4.4],[-1.2,1.2,1.4,6.4,-1.2,1.2],[-13.8,-4.4,-3.5,3.5,2.5,2.7],[4.4,13.8,-3.5,3.5,2.5,2.7],[-4.5,4.5,-.15,.15,2.45,2.75]]}};
-const dockSize=kind=>DOCK_SIZE[kind==='tug'?'pod':kind]||DOCK_SIZE.target;
+/* Of a kind, or of one craft as it was designed (ship.js). */
+const dockSize=x=>x&&x.kind?shipDock(x)||dockSize(x.kind):DOCK_SIZE[x==='tug'?'pod':x]||DOCK_SIZE.target;
 const dockAdd=(F,v)=>ocMix(ocMix(ocTimes(F.r,v[0]),F.u,v[1]),F.f,v[2]), dockIn=(F,v)=>[ocDot(v,F.r),ocDot(v,F.u),ocDot(v,F.f)];
 function dockFrame(q){ const u=ocUnit(q.p), n=ocUnit(ocCross(q.p,q.v)), f=ocCross(n,u); return {u,f,r:ocCross(f,u),n,w:ocTimes(n,ocLen(ocCross(q.p,q.v))/ocDot(q.p,q.p))}; }
 const dockBody=D=>{ const k=Math.PI/180, a=Math.sin(D.yaw*k), b=Math.cos(D.yaw*k), c=Math.sin(D.pitch*k), d=Math.cos(D.pitch*k); return {right:[b,0,-a],up:[-a*c,d,-b*c],nose:[a*d,c,b*d]}; };
@@ -21,7 +22,7 @@ function orbDockWhy(){
 /* Begin. `auto`: the autopilot flies it, by the same rules. */
 function orbDockBegin(auto){
   const O=_orb, why=orbDockWhy(); if(why){ if(O) O.say=why; return false; } const b=ocThing(O.target), q=ocThingAt(b,O.t), F=dockFrame(q), n=dockIn(F,O.nose), k=180/Math.PI; O.plan=null; O.burn=false; O.speed=0; O.say='';
-  O.dock={id:b.id,name:b.name,them:dockSize(b.kind),me:dockSize(orbCraft().kind),q,yaw:Math.atan2(n[0],n[2])*k,pitch:Math.asin(Math.max(-1,Math.min(1,n[1])))*k,push:[0,0,0],turn:[0,0],align:true,still:false,auto:!!auto,fine:false,round:false,said:''}; O.dock.was=orbDockAt(O).gap; return true;
+  O.dock={id:b.id,name:b.name,them:dockSize(b),me:dockSize(orbCraft()),q,yaw:Math.atan2(n[0],n[2])*k,pitch:Math.asin(Math.max(-1,Math.min(1,n[1])))*k,push:[0,0,0],turn:[0,0],align:true,still:false,auto:!!auto,fine:false,round:false,said:''}; O.dock.was=orbDockAt(O).gap; return true;
 }
 /* Where it is: x its middle, v its speed, off how far its port is off the middle line (right, up), gap how far the ports are apart, close how fast that shrinks, slip the speed sideways, tilt how crooked. */
 function orbDockAt(O){
@@ -65,7 +66,7 @@ function orbDockJoin(O){ const D=O.dock, site=D.id.startsWith('site:'); O.dock=n
 function orbBerth(fid){
   const O=_orb, a=orbCraft(), fs=facilityState(fid), def=facilityById(fid), op=`berth:${a.id}:${absDay()}:${stationOps(fs).dockedVisitors.length}`, berth=facilityOpenVisitingBerth(fid,op), h=hullById(a.hullId); if(!berth||!h){ O.say='The station has no free place.'; return {ok:false,why:O.say}; }
   const port=makeDockInterface(Object.assign({},plainRecord(a.interfaces[0]),{occupiedBy:null})), fit=dockCompatibility(port,berth.interface,{operationId:op}); if(!fit.ok){ O.say='Its port does not fit the station.'; return {ok:false,why:O.say}; } port.occupiedBy=op; berth.interface.occupiedBy=op;
-  const v=makeStationDockVisitor({id:`visitor:${op}`,operationId:op,missionId:`orbit:${a.id}`,facilityId:fid,berthId:berth.id,hullId:a.hullId,kind:a.kind,actor:{id:`orbit-asset:${a.id}`,label:a.name,interfaces:[port]},target:{id:`facility:${fid}`,label:def.name,interfaces:[plainRecord(berth.interface)]},services:fit.services,arrivedAbs:absDay(),transfer:{kind:'none',status:'none',services:fit.services,cargo:a.cargo},crewId:a.crewId,kept:{name:a.name,resources:plainRecord(a.resources)}});
+  const v=makeStationDockVisitor({id:`visitor:${op}`,operationId:op,missionId:`orbit:${a.id}`,facilityId:fid,berthId:berth.id,hullId:a.hullId,kind:a.kind,actor:{id:`orbit-asset:${a.id}`,label:a.name,interfaces:[port]},target:{id:`facility:${fid}`,label:def.name,interfaces:[plainRecord(berth.interface)]},services:fit.services,arrivedAbs:absDay(),transfer:{kind:'none',status:'none',services:fit.services,cargo:a.cargo},crewId:a.crewId,kept:{name:a.name,resources:plainRecord(a.resources),ship:plainRecord(shipOf(a))}});
   stationOps(fs).dockedVisitors.push(v); state.orbitAssets=orbitAssetList().filter(x=>x!==a); h.status='docked'; addHullEvent(h,'docked',v.missionId); state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); log('ok',`${a.name} docked with ${def.name}.`); O.berth=fid; return {ok:true,visitor:v};
 }
 /* Where a craft let go by a station floats: 60 m behind it. */

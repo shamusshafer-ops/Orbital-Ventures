@@ -25,6 +25,6 @@ for(const sec of [60,1500,6000]){ const a=ocAt(c.path,sec), b=orbitCoastSample(P
 check('without a film there is nothing to fly on from',flightFlyOn()===false&&!orbView);
 { const t=ocNow(); animState={spec:shown,coast:{sec:300,done:false},done:()=>{},raf:0}; check('the button knows its craft',flyOnCraft(animState)===c.id); let settled=0; animState.done=()=>{ settled++; }; check('flying on opens the orbit screen at that craft',flightFlyOn()===true&&!!orbView&&_orb.id===c.id); check('the flight was settled once',settled===1&&!animState); check('it goes on from the second the film had reached',near(_orb.t,t+300,1e-3),_orb.t-t); check('at the place the film had reached',near((ocLen(_orb.s.p)-FM_RE)/1000,orbitCoastSample(P,300).altitudeKm,.5)); closeOrbit(); }
 { animState={spec:Object.assign({},shown,{flyOn:null}),coast:{sec:300,done:false},raf:0}; check('a flight that leaves nothing up there has no such button',flyOnCraft(animState)===null); animState=null; }
-{ openOrbit(c.id,{look:{yaw:1,pitch:.2,dist:30}}); check('the view begins where the film’s camera was',orbView.yaw===1&&orbView.dist===30&&orbView.ease===15); closeOrbit(); check('and nothing is left behind',!orbView&&!_orb&&!flyOnReady); }
+{ openOrbit(c.id,{look:{yaw:1,pitch:.2,dist:30}}); check('the view begins where the film’s camera was',orbView.yaw===1&&orbView.dist===30&&orbView.ease===orbStandOff()); closeOrbit(); check('and nothing is left behind',!orbView&&!_orb&&!flyOnReady); }
 console.log(`${pass}/${total} checks passed`); if(pass!==total) process.exitCode=1;
 }

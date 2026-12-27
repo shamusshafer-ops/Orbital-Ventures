@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v119 — OV-W5a your own craft on screen
+
+`ship` on each mission flight in `activeFlights`, on `vehicleSnapshot` of an orbit asset and on `kept` of a docked station visitor: how the craft looks, taken from the order it left with (`shipDesign()` in `src/ship.js`). Null means it left before this version and is drawn as the stock craft. No migration.
+
 ## v118 — OV-W4b-2 the landing in the same world
 
 `ctx.moon` also has `place` and `spot` (where it lands), `notPlace` (the place it would have been, had it been day there), `days` (the planned length), `ground` (days the lander stays), `design` and `spec` (the lander it carries),
