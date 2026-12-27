@@ -41,16 +41,26 @@ block. This also means the font ships identically in both `orbital-ventures.html
 
 ## Flight Earth maps (2026-11-17)
 
-`texture-earth-day-4k.jpg`, `texture-earth-night-4k.jpg` and `texture-earth-clouds-4k.jpg` are 4096×2048
+`texture-earth-day-4k.jpg` and `texture-earth-clouds-4k.jpg` are 4096×2048
 downscales (two-step high-quality resample; clouds converted to grayscale) of Solar System Scope's 8K Earth
-day map, night map and clouds map. `texture-earth-ocean-2k.png` is the Solar System Scope 2K Earth specular
+day map and clouds map. `texture-earth-ocean-2k.png` is the Solar System Scope 2K Earth specular
 map converted losslessly to an 8-bit grayscale PNG (white = water), used as the ocean/sun-glint mask.
 
 - Author: Solar System Scope (https://www.solarsystemscope.com/textures/)
 - Obtained from Wikimedia Commons: `File:Solarsystemscope texture 8k earth daymap.jpg`,
-  `…8k earth nightmap.jpg`, `…8k earth clouds.jpg`, `…2k earth specular map.tif`
+  `…8k earth clouds.jpg`, `…2k earth specular map.tif`
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
 - Changes: resized, re-encoded (JPEG/PNG), clouds desaturated, specular map converted to grayscale.
+
+## City lights (2026-12-27)
+
+`texture-earth-lights.jpg` (13500×6750, grayscale) is made from NASA's "Black Marble" 2016 colour composite,
+`BlackMarble_2016_3km.jpg`. It replaced the Solar System Scope night map.
+
+- Credit: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC
+- Obtained from https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/
+- License: NASA imagery, free to use with credit
+- Changes: the moonlit land was taken out so only the lights remain, converted to grayscale, re-encoded.
 
 ## Bench part pictures (2026-12-21)
 

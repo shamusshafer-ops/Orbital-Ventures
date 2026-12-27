@@ -173,7 +173,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
   const sd=cape3dFlightSunDir(false,-.9), sn=cape3dFlightSunDir(true,-.9);
   check('flight sun is above the launch site by day and below it at night',sd.y>.5&&sn.y<-.4&&Math.abs(Math.hypot(sd.x,sd.y,sd.z)-1)<1e-9);
   const fs=require('fs'), path=require('path'), root=(()=>{ let d=process.cwd(); for(let i=0;i<4&&!fs.existsSync(path.join(d,'build.js'));i++) d=path.dirname(d); return d; })(), b=fs.readFileSync(path.join(root,'build.js'),'utf8');
-  const ids={earth_day4k:'texture-earth-day-4k.jpg',earth_night:'texture-earth-night-4k.jpg',earth_clouds:'texture-earth-clouds-4k.jpg',earth_ocean:'texture-earth-ocean-2k.png'};
+  const ids={earth_day4k:'texture-earth-day-4k.jpg',earth_night:'texture-earth-lights.jpg',earth_clouds:'texture-earth-clouds-4k.jpg',earth_ocean:'texture-earth-ocean-2k.png'};
   check('4K Earth set is packaged, embedded by the release build and resolvable in dev',Object.entries(ids).every(([id,f])=>fs.existsSync(path.join(root,'assets',f))&&b.includes(id+":'"+f+"'")&&MAP3D_TEXTURE_ASSET[id]==='assets/'+f));
   check('the new maps are credited (CC BY 4.0 attribution)',fs.readFileSync(path.join(root,'assets','CREDITS.md'),'utf8').includes('texture-earth-day-4k.jpg'));
   check('Low preset keeps the 2K day map and skips the heavy maps',cape3dSyncEarthMaterial.toString().includes("low?'earth':'earth_day4k'"));

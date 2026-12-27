@@ -2682,7 +2682,9 @@ function cape3dHeatShimmer(){
 // ocean sun-glint/sheen from the water mask, fine land detail near the ground, and an atmospheric limb haze.
 // kmPerUnit maps object space to km for the procedural detail. Maps load lazily on first use; Low uses the
 // 2K day map, no night map and procedural clouds.
-function cape3dEarthTex(id,linear){ if(typeof map3dPhotoTexture!=='function') return null; const t=map3dPhotoTexture(id); if(t&&linear&&t.colorSpace!==THREE.NoColorSpace){ t.colorSpace=THREE.NoColorSpace; t.needsUpdate=!!(t.image&&t.image.width); } if(t) t.anisotropy=8; return t; }
+/* How far the world's towns have been lit, 0 to 1. */
+const earthEra=()=>clampA(((state&&state.year||1970)-1920)/85,.12,1);
+function cape3dEarthTex(id,linear,grey){ if(typeof map3dPhotoTexture!=='function') return null; const t=map3dPhotoTexture(id); if(t&&linear&&t.colorSpace!==THREE.NoColorSpace){ t.colorSpace=THREE.NoColorSpace; if(grey) t.format=THREE.RedFormat; /* one channel: a quarter of the memory */ t.needsUpdate=!!(t.image&&t.image.width); } if(t) t.anisotropy=8; return t; }
 function cape3dTexReady(t){ return !!(t&&t.image&&(t.image.width||t.image.naturalWidth)); }
 // Sun direction for the flight globe: the flight's own day/night flag decides which side of the terminator
 // the launch site is on (a night launch climbs over a dark, city-lit Earth); azimuth follows the Cape key light.
@@ -2702,20 +2704,28 @@ float ovCloudCover(vec3 dir,float seed,float cover){
   f+=.07*exp(-ovSq(lat/.12))-.09*exp(-ovSq((lat-.42)/.13))+.07*exp(-ovSq((lat-.8)/.14));
   return smoothstep(cover,cover+.17,f);
 }`;
+const EARTH_NIGHT_GLSL=`
+/* OV-W7: what lights the dark side. uMoon: where the Moon stands, uMoonK: how full it is, uEra: 0 to 1, how far towns have been lit. */
+uniform sampler2D uNight; uniform vec3 uMoon; uniform float uMoonK,uEra,uNightOn;
+float ovLit(float x){ float t=(1.0-uEra)*.34; return max(0.0,x-t)/(1.0-t)*(.45+.55*uEra); } /* small places had no lamps to be seen from above in the early years */
+vec3 ovNight(vec3 N){ return vec3(.034,.045,.072)+vec3(.62,.74,1.0)*max(dot(N,normalize(uMoon))+.06,0.0)*uMoonK*.25; } /* the stars and the air itself, then the Moon */
+vec3 ovDusk(float ndl){ return vec3(.10,.15,.30)*smoothstep(-.24,-.02,ndl)*smoothstep(.16,-.02,ndl); } /* the sky still glows where the Sun has just gone */
+`;
 const CAPE3D_CLOUD_SHELL_LIFT_KM=9;
 function cape3dCloudShell(earth,radius,kmPerUnit,segW,segH){
   const em=earth&&earth.material, u=em&&em.userData&&em.userData.earthDetail; if(!u||!u.uShellSeed) return null;
-  const su={uSun:u.uSun,uOpacity:u.uOpacity,uSeed:u.uShellSeed,uCover:u.uShellCover};
+  const su={uSun:u.uSun,uOpacity:u.uOpacity,uSeed:u.uShellSeed,uCover:u.uShellCover,uNight:u.uNight,uMoon:u.uMoon,uMoonK:u.uMoonK,uEra:u.uEra,uNightOn:u.uNightOn};
   const m=new THREE.ShaderMaterial({uniforms:su,transparent:true,depthWrite:false,fog:false,
-    vertexShader:`varying vec3 vDir; varying vec3 vWN; varying vec3 vWP; void main(){ vDir=normalize(position); vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+`uniform vec3 uSun; uniform float uOpacity,uSeed,uCover; varying vec3 vDir; varying vec3 vWN; varying vec3 vWP;
+    vertexShader:`varying vec2 vUv; varying vec3 vDir; varying vec3 vWN; varying vec3 vWP; void main(){ vUv=uv; vDir=normalize(position); vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+EARTH_NIGHT_GLSL+`uniform vec3 uSun; uniform float uOpacity,uSeed,uCover; varying vec2 vUv; varying vec3 vDir; varying vec3 vWN; varying vec3 vWP;
       void main(){
         float c=ovCloudCover(vDir,uSeed,uCover); if(c<.003) discard;
         vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP), L=normalize(uSun); float ndl=dot(N,L), nv=max(dot(N,V),0.0);
         float lit=smoothstep(-.08,.26,ndl), band=exp(-ovSq((ndl-.03)/.13));
         vec3 sunCol=mix(vec3(1.0),vec3(1.0,.55,.33),band*.85);
         float thick=smoothstep(.2,1.0,c);
-        vec3 col=mix(vec3(.80,.84,.90),vec3(.98,.985,1.0),thick)*sunCol*(lit*1.1+.018);
+        vec3 col=mix(vec3(.80,.84,.90),vec3(.98,.985,1.0),thick)*(sunCol*lit*1.1+(ovNight(N)*1.25+ovDusk(ndl))*(1.0-lit));
+        if(uNightOn>.5) col+=vec3(1.0,.66,.34)*ovLit(texture2D(uNight,vUv,4.5).r)*.34*smoothstep(.02,-.14,ndl); /* towns light the clouds above them */
         float a=c*.9*uOpacity*smoothstep(0.0,.12,nv+.02);
         gl_FragColor=vec4(col,clamp(a,0.0,1.0));
         #include <tonemapping_fragment>
@@ -2730,10 +2740,10 @@ function cape3dRandomiseCloudShells(root,rng){
   const r=rng||Math.random; (root&&root.userData.cloudShells||[]).forEach(sh=>{ const u=sh.material.uniforms; u.uSeed.value=r()*997; u.uCover.value=.46+r()*.1; });
 }
 function cape3dEarthMaterial(kmPerUnit,opaque){
-  const u={uDay:{value:null},uNight:{value:null},uClouds:{value:null},uOcean:{value:null},uSun:{value:new THREE.Vector3(.4,.6,.5).normalize()},uOpacity:{value:opaque?1:0},uReady:{value:0},uNightOn:{value:0},uCloudMapOn:{value:0},uOceanOn:{value:0},uDetail:{value:1},uClouds2:{value:1},uTime:{value:0},uKm:{value:kmPerUnit},uCloudShift:{value:0},uRim:{value:opaque?.42:.15},uFallback:{value:new THREE.Color(0x1d4f7a)},uShellOn:{value:0},uShellSeed:{value:17.3},uShellCover:{value:.52}};
+  const u={uDay:{value:null},uNight:{value:null},uClouds:{value:null},uOcean:{value:null},uSun:{value:new THREE.Vector3(.4,.6,.5).normalize()},uMoon:{value:new THREE.Vector3(-.35,.8,.48).normalize()},uMoonK:{value:.55},uEra:{value:.6},uOpacity:{value:opaque?1:0},uReady:{value:0},uNightOn:{value:0},uCloudMapOn:{value:0},uOceanOn:{value:0},uDetail:{value:1},uClouds2:{value:1},uTime:{value:0},uKm:{value:kmPerUnit},uCloudShift:{value:0},uRim:{value:opaque?.42:.15},uFallback:{value:new THREE.Color(0x1d4f7a)},uShellOn:{value:0},uShellSeed:{value:17.3},uShellCover:{value:.52}};
   const m=new THREE.ShaderMaterial({uniforms:u,transparent:!opaque,depthWrite:!!opaque,fog:false,
     vertexShader:`varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP; void main(){ vUv=uv; vObjPos=position; vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+`uniform float uShellOn,uShellSeed,uShellCover; uniform sampler2D uDay,uNight,uClouds,uOcean; uniform vec3 uSun,uFallback; uniform float uOpacity,uReady,uNightOn,uCloudMapOn,uOceanOn,uDetail,uClouds2,uTime,uKm,uCloudShift,uRim;
+    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+EARTH_NIGHT_GLSL+`uniform float uShellOn,uShellSeed,uShellCover; uniform sampler2D uDay,uClouds,uOcean; uniform vec3 uSun,uFallback; uniform float uOpacity,uReady,uCloudMapOn,uOceanOn,uDetail,uClouds2,uTime,uKm,uCloudShift,uRim;
       varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP;
       void main(){
         vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP), L=normalize(uSun); float ndl=dot(N,L); vec3 P=vObjPos*uKm;
@@ -2747,12 +2757,15 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
         day=mix(day,day*vec3(.72,.88,1.05),ocean*.55);
         float lit=smoothstep(-.06,.24,ndl), band=exp(-ovSq((ndl-.03)/.13));
         vec3 sunCol=mix(vec3(1.0),vec3(1.0,.52,.30),band*.85);
-        vec3 ground=day*sunCol*(lit*1.08+.012)*(1.0-c*.38);
+        vec3 dark=(ovNight(N)+ovDusk(ndl))*(1.0-lit); float grey=dot(day,vec3(.3,.55,.15)); vec3 ground=(day*sunCol*lit*1.08+mix(vec3(grey)*1.25,day,.30)*dark)*(1.0-c*.38); /* there is little colour to be seen in the dark */
         if(uShellOn>.5) ground*=1.0-ovCloudCover(normalize(vObjPos),uShellSeed,uShellCover)*.32; /* the weather layer's shade on the ground */
         vec3 H=normalize(L+V); float nh=max(dot(N,H),0.0);
         ground+=vec3(1.0,.93,.80)*(pow(nh,220.0)*2.6+pow(nh,14.0)*.10)*(.12+.88*uDetail)*ocean*(1.0-c)*lit; /* a glint fills a small part of the sea, so from far off it is faint */
-        vec3 col=mix(ground,vec3(.97,.98,1.0)*sunCol*(lit*1.12+.015),c*.93);
-        if(uNightOn>.5){ vec3 nl=max(texture2D(uNight,vUv).rgb-vec3(.035,.035,.07),0.0); col+=nl*nl*9.0*vec3(1.0,.82,.55)*smoothstep(.06,-.16,ndl)*(1.0-c*.85); }
+        { float mh=max(dot(N,normalize(normalize(uMoon)+V)),0.0); ground+=vec3(.62,.74,1.0)*pow(mh,90.0)*.30*uMoonK*ocean*(1.0-c)*(1.0-lit); } /* the Moon on the sea */
+        vec3 col=mix(ground,vec3(.97,.98,1.0)*(sunCol*lit*1.12+dark*1.2),c*.93);
+        if(uNightOn>.5){ float x=ovLit(texture2D(uNight,vUv).r), halo=ovLit(texture2D(uNight,vUv,4.5).r), on=smoothstep(.02,-.14,ndl);
+          float grain=mix(1.0,.22+2.3*pow(smoothstep(.34,.74,fbm(P/.38)*.6+fbm(P/1.7)*.4),1.6),uDetail*.85); /* streets and parks, finer than the picture */
+          col+=(mix(vec3(1.0,.64,.32),vec3(1.0,.85,.62),smoothstep(.25,.95,x))*pow(x,1.7)*1.3*grain+vec3(1.0,.62,.30)*halo*.10)*on*(1.0-c*.80); }
         float f=pow(1.0-max(dot(N,V),0.0),3.0); vec3 atm=vec3(.24,.48,.95)*smoothstep(-.3,.35,ndl);
         col=mix(col,atm,f*uRim)+atm*f*uRim*.4;
         gl_FragColor=vec4(col,uOpacity);
@@ -2764,9 +2777,9 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
 // Bind the maps the current graphics tier wants (lazily) and report readiness.
 function cape3dSyncEarthMaterial(mat,tier){
   const u=mat&&mat.userData&&mat.userData.earthDetail; if(!u||!mat.userData.isFlightEarth) return false;
-  const low=!tier||!tier.shaderPlume, day=cape3dEarthTex(low?'earth':'earth_day4k',false);
+  const low=!tier||!tier.shaderPlume, day=cape3dEarthTex(low?'earth':'earth_day4k',false); u.uEra.value=earthEra();
   u.uDay.value=day; u.uReady.value=cape3dTexReady(day)?1:0;
-  if(!low){ const n=cape3dEarthTex('earth_night',false), cl=cape3dEarthTex('earth_clouds',true), oc=cape3dEarthTex('earth_ocean',true);
+  if(!low){ const n=cape3dEarthTex('earth_night',true,true), cl=cape3dEarthTex('earth_clouds',true), oc=cape3dEarthTex('earth_ocean',true);
     u.uNight.value=n; u.uClouds.value=cl; u.uOcean.value=oc; u.uNightOn.value=cape3dTexReady(n)?1:0; u.uCloudMapOn.value=cape3dTexReady(cl)?1:0; u.uOceanOn.value=cape3dTexReady(oc)?1:0; }
   else { u.uNightOn.value=0; u.uCloudMapOn.value=0; u.uOceanOn.value=0; }
   return u.uReady.value>0;
@@ -8476,7 +8489,7 @@ const MAP3D_TEXTURE_ASSET={
   sun:'assets/texture-sun.jpg', mercury:'assets/texture-mercury.jpg', venus:'assets/texture-venus.jpg',
   earth:'assets/texture-earth-daymap.jpg', moon:'assets/texture-moon.jpg', mars:'assets/texture-mars.jpg',
   jupiter:'assets/texture-jupiter.jpg', saturn:'assets/texture-saturn.jpg', uranus:'assets/texture-uranus.jpg', neptune:'assets/texture-neptune.jpg',
-  earth_day4k:'assets/texture-earth-day-4k.jpg', earth_night:'assets/texture-earth-night-4k.jpg', earth_clouds:'assets/texture-earth-clouds-4k.jpg', earth_ocean:'assets/texture-earth-ocean-2k.png',
+  earth_day4k:'assets/texture-earth-day-4k.jpg', earth_night:'assets/texture-earth-lights.jpg', earth_clouds:'assets/texture-earth-clouds-4k.jpg', earth_ocean:'assets/texture-earth-ocean-2k.png',
 };
 const map3dPhotoTextureCache={};
 function map3dPhotoTexture(id){
