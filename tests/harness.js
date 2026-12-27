@@ -249,3 +249,6 @@ function installHeadlessAnswers(){
   showCrisisModal=()=>{ delete state.crisis.noticePending; }; // keep flying
   return ()=>{ [openFlightForDecision,showAnnualReview,showMandateModal,showCrisisModal]=originals; };
 }
+
+/* What the panel of readings in a flight says, a line for each: LABEL · value. */
+function panelText(el){ return String((el||document.getElementById('flight3dReadout')).innerHTML||'').replace(/<\/span><b>/g,' · ').replace(/<\/(div|strong|em)>/g,'\n').replace(/<[^>]+>/g,''); }

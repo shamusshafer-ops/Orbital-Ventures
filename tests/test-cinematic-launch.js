@@ -127,13 +127,13 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
 {
   const el=$('flight3dReadout');
   const snapAt=T=>flight3dPresentationSnapshot(spec,timing,timing.padDur+timing.ascentDur*cape3dUnwarpAscentTime(plan,T));
-  updateFlight3DReadout(snapAt(stageEv.t-3)); check('readout says POWERED ASCENT under thrust',el.textContent.includes('POWERED ASCENT'));
-  updateFlight3DReadout(snapAt(stageEv.t+.3)); check('readout says MECO during the staging coast',el.textContent.includes('MECO'));
-  updateFlight3DReadout(snapAt(stageEv.t+dark+.3)); check('readout calls the upper-stage ignition',el.textContent.includes('UPPER STAGE IGNITION'));
+  updateFlight3DReadout(snapAt(stageEv.t-3)); check('readout says POWERED ASCENT under thrust',panelText(el).includes('POWERED ASCENT'));
+  updateFlight3DReadout(snapAt(stageEv.t+.3)); check('readout says MECO during the staging coast',panelText(el).includes('MECO'));
+  updateFlight3DReadout(snapAt(stageEv.t+dark+.3)); check('readout calls the upper-stage ignition',panelText(el).includes('UPPER STAGE IGNITION'));
   const orbSnap=p=>Object.assign(flight3dPresentationSnapshot(spec,timing,0),{phase:'orbit',phaseProgress:p});
-  updateFlight3DReadout(orbSnap(.05)); check('orbit opens on the insertion burn',el.textContent.includes('INSERTION BURN'));
-  updateFlight3DReadout(orbSnap(.15)); check('engine cutoff is called out',el.textContent.includes('ENGINE CUTOFF'));
-  updateFlight3DReadout(orbSnap(.6)); check('then the vehicle is coasting',el.textContent.includes('COAST'));
+  updateFlight3DReadout(orbSnap(.05)); check('orbit opens on the insertion burn',panelText(el).includes('INSERTION BURN'));
+  updateFlight3DReadout(orbSnap(.15)); check('engine cutoff is called out',panelText(el).includes('ENGINE CUTOFF'));
+  updateFlight3DReadout(orbSnap(.6)); check('then the vehicle is coasting',panelText(el).includes('COAST'));
 }
 
 // ---------- 9. fairing, SECO, camera modes ----------
@@ -243,7 +243,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
   check('comms blackout only during heavy heating, never under canopies',R(hot).blackout===true&&R(.02).blackout===false&&R(.7).blackout===false);
   check('capsule arrives at orbital speed and splashes at a standstill',R(0).speedMps>7200&&R(.9).speedMps<15&&R(.995).speedMps===0);
   check('altitude readout uses the reentry profile',flightAltitudeTelemetry(Object.assign(flight3dPresentationSnapshot(spec,timing,0),{phase:'reentry',phaseProgress:M.drogue})).altitudeKm===R(M.drogue).altitudeKm);
-  const el=$('flight3dReadout'), at=p=>{ updateFlight3DReadout(Object.assign(flight3dPresentationSnapshot(spec,timing,0),{phase:'reentry',phaseProgress:p})); return el.textContent; };
+  const el=$('flight3dReadout'), at=p=>{ updateFlight3DReadout(Object.assign(flight3dPresentationSnapshot(spec,timing,0),{phase:'reentry',phaseProgress:p})); return panelText(el); };
   check('readout walks the return: entry interface → blackout → drogues → mains → splashdown',at(.02).includes('ENTRY INTERFACE')&&at(hot).includes('COMMS BLACKOUT')&&at((M.drogue+M.mains)/2).includes('DROGUE')&&at(.9).includes('MAIN CHUTES')&&at(.995).includes('SPLASHDOWN'));
   // Reentry sounds fire once each, identically at 1x and 50x, on a crewed orbital return.
   const counts={sep:0,splash:0,burn:0}, o1=sfxSep,o2=sfxSplash,o3=sfxBurn; sfxSep=()=>{counts.sep++;}; sfxSplash=()=>{counts.splash++;}; sfxBurn=()=>{counts.burn++;};

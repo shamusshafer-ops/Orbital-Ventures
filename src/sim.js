@@ -6385,7 +6385,7 @@ function flightPhysicsSpec(m, vehicle, flown){
   // Crewed flights fly a capsule, so they carry no payload fairing.
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
   /* OV-P2: what the flight model also needs: the nose, what is fixed outside, the cover's weight and the pad's push */
-  const goal=subGoal(m), orbit=m?{nose:m.crew>0?'crew':fairing==='none'&&designHasNose(m)?'standard':fairing,side:(outStages()||[]).map(t=>Math.round(t.drag*1e4)/1e4),fairingMass:goal||m.crew>0?0:(fairingPart().mass||0)+coverIn(m,v.payload),spin:padSpin(m)}:null;
+  const goal=subGoal(m), orbit=m?{nose:m.crew>0?'crew':fairing==='none'&&designHasNose(m)?'standard':fairing,side:(outStages()||[]).map(t=>Math.round(t.drag*1e4)/1e4),fairingMass:m.crew>0?(towerFitted()?CAPSULE.les:0):goal?0:(fairingPart().mass||0)+coverIn(m,v.payload),lid:m.crew>0?(towerFitted()?'tower':''):fairing==='none'?'':'cover',spin:padSpin(m)}:null;
   const spec=Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit,goal?{goal}:null); if(m&&!(m.crew>0)){ const k=coverDrag(m); if(k!==1) spec.noseK=k; } // OV-W5b
   if(goal&&flown&&(flown.thrustK||flown.ispK)) spec.kick=subPath(flightPhysicsSpec(m,v,{}),goal).kick; // a weak engine does not know it is weak: it flies the turn that was planned
   const body=m&&!orbitSketch&&!steerBlind?steerBody(m,spec):null; if(body){ spec.body=body; if(spec.kick) spec.kick=bodyKick(flightPhysicsSpec(m,v,{}),goal); }

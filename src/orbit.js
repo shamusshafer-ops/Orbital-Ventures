@@ -38,13 +38,15 @@ function orbitPlan(physics){
 }
 /* A point of a flown body or point flight, as the screen wants it. */
 const shownPoint=p=>({t:p.t,xKm:p.range/1000,altitudeKm:Math.max(0,p.alt)/1000,vx:p.air>1?Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air:0,vy:p.air>1?p.climb*p.air:0,speedMps:p.air,qKpa:p.q/1000,left:p.left,bl:p.bl,mass:p.mass,stage:p.stage,boosting:p.boosting,on:p.on,level:p.level,nose:p.nose,...(p.yaw!=null?{yaw:p.yaw,off:p.off}:null)});
+/* When the cover opened, or the escape tower left. A cover with no weight of its own is only seen to go, so its moment may be missing. */
+function shownLid(physics,f){ const e=f.events.find(x=>x.kind==='fairing'); return {lid:physics.lid||null,...(e?{lidT:e.t}:physics.lid==='tower'||physics.fairingMass>0?{lidT:null}:null)}; }
 function orbitShown(physics,f){
   const P=f.points.filter(p=>p.t<=f.burnout+1e-6), at=t=>P.find(p=>p.t>=t-1e-6)||P[P.length-1], flat=p=>Math.sqrt(Math.max(0,1-p.climb*p.climb))*p.air;
   const points=P.map(shownPoint); if(!points.length) return null; points[0].t=0;
   if(!physics.body) for(let i=1;i<points.length;i++){ const a=points[i-1], b=points[i], most=.05*(b.t-a.t); b.nose=a.nose+Math.max(-most,Math.min(most,b.nose-a.nose)); } // shown turning no faster than 3° a second, where the steering takes over at once
   const last=physics.stages.length-1, E=shownEvents(f.events), waits=darkSpans(E);
   const stageEvents=E.filter(e=>['booster','tank','stage'].includes(e.kind)&&!(e.kind==='stage'&&e.index>=last)).map(e=>{ const p=at(e.t); return {t:e.t,kind:e.kind,index:e.kind==='booster'?-1:e.index,altitudeKm:p.alt/1000,xKm:p.range/1000,vx:flat(p),vy:p.climb*p.air,...(e.kind==='stage'&&waits.some(w=>w.a===e.t)?{dark:waits.find(w=>w.a===e.t).b-e.t}:null)}; });
-  const end=points[points.length-1]; return {points,stageEvents,throttle:physics.throttle||null,waits,burnoutTime:end.t,impactTime:end.t,maxAltitudeKm:Math.max(...points.map(p=>p.altitudeKm)),rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:Math.max(0,f.margin||0),airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,toOrbit:f.ok,orbit:f.ok&&f.end==='orbit'?f.state:null,lost:f.lost||[],ending:{end:f.end,t:f.t,hull:physics.body?f.worst/physics.body.hold:0,parts:f.hardest||0,torn:f.lost||[],...(f.events.find(e=>e.kind==='broke')||null)}};
+  const end=points[points.length-1]; return {points,stageEvents,throttle:physics.throttle||null,waits,burnoutTime:end.t,impactTime:end.t,maxAltitudeKm:Math.max(...points.map(p=>p.altitudeKm)),rangeKm:end.xKm,maxSpeedMps:Math.max(...points.map(p=>p.speedMps)),maxQKpa:f.maxQ/1000,unusedDv:Math.max(0,f.margin||0),airborne:points.some(p=>p.altitudeKm>.001),fairing:physics.fairing||null,...shownLid(physics,f),toOrbit:f.ok,orbit:f.ok&&f.end==='orbit'?f.state:null,lost:f.lost||[],ending:{end:f.end,t:f.t,hull:physics.body?f.worst/physics.body.hold:0,parts:f.hardest||0,torn:f.lost||[],...(f.events.find(e=>e.kind==='broke')||null)}};
 }
 
 /* --- on the bench: how this rocket gets to orbit --- */

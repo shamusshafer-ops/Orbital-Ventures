@@ -2294,17 +2294,13 @@ function cape3dPick(event){
   const host=cape3d.hotspotHostId&&$(cape3d.hotspotHostId), spot=host&&host.querySelector&&host.querySelector(`[data-cape3d-key="${o.userData.facilityKey}"]`);
   if(spot&&spot.click) spot.click();
 }
-function cape3dDown(e){ if(!cape3d) return; cape3d.drag={x:e.clientX,y:e.clientY,travel:0,pointerId:e.pointerId}; try{cape3d.renderer.domElement.setPointerCapture(e.pointerId);}catch(_){} }
+function cape3dDown(e){ if(!cape3d||flight3dSession&&!flight3dSession.handedOff) return; /* a flight has its own: flightViewTurn */ cape3d.drag={x:e.clientX,y:e.clientY,travel:0,pointerId:e.pointerId}; try{cape3d.renderer.domElement.setPointerCapture(e.pointerId);}catch(_){} }
 function cape3dMove(e){
   if(!cape3d||!cape3d.drag) return; const d=cape3d.drag, dx=e.clientX-d.x, dy=e.clientY-d.y; d.x=e.clientX; d.y=e.clientY; d.travel+=Math.abs(dx)+Math.abs(dy);
-  if(cape3d.root&&cape3d.root.userData.launchActive){ const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()); lc.azOff-=dx*.008; lc.elOff=Math.max(-.5,Math.min(1.15,lc.elOff-dy*.006)); return; }
-  if(cape3d.root&&cape3d.root.userData.orbitActive){ const oc=cape3d.orbitCam||(cape3d.orbitCam={azOff:0,elOff:0,distMul:1}); oc.azOff-=dx*.008; oc.elOff=Math.max(-.65,Math.min(.75,oc.elOff-dy*.006)); return; }
   cape3d.cam.az-=dx*.008; cape3d.cam.el=Math.max(.18,Math.min(1.25,cape3d.cam.el-dy*.008)); cape3dApplyCamera();
 }
 function cape3dUp(e){ if(!cape3d) return; const d=cape3d.drag; try{cape3d.renderer.domElement.releasePointerCapture(d&&d.pointerId);}catch(_){} cape3d.drag=null; if(d&&d.travel<5) cape3dPick(e); }
-function cape3dWheel(e){ if(!cape3d) return; e.preventDefault();
-  if(cape3d.root&&cape3d.root.userData.launchActive){ const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()); lc.distMul=Math.max(.35,Math.min(3.2,lc.distMul*(e.deltaY>0?1.12:.89))); return; }
-  if(cape3d.root&&cape3d.root.userData.orbitActive){ const oc=cape3d.orbitCam||(cape3d.orbitCam={azOff:0,elOff:0,distMul:1}); oc.distMul=Math.max(.58,Math.min(2.1,oc.distMul*(e.deltaY>0?1.12:.89))); return; }
+function cape3dWheel(e){ if(!cape3d||flight3dSession&&!flight3dSession.handedOff) return; e.preventDefault();
   cape3d.cam.dist=Math.max(90,Math.min(3800,cape3d.cam.dist*(e.deltaY>0?1.12:.89))); cape3dApplyCamera(); }
 function cape3dDefaultLaunchCam(){ return {azOff:0, elOff:0, distMul:1}; }
 // Pure so the "doesn't run away with altitude" property is directly testable. FIXED 2026-07-20:
@@ -2326,7 +2322,7 @@ function cape3dLaunchCameraProfile(q){
   let az=-.62-.18*tower+.44*insertion, el=.24+.13*tower-.10*insertion, distMul=1.42-.34*tower+.22*insertion, targetLift=.40-.10*tower;
   const events=(q&&q.trajectory&&q.trajectory.stageEvents||[]).slice(); { const tf=q&&q.trajectory&&q.phase==='ascent'?cape3dFairingJettisonTime(q.trajectory):null; if(tf!=null) events.push({t:tf,kind:'fairing',index:-1}); }
   let nearest=null; for(const ev of events){ const dt=Math.abs((Number(q.t)||0)-ev.t); if(dt<=2.2&&(!nearest||dt<nearest.dt)) nearest={dt,ev}; }
-  if(nearest){ const focus=1-nearest.dt/2.2; shot=nearest.ev.kind==='booster'?'BOOSTER SEPARATION':nearest.ev.kind==='tank'?'TANK SEPARATION':(nearest.ev.kind==='fairing'?'FAIRING SEPARATION':'STAGE SEPARATION'); az-=.22*focus; el+=.08*focus; distMul*=1-.27*focus; }
+  if(nearest){ const focus=1-nearest.dt/2.2; shot=nearest.ev.kind==='booster'?'BOOSTER SEPARATION':nearest.ev.kind==='tank'?'TANK SEPARATION':(nearest.ev.kind==='fairing'?(q.trajectory.lid==='tower'?'TOWER JETTISON':'FAIRING SEPARATION'):'STAGE SEPARATION'); az-=.22*focus; el+=.08*focus; distMul*=1-.27*focus; }
   return {shot,az,el,distMul:Math.max(.72,Math.min(1.55,distMul)),targetLift};
 }
 // FIXED 2026-07-20: the camera/flame target used to assume stage 0's original span (baseY 0 to
@@ -2465,7 +2461,7 @@ function cape3dFlightVehicleSpec(source){
   const cv=crewed?null:raw.cover||raw.physics&&raw.physics.cover, cover=cv&&cv.r>0?{r:+cv.r,l:+cv.l,n:+cv.n,nose:String(cv.nose)}:null; // OV-W5b: metres; null is the one that follows the rocket
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
-  return {stages,outside,craft,robot:!crewed&&raw.robot||null,adapter:crewed&&raw.adapter||null,build:raw.build&&raw.build.parts?raw.build:null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  return {stages,outside,craft,robot:!crewed&&raw.robot||null,adapter:crewed&&raw.adapter||null,tower:crewed&&!!raw.tower,build:raw.build&&raw.build.parts?raw.build:null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2477,7 +2473,7 @@ function cape3dPostAscentVehicleSpec(source){
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,adapter:v.adapter,build:v.build,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,adapter:v.adapter,tower:v.tower,build:v.build,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
@@ -3549,14 +3545,8 @@ function cape3dBellGeometry(exitR){
 // built, so this is a true reset, not an approximation.
 function cape3dResetStaging(rocket){
   if(!rocket||!rocket.userData) return;
-  const parts=(rocket.userData.stageGroups||[]).map(sg=>sg.group).concat(rocket.userData.boosterGroup?[rocket.userData.boosterGroup]:[]);
-  for(const part of parts){
-    if(part.parent!==rocket){ rocket.add(part); }
-    part.position.set(0,0,0); part.rotation.set(0,0,0); part.visible=true;
-  }
-  for(const sg of (rocket.userData.stageGroups||[])) if(sg.drops){ if(sg.drops.parent!==sg.group) sg.group.add(sg.drops); sg.drops.position.set(0,0,0); sg.drops.rotation.set(0,0,0); sg.drops.scale.setScalar(VEHICLE_SCALE); sg.drops.visible=true; sg.drops.children.forEach(o=>o.position.set(0,0,0)); }
+  sepRestore(rocket);
   rocket.userData.separatedKeys={};
-  cape3dResetFairing(rocket);
   (rocket.userData.hotBells||[]).forEach(m=>{ if(m){ m.userData.heat=0; m.emissiveIntensity=0; } });
   for(const sg of (rocket.userData.stageGroups||[])){ const fx=sg.group.userData.recoveryFx; if(fx){ fx.visible=false; } sg.group.userData.recoveryBurn=0; }
 }
@@ -3603,7 +3593,7 @@ function cape3dSeparationStates(plan, time){
     kind:ev.kind, index:ev.index, t:ev.t,
     separated: now>=ev.t,
     fallTime: Math.max(0, now-ev.t),   // seconds since this piece let go (0 until it does)
-    altitudeKm: ev.altitudeKm, xKm: ev.xKm, vx:Number(ev.vx)||0, vy:Number(ev.vy)||0
+    altitudeKm: ev.altitudeKm, xKm: ev.xKm, vx:Number(ev.vx)||0, vy:Number(ev.vy)||0, lit:ev.lit||0, z:ev.z, vz:ev.vz
   }));
 }
 // E4.7 polish: a transient "STAGE N SEP" / "BOOSTER SEP" beat for the flight readout. Given the
@@ -3620,7 +3610,7 @@ function flightSeparationBeat(snapshot){
     let best=null;
     for(const ev of evs){ const dt=q.t-ev.t; if(dt>=0&&dt<=SEP_BEAT_WINDOW&&(!best||ev.t>best.ev.t)) best={ev,dt}; }
     if(!best) return null;
-    const label=best.ev.kind==='booster'?'BOOSTER SEP':best.ev.kind==='tank'?'TANK SEP':(best.ev.kind==='fairing'?'FAIRING SEP':'STAGE '+(best.ev.index+1)+' SEP');
+    const label=best.ev.kind==='booster'?'BOOSTER SEP':best.ev.kind==='tank'?'TANK SEP':(best.ev.kind==='fairing'?(q.trajectory.lid==='tower'?'TOWER JETTISON':'FAIRING SEP'):'STAGE '+(best.ev.index+1)+' SEP');
     return {label, fade:Math.max(0,1-best.dt/SEP_BEAT_WINDOW)};
   }catch(e){ return null; }
 }
@@ -3628,21 +3618,21 @@ function flightSeparationBeat(snapshot){
 // pyro/ullage burst of a real separation. A small reused pool of additive sprites; each spawn sets
 // a world position + start time, and cape3dTickSepPuffs expands/fades them over PUFF_LIFE. Purely
 // cosmetic, no sim coupling.
-const SEP_PUFF_LIFE=900; // ms
+const SEP_PUFF_LIFE=1.4; // s of the flight
 function cape3dSepPuffPool(root){
-  const pool=[]; for(let i=0;i<4;i++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cape3dPlumeTexture(),color:0xfff2d6,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false})); m.visible=false; root.add(m); pool.push({mesh:m,t0:0,active:false}); } // soft billboard, not a hard white sphere
+  const pool=[]; for(let i=0;i<10;i++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cape3dPlumeTexture(),color:0xfff2d6,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false})); m.visible=false; root.add(m); pool.push({mesh:m,t0:0,active:false}); } // soft billboard, not a hard white sphere
   return pool;
 }
-function cape3dSpawnSepPuff(root,worldPos){
+function cape3dSpawnSepPuff(root,worldPos,way,t0,size){
   const pool=root.userData.sepPuffs; if(!pool) return;
   const slot=pool.find(p=>!p.active)||pool[0];
-  slot.active=true; slot.t0=(typeof performance!=='undefined'?performance.now():Date.now());
-  slot.mesh.position.copy(worldPos); slot.mesh.visible=true; slot.mesh.scale.setScalar(2); slot.mesh.material.opacity=.9;
+  slot.active=true; slot.t0=t0; slot.way=way; slot.size=Math.max(4,size||10); // it drifts on at the speed the rocket had
+  slot.mesh.position.copy(worldPos); slot.mesh.visible=true; slot.mesh.scale.setScalar(2); slot.mesh.material.opacity=0;
 }
-function cape3dTickSepPuffs(root){
-  const pool=root.userData.sepPuffs; if(!pool) return; const now=(typeof performance!=='undefined'?performance.now():Date.now());
-  for(const p of pool){ if(!p.active) continue; const age=(now-p.t0)/SEP_PUFF_LIFE; if(age>=1){ p.active=false; p.mesh.visible=false; p.mesh.material.opacity=0; continue; }
-    p.mesh.scale.setScalar(10+Math.sqrt(age)*120); p.mesh.material.opacity=.85*(1-age)*(1-age); }
+function cape3dTickSepPuffs(root,t){
+  const pool=root.userData.sepPuffs; if(!pool) return;
+  for(const p of pool){ if(!p.active) continue; const age=((t||0)-p.t0)/SEP_PUFF_LIFE; if(age>=1||age<0){ p.active=false; p.mesh.visible=false; p.mesh.material.opacity=0; continue; }
+    p.mesh.position.copy(p.way((t||0)-p.t0)); p.mesh.scale.setScalar(p.size*(.6+Math.sqrt(age)*2.4)); p.mesh.material.opacity=.6*(1-age)*(1-age); }
 }
 // Physics-less presentation trajectory (replay/old specs that predate the per-vehicle physics
 // record). One INTEGRATED gravity turn instead of three independent parametric curves: a pitch
@@ -3799,12 +3789,12 @@ function cape3dFlightNear(distToVehicle,vehicleHeight,altitudeMeters){
   const alt=Math.max(0,Number(altitudeMeters)||0)/1000, d=Math.max(0,Number(distToVehicle)||0), hgt=Math.max(0,Number(vehicleHeight)||0);
   return Math.max(1,Math.min(250,1+alt*6,(d-hgt*.6)*.5));
 }
-function cape3dApplyFlightNear(rocket,altitudeMeters){
-  if(!cape3d||!rocket) return; const cam=cape3d.camera, near=cape3dFlightNear(cam.position.distanceTo(rocket.position),rocket.userData&&rocket.userData.totalHeight,altitudeMeters);
+function cape3dApplyFlightNear(rocket,altitudeMeters,room){ // room: free space in front of the camera when the player has come close
+  if(!cape3d||!rocket) return; const cam=cape3d.camera, near=Math.max(.5,Math.min(room==null?Infinity:room,cape3dFlightNear(cam.position.distanceTo(rocket.position),rocket.userData&&rocket.userData.totalHeight,altitudeMeters)));
   if(Math.abs(cam.near-near)>Math.max(.5,cam.near*.05)){ cam.near=near; cam.updateProjectionMatrix(); }
 }
 function cape3dRestoreNear(){ if(cape3d&&cape3d.camera&&cape3d.camera.near!==1){ cape3d.camera.near=1; cape3d.camera.updateProjectionMatrix(); } }
-function cape3dFlightCamera(position,target){ const pan=(cape3d&&cape3d.flightPan)||{x:0,y:0}; cape3d.camera.position.copy(position).add(new THREE.Vector3(pan.x,pan.y,0)); cape3d.camera.lookAt(target.clone().add(new THREE.Vector3(pan.x*.28,pan.y*.28,0))); }
+function cape3dFlightCamera(position,target){ cape3d.camera.position.copy(position); cape3d.camera.lookAt(target); }
 let _cape3dPlumeTexture=null;
 function cape3dPlumeTexture(){
   if(_cape3dPlumeTexture) return _cape3dPlumeTexture;
@@ -3838,6 +3828,17 @@ function cape3dLaunchEffects(rocket){
   let shaderPlume=null; try{ shaderPlume=cape3dShaderPlume(); g.add(shaderPlume.group); }catch(e){ shaderPlume=null; }
   return {group:g,envelope,flare,shock,smoke,glow,shaderPlume};
 }
+/* Every strap-on has a flame of its own, under its own nozzle, until it is empty or gone. Gives back how much they smoke. */
+function cape3dBoosterFlames(rocket,q,level,clock,gfx){
+  const u=rocket.userData, B=u.boosterGroup, spec=u.vehicleSpec&&u.vehicleSpec.boosters, kids=B&&B.parent===rocket?B.children:[]; if(!spec||!kids.length) return 0;
+  const out=q.trajectory&&q.trajectory.boostOut, on=!q.failed&&(q.phase==='pad'||q.phase==='ascent')&&level>.01&&!(out!=null&&q.t>=out), k=spec.solid&&q.phase==='ascent'?1:level, P=on?cape3dPlumeProfile(k,q.vacuum,spec.eng,!!spec.solid):null;
+  for(const b of kids){ const n=b.userData.nozzle; if(!n) continue; const r=n.r*VEHICLE_SCALE, L=Math.max(30,Math.min(r*16,(u.totalHeight||80)*.8)); let f=b.userData.flame;
+    if(!f){ const g=new THREE.Group(); g.name='cape3d_booster_flame'; g.scale.setScalar(1/VEHICLE_SCALE); g.position.set(n.x,0,n.z); f=b.userData.flame={group:g,envelope:cape3dPlumeEnvelope(12,r*2.7,L),shader:null}; g.add(f.envelope); try{ f.shader=cape3dShaderPlume(); g.add(f.shader.group); }catch(e){ f.shader=null; } g.traverse(o=>{ if(o.isSprite) o.renderOrder=CINE_AIR_ORDER; }); }
+    if(f.group.parent!==b) b.add(f.group); f.group.visible=on; if(!on) continue; const sh=!!(f.shader&&gfx.shaderPlume); cape3dApplyPlumeEnvelope(f.envelope,P,q.t==null?clock:q.t); if(sh){ f.envelope.children.forEach(s=>{ s.material.opacity*=.5; }); cape3dApplyShaderPlume(f.shader,P,clock+n.x,{radius:r,length:L}); } else if(f.shader) f.shader.group.visible=false; }
+  return on?P.smokeMult:0;
+}
+/* How wide what is still flying is, in the scene's units. */
+function cape3dLiveGirth(rocket){ const u=rocket.userData; if(u.boosterGroup&&u.boosterGroup.children.length) return u.maxRadius||8; return Math.max(3,...(u.stageGroups||[]).filter(s=>s.group.parent===rocket).map(s=>s.radius||3)); }
 function cape3dPlumeProfile(plume, vacuum, engineId, solid){
   const thrust=Math.max(0,Math.min(1,plume||0)), vac=Math.max(0,Math.min(1,vacuum||0));
   const style=enginePlumeStyle(engineId,solid), shockEnvelope=Math.max(0,1-Math.abs(vac-.20)/.42);
@@ -3909,7 +3910,7 @@ const CINE_LIFTOFF_SHARE=.20, CINE_EVENT_SHARE=.075, CINE_MAX_WARP_SHARE=.62, CI
 // (a low suborbital hop) keeps its shroud; 'none' and crewed flights have nothing to drop.
 const FAIRING_HEAT_LIMIT=1135;
 function cape3dFairingJettisonTime(plan,fairingType){
-  const f=fairingType!==undefined?fairingType:(plan&&plan.fairing);
+  const f=fairingType!==undefined?fairingType:(plan&&plan.fairing); if(plan&&fairingType===undefined&&plan.lidT!==undefined) return plan.lidT; /* flown: the cover, or the escape tower */
   if(!plan||!Array.isArray(plan.points)||!f||f==='none') return null;
   if(plan._fairingT!==undefined&&fairingType===undefined) return plan._fairingT;
   let iMax=0; for(let i=1;i<plan.points.length;i++) if((plan.points[i].qKpa||0)>(plan.points[iMax].qKpa||0)) iMax=i;
@@ -4204,33 +4205,6 @@ function setGfxQualityPref(v){
   try{ if(typeof cape3d!=='undefined'&&cape3d&&cape3d.renderer){ const dpr=(typeof window!=='undefined'&&window.devicePixelRatio)||1; cape3d.renderer.setPixelRatio(Math.min(dpr,cape3dGraphicsTier(_gfxPref).pixelRatio)); const el=cape3d.renderer.domElement, host=el&&el.parentElement; if(host&&host.clientWidth) resizeCape3D(host.clientWidth,host.clientHeight); } }catch(e){}
   return _gfxPref;
 }
-// Shroud halves peel open from their base hinge and fall away ballistically from the real jettison state
-// (same rebasing as spent stages: detection is up to a compressed frame late).
-function cape3dUpdateFairing(root,rocket,q){
-  const fr=rocket&&rocket.userData.fairing; if(!fr||!q||!q.trajectory) return;
-  const plan=q.trajectory;
-  if(!fr.gone&&!q.failed&&q.phase==='ascent'){
-    const tj=cape3dFairingJettisonTime(plan);
-    if(tj!=null&&q.t>=tj){
-      fr.gone=true; rocket.updateMatrixWorld(true);
-      const s0=cape3dTrajectorySample(plan,'ascent',tj/Math.max(1e-6,plan.burnoutTime))||{vx:0,vy:0}, late=Math.max(0,q.t-tj), pitch=rocket.rotation.z;
-      const lat={x:Math.cos(pitch),y:Math.sin(pitch)}, tipAt=rocket.localToWorld(new THREE.Vector3(0,(fr.group.position.y||0)+(fr.group.parent&&fr.group.parent.position?fr.group.parent.position.y:0)+fr.height*.5,0));
-      fr.halves.forEach((h,k)=>{ root.attach(h); const side=k?-1:1; h.userData.fsep={t0:tj,x:h.position.x-s0.vx*late,y:h.position.y-s0.vy*late,z:h.position.z,vx:s0.vx,vy:s0.vy,lx:lat.x*side,ly:lat.y*side,rz:h.rotation.z,side}; fr.debris.push(h); });
-      cape3dSpawnSepPuff(root,tipAt);
-    }
-  }
-  for(let i=fr.debris.length-1;i>=0;i--){
-    const h=fr.debris[i], f=h.userData.fsep; if(!f) continue; const dt=Math.max(0,(q.t==null?f.t0:q.t)-f.t0), open=Math.min(1,dt/2.2), ease=open*open*(3-2*open), drift=4*dt+14*ease;
-    h.position.set(f.x+f.vx*dt+f.lx*drift, f.y+f.vy*dt-.5*G0*dt*dt+f.ly*drift, f.z+f.side*dt*.8);
-    h.rotation.z=f.rz-f.side*(ease*1.15+dt*.08); h.rotation.x=dt*.05*f.side;
-    if(dt>60||q.phase!=='ascent'){ h.visible=false; }
-  }
-}
-function cape3dResetFairing(rocket){
-  const fr=rocket&&rocket.userData&&rocket.userData.fairing; if(!fr) return;
-  fr.halves.forEach(h=>{ if(h.parent!==fr.group){ if(h.parent) h.parent.remove(h); fr.group.add(h); } h.position.set(0,0,0); h.rotation.set(0,0,0); h.visible=true; delete h.userData.fsep; });
-  fr.gone=false; fr.debris=[];
-}
 // The recovered stage's own engine plume for its boostback burn (lazy; lives on the detached stage group).
 function cape3dRecoveryBurnFx(part,burn,clock,sg){
   if(!part) return; let fx=part.userData.recoveryFx;
@@ -4455,6 +4429,7 @@ function cape3dUpdateReentryPresentation(snapshot){
   const mode=cape3dCameraMode(), dist=q.mains>0?380:(q.drogue>0?300:210), shake=(mode==='cinematic'||mode==='close')&&!reducedMotion()?q.gLoad*2.2+q.plasma*.8:0;
   const eye=new THREE.Vector3(dist*.42+Math.sin(clock*41)*shake,dist*.20+(q.mains>0?60:(q.drogue>0?30:0))+Math.sin(clock*53+1)*shake,dist), target=new THREE.Vector3(0,q.splash?20:(q.mains>0?55:(q.drogue>0?42:0)),0);
   const desiredFar=Math.max(200000,Math.sqrt(Math.max(0,2*world.R*altU+altU*altU))+40000); if(Math.abs(cape3d.camera.far-desiredFar)>1){ cape3d.camera.far=desiredFar; cape3d.camera.updateProjectionMatrix(); }
+  { const v=cape3d.reentryCam; if(v){ const o=eye.clone().sub(target).multiplyScalar(Math.max(.2,v.distMul)), R=o.length(), a=Math.atan2(o.x,o.z)+v.azOff, l=Math.max(-.2,Math.min(1.45,Math.asin(o.y/R)+v.elOff)); eye.set(R*Math.cos(l)*Math.sin(a),R*Math.sin(l),R*Math.cos(l)*Math.cos(a)).add(target); } } /* the player's own turn and zoom */
   cape3dFlightCamera(eye,target); return true;
 }
 function cape3dFailureEffects(root,rocket,launchEffects){
@@ -4466,13 +4441,7 @@ function cape3dFailureEffects(root,rocket,launchEffects){
   const core=new THREE.Sprite(new THREE.SpriteMaterial({map:cape3dPlumeTexture(),color:0xfff3c4,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); g.add(core);
   const pall=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTx,color:0x3a3533,transparent:true,opacity:0,depthWrite:false})); pall.renderOrder=-1; g.add(pall);
   const flash=cape3dFxLight(0xff8a36,0,720,2); g.add(flash);
-  const pieces=[];
-  const topGroup=(rocket.userData.stageGroups&&rocket.userData.stageGroups.length)?rocket.userData.stageGroups[rocket.userData.stageGroups.length-1].group:null;
-  rocket.children.filter(child=>child!==launchEffects.group&&child!==rocket.userData.vapor).forEach((child,i)=>{
-    const mesh=child.clone(true); mesh.traverse(node=>{ if(node.material&&node.material.clone) node.material=node.material.clone(); }); mesh.visible=false; g.add(mesh);
-    const a=i*2.399, speed=52+(i%5)*18, isEscapePod=(child===topGroup);
-    pieces.push({mesh,local:child.position.clone(),velocity:new THREE.Vector3(Math.cos(a)*speed,45+(i%4)*24,Math.sin(a)*speed),spin:new THREE.Vector3(.8+(i%3)*.55,.5+(i%4)*.32,.65+(i%5)*.24),isEscapePod});
-  });
+  const pieces=[]; // made when it happens, from what is still on the rocket: cape3dFailurePieces
   // Crew-escape "mini-arc" (BACKLOG #40): when a launch-escape-system save is signalled, the piece
   // holding the nose/capsule (isEscapePod above) gets a distinct clear-away treatment in
   // cape3dStartFailure/cape3dUpdateFailure instead of joining the generic debris field — a bright,
@@ -4483,15 +4452,22 @@ function cape3dFailureEffects(root,rocket,launchEffects){
   for(let i=0;i<26;i++){ const spark=new THREE.Mesh(new THREE.SphereGeometry(2+(i%3),7,6),sparkMat.clone()); spark.visible=false; g.add(spark); const a=i*2.399; sparks.push({mesh:spark,velocity:new THREE.Vector3(Math.cos(a)*(75+(i%6)*15),30+(i%5)*20,Math.sin(a)*(75+(i%6)*15))}); }
   root.add(g); return {group:g,fire,core,pall,flash,escapeFlash,pieces,sparks,active:false,escaped:false,air:1,origin:new THREE.Vector3()};
 }
+/* The wreck: a copy of everything still on the rocket at that moment, each piece where it was and turning about its own middle. What was dropped before is not in it. */
+function cape3dFailurePieces(failure,rocket){
+  const u=rocket.userData, S=(u.stageGroups||[]).filter(s=>s.group.parent===rocket), top=S.length?S[S.length-1].group:null, list=S.map(s=>s.group).concat(u.boosterGroup?u.boosterGroup.children:[]); rocket.updateMatrixWorld(true);
+  list.forEach((o,i)=>{
+    const kept=[], fire=o.userData.flame&&o.userData.flame.group, on=fire&&fire.parent===o; if(on) o.remove(fire); o.traverse(n=>{ kept.push([n,n.userData]); n.userData={}; }); let mesh; try{ mesh=o.clone(true); }finally{ kept.forEach(([n,d])=>{ n.userData=d; }); }
+    const box=new THREE.Box3().setFromObject(o), mid=box.isEmpty()?o.getWorldPosition(new THREE.Vector3()):box.getCenter(new THREE.Vector3()), at=new THREE.Vector3(), q=new THREE.Quaternion(), z=new THREE.Vector3(); if(on) o.add(fire); o.matrixWorld.decompose(at,q,z);
+    mesh.traverse(n=>{ if(n.material&&n.material.clone) n.material=n.material.clone(); }); mesh.position.copy(at).sub(mid); mesh.quaternion.copy(q); mesh.scale.copy(z); const hub=new THREE.Group(); hub.add(mesh); failure.group.add(hub); const local=failure.group.worldToLocal(mid.clone()).sub(failure.origin), a=i*2.399, speed=52+(i%5)*18; hub.position.copy(failure.origin).add(local);
+    failure.pieces.push({mesh:hub,local,velocity:new THREE.Vector3(Math.cos(a)*speed,45+(i%4)*24,Math.sin(a)*speed),spin:new THREE.Vector3(.8+(i%3)*.55,.5+(i%4)*.32,.65+(i%5)*.24),isEscapePod:o===top});
+  });
+}
+function cape3dDropFailurePieces(failure){ failure.pieces.forEach(p=>{ failure.group.remove(p.mesh); p.mesh.traverse(n=>{ if(n.material&&n.material.dispose) n.material.dispose(); }); }); failure.pieces.length=0; } // the shapes belong to the rocket
 function cape3dStartFailure(failure,rocket,escaped){
   failure.active=true; failure.escaped=!!escaped; failure.origin.copy(rocket.position); failure.group.visible=true; failure.air=Math.exp(-Math.max(0,rocket.position.y)/7500);
-  failure.pieces.forEach(piece=>{
-    piece.mesh.visible=true; piece.mesh.position.copy(failure.origin).add(piece.local); piece.mesh.rotation.set(0,0,0);
-    // BACKLOG #40 mini-arc: on an escape-system save, the pod piece gets a fast, mostly-upward
-    // clear-away velocity (an abort motor is brief but powerful) instead of the generic radial
-    // debris spread every other piece gets — reads as "punched clear," not "blew apart with it."
-    if(failure.escaped && piece.isEscapePod) piece.escapeVelocity=new THREE.Vector3(piece.velocity.x*.4, 210, piece.velocity.z*.4);
-  });
+  cape3dDropFailurePieces(failure); cape3dFailurePieces(failure,rocket);
+  // BACKLOG #40 mini-arc: on an escape-system save, the pod piece gets a fast, mostly-upward clear-away velocity (an abort motor is brief but powerful) instead of the radial spread every other piece gets.
+  failure.pieces.forEach(piece=>{ if(failure.escaped&&piece.isEscapePod) piece.escapeVelocity=new THREE.Vector3(piece.velocity.x*.4,210,piece.velocity.z*.4); });
   failure.sparks.forEach(spark=>{ spark.mesh.visible=true; spark.mesh.position.copy(failure.origin); });
   if(failure.escaped){ failure.escapeFlash.visible=true; failure.escapeFlash.position.copy(failure.origin); }
 }
@@ -4512,7 +4488,7 @@ function cape3dUpdateFailure(failure,p){
   if(failure.escaped){ failure.escapeFlash.position.copy(failure.origin).addScaledVector(new THREE.Vector3(0,210,0),Math.min(1,t*.62)*.28); failure.escapeFlash.intensity=6*Math.max(0,1-p*2.6); }
 }
 function cape3dResetFailure(failure){
-  if(!failure) return; failure.active=false; failure.escaped=false; failure.group.visible=false; failure.fire.material.opacity=0; failure.core.material.opacity=0; if(failure.pall) failure.pall.material.opacity=0; failure.flash.intensity=0; if(failure.escapeFlash){ failure.escapeFlash.intensity=0; failure.escapeFlash.visible=false; } failure.pieces.forEach(piece=>piece.mesh.visible=false); failure.sparks.forEach(spark=>spark.mesh.visible=false);
+  if(!failure) return; failure.active=false; failure.escaped=false; failure.group.visible=false; failure.fire.material.opacity=0; failure.core.material.opacity=0; if(failure.pall) failure.pall.material.opacity=0; failure.flash.intensity=0; if(failure.escapeFlash){ failure.escapeFlash.intensity=0; failure.escapeFlash.visible=false; } cape3dDropFailurePieces(failure); failure.sparks.forEach(spark=>spark.mesh.visible=false);
 }
 function cape3dDisposeObject3D(obj){
   if(!obj) return;
@@ -4611,72 +4587,20 @@ function cape3dUpdateLaunchPresentation(snapshot){
   rocket.position.copy(base); rocket.position.x+=q.offsetX||0; rocket.position.y+=q.altitude; if(q.axes) flightPose(rocket,q); else rocket.rotation.set(0,0,q.pitch||0); root.userData.launchSpace=ascentVisual.skySpace; root.userData.launchVisual=ascentVisual;
   if(snapshot&&snapshot.effects) root.userData.flightNight=!!snapshot.effects.night;
   if(!q.failed) flightTorn(root,rocket,q);
-  // E4.7 visual staging: detach spent stages/boosters at their real separation times (from
-  // cape3dTrajectoryPlan's own burn integration, via cape3dSeparationStates) and let them coast
-  // away under real free fall (same G0 the ascent physics uses; the scene is 1:1 real metres, so
-  // no unit conversion is needed). Only the post-separation TUMBLE is cosmetic — the separation
-  // moment and the jettisoned piece's starting position/velocity are the real sim values. Skipped
-  // entirely on a failure (the failure FX already takes over the whole vehicle) or once the
-  // trajectory has no events to give (e.g. a single-stage vehicle).
-  if(!q.failed && q.trajectory && q.trajectory.stageEvents && q.trajectory.stageEvents.length && (q.phase==='ascent'||q.phase==='suborbital')){
-    const already=rocket.userData.separatedKeys||(rocket.userData.separatedKeys={}), debris=root.userData.stageDebris||(root.userData.stageDebris=[]);
-    const states=cape3dSeparationStates(q.trajectory, q.t), recovering=!!(snapshot&&snapshot.effects&&snapshot.effects.recovering), plumeClockR=reducedMotion()?0:(typeof performance!=='undefined'?performance.now():Date.now())/1000;
-    for(const st of states){
-      const key=st.kind+':'+st.index;
-      if(!st.separated || already[key]) continue;
-      const sgOf=rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index], part = st.kind==='booster' ? rocket.userData.boosterGroup : st.kind==='tank' ? sgOf&&sgOf.drops : (rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index]&&rocket.userData.stageGroups[st.index].group);
-      if(!part || part.parent!==(st.kind==='tank'?sgOf.group:rocket)) continue;
-      already[key]=true;
-      root.attach(part); // preserves world transform (incl. the rocket's current pitch) across the reparent — no visual jump
-      { const sg=st.kind==='booster'?null:rocket.userData.stageGroups&&rocket.userData.stageGroups[st.index], sepAt=sg?(rocket.updateMatrixWorld(true),rocket.localToWorld(new THREE.Vector3(0,sg.topY,0))):part.position.clone(); cape3dSpawnSepPuff(root, sepAt); } // E4.7 polish: pyro/ullage burst at the interstage (not the stage's base)
-      // The piece is detected on the first frame AFTER its real separation time (playback compresses ~1 s of
-      // flight into one frame), so its attached position already includes that elapsed motion. Rebase the
-      // ballistic start to the separation instant; otherwise the drift adds it twice and throws the stage
-      // hundreds of metres AHEAD of the vehicle that just dropped it.
-      const late=Math.max(0,st.fallTime||0);
-      part.userData.sep={kind:st.kind,x:part.position.x-(st.vx||0)*late,y:part.position.y-(st.vy||0)*late,z:part.position.z,rotZ:part.rotation.z,vx:st.vx||0,vy:st.vy||0,lateral:(st.index%2?1:-1),spinZ:(st.kind==='booster'?1:-1)*(.32+.11*((st.index+1)%3)),spinX:.18+.07*((st.index+2)%3)};
-      debris.push({obj:part,key});
-      // A core-stage separation (not a booster — the strap-ons don't change the CORE's own base)
-      // moves the flame FX's fixed nozzle offset up to the new bottom stage's base, so the exhaust
-      // visibly "ignites" from the right place instead of hanging in the empty air the dropped
-      // stage left behind. Boosters have no distinct flame of their own in this model — the core's
-      // single fx group already represents the whole visible exhaust.
-      if(st.kind==='stage' && rocket.userData.stageGroups){
-        const next=rocket.userData.stageGroups[st.index+1];
-        if(next) fx.group.position.y=next.baseY+(rocket.userData.nozzleY||-10);
-      }
-    }
-    // Every falling piece continues under real gravity from its own captured separation state —
-    // an honest unpowered ballistic drift, not a re-run of the sim (which stops modeling a piece
-    // the instant it drops). Culled once it's fallen well clear of the pad, purely for tidiness.
-    for(let i=debris.length-1;i>=0;i--){
-      const d=debris[i], part=d.obj, sep=part.userData.sep; if(!sep) continue;
-      const ev=q.trajectory.stageEvents.find(e=>e.kind+':'+e.index===d.key), fallTime=ev?Math.max(0,q.t-ev.t):0;
-      // Gradual separation: a gentle retro/lateral push (spring-pusher/ullage) that EASES in over
-      // ~1.4s via smoothstep, so the piece visibly drifts back-and-down away from the still-climbing
-      // stack instead of the split reading as instantaneous. Cosmetic, on top of the ballistic path.
-      const es=Math.min(1,fallTime/1.4), ease=es*es*(3-2*es), push=(sep.kind==='booster'?26:sep.kind==='tank'?12:34)*ease; if(sep.kind==='tank') { const k=push*1.4/(part.scale.x||1); for(const o of part.children) o.position.set(Math.cos(o.userData.away)*k,0,Math.sin(o.userData.away)*k); } // they fall outwards
-      if(recovering&&d.key==='stage:0'){
-        const rp=cape3dRecoveryProfile(fallTime,sep.vx,sep.vy); part.position.set(sep.x+rp.dx-push*.35, sep.y+rp.dy-push, sep.z);
-        part.rotation.z=sep.rotZ+rp.flip; part.rotation.x=0; cape3dRecoveryBurnFx(part,rp.burn,plumeClockR,rocket.userData.stageGroups&&rocket.userData.stageGroups[0]); part.userData.recoveryBurn=rp.burn;
-      } else {
-      part.position.set(sep.x+sep.vx*fallTime - push*.35, sep.y+sep.vy*fallTime-.5*G0*fallTime*fallTime - push, sep.z + (sep.lateral||0)*ease*18);
-      part.rotation.z=sep.rotZ+fallTime*sep.spinZ*ease; part.rotation.x=fallTime*sep.spinX*ease;
-      }
-      if(part.position.y<base.y-3000){ part.visible=false; root.remove(part); debris.splice(i,1); }
-    }
-  }
-  cape3dUpdateFairing(root,rocket,q);
+  // What has come off so far, and where it is: separation.js.
+  sepUpdate(root,rocket,q,base,!!(snapshot&&snapshot.effects&&snapshot.effects.recovering),reducedMotion()?0:(typeof performance!=='undefined'?performance.now():Date.now())/1000,e=>{ // the flame moves up to the next stage
+    const next=rocket.userData.stageGroups[e.index+1]; if(next) fx.group.position.y=next.baseY+(rocket.userData.nozzleY||0); });
   if(q.failed){ if(failure&&!failure.active) cape3dStartFailure(failure,rocket,snapshot&&snapshot.effects&&snapshot.effects.crewEscaped); rocket.visible=false; fx.group.visible=false; if(failure) cape3dUpdateFailure(failure,q.failureProgress); }
   else { rocket.visible=!(q.phase==='suborbital'&&q.progress>=.999); if(failure&&failure.active) cape3dResetFailure(failure); fx.group.visible=rocket.visible&&q.plume>0.01; }
-  cape3dTickSepPuffs(root);
+  cape3dTickSepPuffs(root,q.t);
   cape3dUpdateGroundSmoke(root.userData.groundSmoke,q.phase,q.progress,(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0);
   cape3dUpdateSplash(root.userData.launchSplash,q,base);
   const wallS=(typeof performance!=='undefined'?performance.now():Date.now())/1000, ignitionLevel=(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0;
   // Start-up is ragged until mainstage; on the pad the visible thrust follows the flicker, not a clean ramp.
   const plumeLevel=q.phase==='pad'?cape3dIgnitionFlicker(q.plume,wallS):q.plume;
-  const liveEngine=cape3dLiveEngine(rocket.userData.stageGroups,rocket), solidBoost=!!(rocket.userData.boosterSolid&&rocket.userData.boosterGroup&&rocket.userData.boosterGroup.parent===rocket), plume=cape3dPlumeProfile(plumeLevel,q.vacuum,liveEngine,solidBoost);
+  const liveEngine=cape3dLiveEngine(rocket.userData.stageGroups,rocket), plume=cape3dPlumeProfile(plumeLevel,q.vacuum,liveEngine,false);
   const plumeClock=reducedMotion()?0:wallS, gfx=cape3dGraphicsTier(gfxQualityPref()), cineCam=cape3dCinematicCamera();
+  plume.smokeMult=Math.max(plume.smokeMult,cape3dBoosterFlames(rocket,q,plumeLevel,plumeClock,gfx)); // the strap-ons smoke too
   cape3dApplyLaunchPlume(fx,plume,q.t==null?q.progress*12:q.t);
   if(fx.shaderPlume) fx.shaderPlume.group.visible=gfx.shaderPlume;
   if(fx.shaderPlume&&gfx.shaderPlume){
@@ -4743,8 +4667,9 @@ function cape3dUpdateLaunchPresentation(snapshot){
   // far the player zoomed in. Now grows with sqrt(altitude in KM), which stays close through the
   // low-altitude climb (where most of the visual interest — staging, the pad falling away — is)
   // and only grows gently at orbital altitudes, capped so it can never run away.
-  const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()), siteFrame=camMode==='cinematic'?cape3dAscentSiteFraming(q.altitude):{mix:0,targetSiteWeight:0,distanceFloor:0}, siteTarget=new THREE.Vector3(base.x,base.y+24,base.z), cameraTarget=target.clone().lerp(siteTarget,siteFrame.targetSiteWeight);
-  const settle=q.coast?Math.min(1,snapshot.coastT/20):0, chaseDist=cape3dLaunchChaseDist(q.altitude)*director.distMul*(1-.55*settle*settle*(3-2*settle)), /* in orbit the camera closes in on what is left of the rocket */ baseDist=Math.max(chaseDist,siteFrame.distanceFloor)*lc.distMul, az=director.az+lc.azOff, el=cape3dLaunchHorizonElevation(q.altitude,director.el)+lc.elOff, ce=Math.cos(el), lowRise=70*Math.max(0,1-Math.min(1,q.altitude/12000));
+  const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()), siteFrame=camMode==='cinematic'?cape3dAscentSiteFraming(q.altitude):{mix:0,targetSiteWeight:0,distanceFloor:0}, closeUp=Math.min(1,Math.max(0,(lc.distMul-.2)/.6)), /* zoomed in: the rocket alone, not the rocket and its pad */ siteTarget=new THREE.Vector3(base.x,base.y+24,base.z), cameraTarget=target.clone().lerp(siteTarget,siteFrame.targetSiteWeight*closeUp);
+  const lock=flightLock; let wantEl=cape3dLaunchHorizonElevation(q.altitude,director.el); if(lock){ if(lock.az==null) Object.assign(lock,{az:director.az,el:wantEl,dist:director.distMul}); wantEl=lock.el; } /* locked: the director does not turn it either */
+  const settle=q.coast?Math.min(1,snapshot.coastT/20):0, chaseDist=cape3dLaunchChaseDist(q.altitude)*(lock?lock.dist:director.distMul)*(1-.55*settle*settle*(3-2*settle)), /* in orbit the camera closes in on what is left of the rocket */ girth=cape3dLiveGirth(rocket), baseDist=Math.max(girth*2.4+5,Math.max(chaseDist,siteFrame.distanceFloor*closeUp)*lc.distMul), az=(lock?lock.az:director.az)+lc.azOff, el=Math.min(1.5,wantEl+lc.elOff), ce=Math.cos(el), lowRise=70*Math.max(0,1-Math.min(1,q.altitude/12000))*Math.min(1,lc.distMul);
   const eye=new THREE.Vector3(cameraTarget.x+baseDist*ce*Math.sin(az), cameraTarget.y+lowRise+baseDist*Math.sin(el), cameraTarget.z+baseDist*ce*Math.cos(az));
   if(cape3d.flightFill){
     cape3d.flightFill.position.copy(eye); cape3d.flightFill.target.position.copy(target); cape3d.flightFill.target.updateMatrixWorld();
@@ -4756,16 +4681,16 @@ function cape3dUpdateLaunchPresentation(snapshot){
   // Ground tracker: a fixed range camera with a long lens, aimed at the vehicle; otherwise the normal lens.
   const cam=cape3d.camera; if(cape3d.baseFov==null) cape3d.baseFov=cam.fov;
   if(camMode==='ground'){
-    const station=new THREE.Vector3(base.x-2400,base.y+28,base.z+2600), dist=station.distanceTo(target), fov=cape3dGroundTrackerFov(dist,rocket.userData.totalHeight||80);
+    const station=new THREE.Vector3(base.x-2400,base.y+28,base.z+2600), dist=station.distanceTo(target), fov=Math.max(.3,Math.min(50,cape3dGroundTrackerFov(dist,rocket.userData.totalHeight||80)*lc.distMul));
     if(Math.abs(cam.fov-fov)>.01){ cam.fov=fov; cam.updateProjectionMatrix(); }
     cape3dFlightCamera(station,target); cape3dApplyFlightNear(rocket,q.altitude); return true;
   }
   if(Math.abs(cam.fov-cape3d.baseFov)>.01){ cam.fov=cape3d.baseFov; cam.updateProjectionMatrix(); }
-  cape3dFlightCamera(eye,cameraTarget); cape3dApplyFlightNear(rocket,q.altitude); return true;
+  cape3dFlightCamera(eye,cameraTarget); cape3dApplyFlightNear(rocket,q.altitude,(baseDist-girth*1.3)*.5); return true;
 }
 function cape3dExitLaunchPresentation(){
   if(!cape3d||!cape3d.root) return false; cape3dRestoreNear(); const root=cape3d.root, rocket=root.userData.launchRocket, fx=root.userData.launchEffects;
-  if(rocket&&root.userData.launchBase){ cape3dResetStaging(rocket); rocket.position.copy(root.userData.launchBase); rocket.rotation.set(0,0,0); rocket.visible=true; } if(fx){ fx.group.visible=false; fx.glow.intensity=0; fx.group.position.y=rocket?(rocket.userData.nozzleY||-10):-10; } if(root.userData.groundSmoke) root.userData.groundSmoke.group.visible=false; if(root.userData.launchSplash) root.userData.launchSplash.group.visible=false; cape3dResetFailure(root.userData.launchFailure); root.userData.launchSpace=0;
+  if(rocket&&root.userData.launchBase){ cape3dResetStaging(rocket); if(rocket.userData.boosterGroup) rocket.userData.boosterGroup.children.forEach(b=>{ if(b.userData.flame) b.userData.flame.group.visible=false; }); rocket.position.copy(root.userData.launchBase); rocket.rotation.set(0,0,0); rocket.visible=true; } if(fx){ fx.group.visible=false; fx.glow.intensity=0; fx.group.position.y=rocket?(rocket.userData.nozzleY||-10):-10; } if(root.userData.groundSmoke) root.userData.groundSmoke.group.visible=false; if(root.userData.launchSplash) root.userData.launchSplash.group.visible=false; cape3dResetFailure(root.userData.launchFailure); root.userData.launchSpace=0;
   for(const d of (root.userData.stageDebris||[])) root.remove(d.obj); root.userData.stageDebris=[]; cape3dHideCinematic(root);
   const world=root.userData.ascentWorld; if(world){ world.group.visible=false; world.puffs.forEach(p=>p.visible=false); } cape3dApplySiteOpacity(root.userData.siteObjects,1); root.userData.launchActive=false; root.userData.launchVisual=null; if(cape3d.flightFill) cape3d.flightFill.intensity=0;
   cape3d.camera.far=100000; if(cape3d.baseFov!=null) cape3d.camera.fov=cape3d.baseFov; cape3d.camera.updateProjectionMatrix(); cape3d.cam=cape3dDefaultCam(); cape3dApplyCamera(); attachCape3DInput(); return true;
