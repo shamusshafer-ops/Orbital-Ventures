@@ -73,7 +73,7 @@ function orbScene(V){
   if(!threeOK()) return false; let gl=null; try{
     gl=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); gl.autoClear=false; if('outputColorSpace' in gl) gl.outputColorSpace=THREE.SRGBColorSpace; gl.toneMapping=THREE.NeutralToneMapping||THREE.ACESFilmicToneMapping; gl.toneMappingExposure=1.05; gl.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.max(1,cape3dGraphicsTier(gfxQualityPref()).pixelRatio))); $('orbStage').appendChild(gl.domElement); gl.domElement.addEventListener('webglcontextlost',()=>{ if(orbView===V&&V.gl){ V.gl=null; V.big=true; orbShow(true); } });
     V.own=[]; const sky=V.sky=new THREE.Scene(), near=V.near=new THREE.Scene(); V.camE=new THREE.PerspectiveCamera(50,1.7,20,500000); V.cam=new THREE.PerspectiveCamera(50,1.7,.3,60000);
-    const em=cape3dEarthMaterial(1,true), earth=V.earth=new THREE.Mesh(new THREE.SphereGeometry(6371,256,160),em); earth.frustumCulled=false; sky.add(earth); try{ cape3dCloudShell(earth,6371,1,192,112); }catch(e){}
+    const em=cape3dEarthMaterial(1,true), earth=V.earth=new THREE.Mesh(new THREE.SphereGeometry(6371,256,160),em); earth.frustumCulled=false; sky.add(earth); try{ cape3dCloudShell(earth,6371,1,192,112); groundWatch(earth,1); }catch(e){}
     V.air=orbAir(); sky.add(V.air);
     V.stars=orbStars(300000); sky.add(V.stars);
     V.sunDisc=orbSunDisc(V); V.sunDisc.scale.setScalar(34000); sky.add(V.sunDisc);
