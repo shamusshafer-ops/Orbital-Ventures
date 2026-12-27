@@ -931,6 +931,7 @@ function advanceDays(days){
     if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
     checkCareer(); /* OV-C5.1 */
     ocDay(); /* OV-P4d: orbits that dip into the air */
+    if(moonDay()) break; /* OV-W4: a flight at the Moon needs the player */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
     if(state.money<0&&!state.over&&_launchMutationDepth===0&&!_flightResolving&&!activeLaunchTransaction()){
@@ -7795,7 +7796,7 @@ function pumpFlightArrivals(){
   if(_flightResolving) return;
   if(_pendingLive||_pendingReserve||_pendingOrbitOps||_pendingOps||_pendingRescue||_pendingSetback||_pendingLogiMishap||_pendingLaunch||_pendingRivalDisaster) return;
   try{ if($('modal') && !$('modal').classList.contains('hidden')) return; }catch(e){} // a modal is on screen — wait
-  const rec=(state.activeFlights||[]).filter(f=>f&&f.deferred&&absDay()>=finiteRecordNumber(f.arriveAbs))
+  const rec=(state.activeFlights||[]).filter(f=>f&&f.deferred&&flightDue(f))
     .sort((a,b)=>finiteRecordNumber(a.arriveAbs)-finiteRecordNumber(b.arriveAbs))[0];
   if(!rec) return;
   if(rec.kind==='logistics'){ // 2.1: a resupply shipment reaching its destination — top up provisions, no ctx/modal
@@ -7815,7 +7816,7 @@ function pumpFlightArrivals(){
   state.launchTxn=(typeof markArrivalUnderAdministration==='function')?markArrivalUnderAdministration(arrivalTxn):arrivalTxn;
   completeFlight(rec);
   checkpointLaunchSave();
-  beginResolve(rec.ctx);
+  if(moonOf(rec)) moonReaches(rec); else beginResolve(rec.ctx);
 }
 // P1 1.4: cruise telemetry panel — a live read-out of every mission in flight, with an abort verb.
 function flightsPanelHTML(){
@@ -7845,7 +7846,7 @@ function flightsPanelHTML(){
       </div>
       <div class="dim" style="font-size:12px;margin:5px 0">Progress ${pct}% · arrival in ${outlinerEtaText(eta)} · reliability ${relTxt} · tightest Δv margin ${dvTxt}</div>
       <div style="height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${pct}%;background:var(--ignite)"></div></div>
-      <button class="btn ghost" style="font-size:12px;margin-top:2px" onclick="confirmAbortFlight('${fl.id}')">⦻ Recall / abort mission</button>
+      ${moonOf(fl)?`<button class="btn" style="font-size:12px;margin-top:2px" onclick="hideModal();moonGoTo('${fl.id}')">Go to it</button> `:''}<button class="btn ghost" style="font-size:12px;margin-top:2px" onclick="confirmAbortFlight('${fl.id}')">⦻ Recall / abort mission</button>
     </div>`;
   }).join('');
 }
@@ -8119,7 +8120,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
 }
 /* The rest of a launch, once the rocket has gone: by the autopilot, or by hand and then with what came of it in ctx.outcome. */
 function continueLaunch(ctx){
-  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)?0:Math.round(m.days||0);
+  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)||moonTrip(m)&&!ctx.moonless?0:Math.round(m.days||0); /* OV-W4: a Moon flight takes its days out there */
   // P1 1.2a/1.2b: a long interplanetary cruise (crewed or not) becomes a live flight. The outcome is already
   // locked (resolved above at launch-time tech); it is APPLIED on arrival as the player runs the clock, via
   // pumpFlightArrivals() — instead of one fast-forward. Short flights stay fully synchronous (byte-identical).
@@ -8254,6 +8255,7 @@ function finalizeLaunch(ctx, ops){
   if(ops.outcomeOverride && ops.outcomeOverride!==outcome.kind)
     outcome=Object.assign({},outcome,{kind:ops.outcomeOverride, story:(ops.story||ops.log||outcome.story)});
   { const o=capsuleReturns(ctx,m,outcome,ops,true); if(o!==outcome) ctx.outcome=outcome=o; } // OV-P4b: a capsule that cannot leave orbit
+  if(moonGoes(ctx,ops,outcome,tx)) return; // OV-W4: it is on its way to the Moon, or still out there
   // #20 slice 3: a strand becomes a rescue decision — the crew is alive but can't get home
   if(outcome.kind==='strand' && crewed && ctx.crewId && !ops.rescueResolved){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
@@ -8582,7 +8584,8 @@ function finalizeLaunch(ctx, ops){
   if(success&&m.orbitDeployment&&orbitSettlement&&orbitSettlement.ok&&orbitSettlement.asset.path){ spec.flyOn=orbitSettlement.asset.id; if(!(animState&&animState._openedForDecision)) spec.night=launchInDark(orbitSettlement.asset.path); } /* OV-W3 */
   let finished=false;
   const finish=()=>{ if(finished) return; finished=true; finishLaunchTransaction(tx,success,outcome,pendingCelebration); };
-  if(ops.landingSeen){ if(animState){ cancelAnimationFrame(animState.raf); animState.done=null; dismissAnim(); } finish(); } // OV-F3: the player has just landed it; the film does not go back to the launch
+  if(ctx.moon){ spec.mode='arrive'; spec.homeOnly=true; } /* OV-W4 */
+  if(ops.landingSeen||ctx.moon&&!flightHasReentry(spec)&&!spec.dock){ if(animState){ cancelAnimationFrame(animState.raf); animState.done=null; dismissAnim(); } finish(); } // OV-F3: the player has just landed it; the film does not go back to the launch
   else if(animEnabled){
     // E1.2 slice C: if a live-flight decision (live call/reserve/weather/rescue) opened this overlay
     // early (openFlightForDecision), resume that SAME animation in place with the now-known outcome

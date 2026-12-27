@@ -27,10 +27,10 @@ const store={}; if(typeof localStorage==='undefined'||!localStorage.setItem) glo
 // ---------- a real flight ----------
 function ready(){ newGame('engineer'); _gameStarted=true; hideModal(); RESEARCH.forEach(r=>state.research[r.id]=true); state.year=1985; state.money=5000; state.rep=900; state.lunarArch='lor'; state.launchPolicy='bold'; state.padLevel=9; MISSIONS.filter(m=>/^(first_sat|crew_orbit|luna_flyby|luna_orbit)$/.test(m.id)).forEach(m=>state.completed[m.id]=true);
   state.activeMission='luna_landing'; state.stages=[{eng:'methalox',count:20,prop:2600},{eng:'methalox_vac',count:4,prop:500}]; state.transfer={eng:'hydrolox_up',prop:80}; state.descent={eng:'hyper_storable',prop:24}; state.ascent={eng:'hyper_storable',prop:8}; }
-/* The flight as finalizeLaunch receives it, on its way to the Moon */
+/* The flight as finalizeLaunch receives it, on its way to the Moon. `moonless`: without its real path, so the landing pays at once (OV-W4; the whole trip is in test-moon-trip.js) */
 function arrive(){ ready(); const m=curMission(), v=computeVehicle(), sim=simulateMission(m); sim.legs.forEach(l=>{ l.pass=true; if(l.by==='lv') l.cap=Math.max(l.cap,l.dv); });
   state.launchTxn=makeLaunchTransactionRecord({id:'ltxT',requestId:'t'+(++rq),source:'arrival',phase:'settling',missionId:m.id,spec:queueSpecSnapshot(m),context:{},applied:{ownership:true,cash:true,stock:true,time:true,pad:true,liftoff:true,cruise:true}});
-  const ctx={m,v,sim,windowQuality:1,flightExpense:5,routine:false,crewed:true,transactionId:'ltxT',outcome:{kind:'success',rel:.8,subsystem:null,failPhase:null}}; _flightResolving=true; return ctx; }
+  const ctx={moonless:true,m,v,sim,windowQuality:1,flightExpense:5,routine:false,crewed:true,transactionId:'ltxT',outcome:{kind:'success',rel:.8,subsystem:null,failPhase:null}}; _flightResolving=true; return ctx; }
 const reload=()=>{ const t=JSON.parse(JSON.stringify(state)); resetSimTransients(); $('modal').classList.add('hidden'); state=t; rehydrateLaunchTransaction(); resumeLaunchTransactionUI(); };
 { const ctx=arrive(), env=landingEnvOf(ctx); check('the lander comes from the flight itself',!!env&&env.m0>5&&env.prop>0&&env.thrust===ENGINES.hyper_storable.thrustVac&&env.delay===0);
   const m0=state.money; finalizeLaunch(ctx,null); check('the flight waits, unpaid',state.money===m0&&state.launchTxn.decision.kind==='landing'&&landingHolds()&&!state.launchTxn.applied.outcome&&/Fly it by hand/.test(body()));

@@ -764,6 +764,7 @@ function setupFlightState(spec, done, ctx, cv, viewCanvas, seedP){
   // than resetting the rocket to the ground. Defaults to 0 (today's ground-level start) for every other caller.
   const seedT=clampA(seedP||0,0,0.85)*ascentDur;
   animState={spec,done,ctx,cv,viewCanvas:viewCanvas||cv,t0:performance.now(),padDur,ascentDur,cruiseDur,reentryDur,totalDur,stars,path,raf:0,trail:[],particles:[],debris:[],rePlasma:[],reSplash:[],shakeX:0,shakeY:0,lastT:0,virtT:seedT,prevWall:performance.now(),sfxSepFired:{},sfxBoomFired:false,sfxEnginePhase:null,recovering:!!spec.recovering,_splashed:false,_splashX:null,reRing:0,ignite:1,_engineStarted:false,pendingDecision:spec._pendingDecisionSeed||null}; // E1.2 slice C: seeded from spec (not set after playMission returns) so the FIRST synchronous animLoop frame already sees it
+  if(spec.homeOnly) animState.virtT=ascentDur+cruiseDur; /* OV-W4: only the way home, or the handing over */
   animState.clock=flightClock(spec,animState); syncAnimSpeedBtn();
   animState.presentation3d=flight3dPresentationSnapshot(spec,animState,seedT);
   sfxInit();
@@ -1201,7 +1202,7 @@ function answerInstantCall(token,index){
 // known) — if the overlay is already open for this same flight attempt, just arm the new decision
 // and let the animation play forward to ITS own hold point (drawScene re-checks every frame).
 function openFlightForDecision(ctx, decision){
-  if(!animEnabled) return showInstantCall(ctx,decision);
+  if(!animEnabled||ctx.moon) return showInstantCall(ctx,decision); /* OV-W4: it left days ago, so no launch is shown */
   if(animState){
     animState.pendingDecision=decision;
     animState.held=false; animState.prevWall=performance.now();
@@ -1293,15 +1294,15 @@ function drawDepartCard(ct, held){
     const transitDays=Math.max(0,Math.round(s.transitDays||0));
     const months=Math.max(1,Math.round(transitDays/30));
     const eta=s.etaAbs!=null?dayToDate(s.etaAbs):null;
-    const rows=[['DESTINATION', s.destName||s.title], ['TRANSIT', transitDays+' days (~'+months+' mo)']];
-    if(eta) rows.push(['ARRIVAL', eta]);
+    const rows=[['DESTINATION', s.destName||s.title], s.flyMoon?['AWAY FOR', transitDays+' days']:['TRANSIT', transitDays+' days (~'+months+' mo)']];
+    if(eta) rows.push([s.flyMoon?'BACK':'ARRIVAL', eta]);
     if(s.crewed && s.crew>0) rows.push(['CREW', s.crew+' aboard']);
     const panelW=250, panelH=46+rows.length*16, panelX=(W-panelW)/2, panelY=Math.round(H*0.30);
     ctx.fillStyle=themeRgba('bg',0.82); ctx.fillRect(panelX,panelY,panelW,panelH);
     ctx.strokeStyle=themeRgba('readout',0.3); ctx.lineWidth=0.5; ctx.strokeRect(panelX,panelY,panelW,panelH);
     ctx.textAlign='center'; ctx.textBaseline='top';
     ctx.fillStyle=themeColor('readout'); ctx.font='bold 15px ui-monospace,monospace';
-    ctx.fillText('CRUISE BEGINS', W/2, panelY+10);
+    ctx.fillText(s.flyMoon?'IN ORBIT, NEXT THE MOON':'CRUISE BEGINS', W/2, panelY+10);
     ctx.font='10px ui-monospace,monospace'; ctx.textBaseline='alphabetic';
     rows.forEach((r,i)=>{ const ry=panelY+42+i*16;
       ctx.textAlign='left'; ctx.fillStyle=themeColor('dim'); ctx.fillText(r[0],panelX+14,ry);

@@ -43,7 +43,7 @@ function comparePlan(m){
   const j=got.j; if(!j) return null;
   const buy=hull||order?0:j.buildCost, toFly=j.toFly, sc=state.specialContract, bonus=sc&&sc.missionId===m.id?sc:null;
   return {m,j,hull,order,resize,fits:j.fits||!!order,buildDays:got.buildDays,buy,toFly,bill:j.flightBurn,spend:order?round2(j.spend-j.buildCost):j.spend,bonus,
-    prep:Math.ceil(j.flyDays), away:Math.round(j.missionDays||0), cruises:(j.missionDays||0)>=DEFER_CRUISE_DAYS, lapse:compareLapse(m), held:!!(hull||order)};
+    prep:Math.ceil(j.flyDays), away:Math.round(j.missionDays||0), cruises:flightCruises(m), lapse:compareLapse(m), held:!!(hull||order)};
 }
 /* The last day an offer can still be ordered. Ordering holds it, whoever else is bidding. */
 function compareLapse(m){ if(!m.proc) return null; const own=lastDayOfMonthAbs(m.expiresAbs), bid=m.rivalBid?lastDayOfMonthAbs(m.rivalBid.snatchAbs-1):Infinity; return Math.max(absDay(),Math.min(own,bid)); }

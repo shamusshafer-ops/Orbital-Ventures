@@ -163,7 +163,7 @@ newGame('engineer');
 animState=null;
 hirePersonnel('a01'); state.assignedAstronaut='a01';
 _pendingRescue=null;
-const rescueCtx={m:lunaM, v:computeVehicle(), sim:null, windowQuality:1, flightExpense:1, routine:false,
+const rescueCtx={moonless:true/* OV-W4 */, m:lunaM, v:computeVehicle(), sim:null, windowQuality:1, flightExpense:1, routine:false,
   crewed:true, crewId:'a01', outcome:{kind:'strand', subsystem:'life_support', story:'x', rel:0.3, failPhase:'deep'},
   rehearsed:false, famId:null, ab:{rel:0,payoutMult:1}};
 finalizeLaunch(rescueCtx, null);

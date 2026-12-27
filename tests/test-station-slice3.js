@@ -37,7 +37,7 @@ function pumpFlight(sawDock, maxFrames){
 // flight. Calling finalizeLaunch directly (animEnabled=true) opens the overlay and plays it to completion —
 // the same path both a synchronous LEO/Moon delivery AND a deferred Mars delivery resolving on arrival take.
 function deliverCtx(m){
-  return {m, v:computeVehicle(), sim:null, windowQuality:1, flightExpense:1, routine:false, crewed:false,
+  return {moonless:true/* OV-W4: no real path, it settles at once */, m, v:computeVehicle(), sim:null, windowQuality:1, flightExpense:1, routine:false, crewed:false,
     outcome:{kind:'success', rel:0.95, story:'', failPhase:null}, // no `phases` array ⇒ no live/reserve-call flag fires, so it resolves straight through
     rehearsed:false, famId:null, crewId:null, ab:{rel:0,payoutMult:1}};
 }

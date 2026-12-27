@@ -9,7 +9,7 @@ function ready(design){ newGame('engineer'); _gameStarted=true; hideModal(); RES
 const arrive=design=>{ ready(design); return arriveAt(); };
 function arriveAt(){ const m=curMission(), v=computeVehicle(), sim=simulateMission(m); sim.legs.forEach(l=>{ l.pass=true; l.cap=Math.max(l.cap,l.dv); });
   state.launchTxn=makeLaunchTransactionRecord({id:'ltxB',requestId:'b'+(++rq),source:'arrival',phase:'settling',missionId:m.id,spec:queueSpecSnapshot(m),context:{},applied:{ownership:true,cash:true,stock:true,time:true,pad:true,liftoff:true,cruise:true}});
-  _flightResolving=true; return {m,v,sim,windowQuality:1,flightExpense:5,routine:false,crewed:m.crew>0,transactionId:'ltxB',outcome:{kind:'success',rel:.8,subsystem:null,failPhase:null}}; }
+  _flightResolving=true; return {moonless:true/* OV-W4: no real path, it pays at once */,m,v,sim,windowQuality:1,flightExpense:5,routine:false,crewed:m.crew>0,transactionId:'ltxB',outcome:{kind:'success',rel:.8,subsystem:null,failPhase:null}}; }
 const S0=LANDER_STOCK, wo=id=>Object.assign(landerCopy(S0),{parts:landerCopy(S0).parts.filter(p=>p.def!==id)}), plus=(...ps)=>{ const d=landerCopy(S0); for(const p of ps) if(typeof p==='string') landerPut(d,p,1); else d.parts.push(Object.assign({uid:landerUid(d)},p)); return d; }, legs=(def,n,y)=>{ const d=landerCopy(S0), l=d.parts.find(p=>LANDER_PARTS[p.def].reach); Object.assign(l,{def,n,y:y||l.y}); return d; };
 const grade=(d,place)=>landingFly(Object.assign({},landerBenchEnv(d),{place:place||'tranquility'}),[[0,'auto','plain']]).done, said=(d,re)=>landerWarnings(d,landerBenchEnv(d)).some(w=>re.test(w.text)), bad=(d,re)=>landerWarnings(d,landerBenchEnv(d)).some(w=>w.bad&&re.test(w.text));
 

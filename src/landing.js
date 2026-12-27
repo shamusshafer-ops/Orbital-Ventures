@@ -93,7 +93,7 @@ function holdForLanding(ctx,ops,outcome){
   const env=landingEnvOf(ctx); if(!env) return false; const p=landingPrefs(); env.place=landingPlaceNow();
   if(p.auto){ settleLanding(ctx,ops,landingFly(env,[[0,'auto',p.auto==='rim'&&landingProven(env.place)?'rim':'plain']]).done,null); return true; }
   const d=ensureLaunchTransactionDecision('landing',ctx,{env,ops:plainRecord(ops),started:false,cmds:[],n:0},['fly','auto','rim']); if(!d) return false;
-  if(!animEnabled) openLanding(ctx,d);
+  if(!animEnabled||ctx.moon) openLanding(ctx,d);
   else openFlightForDecision(ctx,{holdAt:'cislunar-start',buildPanel:()=>({title:'THE MOON',color:themeColor('readout'),lines:['Three days out, the lander has left orbit. The last kilometre is yours or the autopilot\'s.'],buttons:[{label:'Go to the landing',action:()=>openLanding(ctx,d)}]})}); // the launch plays first
   return true;
 }

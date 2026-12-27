@@ -43,7 +43,7 @@ function worldCoast(p,v,dt,mu){
    {to, from, till, at(t): metres from the Earth, sun: the path is round the Sun, helio(t)} or null. */
 const _worldWays=new Map();
 function worldFlight(rec){
-  if(!rec||rec.launchAbs==null||rec.arriveAbs==null) return null; const key=[rec.id,rec.launchAbs,rec.arriveAbs,rec.mission,rec.facId].join(); if(_worldWays.has(key)) return _worldWays.get(key); if(_worldWays.size>60) _worldWays.clear();
+  if(!rec||rec.launchAbs==null||rec.arriveAbs==null) return null; if(moonOf(rec)) return moonWay(rec); /* OV-W4: a real path */ const key=[rec.id,rec.launchAbs,rec.arriveAbs,rec.mission,rec.facId].join(); if(_worldWays.has(key)) return _worldWays.get(key); if(_worldWays.size>60) _worldWays.clear();
   const def=rec.facId&&facilityById(rec.facId), to=rec.trip?'mars':def?def.body:(rec.ctx&&rec.ctx.m&&rec.ctx.m.destination&&WORLD_SIZE[rec.ctx.m.destination.id]?rec.ctx.m.destination.id:null)||flightTargetBody(rec.mission), d0=rec.launchAbs, d1=Math.max(rec.arriveAbs,d0+.5), t0=d0*OC_DAY, t1=d1*OC_DAY; let W=null;
   /* it starts and ends at a world's surface, never at its middle */
   const clear=(p,body,t)=>{ const c=worldBody(body,t), rel=ocLess(p,c), low=(WORLD_SIZE[body]||1000)*1000+300000, r=ocLen(rel); return r<low?ocMix(c,r>1?ocTimes(rel,1/r):[1,0,0],low):p; };
@@ -91,6 +91,6 @@ function worldTrack(at,t,back,on,n){ const out=[]; for(let i=0;i<=n;i++){ const 
 /* --- the clock: the company's own, by the second --- */
 /* Let `sec` seconds pass. When a day ends its bills and events come. False when something needs the player. */
 function worldPass(sec){
-  let guard=0; while(sec>0&&guard++<40){ const end=OC_DAY-(state.orbitSec||0), h=Math.min(sec,end); state.orbitSec=(state.orbitSec||0)+h; sec-=h; if(state.orbitSec<OC_DAY-1e-6) continue; const at=absDay(); state.orbitSec=0; advanceDays(1); if(absDay()===at||state.over||animState) return false; if(typeof settleClock==='function') settleClock(); if(modalOpen()) return false; }
+  let guard=0; while(sec>0&&guard++<40){ const end=OC_DAY-(state.orbitSec||0), h=Math.min(sec,end,Math.max(0,moonNextTime()-ocNow())+.001); state.orbitSec=(state.orbitSec||0)+h; sec-=h; moonMarks(); if(moonFlights().some(flightDue)){ pumpFlightArrivals(); return false; } if(state.orbitSec<OC_DAY-1e-6) continue; const at=absDay(); state.orbitSec=0; advanceDays(1); if(absDay()===at||state.over||animState) return false; if(typeof settleClock==='function') settleClock(); if(modalOpen()) return false; }
   return true;
 }

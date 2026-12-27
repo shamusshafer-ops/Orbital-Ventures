@@ -21,6 +21,13 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v116 — OV-W4 a real trip to the Moon
+
+A flight to the Moon is kept in `activeFlights` like a long cruise, with its real path in `ctx.moon`:
+`legs` ({t,b,p,v}: free flight round body b from second t), `ev` (its moments: burns, landing, home), `home`,
+`stop` (when a fault settled at launch shows itself), `call` (whether the game calls the player) and `ops`
+(what the flight has collected so far, such as its landing). A flight saved at the landing is `launchTxn` as before.
+
 ## v115 — OV-P4d-2 docking by hand
 
 An orbiting craft may be `bent`: its docking port was hit too hard and cannot be used again.

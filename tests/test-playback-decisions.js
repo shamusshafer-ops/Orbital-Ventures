@@ -67,7 +67,7 @@ function arrival(mode,id,kind,crewed=false,policy='manual'){
   state.activeMission=id;
   const spec=queueSpecSnapshot(), hull=makeHull(spec,'rollout');
   hull.status='in-flight';
-  const ctx={m,v:{...computeVehicle(),totalDv:11000},sim:null,windowQuality:1,flightExpense:1,
+  const ctx={moonless:true/* OV-W4: no real path, it settles at once */,m,v:{...computeVehicle(),totalDv:11000},sim:null,windowQuality:1,flightExpense:1,
     routine:false,crewed,outcome:{kind,rel:.85,story:'',phases:[],subsystem:crewed?'life_support':null,failPhase:crewed?'deep':null},
     rehearsed:false,transactionId:'flight',famId:null,hullId:hull.id,crewId:crewed?'a01':null,ab:{rel:0,payoutMult:1}};
   const tx=makeLaunchTransactionRecord({id:'flight',requestId:'arrival',intentFingerprint:'fixture',source:'arrival',
