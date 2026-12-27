@@ -42,5 +42,5 @@ function groundStep(G,renderer,mesh,camera,km){
 /* Give a globe its ground. */
 function groundWatch(mesh,km){
   const m=mesh&&mesh.material; if(!m||!m.userData||!m.userData.isFlightEarth||!THREE.ExternalTexture||typeof createImageBitmap!=='function') return null; const G={own:Array(25).fill(null),on:new Float32Array(25),ready:[],bad:{},busy:0,gen:0,tex:null};
-  mesh.onBeforeRender=(renderer,scene,camera)=>{ if(G.none) return; try{ groundStep(G,renderer,mesh,camera,km); }catch(e){ G.none=true; m.userData.earthDetail.uNear.value.z=0; try{ console.warn('ground',e); }catch(_){} } }; m.addEventListener('dispose',()=>groundFree(G)); return m.userData.ground=G;
+  const was=mesh.onBeforeRender; mesh.onBeforeRender=(renderer,scene,camera)=>{ if(was) was(renderer,scene,camera); if(G.none) return; try{ groundStep(G,renderer,mesh,camera,km); }catch(e){ G.none=true; m.userData.earthDetail.uNear.value.z=0; try{ console.warn('ground',e); }catch(_){} } }; m.addEventListener('dispose',()=>groundFree(G)); return m.userData.ground=G;
 }

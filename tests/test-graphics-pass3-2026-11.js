@@ -89,7 +89,7 @@ const coastX=CAPE3D_COAST_X, descriptors=capeFacilityDescriptors(), plan=cape3dS
   check('the ascent and orbit globes each carry a cloud shell above the surface', cape3dAscentWorld.toString().includes('cape3dCloudShell(earth,radius')&&cape3dOrbitWorld.toString().includes('cape3dCloudShell(earth,355')&&CAPE3D_CLOUD_SHELL_LIFT_KM>0);
   check('the shell rides with its globe and shares its sun and fade', shell.includes('earth.add(shell)')&&shell.includes('uSun:u.uSun')&&shell.includes('uOpacity:u.uOpacity'));
   check('weather systems: warped noise with equatorial, subtropical and mid-latitude bands', CAPE3D_CLOUD_SHELL_GLSL.includes('w*1.25')&&(CAPE3D_CLOUD_SHELL_GLSL.match(/exp\(-ovSq/g)||[]).length===3);
-  check('the ground beneath is shaded by the same coverage, and the map clouds thin while the shell is on', em.includes('ovCloudCover(normalize(vObjPos)')&&shell.includes('u.uClouds2.value=.45'));
+  check('the ground beneath is shaded by the same clouds, and none are painted on it as well', em.includes('ovCloudShade(vUv,normalize(vObjPos)')&&em.includes('if(uWeatherOn>.5) c=0.0')&&shell.includes('weatherWatch(earth)'));
   const fake={userData:{cloudShells:[{material:{uniforms:{uSeed:{value:0},uCover:{value:0}}}},{material:{uniforms:{uSeed:{value:0},uCover:{value:0}}}}]}};
   let k=0; const seq=[.1,.2,.7,.9]; cape3dRandomiseCloudShells(fake,()=>seq[k++]);
   const a=fake.userData.cloudShells[0].material.uniforms, b=fake.userData.cloudShells[1].material.uniforms;

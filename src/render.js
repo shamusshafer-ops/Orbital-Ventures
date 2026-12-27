@@ -2695,14 +2695,14 @@ function cape3dFlightSunDir(night,az){ const e=night?-.62:.72, a=Number(az)||-.9
 // subtropics and the stormy mid-latitudes, and the same coverage shades the ground beneath. A new seed and
 // coverage are drawn for every launch, so no two flights see the same sky. Presentation only.
 const CAPE3D_CLOUD_SHELL_GLSL=`
-float ovCloudCover(vec3 dir,float seed,float cover){
+float ovCloudField(vec3 dir,float seed){
   vec3 P=dir*6.371, S=vec3(seed,seed*1.7,seed*.61);
   vec3 w=vec3(fbm(P*1.15+S),fbm(P*1.15+S+5.2),fbm(P*1.15+S+9.7))-.5;
   vec3 Q=P+w*1.25;
   float f=fbm(Q*.8+S)*.52+fbm(Q*2.6+S*1.3)*.28+fbm(Q*9.0+S*.7)*.14+fbm(Q*34.0)*.06;
   float lat=abs(dir.y);
   f+=.07*exp(-ovSq(lat/.12))-.09*exp(-ovSq((lat-.42)/.13))+.07*exp(-ovSq((lat-.8)/.14));
-  return smoothstep(cover,cover+.17,f);
+  return f;
 }`;
 const EARTH_NIGHT_GLSL=`
 /* OV-W7: what lights the dark side. uMoon: where the Moon stands, uMoonK: how full it is, uEra: 0 to 1, how far towns have been lit. */
@@ -2714,37 +2714,22 @@ vec3 ovDusk(float ndl){ return vec3(.10,.15,.30)*smoothstep(-.24,-.02,ndl)*smoot
 const CAPE3D_CLOUD_SHELL_LIFT_KM=9;
 function cape3dCloudShell(earth,radius,kmPerUnit,segW,segH){
   const em=earth&&earth.material, u=em&&em.userData&&em.userData.earthDetail; if(!u||!u.uShellSeed) return null;
-  const su={uSun:u.uSun,uOpacity:u.uOpacity,uSeed:u.uShellSeed,uCover:u.uShellCover,uNight:u.uNight,uMoon:u.uMoon,uMoonK:u.uMoonK,uEra:u.uEra,uNightOn:u.uNightOn};
-  const m=new THREE.ShaderMaterial({uniforms:su,transparent:true,depthWrite:false,fog:false,
-    vertexShader:`varying vec2 vUv; varying vec3 vDir; varying vec3 vWN; varying vec3 vWP; void main(){ vUv=uv; vDir=normalize(position); vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+EARTH_NIGHT_GLSL+`uniform vec3 uSun; uniform float uOpacity,uSeed,uCover; varying vec2 vUv; varying vec3 vDir; varying vec3 vWN; varying vec3 vWP;
-      void main(){
-        float c=ovCloudCover(vDir,uSeed,uCover); if(c<.003) discard;
-        vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP), L=normalize(uSun); float ndl=dot(N,L), nv=max(dot(N,V),0.0);
-        float lit=smoothstep(-.08,.26,ndl), band=exp(-ovSq((ndl-.03)/.13));
-        vec3 sunCol=mix(vec3(1.0),vec3(1.0,.55,.33),band*.85);
-        float thick=smoothstep(.2,1.0,c);
-        vec3 col=mix(vec3(.80,.84,.90),vec3(.98,.985,1.0),thick)*(sunCol*lit*1.1+(ovNight(N)*1.25+ovDusk(ndl))*(1.0-lit));
-        if(uNightOn>.5) col+=vec3(1.0,.66,.34)*ovLit(texture2D(uNight,vUv,4.5).r)*.34*smoothstep(.02,-.14,ndl); /* towns light the clouds above them */
-        float a=c*.9*uOpacity*smoothstep(0.0,.12,nv+.02);
-        gl_FragColor=vec4(col,clamp(a,0.0,1.0));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`});
+  const su={uSun:u.uSun,uOpacity:u.uOpacity,uSeed:u.uShellSeed,uCover:u.uShellCover,uNight:u.uNight,uMoon:u.uMoon,uMoonK:u.uMoonK,uEra:u.uEra,uNightOn:u.uNightOn,uWeather:u.uWeather,uWeatherOn:u.uWeatherOn,uCloudShift:u.uCloudShift};
+  const m=new THREE.ShaderMaterial({uniforms:su,transparent:true,depthWrite:false,fog:false,vertexShader:CLOUD_SHELL_VS,fragmentShader:CINE_NOISE_GLSL+EARTH_NIGHT_GLSL+WEATHER_GLSL+CLOUD_SHELL_FS});
   const shell=new THREE.Mesh(new THREE.SphereGeometry(radius+CAPE3D_CLOUD_SHELL_LIFT_KM/kmPerUnit,segW||192,segH||112),m);
   shell.name='cape3d_cloud_shell'; shell.renderOrder=(earth.renderOrder||0)+1; shell.frustumCulled=false; earth.add(shell);
-  u.uShellOn.value=1; u.uClouds2.value=.45; return shell;
+  weatherWatch(earth); return shell;
 }
 // A new sky for every launch.
 function cape3dRandomiseCloudShells(root,rng){
   const r=rng||Math.random; (root&&root.userData.cloudShells||[]).forEach(sh=>{ const u=sh.material.uniforms; u.uSeed.value=r()*997; u.uCover.value=.46+r()*.1; });
 }
 function cape3dEarthMaterial(kmPerUnit,opaque){
-  const u={uDay:{value:null},uNight:{value:null},uClouds:{value:null},uOcean:{value:null},uSun:{value:new THREE.Vector3(.4,.6,.5).normalize()},uMoon:{value:new THREE.Vector3(-.35,.8,.48).normalize()},uMoonK:{value:.55},uEra:{value:.6},uOpacity:{value:opaque?1:0},uReady:{value:0},uNightOn:{value:0},uCloudMapOn:{value:0},uOceanOn:{value:0},uDetail:{value:1},uClouds2:{value:1},uTime:{value:0},uKm:{value:kmPerUnit},uCloudShift:{value:0},uRim:{value:opaque?.42:.15},uFallback:{value:new THREE.Color(0x1d4f7a)},uShellOn:{value:0},uShellSeed:{value:17.3},uShellCover:{value:.52},uGround:{value:null},uWet:{value:null},uNear:{value:new THREE.Vector3()},uSlot:{value:new Float32Array(25)},uFine:{value:0},uPhoto:{value:0}};
+  const u={uDay:{value:null},uNight:{value:null},uClouds:{value:null},uOcean:{value:null},uSun:{value:new THREE.Vector3(.4,.6,.5).normalize()},uMoon:{value:new THREE.Vector3(-.35,.8,.48).normalize()},uMoonK:{value:.55},uEra:{value:.6},uOpacity:{value:opaque?1:0},uReady:{value:0},uNightOn:{value:0},uCloudMapOn:{value:0},uOceanOn:{value:0},uDetail:{value:1},uClouds2:{value:1},uTime:{value:0},uKm:{value:kmPerUnit},uCloudShift:{value:0},uRim:{value:opaque?.42:.15},uFallback:{value:new THREE.Color(0x1d4f7a)},uWeather:{value:null},uWeatherOn:{value:0},uShellSeed:{value:17.3},uShellCover:{value:.52},uGround:{value:null},uWet:{value:null},uNear:{value:new THREE.Vector3()},uSlot:{value:new Float32Array(25)},uFine:{value:0},uPhoto:{value:0}};
   const m=new THREE.ShaderMaterial({uniforms:u,transparent:!opaque,depthWrite:!!opaque,fog:false,
-    vertexShader:`varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP; void main(){ vUv=uv; vObjPos=position; vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
-    fragmentShader:CINE_NOISE_GLSL+CAPE3D_CLOUD_SHELL_GLSL+EARTH_NIGHT_GLSL+GROUND_GLSL+`uniform float uFine,uPhoto; uniform float uShellOn,uShellSeed,uShellCover; uniform sampler2D uDay,uClouds,uOcean; uniform vec3 uSun,uFallback; uniform float uOpacity,uReady,uCloudMapOn,uOceanOn,uDetail,uClouds2,uTime,uKm,uCloudShift,uRim;
-      varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP;
+    vertexShader:`varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP; varying vec3 vSunO; uniform vec3 uSun; void main(){ vUv=uv; vObjPos=position; vSunO=transpose(mat3(modelMatrix))*uSun; vWN=normalize(mat3(modelMatrix)*normal); vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader:CINE_NOISE_GLSL+EARTH_NIGHT_GLSL+WEATHER_GLSL+GROUND_GLSL+`uniform float uFine,uPhoto; uniform sampler2D uDay,uClouds,uOcean; uniform vec3 uSun,uFallback; uniform float uOpacity,uReady,uCloudMapOn,uOceanOn,uDetail,uClouds2,uTime,uKm,uRim;
+      varying vec2 vUv; varying vec3 vObjPos; varying vec3 vWN; varying vec3 vWP; varying vec3 vSunO;
       void main(){
         vec3 N=normalize(vWN), V=normalize(cameraPosition-vWP), L=normalize(uSun); float ndl=dot(N,L); vec3 P=vObjPos*uKm;
         vec3 day=uReady>.5?texture2D(uDay,vUv).rgb:uFallback;
@@ -2752,7 +2737,8 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
         vec2 tile=vec2(vUv.x*40.0,(1.0-vUv.y)*20.0); float near=ovNear(tile); { vec3 g=texture2D(uGround,tile/5.0).rgb; float w=texture2D(uWet,tile/5.0).r; day=mix(day,g,near); ocean=mix(ocean,w,near); }
         if(uPhoto>.5) day=mix(day*1.55+vec3(.004,.005,.004),day*1.35+vec3(.004,.022,.062),ocean); /* the photograph is dark, and its open sea nearly black */
         float c;
-        if(uCloudMapOn>.5){ c=texture2D(uClouds,vUv+vec2(uCloudShift,0.0)).r; c=smoothstep(.10,.85,c); c*=mix(1.0,.72+.56*fbm(P/16.0),uDetail); }
+        if(uWeatherOn>.5) c=0.0; /* they are all in the layer above */
+        else if(uCloudMapOn>.5){ c=texture2D(uClouds,vUv+vec2(uCloudShift,0.0)).r; c=smoothstep(.10,.85,c); c*=mix(1.0,.72+.56*fbm(P/16.0),uDetail); }
         else { float f=fbm(P/170.0+vec3(uTime*.0006,0.0,0.0))*.6+fbm(P/42.0)*.4; c=smoothstep(.55,.72,f)*.85; }
         c=clamp(c*uClouds2,0.0,1.0);
         float d=fbm(P/9.0)*.6+fbm(P/2.3)*.4; day*=1.0+(d-.5)*.5*uDetail*(1.0-ocean)*(1.0-near*.8);
@@ -2760,12 +2746,11 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
         if(uPhoto<.5) day=mix(day,day*vec3(.72,.88,1.05),ocean*.55);
         float lit=smoothstep(-.06,.24,ndl), band=exp(-ovSq((ndl-.03)/.13));
         vec3 sunCol=mix(vec3(1.0),vec3(1.0,.52,.30),band*.85);
-        vec3 dark=(ovNight(N)+ovDusk(ndl))*(1.0-lit); float grey=dot(day,vec3(.3,.55,.15)); vec3 ground=(day*sunCol*lit*1.08+mix(vec3(grey)*1.25,day,.30)*dark)*(1.0-c*.38); /* there is little colour to be seen in the dark */
-        if(uShellOn>.5) ground*=1.0-ovCloudCover(normalize(vObjPos),uShellSeed,uShellCover)*.32; /* the weather layer's shade on the ground */
+        vec3 dark=(ovNight(N)+ovDusk(ndl))*(1.0-lit); float grey=dot(day,vec3(.3,.55,.15)); float sunny=uWeatherOn>.5?ovCloudShade(vUv,normalize(vObjPos),normalize(vSunO)):1.0; vec3 ground=(day*mix(vec3(.80,.94,1.18),sunCol,sunny)*sunny*lit*1.08+mix(vec3(grey)*1.25,day,.30)*dark)*(1.0-c*.38); /* there is little colour to be seen in the dark */
         /* The Sun on the sea: thousands of small waves, each a mirror. How far they lean depends on the wind, which is not the same everywhere. */
         vec3 H=normalize(L+V); float nh=max(dot(N,H),.05), nv=max(dot(N,V),.06), tn=(1.0-nh*nh)/(nh*nh), wind=fbm(P/95.0+vec3(3.7))*.7+fbm(P/21.0)*.3;
         float s2=mix(.010,.046,smoothstep(.32,.68,wind)), fr=.02+.98*pow(1.0-max(dot(V,H),0.0),5.0), glint=fr*exp(-tn/s2)/(s2*nh*nh*nh*nh*nv*4.0);
-        ground+=mix(vec3(1.0,.95,.86),vec3(1.0,.62,.34),band)*min(glint*2.4,1.9)*ocean*(1.0-c)*smoothstep(-.02,.10,ndl);
+        ground+=mix(vec3(1.0,.95,.86),vec3(1.0,.62,.34),band)*min(glint*2.4,1.9)*ocean*(1.0-c)*sunny*sunny*smoothstep(-.02,.10,ndl);
         ground+=vec3(.16,.27,.46)*pow(1.0-nv,4.0)*.55*ocean*lit; /* and the sky in it, at a low angle */
         ground=ground*(1.0-.07*lit)+vec3(.020,.042,.085)*lit*(.6+.4/max(nv,.25))*uPhoto; /* the air between */
         { float mh=max(dot(N,normalize(normalize(uMoon)+V)),0.0); ground+=vec3(.62,.74,1.0)*pow(mh,90.0)*.30*uMoonK*ocean*(1.0-c)*(1.0-lit); } /* the Moon on the sea */
@@ -4941,6 +4926,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
     const roll=(q.downrangeKm||0)*1000/world.radius; world.earth.position.x=world.atmosphere.position.x=world.center.x+(q.offsetX||0); world.earth.rotateOnWorldAxis(world.rollAxis||(world.rollAxis=new THREE.Vector3(0,0,1)),roll);
     const space=blend.earthOpacity, em=world.earth.material;
     if(em.userData&&em.userData.isFlightEarth&&!world.earthWarm&&space<=.001){ const u=em.userData.earthDetail; cape3dSyncEarthMaterial(em,gfx); const ts=[u.uDay.value,u.uNight.value,u.uClouds.value,u.uOcean.value].filter(Boolean); if(ts.length&&ts.every(cape3dTexReady)){ try{ ts.forEach(t=>cape3d.renderer.initTexture(t)); }catch(e){} world.earthWarm=true; } }
+    if(world.earthWarm&&space<=.001&&em.userData.weather) em.userData.weather.step(cape3d.renderer); /* a new sky is made while the rocket is still low, not as the globe comes into sight */
     if(em.userData&&em.userData.isFlightEarth){ if(space>.001) cape3dSyncEarthMaterial(em,gfx); const su=cape3dFlightSunDir(!!root.userData.flightNight,cape3d.sunAz); em.userData.earthDetail.uSun.value.set(su.x*Math.cos(roll)-su.y*Math.sin(roll),su.x*Math.sin(roll)+su.y*Math.cos(roll),su.z); /* so night comes and goes as it rounds the Earth */ em.userData.earthDetail.uOpacity.value=1; /* solid from the start: the ground above it does the fading, so nothing dark shows between them */ em.userData.earthDetail.uCloudShift.value=(q.t||0)*2e-6; }
     else { const texReady=!!(world.earthMap&&world.earthMap.image); if(texReady&&!world.textureApplied){ em.map=world.earthMap; em.color.setHex(0xd2dde6); em.needsUpdate=true; world.textureApplied=true; } }
     const ed=em.userData&&em.userData.earthDetail; if(ed){ ed.uDetail.value=1-Math.max(0,Math.min(1,(q.altitude/1000-250)/1200)); ed.uTime.value=(q.t||0); }
