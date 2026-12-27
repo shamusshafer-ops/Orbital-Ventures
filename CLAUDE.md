@@ -1,6 +1,8 @@
 # Claude/Codex collaboration handoff
 
-⚠️ **Read the STATUS block below first.** It is rewritten in full each session — not appended to.
+**Start with [PASSON.md](PASSON.md):** where the work stands and what is next. It is newer than the STATUS block below; where they differ, PASSON.md is right. Rewrite it at the end of a session.
+
+⚠️ **Then read the STATUS block below.** It is rewritten in full each session — not appended to.
 Everything from `## History (pure append below)` onward is the permanent archive: never edit or
 reorder existing entries there, only add new ones at the end, same as `ROADMAP-HISTORY.md`.
 

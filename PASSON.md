@@ -1,0 +1,40 @@
+# Pass-on
+
+Where the work stands, for whoever opens this next. Rewrite it at the end of a session; do not add a second one. The work list itself is [ROADMAP.md](ROADMAP.md), and the rules for each system are in [CLAUDE.md](CLAUDE.md).
+
+**Last updated: December 27, 2026.**
+
+## Where we are
+
+Everything is on `main`. Nothing is half done. The owner flew and ticked off:
+
+- **OV-W7:** the face of the Earth (night side, ground up close, clouds)
+- **OV-W8:** the rocket you built is the rocket on the pad
+- **OV-W9:** pieces that come off for real, the escape tower leaving by itself, staging by hand (G, J, V), a flame under every booster, a calmer flight camera with click to lock
+- **OV-W10:** one panel of readings; dropped pieces no longer come back in an explosion
+
+## What we are working on
+
+"One real world", OV-W in the roadmap.
+
+- **Next to build, in roadmap order:** OV-W4c, real trips to the planets. The owner has not confirmed it yet: ask first.
+- **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
+- **After OV-W:** OV-P4d-3, space walks.
+
+## Open question
+
+The owner's rocket exploded when the upper stage lit. Only the picture of the explosion was fixed; why it exploded was not looked into.
+
+## Build and test
+
+- Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
+- All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
+- Last full run: 284 of 286 suites passed and `test-progress-unify.js` is always skipped. `test-separation.js` failed on a mistake in the test itself; that is fixed and it passes 74 of 74 on its own.
+- `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
+- The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.
+
+## How the owner works
+
+- Commit and push only when the owner says so.
+- Desktop only: no phone layouts or checks.
+- The owner tries things in a real browser, then ticks them off.
