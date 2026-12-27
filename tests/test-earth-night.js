@@ -16,7 +16,7 @@ if(typeof THREE==='undefined') globalThis.THREE={Vector3:class{ constructor(x,y,
 { const was=state.year, E=[1900,1950,1970,1990,2005,2080].map(y=>{ state.year=y; return earthEra(); }); state.year=was; check('the towns grow with the years',E.every((e,i)=>!i||e>=E[i-1])&&E[1]<E[2]&&E[2]<E[3],E); check('never quite dark, never too bright',E[0]>0&&E[5]===1,E); }
 
 /* --- one night for everything --- */
-{ const R=src('render.js'); check('the ground and the clouds share it',(R.match(/CAPE3D_CLOUD_SHELL_GLSL\+EARTH_NIGHT_GLSL\+/g)||[]).length===2); check('the map and the orbit screen both use the real Moon',/earthMoon\(U,t\)/.test(src('world-view.js'))&&/earthMoon\(E,O\.t\)/.test(src('orbit-view.js')));
+{ const R=src('render.js'); check('the ground and the clouds share it',(R.match(/EARTH_NIGHT_GLSL\+WEATHER_GLSL\+/g)||[]).length===2); check('the map and the orbit screen both use the real Moon',/earthMoon\(U,t\)/.test(src('world-view.js'))&&/earthMoon\(E,O\.t\)/.test(src('orbit-view.js')));
   for(const u of ['uMoon','uMoonK','uEra','uNight','uNightOn']) check('the clouds are given '+u,new RegExp(u+':u\\.'+u+'\\b').test(R)); check('the picture is kept as one channel',/cape3dEarthTex\('earth_night',true,true\)/.test(R)); }
 
 /* --- the picture --- */
