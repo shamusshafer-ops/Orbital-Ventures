@@ -2465,7 +2465,7 @@ function cape3dFlightVehicleSpec(source){
   const cv=crewed?null:raw.cover||raw.physics&&raw.physics.cover, cover=cv&&cv.r>0?{r:+cv.r,l:+cv.l,n:+cv.n,nose:String(cv.nose)}:null; // OV-W5b: metres; null is the one that follows the rocket
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
-  return {stages,outside,craft,robot:!crewed&&raw.robot||null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  return {stages,outside,craft,robot:!crewed&&raw.robot||null,adapter:crewed&&raw.adapter||null,build:raw.build&&raw.build.parts?raw.build:null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2473,15 +2473,15 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,craft:v.craft,robot:v.robot,craftOpen:!!v.craft,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,craft:v.craft,robot:v.robot,adapter:v.adapter,build:v.stages.length>1?buildTop(v.build):v.build&&!v.boosters?v.build:null,craftOpen:!!v.craft,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,adapter:v.adapter,build:v.build,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),robot:robotRides(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),...vehicleExtras(m),fairing:curParts().fairing,boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -3542,207 +3542,6 @@ function cape3dBellGeometry(exitR){
   pts.push(new THREE.Vector2(exitR*.40,3.9)); pts.push(new THREE.Vector2(exitR*.44,4.6)); pts.push(new THREE.Vector2(exitR*.30,5));
   return new THREE.LatheGeometry(pts,18);
 }
-function cape3dOgiveGeometry(baseR,height,blunt,phiStart,phiLength){
-  const pts=[], n=14; for(let k=0;k<=n;k++){ const t=k/n; pts.push(new THREE.Vector2(Math.max(.02,baseR*Math.pow(Math.cos(t*Math.PI*.5),blunt?.55:.82)),t*height)); }
-  return phiLength!=null?new THREE.LatheGeometry(pts,12,phiStart||0,phiLength):new THREE.LatheGeometry(pts,24);
-}
-function cape3dVehicleMesh(source){
-  const g=new THREE.Group(); g.name='cape3d_active_vehicle';
-  const requested=cape3dFlightVehicleSpec(source), vehicleSpec=requested.stages.length?requested:cape3dCurrentVehicleSpec();
-  const shape=buildVehicleShape(vehicleSpec);
-  const segs=(shape&&shape.segs&&shape.segs.length)?shape.segs:[{w:10,h:56,engines:1},{w:7,h:32,engines:1}];
-  const liv=vehicleSpec.livery, scale=.72;
-  const methane=vehicleSpec.stages.some(s=>String(s.eng||'').includes('methalox'));
-  // Metalness stays low throughout: the scene has no environment map, so a highly metallic surface has
-  // nothing to reflect and renders near-black (the old super-heavy hull did).
-  const profile=cape3dVehicleDetailProfile(shape,{methane}), bodyMat=new THREE.MeshStandardMaterial({color:liv.body,roughness:.5,metalness:.12}), bandMat=new THREE.MeshStandardMaterial({color:liv.accent,roughness:.42,metalness:.2}), darkMat=new THREE.MeshStandardMaterial({color:0x2a333b,roughness:.42,metalness:.35}), detailMat=new THREE.MeshStandardMaterial({color:0x9fb0b9,roughness:.42,metalness:.3});
-  const bellMat=new THREE.MeshStandardMaterial({color:0x4a5158,roughness:.38,metalness:.4,side:THREE.DoubleSide}), corrTx=cape3dCorrugationTexture(), label=(typeof state!=='undefined'&&state&&typeof state.company==='string'&&state.company)||'';
-  const hullMat=(style,radius,height)=>{ const tx=cape3dHullTexture(style,label,radius&&height?height/(Math.PI*2*radius):1,liv.tank), bare=tx&&style!=='solid'&&HULL_BARE[liv.tank]; if(bare) return new THREE.MeshStandardMaterial({color:0xffffff,map:tx,roughness:bare.rough,metalness:bare.metal}); const steel=style==='steel'; return new THREE.MeshStandardMaterial({color:steel?0xd9e0e4:(style==='titan'?0xe6e9e2:liv.body),map:tx,roughness:steel?.3:.5,metalness:steel?.3:.12}); };
-  const corrMat=(radius)=>{ const m=new THREE.MeshStandardMaterial({color:0xdfe5e8,roughness:.5,metalness:.2}); if(corrTx){ m.map=corrTx.clone(); m.map.repeat.set(Math.max(12,Math.round(radius*5.2)),1); m.map.needsUpdate=true; } return m; };
-  const at=(group,mesh,rx,ry,rz)=>{ if(rx||ry||rz) mesh.rotation.set(rx||0,ry||0,rz||0); group.add(mesh); return mesh; };
-  g.userData.vehicleClass=profile.kind;
-  g.userData.vehicleVisualKey=cape3dVehicleVisualKey(vehicleSpec); g.userData.vehicleSpec=vehicleSpec;
-  g.userData.coreStageCount=vehicleSpec.stages.length;
-  g.userData.boosterCount=vehicleSpec.boosters?vehicleSpec.boosters.count:0;
-  // E4.7 visual staging: each segs[i] (a real physics.stages[i] LV stage — see cape3dTrajectoryPlan
-  // and cape3dSeparationStates) gets its OWN sub-group at identity transform, so it renders exactly
-  // where it always has, but can later be reparented as a unit when that stage's real separation
-  // time passes. Any trailing "transfer" segment (spec.transferProp>0) never gets a stageEvent — it
-  // rides to orbit attached, correctly, since it doesn't separate during Cape ascent.
-  const stageGroups=[], outHullsHere=[]; let y=0;
-  for(let i=0;i<segs.length;i++){
-    const s=segs[i], h=s.h*scale, r=Math.max(2.4,s.w*scale*.5), sg=new THREE.Group(); sg.name='cape3d_stage_'+i;
-    const engineId=(vehicleSpec.stages[i]&&vehicleSpec.stages[i].eng)||s.engine||'', style=cape3dHullStyle(engineId), sounding=profile.kind==='sounding';
-    const nextR=i<segs.length-1?Math.max(2.4,segs[i+1].w*scale*.5):r, upperEng=i<segs.length-1?String((vehicleSpec.stages[i+1]&&vehicleSpec.stages[i+1].eng)||segs[i+1].engine||''):'';
-    // The top of a stage becomes its interstage: a tapered adapter when the next stage is narrower, and an
-    // open hot-staging truss (R-7 Blok-I, Proton, N1, Titan II) under kerosene/storable upper engines.
-    const lattice=!sounding&&i<segs.length-1&&/^(kerolox|vernier|hyper)/.test(upperEng), adapterH=i<segs.length-1?Math.min(h*.14,Math.max(2.2,(r-nextR)*1.6+(lattice?3.2:0))):0, bodyH=h-adapterH;
-    const body=cape3dMesh(new THREE.CylinderGeometry(r,r,bodyH,32),hullMat(style,r,bodyH),0,y+bodyH*.5,0); sg.add(body);
-    if(adapterH>0){
-      if(lattice){
-        cape3dCylinder(sg,Math.min(r,nextR)*.55,adapterH,darkMat,0,y+bodyH+adapterH*.5,0);
-        const n=Math.max(8,Math.round(r*2.2)); for(let k=0;k<n;k++){ const a0=k*Math.PI*2/n, a1=(k+(k%2?-1:1))*Math.PI*2/n, p0=new THREE.Vector3(Math.cos(a0)*r*.98,y+bodyH,Math.sin(a0)*r*.98), p1=new THREE.Vector3(Math.cos(a1)*nextR*.98,y+h,Math.sin(a1)*nextR*.98), mid=p0.clone().add(p1).multiplyScalar(.5), strut=cape3dMesh(new THREE.CylinderGeometry(.16,.16,p0.distanceTo(p1),5),detailMat,mid.x,mid.y,mid.z,false); strut.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p1.clone().sub(p0).normalize()); sg.add(strut); }
-        for(const yy of [y+bodyH,y+h]){ const rr=yy===y+h?nextR:r, ring=cape3dMesh(new THREE.TorusGeometry(rr*.99,.3,6,28),detailMat,0,yy,0,false); ring.rotation.x=Math.PI*.5; sg.add(ring); }
-      } else sg.add(cape3dMesh(new THREE.CylinderGeometry(nextR*1.01,r*1.01,adapterH,32),corrMat(r),0,y+bodyH+adapterH*.5,0));
-    }
-    if(i<vehicleSpec.stages.length) outHullsHere.push({y0:y,H:bodyH,D:r*2,first:i===0});
-    // The preview's livery bands/interstages are real 3D pieces here, not a separate generic rocket.
-    cape3dCylinder(sg,r*1.012,Math.max(1.2,h*.035),bandMat,0,y+bodyH*.86,0);
-    for(let ringI=0;ringI<profile.ringCount;ringI++){ const bandY=(ringI+1)/(profile.ringCount+1), ring=cape3dMesh(new THREE.TorusGeometry(r*1.012,.28,8,24),detailMat,0,y+bodyH*bandY,0,false); ring.rotation.x=Math.PI*.5; sg.add(ring); }
-    for(let k=0;k<profile.stringers;k++){ const a=k*Math.PI*2/profile.stringers, stringer=cape3dMesh(new THREE.BoxGeometry(.5,bodyH*.66,.5),detailMat,Math.cos(a)*r*1.015,y+bodyH*.48,Math.sin(a)*r*1.015,false); sg.add(stringer); }
-    if(!sounding){
-      // Corrugated aft skirt / intertank (Saturn, Atlas, Proton), a systems tunnel, an external LOX
-      // feedline with brackets, and raised access panels.
-      if(style!=='solid'&&style!=='steel'){ sg.add(cape3dMesh(new THREE.CylinderGeometry(r*1.022,r*1.022,Math.max(1.6,bodyH*.07),32),corrMat(r),0,y+Math.max(1.6,bodyH*.07)*.5,0,false)); sg.add(cape3dMesh(new THREE.CylinderGeometry(r*1.02,r*1.02,Math.max(1.4,bodyH*.055),32),corrMat(r),0,y+bodyH*.52,0,false)); }
-      const ta=.6+i*1.1, tunnel=cape3dBox(sg,.75,bodyH*.74,1.25,detailMat,Math.cos(ta)*(r+.3),y+bodyH*.46,Math.sin(ta)*(r+.3),false); tunnel.rotation.y=-ta;
-      const fa=ta+2.3, feed=cape3dMesh(new THREE.CylinderGeometry(.42,.42,bodyH*.5,8),detailMat,Math.cos(fa)*(r+.5),y+bodyH*.3,Math.sin(fa)*(r+.5),false); sg.add(feed);
-      for(const q of [.08,.3,.52]) cape3dBox(sg,.5,.35,.9,darkMat,Math.cos(fa)*(r+.2),y+bodyH*q,Math.sin(fa)*(r+.2),false).rotation.y=-fa;
-      for(const a of [0,Math.PI]) cape3dBox(sg,1.1,Math.max(2.5,bodyH*.055),1.4,darkMat,Math.cos(a)*(r+.3),y+bodyH*.67,Math.sin(a)*(r+.3),false);
-      if(i>0){
-        // Upper stages: solid ullage/retro motors on the aft skirt (S-II, S-IVB) and whip antennas forward.
-        for(let k=0;k<4;k++){ const a=k*Math.PI*.5+.78, m=cape3dMesh(new THREE.CylinderGeometry(.42,.5,2.4,8),detailMat,Math.cos(a)*(r+.55),y+2.6,Math.sin(a)*(r+.55),false); sg.add(m); const cap=cape3dMesh(new THREE.ConeGeometry(.42,.9,8),bandMat,Math.cos(a)*(r+.55),y+4.25,Math.sin(a)*(r+.55),false); sg.add(cap); }
-        for(const a of [1.2,4.3]){ const ant=cape3dMesh(new THREE.CylinderGeometry(.07,.07,3.2,4),darkMat,Math.cos(a)*(r+1.1),y+bodyH*.93,Math.sin(a)*(r+1.1),false); ant.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9); sg.add(ant); }
-      }
-      if(i===0&&(engineId==='f1_class'||engineId==='kerolox_mk3')){
-        // Saturn-style engine fairings and stub fins at the base of the first stage.
-        for(let k=0;k<4;k++){ const a=k*Math.PI*.5+Math.PI*.25, fair=cape3dMesh(new THREE.ConeGeometry(r*.36,Math.min(bodyH*.2,r*2.6),12),hullMat('white'),Math.cos(a)*r*.86,y+Math.min(bodyH*.2,r*2.6)*.5,Math.sin(a)*r*.86,false); fair.scale.z=.8; fair.rotation.y=-a; sg.add(fair); cape3dTaperedFin(sg,darkMat,r*1.16,.2,Math.min(bodyH*.1,r*1.5),r*.55,a,.5); }
-      }
-      if(i===0&&style==='steel'&&methane){
-        // Reusable methalox boosters: grid fins forward, landing-leg fairings aft (Falcon 9 / Super Heavy).
-        for(let k=0;k<4;k++){ const a=k*Math.PI*.5+Math.PI*.25, gf=cape3dBox(sg,r*.55,.35,r*.5,darkMat,Math.cos(a)*(r+r*.3),y+bodyH*.93,Math.sin(a)*(r+r*.3),false); gf.rotation.y=-a; const leg=cape3dBox(sg,.6,Math.min(bodyH*.22,r*3),r*.5,darkMat,Math.cos(a)*(r+.25),y+Math.min(bodyH*.22,r*3)*.5+1,Math.sin(a)*(r+.25),false); leg.rotation.y=-a; }
-      }
-      if(i===0&&/^kerolox_(mk1|mk2|le)$/.test(engineId)){
-        // Thor/Atlas-class vernier chambers either side of the main engine.
-        for(const a of [Math.PI*.5,Math.PI*1.5]){ const v=cape3dMesh(cape3dBellGeometry(.55),bellMat,Math.cos(a)*r*.92,y-1.4,Math.sin(a)*r*.92,false); v.scale.y=.3; sg.add(v); }
-      }
-    } else if(style==='v2'){
-      // A-4: graphite jet vanes in the exhaust and a pitot/antenna probe pair near the tail.
-      for(let k=0;k<4;k++){ const a=k*Math.PI*.5+Math.PI*.25; cape3dBox(sg,.25,1.6,.9,darkMat,Math.cos(a)*r*.42,y-1.2,Math.sin(a)*r*.42,false).rotation.y=-a; }
-    }
-    g.add(sg); stageGroups.push({index:i, group:sg, baseY:y, topY:y+h, radius:r, engines:Math.max(1,s.engines||1), kind:segs[i].kind||'stage', engine:engineId});
-    y+=h;
-  }
-  const top=segs[segs.length-1], topR=Math.max(2.4,top.w*scale*.5), noseH=Math.max(7,top.w*scale*(liv.nose==='blunt'?1.05:1.7));
-  // Nose (and boosters, below) attach to the TOP stage's own sub-group: the nose never separates on
-  // its own in this model, so it correctly rides along with whatever the top segment is at any time.
-  const topGroup=stageGroups.length?stageGroups[stageGroups.length-1].group:g;
-  const noseMat=new THREE.MeshStandardMaterial({color:liv.body,roughness:.42,metalness:.12});
-  if(shape&&shape.nose==='capsule'){
-    // Conical crew capsule on its adapter, with a launch-escape tower (Mercury, Apollo, Soyuz).
-    const capH=Math.max(4.5,topR*1.35), capR=topR*.92;
-    topGroup.add(cape3dMesh(new THREE.CylinderGeometry(capR*.34,capR,capH,24),noseMat,0,y+capH*.5,0));
-    cape3dCylinder(topGroup,capR*1.02,.5,darkMat,0,y+.25,0);
-    cape3dCylinder(topGroup,capR*.34,capH*.16,detailMat,0,y+capH*1.08,0);
-    for(const a of [-.55,.55,2.6,3.7]){ const win=cape3dBox(topGroup,capR*.26,capH*.14,.3,new THREE.MeshStandardMaterial({color:0x101d26,metalness:.3,roughness:.2}),Math.sin(a)*capR*.68,y+capH*.5,Math.cos(a)*capR*.68,false); win.rotation.set(-.45*Math.cos(a),a,0); }
-    const towerBase=y+capH*1.16, towerH=Math.max(5,capH*.95), motorH=Math.max(4,capH*.8), motorR=Math.max(.45,capR*.13);
-    for(let k=0;k<4;k++){ const a=k*Math.PI*.5+Math.PI*.25, p0=new THREE.Vector3(Math.cos(a)*capR*.3,towerBase,Math.sin(a)*capR*.3), p1=new THREE.Vector3(Math.cos(a)*motorR,towerBase+towerH,Math.sin(a)*motorR), mid=p0.clone().add(p1).multiplyScalar(.5), leg=cape3dMesh(new THREE.CylinderGeometry(.11,.11,p0.distanceTo(p1),5),darkMat,mid.x,mid.y,mid.z,false); leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p1.clone().sub(p0).normalize()); topGroup.add(leg); }
-    for(const q of [.33,.66]){ const ring=cape3dMesh(new THREE.TorusGeometry(capR*.3*(1-q)+motorR*q,.09,5,14),darkMat,0,towerBase+towerH*q,0,false); ring.rotation.x=Math.PI*.5; topGroup.add(ring); }
-    topGroup.add(cape3dMesh(new THREE.CylinderGeometry(motorR*1.5,motorR*2.1,motorH*.16,12),darkMat,0,towerBase+towerH+motorH*.08,0,false));
-    cape3dCylinder(topGroup,motorR,motorH,noseMat,0,towerBase+towerH+motorH*.5+motorH*.1,0);
-    topGroup.add(cape3dMesh(new THREE.ConeGeometry(motorR,motorH*.3,12),bandMat,0,towerBase+towerH+motorH*1.25,0,false));
-  } else {
-    // Ogive payload fairing with its base ring and split line. Orbital-class shrouds are two real halves
-    // (split along local X) around a visible payload, so the 3D flight can jettison them; the fitted
-    // fairing part decides the shape ('heavy' = extended shroud, 'none' = payload flies exposed).
-    const fType=vehicleSpec.fairing||'standard';
-    if(profile.kind!=='sounding'||fType==='none'){
-      cape3dCylinder(topGroup,topR*1.015,.7,detailMat,0,y+.35,0);
-      const unit=topR/coverTopR(vehicleSpec.stages,vehicleSpec.transferProp), cv=vehicleSpec.cover, C=cv?{r:cv.r*unit,l:cv.l*unit,n:cv.n*unit,nose:cv.nose}:Object.assign(coverOwnShape(topR),liv.nose==='blunt'?{nose:'blunt',n:topR*COVER_NOSES.blunt.n}:null), up=coverTail(C,topR), fH=up+C.l+C.n, payR=topR*.56, payH=Math.min(fH*.5,payR*2.4);
-      // Payload: a foil-wrapped bus with a dish and stowed arrays (always built; the shroud hides it until jettison).
-      const pay=new THREE.Group(); pay.name='cape3d_payload'; pay.position.y=y+.7;
-      pay.add(cape3dMesh(new THREE.CylinderGeometry(payR*.8,payR,payH*.18,16),darkMat,0,payH*.09,0,false));
-      pay.add(cape3dMesh(new THREE.CylinderGeometry(payR,payR,payH*.62,12),new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.85,roughness:.32}),0,payH*.49,0,false));
-      for(const a of [0,Math.PI]) pay.add(cape3dMesh(new THREE.BoxGeometry(.25,payH*.55,payR*1.1),new THREE.MeshStandardMaterial({color:0x1d2c52,metalness:.4,roughness:.35}),Math.cos(a)*payR*1.05,payH*.5,Math.sin(a)*payR*1.05,false));
-      const dish=cape3dMesh(new THREE.SphereGeometry(payR*.55,14,8,0,Math.PI*2,0,Math.PI*.35),detailMat,0,payH*.82,0,false); dish.rotation.x=Math.PI; pay.add(dish);
-      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62,unit):vehicleSpec.robot&&releaseKitArt()&&landerKitArt()&&coverKitArt()?(q=>{ q.scale.setScalar(unit); return q; })(landerRide(vehicleSpec.robot.design,vehicleSpec.robot.rel,relLiv(liv))):null; if(own){ pay.clear(); pay.add(own); pay.position.y=y+.7+up; }
-      topGroup.add(pay);
-      if(fType!=='none'){
-        const fairMat=noseMat.clone(); fairMat.side=THREE.DoubleSide; const fg=new THREE.Group(); fg.name='cape3d_fairing'; fg.position.y=y; topGroup.add(fg); const halves=[], kit=coverMesh(C,topR,liv); if(kit){ topGroup.add(kit.tail); kit.tail.position.y=y; kit.halves.forEach((h,k)=>{ h.name='cape3d_fairing_half_'+k; fg.add(h); halves.push(h); }); }
-        else for(let k=0;k<2;k++){ const h=new THREE.Group(); h.name='cape3d_fairing_half_'+k; h.add(cape3dMesh(cape3dOgiveGeometry(C.r,fH,liv.nose==='blunt',k*Math.PI,Math.PI),fairMat,0,0,0)); const a=k?Math.PI*1.5:Math.PI*.5; cape3dBox(h,.3,fH*.72,.18,darkMat,Math.sin(a)*topR*.78,fH*.36,Math.cos(a)*topR*.78,false); fg.add(h); halves.push(h); }
-        g.userData.fairing={type:fType,group:fg,halves,height:fH,radius:C.r,gone:false,debris:[]};
-      }
-    } else {
-      topGroup.add(cape3dMesh(cape3dOgiveGeometry(topR,noseH,liv.nose==='blunt'),noseMat,0,y,0));
-      cape3dCylinder(topGroup,.09,noseH*.22,darkMat,0,y+noseH*1.08,0);
-    }
-  }
-  // Boosters get their own sub-group too (kind:'booster') — they separate as a unit, distinctly
-  // from any core stage, exactly matching cape3dTrajectoryPlan's separate boosterAttached tracking.
-  let boosterGroup=null;
-  if(shape&&shape.boosters){
-    boosterGroup=new THREE.Group(); boosterGroup.name='cape3d_boosters';
-    const b=shape.boosters, h=b.h*scale, r=Math.max(1.8,b.w*scale*.5), orbit=Math.max(r+2.5,segs[0].w*scale*.58+r), coreR=Math.max(2.4,segs[0].w*scale*.5);
-    for(let i=0;i<b.count;i++){
-      const a=i*Math.PI*2/b.count, x=Math.cos(a)*orbit, z=Math.sin(a)*orbit, one=new THREE.Group(); one.position.set(x,0,z); one.rotation.y=-a; boosterGroup.add(one);
-      if(b.solid){
-        // Segmented solid: casing with field joints, flared aft skirt, ogive nose, nozzle and thrust-vector tank.
-        one.add(cape3dMesh(new THREE.CylinderGeometry(r,r,h,24),hullMat('solid'),0,h*.5,0));
-        for(let k=1;k<4;k++){ const ring=cape3dMesh(new THREE.TorusGeometry(r*1.02,.22,6,22),darkMat,0,h*k/4,0,false); ring.rotation.x=Math.PI*.5; one.add(ring); }
-        one.add(cape3dMesh(new THREE.CylinderGeometry(r*1.01,r*1.28,h*.07,24),detailMat,0,h*.035,0));
-        one.add(cape3dMesh(cape3dOgiveGeometry(r,h*.15,false),noseMat,0,h,0));
-        const bell=cape3dMesh(cape3dBellGeometry(r*.6),bellMat,0,-3,0); bell.scale.y=.7; one.add(bell);
-        cape3dBox(one,r*.5,h*.12,r*.7,detailMat,r*.9,h*.12,0,false);
-      } else {
-        // Liquid strap-on in the R-7 "Semyorka" pattern: a tapered block leaning into the core, four
-        // chambers and two verniers at the base.
-        const taper=cape3dMesh(new THREE.CylinderGeometry(r*.42,r*1.08,h,24),hullMat(cape3dHullStyle(b.engine)==='saturn'?'white':cape3dHullStyle(b.engine)),0,h*.5,0); one.add(taper);
-        one.add(cape3dMesh(new THREE.ConeGeometry(r*.42,h*.14,16),noseMat,0,h+h*.07,0));
-        one.add(cape3dMesh(new THREE.CylinderGeometry(r*1.1,r*1.1,Math.max(1.4,h*.05),24),corrMat(r),0,Math.max(1.4,h*.05)*.5,0,false));
-        cape3dCylinder(one,r*.78,1.2,bandMat,0,h*.62,0);
-        for(let k=0;k<4;k++){ const q=k*Math.PI*.5+Math.PI*.25, bell=cape3dMesh(cape3dBellGeometry(r*.3),bellMat,Math.cos(q)*r*.5,-2.4,Math.sin(q)*r*.5,false); bell.scale.y=.55; one.add(bell); }
-        for(const zz of [-1,1]){ const v=cape3dMesh(cape3dBellGeometry(r*.13),bellMat,r*.95,-1.2,zz*r*.4,false); v.scale.y=.3; one.add(v); }
-        const lean=Math.atan2(Math.max(0,orbit-coreR-r*.42),h); one.rotation.z=lean*.85;
-      }
-      // Forward and aft attach struts back to the core.
-      for(const q of [.14,.78]){ const strut=cape3dBox(one,Math.max(.6,orbit-coreR-r*.6),.35,.35,darkMat,-(orbit-coreR)*.5-r*.2,h*q,0,false); strut.userData.attachStrut=true; }
-    }
-    g.add(boosterGroup);
-  }
-  // Explicit engine bells define the only thrust origin. The launch plume is parented below this
-  // plane. They stay on the bottom stage's sub-group (segs[0]) — the same simplification the
-  // pre-staging mesh already made (one fixed nozzle plane, not per-stage engine art); once segs[0]
-  // separates, cape3dUpdateLaunchPresentation repositions the flame FX to the new bottom stage's
-  // own base so the remaining stack visibly "ignites" from the right place.
-  const engineCount=Math.max(1,segs[0].engines||1), baseR=Math.max(2.4,segs[0].w*scale*.5), centre=engineCount>=5&&engineCount%2===1, ringCount=centre?engineCount-1:engineCount, bellR=Math.max(1.15,Math.min(3.4,baseR/(engineCount>1?Math.max(2.6,ringCount*.62):2.25))), bellOrbit=engineCount===1?0:Math.max(1.2,baseR-bellR*1.25), nozzleY=-10;
-  // Nozzle heat: each stage's bells share one material whose emissive glow follows that stage's own burn
-  // (radiatively cooled vacuum extensions glow orange; regeneratively cooled boosters barely do).
-  const hotMats=[], hotBell=i=>{ if(hotMats[i]) return hotMats[i]; const m=bellMat.clone(); m.emissive=new THREE.Color(0xff5a1e); m.emissiveIntensity=0; m.userData.heat=0; hotMats[i]=m; return m; };
-  const bottomGroup=stageGroups.length?stageGroups[0].group:g;
-  const addEngine=(x,z)=>{
-    bottomGroup.add(cape3dMesh(cape3dBellGeometry(bellR),hotBell(0),x,nozzleY+5,z));
-    // Turbopump exhaust manifold wrapped round the bell and a propellant duct up to the thrust structure.
-    if(profile.kind!=='sounding'){ const wrap=cape3dMesh(new THREE.TorusGeometry(bellR*.62,Math.max(.12,bellR*.07),6,16),detailMat,x,nozzleY+6.2,z,false); wrap.rotation.x=Math.PI*.5; bottomGroup.add(wrap); bottomGroup.add(cape3dMesh(new THREE.CylinderGeometry(Math.max(.14,bellR*.09),Math.max(.14,bellR*.09),3.6,6),detailMat,x+bellR*.5,nozzleY+8.4,z,false)); }
-  };
-  if(centre) addEngine(0,0);
-  for(let i=0;i<ringCount;i++){ const a=engineCount===1?0:i*Math.PI*2/ringCount+(centre?Math.PI*.25:0); addEngine(Math.cos(a)*bellOrbit,Math.sin(a)*bellOrbit); }
-  // Upper-stage engines: tucked inside the interstage (hidden by the stage below) until separation, so the
-  // stack that flies on after staging has a real engine instead of a bare tank base.
-  for(let i=1;i<stageGroups.length;i++){ const sg=stageGroups[i]; if(sg.kind!=='stage') continue; const n=Math.max(1,Math.min(4,sg.engines||1)), ur=Math.max(.8,Math.min(sg.radius*.62,sg.radius/(n>1?n*.55:1)*.62)), orbitR=n===1?0:sg.radius*.48;
-    for(let k=0;k<n;k++){ const a=k*Math.PI*2/n+Math.PI*.25, bell=cape3dMesh(cape3dBellGeometry(ur),hotBell(i),Math.cos(a)*orbitR,sg.baseY-4.2,Math.sin(a)*orbitR); bell.scale.y=.85; sg.group.add(bell); } }
-  g.userData.hotBells=hotMats;
-  if(profile.kind!=='sounding') bottomGroup.add(cape3dMesh(new THREE.CylinderGeometry(baseR*.9,baseR*.98,.9,24),darkMat,0,-.45,0,false));
-  // Sounding rockets carry the engine inside a tapering tail (A-4, Viking, Aerobee): a boat-tail shrouds
-  // most of the bell so only the nozzle exit shows, instead of a full-length bell hanging in the open.
-  else bottomGroup.add(cape3dMesh(new THREE.CylinderGeometry(baseR,Math.max(bellR*1.02,baseR*.62),6.4,24),darkMat,0,-3.2,0));
-  if(vehicleSpec.outside) outDraw((st,drop)=>{ const s=stageGroups[st]; if(!drop) return s.group; if(!s.drops) s.group.add(s.drops=new THREE.Group()); return s.drops; },vehicleSpec.outside.parts,outHullsHere,outMats(liv,vehicleSpec.outside.mat)); // OV-B2: they leave with their stage
-  if(profile.kind==='sounding'&&!vehicleSpec.outside){
-    // Thin swept trapezoids match the cruciform tail fins used by Terrier/Orion and Black
-    // Brant-class sounding vehicles. Orbital boosters omit them and steer by thrust vectoring.
-    const fin=rocketTailFinProfile(baseR,segs[0].h*scale);
-    for(let i=0;i<4;i++) cape3dTaperedFin(bottomGroup,bandMat,baseR*.96,.3,fin.rootChord,fin.span,i*Math.PI*.5,fin.thickness).userData.outAt=i;
-    g.userData.finStyle='tapered-cruciform';
-    g.userData.finProfile=fin;
-  }
-  if(profile.flaps&&methane){
-    // Starship-scale stainless vehicles read through paired forward/aft control flaps, not tail fins.
-    for(const yPos of [y*.18,y*.82]) for(const angle of [0,Math.PI]) cape3dTaperedFin(g,darkMat,baseR*.98,yPos-(yPos>y*.5?6:9),yPos>y*.5?13:19,13,angle,1.1);
-    cape3dBox(g,1.1,y*.72,baseR*.9,darkMat,-baseR-.2,y*.48,0,false);
-  }
-  g.userData.nozzleY=nozzleY;
-  g.userData.boosterSolid=!!(vehicleSpec.boosters&&vehicleSpec.boosters.solid);
-  g.userData.stageGroups=stageGroups; g.userData.boosterGroup=boosterGroup; g.userData.totalHeight=y;
-  return g;
-}
 // E4.7 visual staging: the rocket mesh is built once (buildCape3DScene) and reused across flights
 // (cape3dEnterLaunchPresentation just repositions it), so any pieces detached during a PRIOR flight
 // must be reattached before a new one starts — otherwise the second launch would be missing its
@@ -3755,6 +3554,7 @@ function cape3dResetStaging(rocket){
     if(part.parent!==rocket){ rocket.add(part); }
     part.position.set(0,0,0); part.rotation.set(0,0,0); part.visible=true;
   }
+  for(const sg of (rocket.userData.stageGroups||[])) if(sg.drops){ if(sg.drops.parent!==sg.group) sg.group.add(sg.drops); sg.drops.position.set(0,0,0); sg.drops.rotation.set(0,0,0); sg.drops.scale.setScalar(VEHICLE_SCALE); sg.drops.visible=true; sg.drops.children.forEach(o=>o.position.set(0,0,0)); }
   rocket.userData.separatedKeys={};
   cape3dResetFairing(rocket);
   (rocket.userData.hotBells||[]).forEach(m=>{ if(m){ m.userData.heat=0; m.emissiveIntensity=0; } });
@@ -4434,7 +4234,7 @@ function cape3dResetFairing(rocket){
 // The recovered stage's own engine plume for its boostback burn (lazy; lives on the detached stage group).
 function cape3dRecoveryBurnFx(part,burn,clock,sg){
   if(!part) return; let fx=part.userData.recoveryFx;
-  if(!fx&&burn>0){ const r=Math.max(3,(sg&&sg.radius)||6); fx=new THREE.Group(); fx.name='cape3d_recovery_plume'; fx.position.y=-10; const env=cape3dPlumeEnvelope(10,r*1.4,r*9); fx.add(env); fx.userData={env,engine:(sg&&sg.engine)||''}; fx.traverse(o=>{ if(o.isSprite) o.renderOrder=CINE_AIR_ORDER; }); part.add(fx); part.userData.recoveryFx=fx; }
+  if(!fx&&burn>0){ const r=Math.max(3,(sg&&sg.radius)||6); fx=new THREE.Group(); fx.name='cape3d_recovery_plume'; fx.position.y=-.5; const env=cape3dPlumeEnvelope(10,r*1.4,r*9); fx.add(env); fx.userData={env,engine:(sg&&sg.engine)||''}; fx.traverse(o=>{ if(o.isSprite) o.renderOrder=CINE_AIR_ORDER; }); part.add(fx); part.userData.recoveryFx=fx; }
   if(!fx) return; fx.visible=burn>.01; if(fx.visible) cape3dApplyPlumeEnvelope(fx.userData.env,cape3dPlumeProfile(burn,.85,fx.userData.engine,false),clock);
 }
 // Nozzle heat with thermal lag: bells warm over ~0.6 s of burn and cool over ~3 s after cutoff.
@@ -4855,7 +4655,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
       // Gradual separation: a gentle retro/lateral push (spring-pusher/ullage) that EASES in over
       // ~1.4s via smoothstep, so the piece visibly drifts back-and-down away from the still-climbing
       // stack instead of the split reading as instantaneous. Cosmetic, on top of the ballistic path.
-      const es=Math.min(1,fallTime/1.4), ease=es*es*(3-2*es), push=(sep.kind==='booster'?26:sep.kind==='tank'?12:34)*ease; if(sep.kind==='tank') for(const o of part.children) o.position.set(Math.cos(o.userData.away)*push*1.4,0,Math.sin(o.userData.away)*push*1.4); // they fall outwards
+      const es=Math.min(1,fallTime/1.4), ease=es*es*(3-2*es), push=(sep.kind==='booster'?26:sep.kind==='tank'?12:34)*ease; if(sep.kind==='tank') { const k=push*1.4/(part.scale.x||1); for(const o of part.children) o.position.set(Math.cos(o.userData.away)*k,0,Math.sin(o.userData.away)*k); } // they fall outwards
       if(recovering&&d.key==='stage:0'){
         const rp=cape3dRecoveryProfile(fallTime,sep.vx,sep.vy); part.position.set(sep.x+rp.dx-push*.35, sep.y+rp.dy-push, sep.z);
         part.rotation.z=sep.rotZ+rp.flip; part.rotation.x=0; cape3dRecoveryBurnFx(part,rp.burn,plumeClockR,rocket.userData.stageGroups&&rocket.userData.stageGroups[0]); part.userData.recoveryBurn=rp.burn;

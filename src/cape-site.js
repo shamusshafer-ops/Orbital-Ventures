@@ -137,7 +137,7 @@ function capeKitPadStructure(g,materials,profile,size){
 /* The stand follows the vehicle: called when the scene is built and whenever a flight installs a different rocket. */
 function capeKitFitPad(root,vehicleSource){
   const kit=root&&root.userData.kit, rocket=root&&root.userData.launchRocket, g=root&&root.getObjectByName&&root.getObjectByName('cape3d_pad'); if(!kit||!rocket||!g||!g.userData.padScale) return false;
-  const y=rocket.rotation.x, box=new THREE.Box3().setFromObject(rocket), h=Math.max(8,box.max.y-box.min.y), half=Math.max(1.5,Math.min(40,(rocket.userData.maxRadius||((box.max.z-box.min.z)*.5))));
+  const y=rocket.rotation.x, box=new THREE.Box3().setFromObject(rocket), h=Math.max(8,rocket.userData.fullHeight||box.max.y-box.min.y), half=Math.max(1.5,Math.min(40,(rocket.userData.maxRadius||((box.max.z-box.min.z)*.5))));
   let methane=false; try{ const src=vehicleSource||cape3dCurrentVehicleSpec(); methane=!!(src.stages||[]).some(q=>String(q.eng||'').includes('methalox')); }catch(e){}
   const shape=vehicleSource?buildVehicleShape(vehicleSource):cape3dCurrentVehicleShape(), profile=cape3dVehicleDetailProfile(shape,{methane}), key=[profile.kind,Math.round(h),Math.round(half*2)].join('|');
   if(g.userData.fitKey===key) return true; g.userData.fitKey=key; if(root.userData.groundSmoke) root.userData.groundSmoke.trench=true; root.userData.padStructure=capeKitPadStructure(g,root.userData.kitMaterials,profile,{h,half}); return true;

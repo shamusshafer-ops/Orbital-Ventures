@@ -3693,7 +3693,7 @@ function queueSpecSnapshot(m){
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
     ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
-    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, capsule:state.capsule||null, craft:craftSpec(m)}));
+    docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, capsule:state.capsule||null, craft:craftSpec(m), build:buildKept()}));
 }
 function loadOrderSpec(s){
   if(!s) return;
@@ -3714,6 +3714,7 @@ function loadOrderSpec(s){
   state.cutoff=s.cutoff||null; // OV-F2: belongs to one rocket, so it never carries over
   if('craft' in s) state.craftNow=s.craft?plainRecord(s.craft):null; // OV-B3: the satellite this rocket was built to carry
   if('lander' in s) state.lander=s.lander?plainRecord(s.lander):null; if('robot' in s) state.robot=s.robot?plainRecord(s.robot):null; if('outside' in s) state.outside=s.outside?plainRecord(s.outside):null; if('capsule' in s) state.capsule=s.capsule?plainRecord(s.capsule):null; // OV-B1, OV-B2, OV-P4b
+  if('build' in s&&JSON.stringify(s.build)!==JSON.stringify(buildKept())){ state.build=s.build?benchClone(s.build):null; _benchBuild=null; } // the parts it was put together from
   state.rider=s.rider||0; // OV-C6.5: tonnes of probe aboard this one rocket
 }
 // Gate 1 quote authority. `calculateLaunchQuote` is deliberately pure: it
@@ -8182,7 +8183,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
   const rnd=()=>Math.random();
   return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null, comeback:comebackMark(state.launchTxn&&state.launchTxn.id),
     mode:'depart', transitDays, etaAbs, destName:m.name,
-    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m), robot:robotRides(m),
+    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m), ...vehicleExtras(m),
     boosters: boosterSpec(),
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
@@ -8532,7 +8533,7 @@ function finalizeLaunch(ctx, ops){
   const resolution=tx&&tx.resolution||resolvedLaunchDisposition(null,ctx,outcome);
   const spec={ title:m.name, crewed, success, failPhase, comeback:comebackMark(ctx.transactionId), home:homeOf(m,ctx.capsule||null),
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
-    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside, craft:launchSpec.craft?launchSpec.craft.design:modCargo(m),
+    stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside, craft:launchSpec.craft?launchSpec.craft.design:modCargo(m), ...vehicleExtras(m,launchSpec.stages?launchSpec:null),
     boosters: snapBoost,
     transferProp: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.prop)||state.transfer.prop):0,
     transferEng: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.eng)||state.transfer.eng):'',
