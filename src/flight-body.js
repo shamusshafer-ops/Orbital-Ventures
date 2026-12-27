@@ -24,24 +24,25 @@ function fbMass(v,B,i,left,bl,hood,boost,drop){
 
 /* One flight. plan is what fmFly takes. step(input) moves it on; the input is the pilot's, or nothing for the computer:
    {hand, pitch, yaw, roll: -1 to 1, level, levelB: throttles, engine: false to stop it and true to light it again, drift: [rad/s, rad/s] a failing gyro}.
+   keep: the pilot does the staging, so nothing empty leaves by itself; drop: 1 lets go of what is next (boosters, side tanks, the stage), 2 the cover or the escape tower.
    With hand off the computer flies, from wherever the rocket is by then. plan.live: a flight on screen, which goes on after the tanks are dry. */
 function fbFlight(v,B,plan){
   B=Object.assign({},B,{parts:B.parts.map((p,j)=>Object.assign({j},p))}); const day=plan.day||null, windAt=day?dayWind(day):null, strong=j=>day?1+(windDraw(day.seed+91*j+7)-.5)*FB_SCATTER:1; // no two parts are quite equally strong
   const ST=v.stages, N=ST.length, BO=v.boosters, {rho:TR,p:TP,a:TA,cd:TC}=FM_T, D2=Math.PI/180, w=(plan.spin==null?FM_SPIN*FM_RE*Math.cos(28.5*D2):plan.spin)/FM_RE, rt=plan.orbit?FM_RE+plan.orbit:0;
   const above=[]; { let m=v.payload; for(let k=N-1;k>=0;k--){ m+=ST[k].dry+ST[k].prop; above[k]=m; } }
   const q0=Math.SQRT1_2, S=new Float64Array([0,FM_RE,0,w*FM_RE,0,0,q0,0,0,q0,0,0,-w,ST[0].prop,BO?BO.prop:0,0,0,0,0]), NS=19, K1=new Float64Array(NS), K2=new Float64Array(NS), X=new Float64Array(NS);
-  const f={t:0,i:0,on:true,boost:!!BO,hood:v.fairing?v.fairing.mass:0,end:'',lifted:false,mode:0,aimed:false,idle:false,off:false,wait:0,hang:0,late:0,flip:0,drop:false,lv:1,lvB:1,u:[0,0,0],sum:[0,0,0],cut:null,burnout:0,maxQ:0,maxQAt:0,maxQAlt:0,maxG:0,apex:0,worst:0,worstAt:0,events:[],points:[],why:'',nose:[0,1,0],hand:false,lost:[],strain:0,weak:null,wind:null,hardest:0};
+  const f={t:0,i:0,on:true,boost:!!BO,hood:v.fairing?v.fairing.mass:0,end:'',lifted:false,mode:0,aimed:false,idle:false,off:false,wait:0,hang:0,late:0,flip:0,drop:false,lv:1,lvB:1,u:[0,0,0],sum:[0,0,0],cut:null,burnout:0,maxQ:0,maxQAt:0,maxQAlt:0,maxG:0,apex:0,worst:0,worstAt:0,events:[],points:[],why:'',nose:[0,1,0],hand:false,lost:[],strain:0,weak:null,wind:null,hardest:0,lid:v.lid||(v.fairing?'cover':''),bdry:false,tdry:false,empty:false,now:false,bare:false,early:null,spoiled:false};
   let pi=0, kick=(plan.kick||0)*D2, hop=!!(rt&&plan.hop), dip=plan.dip||FM_DIPS[0], leanAt=0, sinAim=0, cosAim=1, cosHold=1, toGo=0, gapWas=0, hWas=1, ti=0, A=0, mp=null, tq=[0,0,0], said=-1; const TH=plan.throttle||[], leanRate=fmLeanRate(above[0]+f.hood+(BO?BO.prop+BO.dry:0),(ST[0].thrustSL+(BO?BO.thrustSL:0))/((above[0]+f.hood+(BO?BO.prop+BO.dry:0))*FM_G0));
   const L={}; let aero=[], noseWas=Math.PI/2; const turnOf=a=>noseWas=a+2*Math.PI*Math.round((noseWas-a)/(2*Math.PI)); // counted on through a full turn, so a tumble looks like one
   /* what meets the air from stage i up */
-  const shape=()=>{ let a=0, side=0; for(let k=f.i;k<N;k++){ if(ST[k].area>a) a=ST[k].area; side+=ST[k].side||0; } A=Math.max(a*.7,a*(v.dragK||1)+side)+(f.boost?BO.area:0);
+  const shape=()=>{ let a=0, side=0; for(let k=f.i;k<N;k++){ if(ST[k].area>a) a=ST[k].area; side+=ST[k].side||0; } A=Math.max(a*.7,a*(f.bare?Math.max(FM_NOSE.none,v.dragK||1):v.dragK||1)+side)+(f.boost?BO.area:0);
     const area=d=>Math.PI/4*d*d, H=B.hulls; aero=[{h:B.top-B.noseLen*.55,s:2*area(B.noseD)}]; let was=B.noseD; for(let k=N-1;k>=f.i;k--){ const d=H[k].D; if(Math.abs(d-was)>.01) aero.push({h:H[k].y0+H[k].H,s:2*(area(d)-area(was))}); was=d; }
     f.spin=!H[f.i].swing&&B.parts.some(p=>p.spin&&p.st===f.i); const foot=H[f.i].foot, len=B.top-foot, dy=len/FB_SEG; for(let j=0;j<FB_SEG;j++){ const h=foot+dy*(j+.5); let d=B.noseD; for(let k=f.i;k<N;k++) if(h<H[k].y0+H[k].H){ d=H[k].D; break; } aero.push({h,c:FB_CROSS*d*dy}); } if(f.boost) aero.push({h:B.boosters.y0+B.boosters.H/2,c:FB_CROSS*B.boosters.side});
     f.fins=B.parts.filter(p=>p.fin&&p.st>=f.i).map(p=>({p,g:0,h:p.y,r:p.r,y:Math.cos(p.a),z:Math.sin(p.a),s:p.fin.slope,area:p.fin.area,move:p.fin.move})); };
   shape();
   const airAt=(alt)=>{ if(alt>=200000){ L.rho=0; L.pr=0; L.snd=274; return; } const h=alt>0?alt*.01:0, n=h|0, k=h-n; L.rho=TR[n]+(TR[n+1]-TR[n])*k; L.pr=TP[n]+(TP[n+1]-TP[n])*k; L.snd=TA[n]+(TA[n+1]-TA[n])*k; };
   const thrust=(pr,left,bl,m)=>{ L.F=L.f1=L.f2=L.Fb=0; if(!f.on) return; const k=pr>=FM_P0?0:1-pr/FM_P0, e=ST[f.i]; let F=e.thrustSL+(e.thrustVac-e.thrustSL)*k; const isp=e.ispSL+(e.ispVac-e.ispSL)*k; L.f1=isp>0?F/(isp*FM_G0)*f.lv:0; if(f.lv<1) F=Math.max(0,F-(1-f.lv)*e.thrustVac); let Fb=0;
-    if(f.boost){ const T=BO.thrustSL+(BO.thrustVac-BO.thrustSL)*k; L.f2=T/((BO.ispSL+(BO.ispVac-BO.ispSL)*k)*FM_G0)*f.lvB; Fb=f.lvB<1?Math.max(0,T-(1-f.lvB)*BO.thrustVac):T; } L.F=F; L.Fb=Fb; };
+    if(f.boost&&!f.bdry){ const T=BO.thrustSL+(BO.thrustVac-BO.thrustSL)*k; L.f2=T/((BO.ispSL+(BO.ispVac-BO.ispSL)*k)*FM_G0)*f.lvB; Fb=f.lvB<1?Math.max(0,T-(1-f.lvB)*BO.thrustVac):T; } L.F=F; L.Fb=Fb; };
   /* all forces on the rocket as it is in x, and what they do to it */
   const rates=(x,K)=>{
     const r=Math.sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]), ux=x[0]/r, uy=x[1]/r, uz=x[2]/r, alt=r-FM_RE, wd=f.wind; airAt(alt); const m=mp.m; thrust(L.pr,x[13],x[14],m);
@@ -108,16 +109,24 @@ function fbFlight(v,B,plan){
         if(!hand){ const z=Math.hypot(n[0],n[1],n[2]), was=f.told; f.told=[n[0]/z,n[1]/z,n[2]/z]; if(was&&f.toldAt===f.i+'/'+f.mode+f.aimed+f.idle){ const d=[0,1,2].map(j=>(f.told[j]-was[j])/hWas), c=.1, F=f.lead=f.lead?f.lead.map((x,j)=>x+(d[j]-x)*c):d; const m=Math.hypot(F[0],F[1],F[2]), k=m>most?most/m:1; wy-=k*dot(F,L.Z); wz+=k*dot(F,L.Y); } else f.lead=null; f.toldAt=f.i+'/'+f.mode+f.aimed+f.idle; } }
       const lim=x=>Math.max(-.5*aT,Math.min(.5*aT,x)); need=[-2*W[0]+(hand?(inp.roll||0)*most*2:0),kd*(wy-W[1]),kd*(wz-W[2])]; f.sum[1]=lim(f.sum[1]+need[1]*h*.6); f.sum[2]=lim(f.sum[2]+need[2]*h*.6); need[1]+=f.sum[1]; need[2]+=f.sum[2]; }
     const slew=h/(flip>2?.12:.25); [aR,aT,aT].forEach((a,j)=>{ const x=a>1e-9?Math.max(-1,Math.min(1,need[j]/a)):0; f.u[j]+=Math.max(-slew,Math.min(slew,x-f.u[j])); }); };
-  f.told0=!!(windAt&&plan.prog&&plan.prog.length>1); f.L=L; f.S=S; f.small=[0,0]; const note=()=>f.points.push({t:f.t,alt:L.alt,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,speed:Math.sqrt(v2()),air:L.gV,strain:f.strain,q:L.q,mach:L.M,g:L.felt,climb:L.climb,mass:mp.m,left:Math.max(0,S[13]),bl:f.boost?Math.max(0,S[14]):0,stage:f.i,boosting:f.boost,on:f.on,level:f.lv,off:L.off,side:S[2],u:f.u.slice(),X:L.X,Y:L.Y,Z:L.Z,up:L.u,air3:L.air,rel:L.rel,push:L.push,nose:turnOf(Math.atan2(dot(L.X,L.u),L.X[0]*L.u[1]-L.X[1]*L.u[0])),yaw:Math.asin(Math.max(-1,Math.min(1,L.X[2])))});
+  f.told0=!!(windAt&&plan.prog&&plan.prog.length>1); f.L=L; f.S=S; f.small=[0,0]; const note=()=>f.points.push({t:f.t,alt:L.alt,range:(Math.atan2(S[0],S[1])-w*f.t)*FM_RE,speed:Math.sqrt(v2()),air:L.gV,strain:f.strain,q:L.q,mach:L.M,g:L.felt,climb:L.climb,mass:mp.m,left:Math.max(0,S[13]),bl:f.boost?Math.max(0,S[14]):0,stage:f.i,boosting:f.boost&&!f.bdry,on:f.on,level:f.lv,off:L.off,side:S[2],u:f.u.slice(),X:L.X,Y:L.Y,Z:L.Z,up:L.u,air3:L.air,rel:L.rel,push:L.push,nose:turnOf(Math.atan2(dot(L.X,L.u),L.X[0]*L.u[1]-L.X[1]*L.u[0])),yaw:Math.asin(Math.max(-1,Math.min(1,L.X[2])))});
   /* where it is after the last step, without moving it: what a screen needs between two steps */
   f.peek=()=>{ mp=fbMass(v,B,f.i,S[13],S[14],f.hood,f.boost,f.drop); rates(S,K1); note(); return f.points.pop(); };
   f.guide=()=>f.aimed&&!f.off&&f.on?want():null;
   const handOrbit=()=>{ const o=orbitNow(); if(o.perigee>=(f.off?100000:plan.orbit-FB_ORBIT_LOW)){ if(!f.off) stop('orbit'); f.end='orbit'; } return !!f.end; };
   f.orbitNow=orbitNow; f.w=w; f.orbitGoal=plan.orbit||0; f.tilt=()=>{ const x=S[1]*S[5]-S[2]*S[4], y=S[2]*S[3]-S[0]*S[5], z=S[0]*S[4]-S[1]*S[3]; return Math.acos(Math.max(-1,Math.min(1,-z/(Math.hypot(x,y,z)||1)))); }; // how far its path leans out of the plane it was launched in
+  /* --- letting go by hand --- */
+  const thin=()=>L.alt>85000&&L.heat<FM_HEAT, weigh=()=>{ mp=fbMass(v,B,f.i,S[13],S[14],f.hood,f.boost,f.drop); };
+  f.next=()=>f.boost?'boosters':ST[f.i].drop&&!f.drop?'tank':f.i<N-1?'stage':''; f.thin=thin;
+  const loose={boosters(){ const lit=f.on&&!f.bdry&&K1[14]<0?S[14]/-K1[14]:0; S[14]=0; f.boost=f.bdry=false; shape(); say('booster',lit>0?{lit}:null); }, tank(){ const s=ST[f.i]; S[13]=Math.min(S[13],s.prop-s.drop.prop); f.drop=true; f.tdry=false; say('tank',{index:f.i}); },
+    stage(){ if(f.hang>0||f.wait>0) return; f.on=f.quiet=f.empty=false; f.askAt=null; f.now=true; f.hang=.05; f.wait=.05+FB_FREE*2; },
+    lid(){ if(!thin()){ f.early={alt:L.alt,t:f.t,what:f.lid}; f.bare=f.lid==='cover'; } f.hood=0; const what=f.lid; f.lid=''; shape(); say('fairing',{what}); }};
   f.step=inp=>{
     if(f.end) return false; mp=fbMass(v,B,f.i,S[13],S[14],f.hood,f.boost,f.drop); while(ti<TH.length&&TH[ti].t<=f.t+1e-9){ if(TH[ti].i===f.i){ f.lv=TH[ti].k; f.lvB=TH[ti].b; } const c=TH[ti].turn; if(c){ dip=c.dip; if(f.mode<2) kick=c.kick*D2; hop=!!(rt&&c.hop); } ti++; }
-    const hand=f.hand=!!(inp&&inp.hand); if(windAt) f.wind=windAt(L.alt||0,f.t); if(inp&&inp.level!=null){ f.lv=inp.level; f.lvB=inp.levelB==null?1:inp.levelB; }
-    if(hand){ if(f.idle){ f.idle=false; f.quiet=true; } if(!f.off&&!f.boost&&!ST[f.i].solid&&!(f.hang>0)&&!(f.wait>0)){ if(inp.engine===false&&f.on){ if(f.askAt==null) f.askAt=f.t; if(f.t-f.askAt>3||Math.hypot(S[11],S[12])<.03*D2||!(f.grip&&f.grip[1]>.01)){ f.askAt=null; /* the turning is stopped first: without its engine it may have nothing to stop it with */ f.on=false; f.quiet=true; f.quietAt=f.t; } } else if(inp.engine&&f.quiet){ f.on=true; f.quiet=false; } } }
+    const hand=f.hand=!!(inp&&inp.hand); if(windAt) f.wind=windAt(L.alt||0,f.t); const own=hand&&!!inp.keep; if(hand&&inp.drop&&f.lifted){ if(inp.drop&1&&f.next()) loose[f.next()](); if(inp.drop&2&&f.lid) loose.lid(); weigh(); }
+    if(!own&&(f.bdry||f.tdry||f.empty)){ if(f.bdry) loose.boosters(); if(f.tdry) loose.tank(); if(f.empty) loose.stage(); f.now=false; weigh(); } // the computer clears up what was left hanging on
+    if(f.bare&&(L.q>500||L.heat>FM_HEAT*10)) f.spoiled=true; if(inp&&inp.level!=null){ f.lv=inp.level; f.lvB=inp.levelB==null?1:inp.levelB; }
+    if(hand){ if(f.idle){ f.idle=false; f.quiet=true; } if(!f.off&&!f.empty&&(!f.boost||f.bdry)&&!ST[f.i].solid&&!(f.hang>0)&&!(f.wait>0)){ if(inp.engine===false&&f.on){ if(f.askAt==null) f.askAt=f.t; if(f.t-f.askAt>3||Math.hypot(S[11],S[12])<.03*D2||!(f.grip&&f.grip[1]>.01)){ f.askAt=null; /* the turning is stopped first: without its engine it may have nothing to stop it with */ f.on=false; f.quiet=true; f.quietAt=f.t; } } else if(inp.engine&&f.quiet){ f.on=true; f.quiet=false; } } }
     else if(f.quiet&&!f.off&&rt){ f.quiet=false; if(L.alt>30000&&f.mode===2){ hop=f.idle=true; f.aimed=false; } else f.on=true; } // the computer takes back a rocket with its engine stopped
     { const was=f.held; f.held=f.i>0&&f.spin&&!f.off&&!(L.q>FB_SPIN_Q); if(f.held&&!was){ S[10]=S[11]=S[12]=0; f.u=[0,0,0]; } } rates(S,K1); const alt=L.alt, V=L.gV;
     if(V>1&&alt>1) f.lifted=true; if(alt>f.apex) f.apex=alt; if((!f.off||f.t===f.burnout)&&L.q>f.maxQ){ f.maxQ=L.q; f.maxQAt=f.t; f.maxQAlt=alt; } if(!f.off&&L.felt>f.maxG) f.maxG=L.felt;
@@ -127,8 +136,8 @@ function fbFlight(v,B,plan){
     if(f.lifted&&alt<=0&&L.climb<0){ f.end='ground'; return false; } if(!f.lifted&&f.t>5&&(f.off||f.quiet)){ f.end='pad'; return false; } if(plan.top&&f.off&&f.lifted&&L.climb<0){ f.end='top'; return false; }
     if(torn){ f.end='broke'; if(!f.off) f.burnout=f.t; say('broke',{load,index:f.i,off:L.off,q:L.q,part:f.lost[f.lost.length-1]}); return false; }
     if(load>B.hold&&(!f.off&&!f.quiet||!rt&&L.climb>0&&alt>=f.apex)){ f.end='broke'; if(!f.off) f.burnout=f.t; say('broke',{load,index:f.i,off:L.off,q:L.q,where:snap()}); return false; }
-    if(plan.live&&(rt&&(f.off||f.quiet)&&load>B.hold*3&&L.climb<0||!(V<20000))){ f.end='fell'; return false; }
-    if(f.hood&&alt>85000&&L.heat<FM_HEAT){ f.hood=0; say('fairing'); mp=fbMass(v,B,f.i,S[13],S[14],0,f.boost,f.drop); }
+    if(plan.live&&(rt&&(f.off||f.quiet||f.empty)&&load>B.hold*3&&L.climb<0||!(V<20000))){ f.end='fell'; return false; }
+    if((f.hood||f.lid)&&!own&&alt>85000&&L.heat<FM_HEAT){ f.hood=0; say('fairing',{what:f.lid}); f.lid=''; mp=fbMass(v,B,f.i,S[13],S[14],0,f.boost,f.drop); }
     if(f.mode===0&&V>=FM_KICK_V&&alt>=FM_CLEAR){ f.mode=kick?1:2; leanAt=f.t; }
     if(f.mode===1){ const path=Math.acos(Math.min(1,L.climb)); if(path>=kick||alt>60000) f.mode=2; else f.lean=Math.max(path,Math.min(kick,leanRate*D2*(f.t-leanAt),path+Math.min(D2*Math.min(dip,25,FM_LEAN_Q/Math.max(1,L.q)),.35*grip()[1]/Math.max(1,Math.abs(upset().worst))))); }
     if(rt&&!f.off&&!f.aimed&&f.t>20&&f.mode===2&&L.q<FM_THIN_Q&&alt>35000&&!f.boost&&!hop) f.aimed=true;
@@ -142,16 +151,16 @@ function fbFlight(v,B,plan){
     if(rt&&f.on&&f.aimed) steer();
     const thick=L.q>300||f.t<20; let h=thick?.04:f.off?(alt>120000?1:.1):L.q<20&&f.t>60?.2:.1, ev=''; if(f.flip>2.5) h=Math.min(h,plan.live?Math.max(.003,.25/f.flip):.02); if(plan.dt&&thick) h=plan.dt; if(f.off&&L.q>20000){ const u=upset(); h=Math.min(h,Math.max(.002,.3/Math.sqrt(Math.max(Math.abs(u.n),Math.abs(u.worst))/mp.I+1e-9))); } /* falling back fast, the air swings it quicker than a long step can follow */ if(rt&&f.on&&f.aimed&&toGo<8*h) h=Math.max(.02,toGo/8); if(soon>0&&soon<h) h=soon; const take=(x,what)=>{ if(x<=h+1e-9){ h=Math.max(1e-6,x); ev=what; } };
     if(ti<TH.length) take(TH[ti].t-f.t,'throttle'); if(f.hang>0) take(f.hang,'part'); if(f.wait>0) take(f.wait,'light');
-    if(f.on){ if(K1[13]<0){ take(-S[13]/K1[13],'dry'); const s=ST[f.i]; if(s.drop&&!f.drop) take(-(S[13]-(s.prop-s.drop.prop))/K1[13],'drop'); } if(f.boost&&K1[14]<0) take(-S[14]/K1[14],'boost'); if(plan.cutoff&&f.i===N-1&&plan.cutoff>f.t) take(plan.cutoff-f.t,'cut'); }
+    if(f.on){ if(K1[13]<0){ take(-S[13]/K1[13],'dry'); const s=ST[f.i]; if(s.drop&&!f.drop&&!f.tdry) take(-(S[13]-(s.prop-s.drop.prop))/K1[13],'drop'); } if(f.boost&&K1[14]<0) take(-S[14]/K1[14],'boost'); if(plan.cutoff&&f.i===N-1&&plan.cutoff>f.t) take(plan.cutoff-f.t,'cut'); }
     if(!f.lifted&&L.push<=mp.m*L.g){ S[13]+=K1[13]*h; S[14]+=K1[14]*h; S[15]+=K1[15]*h; S[16]+=K1[15]*h; const a=w*h, x=S[0], y=S[1]; S[0]=x*Math.cos(a)+y*Math.sin(a); S[1]=y*Math.cos(a)-x*Math.sin(a); S[3]=w*S[1]; S[4]=-w*S[0]; }
     else { if(!f.held) pilot(h,inp); const near=rt&&f.on&&f.aimed&&!hand, goal=-FM_MU/(2*(rt||1)), was=near?energy():0; for(let j=0;j<NS;j++) X[j]=S[j]+K1[j]*h/2; rates(X,K2); for(let j=0;j<NS;j++) S[j]+=K2[j]*h; const n=Math.hypot(S[6],S[7],S[8],S[9]); for(let j=6;j<10;j++) S[j]/=n; if(f.off) for(let j=10;j<13;j++) S[j]=Math.max(-30,Math.min(30,S[j]));
       if(!f.lifted){ S[10]=S[11]=0; S[12]=-w; } if(near&&energy()>=goal){ const now=energy(), back=h*(now-goal)/Math.max(1e-9,now-was); for(let j=0;j<6;j++) S[j]-=K2[j]*back; for(let j=13;j<NS;j++) S[j]-=K2[j]*back; f.t+=h-back; stop('orbit'); f.end='orbit'; return false; } }
     f.t+=h; hWas=h; if(f.wait>0) f.wait=ev==='light'?0:f.wait-h; if(f.hang>0) f.hang=ev==='part'?0:f.hang-h;
-    if(ev==='part'&&f.late<60&&L.climb>0&&!nextHolds()){ f.hang+=.5; f.wait+=.5; f.late+=.5; ev=''; } // a stage let go in thick air would be turned over: the computer coasts to thinner air first
-    if(ev==='part'){ say('stage',{index:f.i}); f.i++; f.lv=f.lvB=1; f.drop=false; S[13]=ST[f.i].prop; shape(); f.sum=[0,0,0]; } // the empty stage holds the rest straight until just before the next engine lights
-    else if(ev==='light'){ if(hop&&!hand&&!f.aimed&&orbitNow().apogee>=plan.orbit) f.idle=true; else { f.on=true; say('light',{index:f.i}); } }
-    else if(ev==='boost'){ S[14]=0; f.boost=false; shape(); say('booster'); } else if(ev==='drop'){ f.drop=true; say('tank',{index:f.i}); } else if(ev==='cut') stop('command');
-    else if(ev==='dry'){ S[13]=0; if(f.boost){ f.boost=false; S[14]=0; say('booster'); } if(f.i<N-1){ say('dry',{index:f.i}); f.on=false; f.hang=FM_SEP_GAP-FB_FREE; f.wait=FM_SEP_GAP; } else { stop('dry'); if(rt&&!(plan.live&&!handOrbit())) f.end=f.end||'short'; } }
+    if(ev==='part'&&!f.now&&f.late<60&&L.climb>0&&!nextHolds()){ f.hang+=.5; f.wait+=.5; f.late+=.5; ev=''; } // a stage let go in thick air would be turned over: the computer coasts to thinner air first
+    if(ev==='part'){ say('stage',{index:f.i,left:Math.max(0,S[13])}); f.i++; f.lv=f.lvB=1; f.drop=f.tdry=f.now=false; S[13]=ST[f.i].prop; shape(); f.sum=[0,0,0]; } // the empty stage holds the rest straight until just before the next engine lights
+    else if(ev==='light'){ if(hop&&!hand&&!f.aimed&&orbitNow().apogee>=plan.orbit) f.idle=true; else if(hand&&inp.engine===false){ f.quiet=true; f.quietAt=f.t; } else { f.on=true; say('light',{index:f.i}); } }
+    else if(ev==='boost'){ S[14]=0; if(own){ f.bdry=true; say('spent',{what:'boosters'}); } else { f.boost=false; shape(); say('booster'); } } else if(ev==='drop'){ if(own){ f.tdry=true; say('spent',{what:'tank'}); } else { f.drop=true; say('tank',{index:f.i}); } } else if(ev==='cut') stop('command');
+    else if(ev==='dry'){ S[13]=0; if(f.boost){ S[14]=0; if(own) f.bdry=true; else { f.boost=false; say('booster'); } } if(f.i<N-1&&own){ f.on=false; f.empty=true; say('spent',{what:'stage'}); } else if(f.i<N-1){ say('dry',{index:f.i}); f.on=false; f.hang=FM_SEP_GAP-FB_FREE; f.wait=FM_SEP_GAP; } else { stop('dry'); if(rt&&!(plan.live&&!handOrbit())) f.end=f.end||'short'; } }
     if(f.t>20000) f.end='time'; return !f.end;
   };
   f.result=()=>{ if(f.end&&said<f.t&&mp){ said=f.t; rates(S,K1); note(); } const {r,vr,vh}=flat(), sum=f.cut?f.cut.sum:Array.from(S.slice(15,19)), orbit=f.cut?f.cut.orbit:orbitNow(), miss=rt?Math.hypot(Math.sqrt(FM_MU/rt)-vh,vr)+Math.max(0,rt-r)*.0012:0, trim=rt?Math.hypot(Math.sqrt(FM_MU/r)-vh,vr)+Math.max(0,rt-10000-r)*.0015:0, left=f.cut?f.cut.left:0;
