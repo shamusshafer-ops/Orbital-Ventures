@@ -47,8 +47,8 @@ function vehicleScale(){
 }
 function vehicleScaleHTML(){ const d=vehicleScale(); return d?`<div class="flag" style="opacity:.85">📏 Vehicle scale: ${d.height.toFixed(0)} m tall · ${d.wide.toFixed(1)} m across${d.stages.length>1?` (${d.stages.map((h,i)=>`stage ${i+1}: ${h.toFixed(0)} m`).join(', ')})`:''}</div>`:''; }
 /* ---- drawing ---- */
-function hangarRocketPaint(){
-  const liv=curLivery(), m=(color,r,k)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:k||0}), label=String(state.company||''), hull={}, corr={};
+function hangarRocketPaint(paint){
+  const liv=paint||curLivery(), m=(color,r,k)=>new THREE.MeshStandardMaterial({color,roughness:r,metalness:k||0}), label=String(state.company||''), hull={}, corr={};
   return {liv,accent:m(liv.accent,.42,.2),dark:m(0x23282d,.65,.2),detail:m(0xb9c2c8,.45,.25),bell:new THREE.MeshStandardMaterial({color:0x4a5158,roughness:.38,metalness:.4,side:THREE.DoubleSide}),nose:m(liv.body,.42,.12),glass:m(0x101d26,.2,.3),gold:m(0xc99a3e,.4,.35),
     hull(style,r,h){ const tx=cape3dHullTexture(style,label,h/(Math.PI*2*r),liv.tank), k=style+(tx?tx.uuid:''), bare=tx&&style!=='solid'&&HULL_BARE[liv.tank]; return hull[k]||(hull[k]=bare?new THREE.MeshStandardMaterial({color:0xffffff,map:tx,roughness:bare.rough,metalness:bare.metal}):new THREE.MeshStandardMaterial({color:style==='steel'?0xd9e0e4:style==='titan'?0xe6e9e2:liv.body,map:tx,roughness:style==='steel'?.34:.5,metalness:style==='steel'?.3:.12})); },
     corr(r){ const n=Math.max(12,Math.round(r*14)); if(corr[n]) return corr[n]; const t=cape3dCorrugationTexture(), x=m(0xdfe5e8,.5,.2); if(t){ x.map=t.clone(); x.map.repeat.set(n,1); x.map.needsUpdate=true; } return corr[n]=x; }};
@@ -76,8 +76,10 @@ const HANGAR_PART_DRAW={
 function hangarCover(g,t,P){
   const c=t.cover||coverOwnShape(t.r1), M=coverMesh(c,t.r1,P.liv); if(!M) return; const y=t.h-M.up-c.l-c.n, open=typeof outTab==='function'&&hangar&&hangar.outGroup==='Nose'&&outTab(); M.tail.position.y=y; g.add(M.tail); M.halves.forEach((h,i)=>{ if(open&&!i) return; h.position.y=y; g.add(h); }); if(!open) return; const m=curMission(), k=m&&coverNow(m), K=coverKitArt(); if(!k) return; const q=cargoMesh(m), s=new THREE.Mesh(landGeo(K.parts.seat_1),coverMats(P.liv.body,P.liv.accent)), r=Math.min(c.r*.9,Math.max(.3,k.cargo.list[0][0]*.9)); s.scale.set(r,M.up+.12,r); s.position.y=y-.02; g.add(s); q.position.y=y+M.up+.1; g.add(q);
 }
+/* The four fins a small rocket has when nothing else is fixed to it. */
+function hangarTailFins(p,t,layout,P){ const e=layout.items.find(x=>x.tail), k=outTailSize(layout), y=-(e?Math.min(t.y-.1,Math.max(e.h*.55,outHang({D:t.D,y0:t.y},k))):0); for(let i=0;i<4;i++) cape3dTaperedFin(p,P.accent,t.D/2*.96,y,t.D*1.7,t.D*.56*Math.max(1.1,k),i*Math.PI/2,.07); }
 function hangarRocketGroup(layout,P){
   const g=new THREE.Group(); for(const t of layout.items){ const b=cape3dBatch(), p=new THREE.Group(); HANGAR_PART_DRAW[t.kind](b,P,t); b.flush(p); p.position.y=t.y; p.userData.uid=t.uid; if(t.kind==='core'&&t.fairing) hangarCover(p,t,P); if(t.adapter) hangarAdapter(p,t,P);
-    if(t.fins&&!layout.outside){ const e=layout.items.find(x=>x.tail), k=outTailSize(layout), y=-(e?Math.min(t.y-.1,Math.max(e.h*.55,outHang({D:t.D,y0:t.y},k))):0); for(let i=0;i<4;i++) cape3dTaperedFin(p,P.accent,t.D/2*.96,y,t.D*1.7,t.D*.56*Math.max(1.1,k),i*Math.PI/2,.07); } g.add(p); }
+    if(t.fins&&!layout.outside) hangarTailFins(p,t,layout,P); g.add(p); }
   if(layout.outside) outOnRig(g,layout,P); return g;
 }

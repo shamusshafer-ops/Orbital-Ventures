@@ -22,9 +22,8 @@ function near(a,b,eps=1e-9){ return Math.abs(a-b)<=eps; }
   check('all derived fin dimensions remain positive',Object.values(squat).every(v=>v>0)&&Object.values(pencil).every(v=>v>0));
 }
 
-check('Three.js sounding fins consume the shared proportional profile',cape3dVehicleMesh.toString().includes('rocketTailFinProfile')&&cape3dVehicleMesh.toString().includes('finProfile'));
+// The 3D fins are the hangar's: tests/test-vehicle-mesh.js
 check('Canvas fins consume the same proportional span and root chord',drawVehicle.toString().includes('rocketTailFinProfile')&&drawVehicle.toString().includes('finSpan'));
-check('the retired fixed 14-by-7 sounding-fin dimensions are absent',!cape3dVehicleMesh.toString().includes(".3,14,Math.max(7"));
 
 console.log(pass+'/'+(pass+fail)+' checks passed');
 process.exit(fail?1:0);

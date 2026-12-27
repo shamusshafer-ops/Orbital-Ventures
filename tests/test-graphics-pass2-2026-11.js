@@ -19,31 +19,7 @@ newGame('engineer');
   check('lettering is pre-squashed by the barrel aspect', tex.includes('ctx.scale(1/asp,1)'));
 }
 
-{ // staging invariants: the mesh must keep the exact stack geometry the flight code reads
-  const src=cape3dVehicleMesh.toString();
-  check('stage heights and radii still come from the shared shape', src.includes('h=s.h*scale')&&src.includes('r=Math.max(2.4,s.w*scale*.5)'));
-  check('stack advances by the full stage height', /stageGroups\.push\(\{index:i, group:sg, baseY:y, topY:y\+h,/.test(src)&&src.includes('y+=h;'));
-  check('interstage is carved out of the stage, not added to it', src.includes('bodyH=h-adapterH'));
-  check('nozzle plane is unchanged', src.includes('nozzleY=-10')&&src.includes('g.userData.nozzleY=nozzleY'));
-  check('rocket still reports the data staging and smoke read', ['stageGroups=stageGroups','boosterGroup=boosterGroup','totalHeight=y','vehicleVisualKey','coreStageCount','boosterCount'].every(k=>src.includes(k)));
-  check('stage groups are never scaled as a side effect', !/sg\.add\([^;]*\)\.scale/.test(src));
-  check('hull metalness stays low without an environment map', !/metalness:\.7/.test(src));
-  check('control flaps only on methane super-heavies', src.includes('profile.flaps&&methane'));
-}
-
-{ // the detail vocabulary
-  const src=cape3dVehicleMesh.toString();
-  check('launch-escape tower on crewed stacks', src.includes('launch-escape tower')&&src.includes('towerBase'));
-  check('open hot-staging truss under kerosene/storable uppers', src.includes('const lattice=')&&src.includes('/^(kerolox|vernier|hyper)/'));
-  check('ullage motors and antennas on upper stages', src.includes('ullage'));
-  check('systems tunnel and feedline', src.includes('tunnel=')&&src.includes('feed='));
-  check('Saturn engine fairings and stub fins', src.includes("engineId==='f1_class'||engineId==='kerolox_mk3'"));
-  check('R-7 pattern liquid strap-ons lean into the core', src.includes('one.rotation.z=lean'));
-  check('segmented solids have field joints and a flared skirt', src.includes("hullMat('solid')"));
-  check('bells use a nozzle contour', src.includes('cape3dBellGeometry(bellR)')&&cape3dBellGeometry.toString().includes('LatheGeometry'));
-  check('five-engine clusters put one engine in the centre', src.includes('engineCount>=5&&engineCount%2===1'));
-  check('sounding fins still use the shared profile', src.includes('rocketTailFinProfile')&&src.includes("finStyle='tapered-cruciform'"));
-}
+// The rocket itself is the hangar's drawing now: tests/test-vehicle-mesh.js builds it and measures it.
 
 { // regional land map (graphics pass 3: painted into the terrain shader instead of two decal sheets)
   const R=CAPE3D_REGION, tex=cape3dRegionTexture.toString(), build=(buildCape3DScene.toString()+cape3dSetOut.toString()), mat=cape3dTerrainMaterial.toString();
