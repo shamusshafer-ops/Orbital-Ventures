@@ -920,7 +920,7 @@ function presentPendingDecisionNow(A){
   return !!A.held;
 }
 function skipAnim(){
-  const A=animState; if(!A) return; if(A.hand){ handSkip(); return; }
+  const A=animState; if(!A) return; if(A.hand){ handSkip(); return; } if(flyOnMoon(A)){ flightFlyOn(); return; }
   if(A.coast) A.coast.done=true;
   if(A.pendingDecision){ presentPendingDecisionNow(A); return; }
   if(A.held){ dismissAnim(); return; }

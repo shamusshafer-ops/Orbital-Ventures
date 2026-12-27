@@ -70,7 +70,7 @@ const flightCanCoast=A=>!!(A&&A.clock&&A.clock.plan.toOrbit&&A.clock.plan.orbit&
 const flightCoasting=A=>!!(A&&A.coast&&!A.coast.done);
 /* On with the mission. A plain orbit has been watched already, so it goes straight to what comes after it: the way home, the docking or the debrief. */
 function flightContinue(){
-  const A=animState; if(!flightCoasting(A)) return false; A.coast.done=true; const s=A.spec, pad=A.padDur||0, seen=s.isOrbital&&!s.isCislunar&&flightCameDown(s)&&s.mode!=='depart'&&!A.pendingDecision;
+  const A=animState; if(!flightCoasting(A)) return false; if(flyOnMoon(A)) return flightFlyOn(); /* the rest of a Moon flight is on the world map, never on a flat card */ A.coast.done=true; const s=A.spec, pad=A.padDur||0, seen=s.isOrbital&&!s.isCislunar&&flightCameDown(s)&&s.mode!=='depart'&&!A.pendingDecision;
   A.virtT=pad+A.ascentDur+(!seen?0:A.reentryDur>0||s.dock?A.cruiseDur:A.totalDur-pad-A.ascentDur); launchSpeedStart(false); syncAnimSpeedBtn(); syncFlightContinue(); return true;
 }
-function syncFlightContinue(){ const b=$('flightContinueBtn'); if(b) b.classList.toggle('hidden',!flightCoasting(animState)); syncFlyOn(); }
+function syncFlightContinue(){ const b=$('flightContinueBtn'); if(b) b.classList.toggle('hidden',!flightCoasting(animState)||!!flyOnMoon(animState)); syncFlyOn(); }
