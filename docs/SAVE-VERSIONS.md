@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v118 — OV-W4b-2 the landing in the same world
+
+`ctx.moon` also has `place` and `spot` (where it lands), `notPlace` (the place it would have been, had it been day there), `days` (the planned length), `ground` (days the lander stays), `design` and `spec` (the lander it carries),
+`down` (it landed and stands there) and `kept` (written down once). `state.moonSites` is a list of what stands on the Moon: `id`, `place`, `spot`, `name`, `abs`, `crew`, `stays` (all of it, not just the lower half) and `design`.
+A flight without `place` is from before and lands as it did.
+
 ## v117 — OV-W4b a Moon flight by hand
 
 `ctx.moon` also has `fuel` (m/s left in the tanks), `spare` (what the design had over), `over` (how much of that hand flying has used), `day`, `tr` (the engine),

@@ -90,7 +90,7 @@ function writeLanding(){ const L=_landing; if(!L||L.practice||!L.data) return; L
 /* Called once by finalizeLaunch. True: the landing has the flight, and settles it later. */
 function holdForLanding(ctx,ops,outcome){
   if(!ctx.m||ctx.m.id!=='luna_landing'&&!landerFlown(ctx.m)||outcome.kind!=='success'||ops.landing||!state.launchTxn) return false;
-  const env=landingEnvOf(ctx); if(!env) return false; const p=landingPrefs(); env.place=landingPlaceNow();
+  const env=landingEnvOf(ctx); if(!env) return false; const p=landingPrefs(); env.place=ctx.moon&&ctx.moon.place||landingPlaceNow();
   if(p.auto){ settleLanding(ctx,ops,landingFly(env,[[0,'auto',p.auto==='rim'&&landingProven(env.place)?'rim':'plain']]).done,null); return true; }
   const d=ensureLaunchTransactionDecision('landing',ctx,{env,ops:plainRecord(ops),started:false,cmds:[],n:0},['fly','auto','rim']); if(!d) return false;
   if(!animEnabled||ctx.moon) openLanding(ctx,d);

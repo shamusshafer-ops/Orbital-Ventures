@@ -73,6 +73,7 @@ function worldThings(){
   for(const x of ocThings()) add({id:x.id,name:x.name,group:'orbit',kind:x.kind,asset:x.asset||null,site:x.asset?null:facilityById(x.id.slice(5)),body:'earth',path:x.path,at:t=>ocThingAt(x,t).p});
   for(const c of state.craftUp||[]){ if(c.over) continue; const g=/^probe_(\w+)/.exec(c.key), body=g&&WORLD_SIZE[g[1]]?g[1]:null; if(body) add({id:'up:'+c.id,name:c.name,group:'far',kind:'satellite',craft:c,body,at:onBody('up:'+c.id,body,1.6)}); else if(!(CRAFT_JOBS[c.key]||{}).deep){ const path=worldSatPath(c); add({id:'up:'+c.id,name:c.name,group:'orbit',kind:'satellite',craft:c,body:'earth',path,at:t=>ocAt(path,t-path.t).p}); } }
   for(const rec of state.activeFlights||[]){ const W=worldFlight(rec); if(W) add({id:'flight:'+rec.id,name:rec.name||(rec.facId&&facilityById(rec.facId)?`Supplies for ${facilityById(rec.facId).name}`:'A flight'),group:'way',kind:rec.crew?'capsule':'pod',rec,way:W,body:null,at:W.at}); }
+  moonLandThings(add,ocNow()); /* OV-W4b-2 */
   for(const f of FACILITY_DEFS) if(f.body!=='earth'&&facilityBuilt(f.id)&&WORLD_SIZE[f.body]) add({id:'site:'+f.id,name:f.name,group:'far',kind:'base',site:f,body:f.body,at:onBody('site:'+f.id,f.body,1)});
   add({id:'sun',name:'The Sun',group:'sky',kind:'sun',at:t=>worldBody('sun',t)}); for(const b of BODIES) if(WORLD_SIZE[b.id]) add({id:b.id,name:b.id==='belt'?'Ceres':b.name.replace(/ System$/,''),group:'sky',kind:WORLD_MOONS[b.id]?'moon':b.id==='moon'?'moon':'planet',around:b.around||null,at:t=>worldBody(b.id,t)}); return out;
 }
