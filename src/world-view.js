@@ -14,7 +14,7 @@ function openWorld(id,near){
   worldList(true); worldPick(id&&V.things.some(x=>x.id===id)?id:'pad',!id); if(near) V.dist=V.want=near; V.go=1; worldShow(true); V.raf=requestAnimationFrame(worldFrame); return true;
 }
 function closeWorld(quiet){
-  const V=worldView; if(!V) return false; worldView=null; cancelAnimationFrame(V.raf); try{ if(V.gl){ for(const s of [V.sky,V.near]) s.traverse(o=>{ if(o.geometry) o.geometry.dispose(); for(const m of [].concat(o.material||[])){ if(V.own.includes(m.map)) m.map.dispose(); m.dispose(); } }); V.gl.dispose(); V.gl.forceContextLoss(); } }catch(e){}
+  const V=worldView; if(!V) return false; moonGive(true); worldView=null; cancelAnimationFrame(V.raf); try{ if(V.gl){ for(const s of [V.sky,V.near]) s.traverse(o=>{ if(o.geometry) o.geometry.dispose(); for(const m of [].concat(o.material||[])){ if(V.own.includes(m.map)) m.map.dispose(); m.dispose(); } }); V.gl.dispose(); V.gl.forceContextLoss(); } }catch(e){}
   try{ V.host.remove(); if(V.cape) resumeCape3D(); }catch(e){} if(!quiet) render(); return true;
 }
 function worldBuild(V){
@@ -55,7 +55,7 @@ function worldPaths(V,t){
   for(const x of V.things){
     if(x.path){ const w=ocWay(x.path); if(w) set(x.id,[x.path.t,x.path.p[0],x.path.v[0]].join(),V.round,WORLD_COLORS[x.kind],x.craft?.3:.55,()=>Array.from({length:257},(_,i)=>{ const a=Math.PI*2*i/256; return ocTimes(ocMix(ocTimes(w.u,Math.cos(a)),w.f,Math.sin(a)),w.c.radius(w.c.nu0+a)); })); }
     else if(x.way&&x.way.sun) set(x.id,x.way.from+'|'+x.way.till,V.helio,WORLD_COLORS.pod,.8,()=>Array.from({length:241},(_,i)=>x.way.helio(x.way.from+(x.way.till-x.way.from)*i/240)));
-    else if(x.way&&x.way.moon) for(const l of moonLines(x.way.moon)) set(x.id+'#'+l.key,[l.key,x.way.from,x.way.till].join(),l.b==='moon'?V.lunar:V.round,WORLD_COLORS.pod,.75,()=>l.pts).userData.trip=true;
+    else if(x.way&&x.way.moon) for(const l of moonLines(x.way.moon)) set(x.id+'#'+l.key,l.id,l.b==='moon'?V.lunar:V.round,WORLD_COLORS.pod,.75,()=>l.pts).userData.trip=true;
     else if(x.way) set(x.id,x.way.from+'|'+x.way.till,V.round,WORLD_COLORS.pod,.8,()=>Array.from({length:481},(_,i)=>x.way.at(x.way.from+(x.way.till-x.way.from)*Math.pow(i/480,2.6))));
     else if(x.id==='moon') set('moon',Math.floor(t/OC_DAY/2),V.round,0x8fa3b2,.4,()=>Array.from({length:241},(_,i)=>worldMoon(t+(i/240-.5)*27.3*OC_DAY)));
     else if(ORBITAL_ELEMENTS[x.id]&&x.id!=='belt') set(x.id,1,V.helio,0x5f7f98,.45,()=>{ const T=planetPeriodDays(x.id)*OC_DAY; return Array.from({length:361},(_,i)=>worldHelio(x.id,T*i/360)); });
@@ -80,7 +80,7 @@ function worldDraw(V,t){
   const far=Math.max(last*1.4,V.helio.visible?ocLen(sun)/1000+4.7e9+V.dist:0); cam.near=Math.max(.5,close*.5); cam.far=far; cam.updateProjectionMatrix(); V.stars.scale.setScalar(far*.9);
   /* the craft you are beside, in metres */
   const x=V.at, hull=V.beside=V.dist<20&&x.group!=='ground'&&!['base','moon','planet','sun'].includes(x.kind)&&V.go>=1; for(const k in V.hulls) V.hulls[k].visible=false;
-  V.gl.clear(); V.gl.render(V.sky,cam); if(hull){ let m=V.hulls[x.kind]; if(!m){ m=V.hulls[x.kind]=orbCraftMesh(x.kind); V.near.add(m); } const p=x.at(t), trip=x.way&&x.way.moon, by=trip&&moonLegAt(trip,t).b==='moon', u=ocUnit(by?ocLess(p,worldMoon(t)):p), v=trip?moonNose(trip,t):worldSpeed(x.at,t,.5), lit=x.body==='earth'||trip&&!by&&ocLen(p)<4e8?orbLit(p,ocUnit(sun)):by?moonLit(ocLess(p,worldMoon(t)),ocUnit(sun)):1; worldFlame(V,m,trip&&moonBurning(trip,t),t); m.visible=true; m.position.copy(orbV(rel(p))); orbStand(m,ocUnit(v),u); V.sunLight.target.position.copy(m.position); V.sunLight.position.copy(m.position).addScaledVector(S,100); V.sunLight.intensity=3.2*lit; V.earthLight.target.position.copy(m.position); V.earthLight.position.copy(m.position).addScaledVector(orbV(u),-100); V.earthLight.intensity=ocLen(p)<2e7?.08+1.1*Math.max(0,ocDot(u,ocUnit(sun))):0; V.soft.intensity=.2+2*(1-lit); V.cam.far=Math.max(60000,V.dist*2000); V.cam.updateProjectionMatrix(); V.gl.clearDepth(); V.gl.render(V.near,V.cam); }
+  V.gl.clear(); V.gl.render(V.sky,cam); if(hull){ let m=V.hulls[x.kind]; if(!m){ m=V.hulls[x.kind]=orbCraftMesh(x.kind); V.near.add(m); } const p=x.at(t), trip=x.way&&x.way.moon, by=trip&&moonLegAt(trip,t).b==='moon', u=ocUnit(by?ocLess(p,worldMoon(t)):p), v=V.hand&&x.rec===V.hand.rec?V.hand.nose:trip?moonNose(trip,t):worldSpeed(x.at,t,.5), lit=x.body==='earth'||trip&&!by&&ocLen(p)<4e8?orbLit(p,ocUnit(sun)):by?moonLit(ocLess(p,worldMoon(t)),ocUnit(sun)):1; worldFlame(V,m,V.hand?V.hand.on:trip&&moonBurning(trip,t),t); m.visible=true; m.position.copy(orbV(rel(p))); orbStand(m,ocUnit(v),u); V.sunLight.target.position.copy(m.position); V.sunLight.position.copy(m.position).addScaledVector(S,100); V.sunLight.intensity=3.2*lit; V.earthLight.target.position.copy(m.position); V.earthLight.position.copy(m.position).addScaledVector(orbV(u),-100); V.earthLight.intensity=ocLen(p)<2e7?.08+1.1*Math.max(0,ocDot(u,ocUnit(sun))):0; V.soft.intensity=.2+2*(1-lit); V.cam.far=Math.max(60000,V.dist*2000); V.cam.updateProjectionMatrix(); V.gl.clearDepth(); V.gl.render(V.near,V.cam); }
   worldMarks(V,t,rel,w,h);
 }
 /* The engine's flame, while a burn lasts. */
@@ -139,7 +139,7 @@ function worldInfo(V,t){
   return `<h3 class="wv-name">${esc(x.name)}</h3>${out.join('')}<div class="orb-row">${go.join('')}</div>`;
 }
 function worldShow(all){
-  const V=worldView; if(!V||!V.at) return; const t=ocNow(), sec=Math.floor(state.orbitSec||0), c=$('wvClock'), say=`${dayToDate(absDay())}, ${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec/60)%60).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; if(c&&V.text.c!==say){ V.text.c=say; c.textContent=say; } const x=V.at;
+  const V=worldView; if(!V||!V.at) return; moonHandShow(V); const t=ocNow(), sec=Math.floor(state.orbitSec||0), c=$('wvClock'), say=`${dayToDate(absDay())}, ${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor(sec/60)%60).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; if(c&&V.text.c!==say){ V.text.c=say; c.textContent=say; } const x=V.at;
   if(x.path&&(all||!V.track||Math.abs(t-V.trackAt)>90)){ const F=ocFigures(x.path); V.trackAt=t; V.track=F?worldTrack(x.at,t,F.lap*.5,Math.min(F.lap*2,OC_DAY),600):null; if(V.gl&&V.track){ const on=u=>worldFixed(u.lat,u.lon,FM_RE*1.0035); worldPut(V.trackOn,V.track.filter(u=>u.s>=0).map(on)); worldPut(V.trackBack,V.track.filter(u=>u.s<=0).map(on)); } } if(V.gl) V.trackOn.visible=V.trackBack.visible=!!(x.path&&V.track);
   if(x.path&&(!V.call||V.call.in!=null&&t>V.call.at+V.call.in||t-V.call.at>OC_DAY/2||!!V.call.now!==worldHeard(x.at(t),t).length>0)) V.call=Object.assign(worldNextCall(x.at,t),{at:t}); const I=$('wvInfo'), html=worldInfo(V,t); if(I&&V.text.i!==html){ V.text.i=html; const down=I.querySelector&&I.querySelector('button:active'); if(!down) I.innerHTML=html; else V.text.i=null; }
   const q=s=>V.host.querySelectorAll?V.host.querySelectorAll(s):[], mark=(b,on)=>{ if(b._on!==on){ b._on=on; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); } }; for(const b of q('[data-rate]')) mark(b,+b.dataset.rate===V.rate); for(const b of q('[data-flat]')){ mark(b,!!+b.dataset.flat===V.flat); if(b.dataset.flat==='0') b.disabled=!V.gl; } for(const b of q('.wv-row')) mark(b,b.dataset.id===V.id);
@@ -147,13 +147,14 @@ function worldShow(all){
   const fl=$('wvFlat'), st=$('wvStage'), mk=$('wvMarks'); if(fl) fl.hidden=!V.flat; if(st) st.hidden=V.flat; if(mk) mk.hidden=V.flat;
 }
 if(typeof window!=='undefined'&&window.addEventListener){
-  window.addEventListener('keydown',e=>{ const V=worldView; if(!V||modalOpen()||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key; if(k==='Tab'||k==='Enter'||k===' '){ e.stopImmediatePropagation(); return; } e.preventDefault(); e.stopImmediatePropagation(); if(k==='Escape') closeWorld(); else if(k==='ArrowRight') worldRate(V.rate+1); else if(k==='ArrowLeft') worldRate(V.rate-1); else if(k==='ArrowUp') worldZoom(.7); else if(k==='ArrowDown') worldZoom(1.4); else if(k==='f'||k==='F') worldFlat(!V.flat); },true);
+  window.addEventListener('keydown',e=>{ const V=worldView; if(!V||modalOpen()||e.ctrlKey||e.metaKey||e.altKey) return; const k=e.key; if(k==='Tab'||k==='Enter'||k===' '&&!V.hand){ e.stopImmediatePropagation(); return; } e.preventDefault(); e.stopImmediatePropagation(); if(moonKey(e)) return; if(k==='Escape'){ if(V.hand) moonGive(); else closeWorld(); } else if(k==='ArrowRight') worldRate(V.rate+1); else if(k==='ArrowLeft') worldRate(V.rate-1); else if(k==='ArrowUp') worldZoom(.7); else if(k==='ArrowDown') worldZoom(1.4); else if(k==='f'||k==='F') worldFlat(!V.flat); },true);
   window.addEventListener('click',e=>{ if(worldView&&e.target&&e.target.id==='wvFlat') worldFlatClick(e); });
 }
 
 /* --- the clock --- */
 function worldTick(V,wall){
   if(modalOpen()) return; const r=WORLD_RATES[V.rate][0]; if((r>0||V.skip)&&!worldPass(moonStep(V,wall,wall*r))){ if(!modalOpen()) V.skip=0; /* a notice only holds a jump up */ if(animState||state.over){ closeWorld(true); if(state.over) render(); return; } V.rate=Math.min(V.rate,1); }
+  if(V.hand){ if(V.id!=='flight:'+V.hand.rec.id) moonGive(); else moonHandFly(V,wall); }
   if(V.go<1){ V.go=Math.min(1,V.go+wall/(1.1+Math.min(1.2,V.gapUp*.15))); const k=V.go*V.go*(3-2*V.go); V.dist=Math.exp(Math.log(V.from)*(1-k)+Math.log(V.want)*k+V.gapUp*2.2*k*(1-k)); } else V.dist*=Math.exp(Math.log(V.want/V.dist)*Math.min(1,wall*6));
 }
 function worldFrame(now){

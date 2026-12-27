@@ -31,13 +31,18 @@ function moonLaunch(day,notBefore){
     const dark=launchInDark({t:up}), late=up<day*OC_DAY+(notBefore||0), w=(Math.abs(up-was)>300?9:0)+(late?2:0)+(dark?1:0)+(up/OC_DAY-day)*.1; if(!best||w<best.w) best={w,t:up,tilt,node,past:u.past,dark}; }
   return best;
 }
+/* From the free path `s`: the push at second tb that passes the Moon `low` metres up over the far side, arriving about second ta. */
+function moonHit(s,tb,ta,low){
+  const a=moonOn(s,tb), n0=moonShape(s).n; let off=[0,0,0], out=null; for(let i=0;i<14;i++){
+    const L=ocLambert(a.p,ocMix(worldMoon(ta),off,1),ta-tb,n0); if(!L) return null; const go={t:tb,b:'earth',p:a.p,v:L.v1}, F=moonFly(go,ta+OC_DAY), in_=F.legs[1]; if(!in_||in_.b!=='moon') return null; const o=moonShape(in_); if(!(o.fast>0)) return null; const s=ocMix(ocTimes(o.E,1/o.e),ocCross(o.n,o.E),Math.sqrt(1-1/(o.e*o.e))), B=ocTimes(ocCross(s,o.n),o.H/o.fast);
+    const N=ocUnit(ocCross(worldMoon(in_.t),moonV(in_.t))), n=ocUnit(ocMix(ocTimes(N,-1),s,ocDot(N,s))), R=MOON_R+low, want=ocTimes(ocCross(s,n),R*Math.sqrt(1+2*MOON_MU/(R*o.fast*o.fast))), miss=ocLess(want,B); out={go,in:in_,near:in_.t-o.now,low:o.near-MOON_R,cost:ocLen(ocLess(L.v1,a.v)),from:a}; if(ocLen(miss)<200) break; off=ocMix(off,miss,.9); }
+  return out;
+}
 /* The burn for the Moon: when and how, so that the craft passes `low` metres over the far side, going round against the Moon's own way. */
 function moonLeave(park,from,low,out_){
-  const way=out_||MOON_OUT, aim=(tb,ta,off)=>{ const a=moonOn(park,tb), L=ocLambert(a.p,ocMix(worldMoon(ta),off,1),ta-tb,moonShape(park).n); return L?{a,v:L.v1,cost:ocLen(ocLess(L.v1,a.v))}:null; }, lap=moonShape(park).lap; let best=null, step=lap/60;
-  const look=tb=>{ const x=aim(tb,tb+way,[0,0,0]); if(x&&(!best||x.cost<best.cost)) best=Object.assign(x,{tb}); }; for(let i=0;i<60;i++) look(from+i*step); if(!best) return null; for(let k=0;k<8;k++){ const c=best.tb; step/=2; look(c-step); look(c+step); }
-  const tb=best.tb, ta=tb+way; let off=[0,0,0], out=null; for(let i=0;i<14;i++){
-    const x=aim(tb,ta,off); if(!x) return null; const go={t:tb,b:'earth',p:x.a.p,v:x.v}, F=moonFly(go,ta+OC_DAY), in_=F.legs[1]; if(!in_||in_.b!=='moon') return null; const o=moonShape(in_); if(!(o.fast>0)) return null; const s=ocMix(ocTimes(o.E,1/o.e),ocCross(o.n,o.E),Math.sqrt(1-1/(o.e*o.e))), B=ocTimes(ocCross(s,o.n),o.H/o.fast);
-    const N=ocUnit(ocCross(worldMoon(in_.t),moonV(in_.t))), n=ocUnit(ocMix(ocTimes(N,-1),s,ocDot(N,s))), R=MOON_R+low, want=ocTimes(ocCross(s,n),R*Math.sqrt(1+2*MOON_MU/(R*o.fast*o.fast))), miss=ocLess(want,B); out={go,in:in_,near:in_.t-o.now,low:o.near-MOON_R,cost:x.cost,from:x.a}; if(ocLen(miss)<200) break; off=ocMix(off,miss,.9); }
+  const way=out_||MOON_OUT, aim=(tb,ta)=>{ const a=moonOn(park,tb), L=ocLambert(a.p,worldMoon(ta),ta-tb,moonShape(park).n); return L?{a,v:L.v1,cost:ocLen(ocLess(L.v1,a.v))}:null; }, lap=moonShape(park).lap; let best=null, step=lap/60;
+  const look=tb=>{ const x=aim(tb,tb+way); if(x&&(!best||x.cost<best.cost)) best=Object.assign(x,{tb}); }; for(let i=0;i<60;i++) look(from+i*step); if(!best) return null; for(let k=0;k<8;k++){ const c=best.tb; step/=2; look(c-step); look(c+step); }
+  const out=moonHit(park,best.tb,best.tb+way,low);
   return out&&Math.abs(out.low-low)<5000?out:null;
 }
 
@@ -56,8 +61,8 @@ function moonHome(orb,from,by){
 
 /* --- the whole trip --- */
 /* `what`: {stay: goes round it, land, home: comes back, days}; `park`: the orbit the climb ended in. Null when it cannot be flown that way. */
-function moonPlan(what,park,day){
-  const by=(day+what.days)*OC_DAY-3600, from=park.t+5400; let legs=[park], ev=[]; const add=(k,t,dv)=>ev.push({k,t,dv:dv==null?null:Math.round(dv)}), start={t:park.t,b:'earth',p:park.p,v:park.v}; legs=[start];
+function moonPlan(what,park,day,soon){
+  const by=(day+what.days)*OC_DAY-3600, from=park.t+(soon||5400); let legs=[park], ev=[]; const add=(k,t,dv)=>ev.push({k,t,dv:dv==null?null:Math.round(dv)}), start={t:park.t,b:'earth',p:park.p,v:park.v}; legs=[start];
   if(!what.stay){ let best=null; for(const out of [2.45,2.65,2.85]) for(const low of [250,500,900,1500,2300].map(x=>x*1000)){ const L=moonLeave(start,from,low,out*OC_DAY); if(!L) continue; const F=moonFly(L.go,L.near+3*OC_DAY), e=F.legs[2]; if(!e) continue; const T=moonTrim(e); if(!T) continue; const o=moonShape(T.s), home=T.s.t+o.since(MOON_AIR,-1)-o.now, w=L.cost+T.cost+Math.max(0,home-by)/OC_DAY*400; if(!best||w<best.w) best={w,L,T}; } if(!best) return null; const {L,T}=best, o=moonShape(T.s), home=T.s.t+o.since(MOON_AIR,-1)-o.now; legs.push(L.go,L.in,T.s); add('go',L.go.t,L.cost); add('pass',L.near); add('trim',T.s.t,T.cost); add('home',home); return {legs,ev,home,low:L.low}; }
   const L=moonLeave(start,from,MOON_LOW); if(!L) return null; const a=moonOn(L.in,L.near), circ=Math.sqrt(MOON_MU/ocLen(a.p)), orb={t:L.near,b:'moon',p:a.p,v:ocTimes(ocUnit(a.v),circ)}; legs.push(L.go,L.in,orb); add('go',L.go.t,L.cost); add('stop',L.near,ocLen(a.v)-circ);
   if(!what.home){ const t=Math.max(L.near+7200,by-7200); add('give',t); return {legs,ev,home:t,low:L.low}; }

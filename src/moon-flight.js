@@ -10,6 +10,7 @@ const MOON_SAYS={
   land:{name:'Landing',ask:'The lander goes down today.'},
   up:{name:'Lift off from the Moon',log:n=>`${n}: the lander is back in orbit round the Moon.`},
   leave:{name:'Burn for home',ask:'It leaves the Moon today. One burn decides whether it comes home.',log:n=>`${n} has left the Moon and is coming home.`},
+  fix:{name:'Correct the path',log:n=>`${n} has corrected its path.`}, round:{name:'Make the orbit round',log:n=>`${n} is in a low, round orbit of the Moon.`}, hand:{name:'Burned by hand'},
   give:{name:'Hand over the cargo'}, home:{name:'Back in the air of the Earth'}};
 /* What a job does at the Moon, or null for any other job. */
 function moonTrip(m){
@@ -27,13 +28,13 @@ const moonNextTime=()=>moonFlights().reduce((t,f)=>Math.min(t,moonDue(f),...moon
 /* --- setting out --- */
 /* The second it really happens, and how long the engine burns for it. */
 function moonBurns(P,ctx,tr){
-  const legs=(ctx.sim&&ctx.sim.legs||[]).filter(l=>l.by==='transfer'), E=tr&&ENGINES[tr.eng], of={go:'Trans-Lunar Injection',stop:'Lunar Orbit Insertion',leave:'Trans-Earth Injection'};
-  for(const e of P.ev){ if(e.dv==null) continue; const l=legs.find(x=>x.name===of[e.k]), ve=E?E.ispVac*FM_G0:3200, kg=(l&&l.mass||20)*1000, push=E?E.thrustVac*1000*Math.max(1,tr.count||1):kg*8; e.sec=Math.round(clampA(kg*(1-Math.exp(-e.dv/ve))*ve/push,2,1500)); }
+  const legs=(ctx.sim&&ctx.sim.legs||[]).filter(l=>l.by==='transfer'), E=tr&&ENGINES[tr.eng], of={go:'Trans-Lunar Injection',stop:'Lunar Orbit Insertion',leave:'Trans-Earth Injection',fix:'Lunar Orbit Insertion',round:'Lunar Orbit Insertion',trim:'Trans-Earth Injection'};
+  for(const e of P.ev){ if(e.dv==null||e.done) continue; const l=legs.find(x=>x.name===of[e.k]), ve=E?E.ispVac*FM_G0:3200, kg=(l&&l.mass||20)*1000, push=E?E.thrustVac*1000*Math.max(1,tr.count||1):kg*8; e.sec=Math.round(clampA(kg*(1-Math.exp(-e.dv/ve))*ve/push,2,1500)); e.push=e.sec>2&&e.sec<1500?e.dv/e.sec:push/kg; }
 }
 function moonSetOut(ctx,w,tx){
   const m=ctx.m, day=absDay(), U=moonLaunch(day,state.orbitSec||0), low=FM_RE+185000, park=ocFromLaunch(m,ctx,U)||Object.assign({t:U.t+600},ocPlaced(low,0,Math.sqrt(FM_MU/low),U.tilt,U.node,U.past+20)), P=moonPlan(w,Object.assign({},park,{b:'earth'}),day); if(!P) return null;
   const o=ctx.outcome, at=k=>{ const e=P.ev.find(x=>x.k===k); return e&&e.t; }; if(o.kind==='strand'||o.kind==='loss') P.stop=o.subsystem==='life_support'?((at('leave')||at('trim'))+P.home)/2:o.kind==='loss'?at('stop')||at('pass'):at('leave')||at('trim'); /* a stage that fails does it when it is needed */
-  moonBurns(P,ctx,tx&&tx.spec&&tx.spec.transfer||state.transfer); P.dark=U.dark; P.call=!ctx.routine&&!(delegation()&&delegation().flying===ctx.hullId); clockToLaunch(park); return P;
+  moonBurns(P,ctx,tx&&tx.spec&&tx.spec.transfer||state.transfer); moonFill(P,ctx,tx&&tx.spec&&tx.spec.transfer||state.transfer,day); P.dark=U.dark; P.call=!ctx.routine&&!(delegation()&&delegation().flying===ctx.hullId); clockToLaunch(park); return P;
 }
 /* Called once by finalizeLaunch, before anything is paid. True: the flight is out there, and settles later. */
 function moonGoes(ctx,ops,outcome,tx){
@@ -62,11 +63,11 @@ function moonFilm(ctx,tx,rec){
 
 /* --- while it is away --- */
 /* Note what has happened since the last look. */
-function moonMarks(){ const now=ocNow(); for(const f of moonFlights()){ const P=moonOf(f), end=Math.min(P.home,P.stop||Infinity); for(const e of P.ev) if(!e.done&&e.t<=now&&e.t<end&&!(e.k==='land'&&moonLands(f.ctx))){ e.done=true; const s=MOON_SAYS[e.k]; if(s.log) log('note',s.log(f.name)); } } }
+function moonMarks(){ const now=ocNow(); for(const f of moonFlights()){ const P=moonOf(f); if(P.live) moonTidy(f); if(P.live) continue; const byHand=moonHolds(f), end=Math.min(P.home,P.stop||Infinity); for(const e of P.ev) if(!e.done&&e.t<=now&&e.t<end&&!(e.k==='land'&&moonLands(f.ctx))&&!(byHand&&e.sec)){ e.done=true; if(e.dv&&P.fuel!=null) P.fuel=Math.max(0,P.fuel-e.dv); const s=MOON_SAYS[e.k]; if(s.log) log('note',s.log(f.name)); } } }
 /* It has come to the landing, to its end, or to what goes wrong. Called by pumpFlightArrivals. */
 function moonReaches(rec){
   const ctx=rec.ctx, P=ctx.moon, now=ocNow(), L=P.ev.find(e=>e.k==='land'&&!e.done), ops=Object.assign({},P.ops); P.seen=!!(worldView&&worldView.id==='flight:'+rec.id); if(worldView) closeWorld(true); if(orbView||_orb) closeOrbit(true); /* another craft was being flown */ try{ stopTimeAuto(); }catch(e){}
-  if(L&&moonLands(ctx)&&L.t<=now&&L.t<Math.min(P.home,P.stop||Infinity)){ L.done=true; ops.moonLand=true; } else { ops.moonHome=true; for(const e of P.ev) if(e.t<=now) e.done=true; } finalizeLaunch(ctx,ops);
+  if(L&&moonLands(ctx)&&L.t<=now&&L.t<Math.min(P.home,P.stop||Infinity)){ L.done=true; ops.moonLand=true; } else { ops.moonHome=true; P.live=false; for(const e of P.ev) if(e.t<=now) e.done=true; } finalizeLaunch(ctx,ops);
 }
 /* Each new day. True: stop here, it needs the player. */
 function moonDay(){
@@ -81,11 +82,11 @@ function moonAsk(f,e){
 function moonCall(id,on){ const f=moonFlights().find(x=>x.id===id); if(!f) return false; moonOf(f).call=on===undefined?!moonOf(f).call:!!on; if(worldView) worldShow(); return true; }
 /* Go to the flight on the map, and on to just before its next moment. */
 function moonGoTo(id,skip){ const f=moonFlights().find(x=>x.id===id); if(!f) return false; if(modalOpen()) hideModal(); if(!openWorld('flight:'+id,.04)) return false; if(skip) moonSkip(); return true; }
-function moonSkip(){ const V=worldView, f=V&&V.at&&V.at.rec, e=f&&moonOf(f)&&moonNext(f); if(!e) return false; const lead=Math.min(90,(e.sec||0)/2+20); V.skip=e.t-lead>ocNow()?e.t-lead:e.t+(e.sec||0)/2+5; V.rate=1; worldShow(); return true; }
+function moonSkip(){ const V=worldView, f=V&&V.at&&V.at.rec, e=f&&moonOf(f)&&moonNext(f); if(!e) return false; const lead=V.hand?(e.sec||0)/2+30:Math.min(90,(e.sec||0)/2+20); V.skip=e.t-lead>ocNow()?e.t-lead:e.t+(e.sec||0)/2+5; V.rate=1; worldShow(); return true; }
 /* How far the clock may go in this frame of the map: a jump that was asked for, or a stop just before something happens to the flight on screen. */
 function moonStep(V,wall,sec){
-  const now=ocNow(); if(V.skip){ const left=V.skip-now; if(left<=.5){ V.skip=0; V.rate=1; return Math.max(0,left); } return Math.min(left,Math.max(wall*60,left*Math.min(1,wall*1.6))); }
-  const f=V.at&&V.at.rec, P=f&&moonOf(f); if(!P||!P.call||sec<=wall*1.01) return sec; const e=P.ev.find(x=>!x.done&&x.t-(x.sec||0)/2-20>now); if(!e) return sec; const left=e.t-(e.sec||0)/2-20-now; if(left>sec) return sec; V.rate=1; return left+.01;
+  const now=ocNow(); if(V.hand&&(V.hand.on||moonOf(V.hand.rec).live)) return moonHandStep(V,wall,sec); if(V.skip){ const left=V.skip-now; if(left<=.5){ V.skip=0; V.rate=1; return Math.max(0,left); } return Math.min(left,Math.max(wall*60,left*Math.min(1,wall*1.6))); }
+  if(V.hand) return moonHandStep(V,wall,sec); const f=V.at&&V.at.rec, P=f&&moonOf(f); if(!P||!P.call||sec<=wall*1.01) return sec; const e=P.ev.find(x=>!x.done&&x.t-(x.sec||0)/2-20>now); if(!e) return sec; const left=e.t-(e.sec||0)/2-20-now; if(left>sec) return sec; V.rate=1; return left+.01;
 }
 
 /* --- on the map --- */
@@ -93,20 +94,20 @@ function moonWay(rec){ const P=moonOf(rec); return {to:'moon',moon:P,from:P.legs
 /* The burn it is in at second t, if any. */
 const moonBurning=(P,t)=>P.ev.find(e=>e.sec&&Math.abs(t-e.t)<=e.sec/2)||null;
 /* Which way its nose points: along its path, and backward to slow down. */
-function moonNose(P,t){ const s=moonLegAt(P,Math.min(t,P.home)), e=P.ev.find(x=>x.k==='stop'), v=ocUnit(s.v); return e&&Math.abs(t-e.t)<900?ocTimes(v,-1):v; }
+function moonNose(P,t){ const s=moonLegAt(P,Math.min(t,P.home)), e=P.ev.find(x=>x.sec&&Math.abs(t-x.t)<900), l=e&&moonGoalLeg(P,e); if(l){ const d=ocLess(l.v,moonBefore(P,l).v); if(ocLen(d)>.01) return ocUnit(d); } return ocUnit(s.v); }
 /* The lines of its path: round the Earth as seen from here, and round the Moon where the Moon is when it is there. */
 function moonLines(P){
-  const out=[], n=P.legs.length; P.legs.forEach((l,i)=>{ const end=i+1<n?P.legs[i+1].t:P.home, o=moonShape(l), lap=Math.min(end-l.t,Number.isFinite(o.lap)?o.lap:Infinity), N=l.b==='moon'?200:360, pts=[]; for(let k=0;k<=N;k++){ const x=k/N; let t=l.t+lap*x; if(!Number.isFinite(o.lap)||o.far>2e8||l.b==='earth'&&i){ const near=o.now<0&&l.b==='moon'&&-o.now<lap?-o.now:null; t=near==null?l.t+lap*(o.now>=0?x*x*x:1-Math.pow(1-x,3)):l.t+(x<.5?near*(1-Math.pow(1-2*x,3)):near+(lap-near)*Math.pow(2*x-1,3)); } pts.push(moonOn(l,t).p); } out.push({key:i,b:l.b,pts}); }); return out;
+  const out=[], n=P.legs.length; P.legs.forEach((l,i)=>{ const end=i+1<n?P.legs[i+1].t:P.home, o=moonShape(l), lap=Math.min(end-l.t,Number.isFinite(o.lap)?o.lap:Infinity), N=l.b==='moon'?200:360, pts=[]; for(let k=0;k<=N;k++){ const x=k/N; let t=l.t+lap*x; if(!Number.isFinite(o.lap)||o.far>2e8||l.b==='earth'&&i){ const near=o.now<0&&l.b==='moon'&&-o.now<lap?-o.now:null; t=near==null?l.t+lap*(o.now>=0?x*x*x:1-Math.pow(1-x,3)):l.t+(x<.5?near*(1-Math.pow(1-2*x,3)):near+(lap-near)*Math.pow(2*x-1,3)); } pts.push(moonOn(l,t).p); } out.push({key:i,b:l.b,pts,id:[l.t,l.p[0],l.v[0],end].join()}); }); return out;
 }
 /* When its lines round the Moon belong: from the first second the Moon has it to the last. */
-function moonHeld(P){ const i=P.legs.findIndex(l=>l.b==='moon'); let j=i; while(j+1<P.legs.length&&P.legs[j+1].b==='moon') j++; return [P.legs[i].t,j+1<P.legs.length?P.legs[j+1].t:P.home]; }
-function moonWhere(P,t){ const e=k=>P.ev.find(x=>x.k===k), s=moonLegAt(P,t); if(t<P.ev[0].t) return 'Round the Earth, checking everything'; if(s.b==='moon') return e('stop')&&t>=e('stop').t?e('land')&&e('land').done&&t<e('up').t?'Round the Moon, lander on the ground':'In orbit round the Moon':'Close to the Moon'; return (e('leave')||e('trim'))&&t>=(e('leave')||e('trim')).t||e('pass')&&t>e('pass').t?'On the way home':'On the way to the Moon'; }
+function moonHeld(P){ const i=P.legs.findIndex(l=>l.b==='moon'); if(i<0) return [P.home,P.home]; let j=i; while(j+1<P.legs.length&&P.legs[j+1].b==='moon') j++; return [P.legs[i].t,j+1<P.legs.length?P.legs[j+1].t:P.home]; }
+function moonWhere(P,t){ const e=k=>P.ev.find(x=>x.k===k), s=moonLegAt(P,t); if(P.short) return moonAlarm(P); if(P.live) return 'Flown by hand'; if(P.ev[0]&&t<P.ev[0].t) return 'Round the Earth, checking everything'; if(s.b==='moon') return e('stop')&&t>=e('stop').t?e('land')&&e('land').done&&t<e('up').t?'Round the Moon, lander on the ground':'In orbit round the Moon':'Close to the Moon'; return (e('leave')||e('trim'))&&t>=(e('leave')||e('trim')).t||e('pass')&&t>e('pass').t?'On the way home':'On the way to the Moon'; }
 function moonInfo(rec,t){
   const P=moonOf(rec), s=moonLegAt(P,Math.min(t,P.home)), o=moonShape(s), R=s.b==='moon'?MOON_R:FM_RE, round=s.b==='moon'?'Moon':'Earth', row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, act=(label,js,main)=>`<button class="btn ${main?'launch':'ghost'}" type="button" onclick="${js}">${label}</button>`, e=moonNext(rec), burn=moonBurning(P,t), p=moonPlace(P,t), ears=worldHeard(p,t), hid=s.b==='moon'&&moonHidden(s,t), id=esc(rec.id);
   const say=burn?`<p class="moon-now">Engine burning, ${orbTime(burn.t+burn.sec/2-t)} to go</p>`:`<p class="moon-now">${moonWhere(P,t)}</p>`, bound=o.far<4.5e8&&!(s.b==='moon'&&o.far>MOON_PULL);
-  return say+[row('Height over the '+round,worldFar(Math.max(0,ocLen(s.p)-R))),row('Speed past the '+round,speedText(ocLen(s.v))),bound?row('Highest point',worldFar(o.far-R)):'',o.near>R-2e5&&(o.now<0||bound)?row('Lowest point',worldFar(Math.max(0,o.near-R))):'',bound&&o.lap<OC_DAY?row('One lap',orbTime(o.lap)):'',s.b==='earth'&&t>P.ev[0].t?row('To the Moon',worldFar(ocLen(ocLess(worldMoon(t),p))-MOON_R)):s.b==='moon'?row('From the Earth',worldFar(ocLen(p)-FM_RE)):'',row('Heard by',hid?'nobody: the Moon is in the way':ears.length?ears.map(x=>x.name).join(', '):'nobody'),hid||ears.length&&ocLen(p)-FM_RE>LIGHT/10?moonRadio(P,t,p,hid,row):'',rec.crew?row('Crew',rec.crew):''].join('')
-  +`<h4>The trip</h4><ol class="moon-list">${P.ev.map(x=>`<li class="${x.done||x.t<=t?'done':x===e?'next':''}"><span>${MOON_SAYS[x.k].name}${x.dv?` <i>${fI(x.dv)} m/s</i>`:''}</span><b>${x.done||x.t<=t?'done':x===e?'in '+orbTime(x.t-t):dayToDate(Math.floor(x.t/OC_DAY)).replace(/,? \d{4}$/,'')}</b></li>`).join('')}</ol>`
-  +`<div class="orb-row">${e?act(e.t-t>120?'Go on to: '+MOON_SAYS[e.k].name.toLowerCase():'Go past it','moonSkip()',true):''}${act(P.call?'Calls are on':'Calls are off',`moonCall('${id}')`)}</div>`;
+  return say+[row('Height over the '+round,worldFar(Math.max(0,ocLen(s.p)-R))),row('Speed past the '+round,speedText(ocLen(s.v))),bound?row('Highest point',worldFar(o.far-R)):'',o.near>R-2e5&&(o.now<0||bound)?row('Lowest point',worldFar(Math.max(0,o.near-R))):'',bound&&o.lap<OC_DAY?row('One lap',orbTime(o.lap)):'',s.b==='earth'&&P.ev[0]&&t>P.ev[0].t?row('To the Moon',worldFar(ocLen(ocLess(worldMoon(t),p))-MOON_R)):s.b==='moon'?row('From the Earth',worldFar(ocLen(p)-FM_RE)):'',row('Heard by',hid?'nobody: the Moon is in the way':ears.length?ears.map(x=>x.name).join(', '):'nobody'),hid||ears.length&&ocLen(p)-FM_RE>LIGHT/10?moonRadio(P,t,p,hid,row):'',rec.crew?row('Crew',rec.crew):'',P.fuel!=null?row('Left in the tanks',`${fI(Math.round(P.fuel))} m/s`):'',P.lost&&!P.short?'<p class="dim">It is coming home without doing its job.</p>':''].join('')
+  +(P.ev.length?`<h4>The trip</h4><ol class="moon-list">${P.ev.map(x=>`<li class="${x.done||x.t<=t?'done':x===e?'next':''}"><span>${MOON_SAYS[x.k].name}${x.dv?` <i>${fI(x.dv)} m/s</i>`:''}</span><b>${x.done||x.t<=t?'done':x===e?'in '+orbTime(x.t-t):dayToDate(Math.floor(x.t/OC_DAY)).replace(/,? \d{4}$/,'')}</b></li>`).join('')}</ol>`:'')
+  +`<div class="orb-row">${e?act(e.t-t>120?'Go on to: '+MOON_SAYS[e.k].name.toLowerCase():'Go past it','moonSkip()',true):''}${moonHolds(rec)?'':moonWhyNot(rec,t)?`<p class="dim">${moonWhyNot(rec,t)}</p>`:act('Fly it yourself',`moonTake('${id}')`)}${act(P.call?'Calls are on':'Calls are off',`moonCall('${id}')`)}</div>`;
 }
 /* How long a word takes to get there, and when the Moon next cuts it off or gives it back. */
 const LIGHT=299792458; let _moonGap=null; // the last crossing worked out: {P, from, at, hid}

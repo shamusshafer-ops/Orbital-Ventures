@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v117 — OV-W4b a Moon flight by hand
+
+`ctx.moon` also has `fuel` (m/s left in the tanks), `spare` (what the design had over), `over` (how much of that hand flying has used), `day`, `tr` (the engine),
+`given` (the result settled at launch), `bad` and `stopAt` (which burn, or second, its fault waits for), and `live` with `used`: a burn by hand was under way when it was saved, and the rest is worked out on loading.
+`lost` and `short` say that the job, or the way home, is out of reach. A flight without `fuel` is from before and stays with its autopilot.
+
 ## v116 — OV-W4 a real trip to the Moon
 
 A flight to the Moon is kept in `activeFlights` like a long cruise, with its real path in `ctx.moon`:
