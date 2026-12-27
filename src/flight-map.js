@@ -73,4 +73,4 @@ function flightContinue(){
   const A=animState; if(!flightCoasting(A)) return false; A.coast.done=true; const s=A.spec, pad=A.padDur||0, seen=s.isOrbital&&!s.isCislunar&&flightCameDown(s)&&s.mode!=='depart'&&!A.pendingDecision;
   A.virtT=pad+A.ascentDur+(!seen?0:A.reentryDur>0||s.dock?A.cruiseDur:A.totalDur-pad-A.ascentDur); launchSpeedStart(false); syncAnimSpeedBtn(); syncFlightContinue(); return true;
 }
-function syncFlightContinue(){ const b=$('flightContinueBtn'); if(b) b.classList.toggle('hidden',!flightCoasting(animState)); }
+function syncFlightContinue(){ const b=$('flightContinueBtn'); if(b) b.classList.toggle('hidden',!flightCoasting(animState)); syncFlyOn(); }

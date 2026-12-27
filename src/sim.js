@@ -5817,7 +5817,7 @@ function settleOrbitAssetDeployment(m,ctx){
     orbit:deploy.orbit,vehicleSnapshot:orbitAssetVehicleSnapshot(ctx,'launch-deployment'),interfaces:actor.interfaces.map(port=>Object.assign({},port,{occupiedBy:null})),
     status:'free',crewId:null,cargo:{},resources:{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
-  asset.path=ocFromLaunch(m,ctx,asset.id); // OV-P4d: the orbit the rocket really reached
+  asset.path=ocFromLaunch(m,ctx); clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
 }
@@ -8222,7 +8222,7 @@ function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
   if(!terminal){
     returnResultToHeadquarters();
     _missionPulse=success?'ok':(outcome&&(/^(loss|strand)$/.test(outcome.kind)))?'bad':null;
-    render();
+    if(!flyOnNow) render(); /* OV-W3: the orbit screen covers the page, and draws it again when it closes */
     const reorganizationResult=!!(sponsored&&success&&typeof showReorganizationSuccessModal==='function'&&showReorganizationSuccessModal(pendingCelebration));
     if(pendingCelebration&&!reorganizationResult) pendingCelebration();
     maybeShowHearing(); maybeShowSampleDecision();
@@ -8579,6 +8579,7 @@ function finalizeLaunch(ctx, ops){
     spec.dock.routineSkipEligible=prior>0&&!!(ctx.docking&&ctx.docking.guidance==='automated');
     history.successful=prior+1;
   }
+  if(success&&m.orbitDeployment&&orbitSettlement&&orbitSettlement.ok&&orbitSettlement.asset.path){ spec.flyOn=orbitSettlement.asset.id; if(!(animState&&animState._openedForDecision)) spec.night=launchInDark(orbitSettlement.asset.path); } /* OV-W3 */
   let finished=false;
   const finish=()=>{ if(finished) return; finished=true; finishLaunchTransaction(tx,success,outcome,pendingCelebration); };
   if(ops.landingSeen){ if(animState){ cancelAnimationFrame(animState.raf); animState.done=null; dismissAnim(); } finish(); } // OV-F3: the player has just landed it; the film does not go back to the launch
@@ -8625,6 +8626,8 @@ const SCENE_DEFS = Object.freeze({
   doctrine: Object.freeze({ id:'doctrine', label:'Doctrine', icon:'⚑', navAlias:'command', layout:'page', viewId:'doctrineView', navId:'tabDoctrine', badgeId:'badgeDoctrine', railId:'outlinerCard', dockOrder:15 }), /* OV-C3.4 */
   fleet: Object.freeze({ id:'fleet', label:'Fleet', icon:'▤', navAlias:'bench', layout:'page', viewId:'fleetView', navId:'tabFleet', badgeId:'badgeFleet', railId:'outlinerCard', dockOrder:16 }), /* OV-C4.1 */
   testing: Object.freeze({ id:'testing', label:'Testing', icon:'🧪', navAlias:'bench', layout:'page', viewId:'testingView', navId:'tabTesting', badgeId:'badgeTesting', railId:'outlinerCard', dockOrder:17 }), /* OV-C4.3 */
+  craft: Object.freeze({ id:'craft', label:'Satellites and probes', icon:'🛰', navAlias:'bench', layout:'page', viewId:'craftView', navId:'tabCraft', badgeId:'badgeCraft', railId:'outlinerCard', dockOrder:18 }), /* OV-W1 */
+  modules: Object.freeze({ id:'modules', label:'Stations and bases', icon:'⬡', navAlias:'bench', layout:'page', viewId:'modulesView', navId:'tabModules', badgeId:'badgeModules', railId:'outlinerCard', dockOrder:19 }), /* OV-W1 */
 });
 const SCENE_TABS = Object.keys(SCENE_DEFS);
 /* Phase 4c: the Station and Base boards share one "Outposts" nav stop (base carries navAlias:'station'); both

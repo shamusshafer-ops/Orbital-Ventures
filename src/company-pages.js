@@ -196,5 +196,8 @@ function renderCompanyPages(){
   else if(t==='doctrine') setHTML($('doctrinePage'),doctrinePageHTML());
   else if(t==='fleet') setHTML($('fleetPage'),fleetPageHTML());
   else if(t==='testing') setHTML($('testingPage'),testingPageHTML());
+  else if(t==='bench') setHTML($('engTabs'),engTabsHTML());
+  else if(t==='craft') setHTML($('craftPage'),craftPageHTML());
+  else if(t==='modules') setHTML($('modulesPage'),modulesPageHTML());
   else if(t==='history'){ setHTML($('historyPage'),historyPageHTML()); const on=historyTab==='programs', el=$('historyPrograms'); if(el) el.classList.toggle('hidden',!on); if(on) renderPrograms(); }
 }

@@ -3,11 +3,11 @@
    launches or advances time, and nothing here is saved. docs/company-redesign/ROUTES.md maps every older route. */
 const NAV_DEPTS=Object.freeze([
   {id:'hq',         label:'Headquarters',    icon:'⌂', key:'1', scene:'command', open:()=>setTab('command'), blurb:'The Cape, what needs you, and what happens next.',
-    also:[['Doctrine',"setTab('doctrine')"]]},
+    also:[['World map: everything you have, live','openWorld()'],['Doctrine',"setTab('doctrine')"]]},
   {id:'commercial', label:'Commercial',      icon:'✍', key:'2', scene:'commercial', open:()=>setTab('commercial'), blurb:'Flight contracts, standing services and the competition.',
     also:[['Contracts, large view','openContractsPopout()'],['Rivals',"setTab('rivals')"]]},
   {id:'engineering',label:'Engineering',     icon:'✎', key:'3', scene:'bench', open:()=>setTab('bench'), blurb:'The Design Bench: rockets, tests, families and failure investigations.',
-    also:[['Testing: what each test would do',"setTab('testing')"],['Fleet: products, rockets and flights',"openFleet()"],['Hangar, full screen','openVehPopout()']]},
+    also:[['Satellites and probes',"setTab('craft')"],['Stations and bases',"setTab('modules')"],['Testing: what each test would do',"setTab('testing')"],['Fleet: products, rockets and flights',"openFleet()"],['Hangar, full screen','openVehPopout()']]},
   {id:'production', label:'Production',      icon:'⚙', key:'4', scene:'production', open:()=>setTab('production'), blurb:'Build orders, assembly bays, engines, parts and materials.',
     pinned:()=>productionStarted(), none:()=>productionStarted()?'':'Nothing ordered yet. Commit a build in Engineering first.'},
   {id:'operations', label:'Operations',      icon:'🚀', key:'5', scene:'operations', open:()=>setTab('operations'), blurb:'Finished rockets, flights under way and craft in orbit.',
@@ -22,7 +22,7 @@ const NAV_DEPTS=Object.freeze([
     pinned:()=>basicTabVisible('station')||basicTabVisible('base'), none:()=>Object.keys(state.facilities||{}).some(facilityBuilt)?'':'Nothing built yet. Crewed Orbit unlocks the first station. You can plan one now.',
     also:[['Orbital station',"setTab('station')"],['Surface base',"setTab('base')"]]},
   {id:'solar',      label:'Solar System',    icon:'☉', key:'m', scene:'map', open:()=>setTab('map'), blurb:'Routes, launch windows and tracking stations.',
-    pinned:()=>basicTabVisible('map'), also:[['Earth and launch sites','openEarthPopout()']]},
+    pinned:()=>basicTabVisible('map'), also:[['World map: everything you have, live','openWorld()'],['Earth and launch sites','openEarthPopout()']]},
   {id:'history',    label:'Company History', icon:'▤', key:'', scene:'history', open:()=>openHistoryRecord(), blurb:'Firsts, losses, newspapers and the long record.',
     pinned:()=>historyStarted(), none:()=>historyStarted()?'':'No history yet. Your first flight starts it.',
     also:[['Programs and ambition','openPrograms()']]},

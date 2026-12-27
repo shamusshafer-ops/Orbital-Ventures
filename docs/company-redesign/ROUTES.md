@@ -44,6 +44,8 @@ Rivals and Doctrine have no department in the design. They live here: Rivals und
 | `doctrine` | New in OV-C3.4: company doctrine and what each does to the job in hand | — | — | Headquarters |
 | `fleet` | New in OV-C4.1: products with their revisions, rockets, flights and earnings; drawings; retired types. Also opened from Operations, the bench and payments in Finance | — | — | Engineering |
 | `testing` | New in OV-C4.3: engine stand, tests before launch, investigations and research for one flight, with rehearsal apart; what is proven | — | — | Engineering |
+| `craft` | New in OV-W1: the second tab of Engineering. Every satellite job and probe, what each asks for, your design for it, and the research still to come | — | — | Engineering |
+| `modules` | New in OV-W1: the third tab of Engineering. Outposts, your own modules, ready-made modules, and the research still to come | — | — | Engineering |
 
 The keys above are from before OV-C2.2; the sidebar's keys are in `src/departments.js`.
 
@@ -59,6 +61,7 @@ Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `
 | `prod` | Production | Production *(moved in OV-C2.3)* | Production |
 | `rnd` | R&D Lab | R&D | Research |
 | `personnel` | Personnel | Personnel *(moved in OV-C2.6)* | Personnel |
+| `track` | Tracking *(new in OV-W2)* | The world map | Headquarters |
 | `infra` | Orbital Ops | Infrastructure *(moved in OV-C2.6)* | Infrastructure |
 | `map` | Solar System | Solar System | Solar System |
 | `rivals` | Rivals | Rivals page | Commercial |
@@ -79,6 +82,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openDrawing` | A saved design, on the bench | Engineering |
 | `openRevisionCompare` | One product's page, at its design comparison | Engineering |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
+| `openWorld` | The world map (OV-W2): everything the company has, where it really is, from the Cape to the planets, on one clock. A craft is flown from it, and closing that comes back to it | Headquarters: the Tracking building, the World map button; Solar System |
 | `openOrbit` | Flies or watches one craft in orbit round the Earth, from its own orders page or the registry (OV-P4d) | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showQuietAsk` | An engineer's one question about a small probe (OV-C6.5) | Headquarters, from Needs you |

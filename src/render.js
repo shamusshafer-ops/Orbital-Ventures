@@ -1579,6 +1579,7 @@ function buildingGlyph(key){
       const built=Object.keys(state.facilities||{}).filter(facilityBuilt).length;
       return built?{state:'ok', label:built+' facilit'+(built===1?'y':'ies')+' online'}:{state:'idle', label:'No facilities'};
     }
+    case 'track': { const n=worldThings().filter(x=>x.group==='orbit'||x.group==='way').length; return n?{state:'active',label:trackStatus()}:{state:'idle',label:'Nothing up there yet'}; }
     case 'map': {
       if(state.committedWindow && state.committedWindow.abs-absDay()<=45) return {state:'attention', label:'Committed launch window imminent'};
       const infl=(state.activeFlights||[]).length; // in-flight tracking, if present
@@ -1617,6 +1618,7 @@ function siteBuildings(){
      status: (state.staff||[]).length?`${state.staff.length} hired · ${fM(monthlyPayroll())}/mo`:'unstaffed', planned:false},
     {key:'infra', icon:'▣', name:'Orbital Ops', tab:'infra', act:"setTab('sites')",
      status: builtFac?`${builtFac} facilit${builtFac===1?'y':'ies'} · +${fM(totalFacilityIncome())}/mo`:'no facilities', planned:false},
+    {key:'track', icon:'📡', name:'Tracking', tab:'map', act:'openWorld()', status:trackStatus(), planned:false},
     {key:'map', icon:'🪐', name:'Solar System', tab:'map', status:'plan & track missions', planned:false},
     {key:'rivals', icon:'◆', name:'Rivals', tab:'rivals', act:"setTab('rivals')", status:`threat: ${threatTxt}`, planned:false},
     {key:'doctrine', icon: state.doctrine?DOCTRINES[state.doctrine].icon:'⚑', name:'Doctrine', act:"setTab('doctrine')",
@@ -1651,7 +1653,8 @@ const ISO_BUILDINGS=[
   {key:'prod',      gx:5.15, gy:0.55, fw:1.6, fd:1.0, h:36, type:'prod',     tint:'#5a626a'},
   {key:'personnel', gx:0.4, gy:1.9, fw:1.0, fd:1.3, h:46, type:'admin',    tint:'#aab2b8'},
   {key:'mission',   gx:2.4, gy:2.4, fw:1.1, fd:1.1, h:70, type:'control',  tint:'#2c3640'},
-  {key:'infra',     gx:4.1, gy:3.1, fw:1.2, fd:1.2, h:24, type:'dishes'},
+  {key:'track',     gx:4.1, gy:3.1, fw:1.2, fd:1.2, h:24, type:'dishes'}, /* OV-W2: the big dishes are the way to the world map */
+  {key:'infra',     gx:2.85, gy:3.95, fw:1.1, fd:0.9, h:44, type:'lab',      tint:'#46525c'},
   {key:'map',       gx:1.6, gy:3.7, fw:1.0, fd:1.0, h:48, type:'dome'},
   {key:'pad',       gx:6.2, gy:3.4, fw:1.3, fd:1.3, h:155, type:'pad'},
 ];
@@ -2746,7 +2749,7 @@ function cape3dEarthMaterial(kmPerUnit,opaque){
         vec3 ground=day*sunCol*(lit*1.08+.012)*(1.0-c*.38);
         if(uShellOn>.5) ground*=1.0-ovCloudCover(normalize(vObjPos),uShellSeed,uShellCover)*.32; /* the weather layer's shade on the ground */
         vec3 H=normalize(L+V); float nh=max(dot(N,H),0.0);
-        ground+=vec3(1.0,.93,.80)*(pow(nh,220.0)*2.6+pow(nh,14.0)*.10)*ocean*(1.0-c)*lit;
+        ground+=vec3(1.0,.93,.80)*(pow(nh,220.0)*2.6+pow(nh,14.0)*.10)*(.12+.88*uDetail)*ocean*(1.0-c)*lit; /* a glint fills a small part of the sea, so from far off it is faint */
         vec3 col=mix(ground,vec3(.97,.98,1.0)*sunCol*(lit*1.12+.015),c*.93);
         if(uNightOn>.5){ vec3 nl=max(texture2D(uNight,vUv).rgb-vec3(.035,.035,.07),0.0); col+=nl*nl*9.0*vec3(1.0,.82,.55)*smoothstep(.06,-.16,ndl)*(1.0-c*.85); }
         float f=pow(1.0-max(dot(N,V),0.0),3.0); vec3 atm=vec3(.24,.48,.95)*smoothstep(-.3,.35,ndl);
@@ -5628,7 +5631,7 @@ function renderCCCenter(){
       $('ccCenter').innerHTML=`<div class="card cc-hero-card">
         <div class="cc-hero-head">
           <div class="cc-panel-h" style="margin:0">Cape Canaveral — click a building to drill in</div>
-          <button class="btn ghost" onclick="openCCPopout()" title="Pop out — large 3D view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
+          <button class="btn ghost" onclick="openWorld()" title="The live world map: every craft, site and planet" style="font-size:12px;padding:3px 9px;margin-right:6px">World map</button><button class="btn ghost" onclick="openCCPopout()" title="Pop out — large 3D view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
         </div>
         <div class="ccscene-wrap" id="ccSceneWrap">
           <div id="ccZoom">
@@ -5655,7 +5658,7 @@ function renderCCCenter(){
       $('ccCenter').innerHTML=`<div class="card cc-hero-card">
         <div class="cc-hero-head">
           <div class="cc-panel-h" style="margin:0">Cape Canaveral — click a building to drill in</div>
-          <button class="btn ghost" onclick="openCCPopout()" title="Pop out — large pan/zoom view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
+          <button class="btn ghost" onclick="openWorld()" title="The live world map: every craft, site and planet" style="font-size:12px;padding:3px 9px;margin-right:6px">World map</button><button class="btn ghost" onclick="openCCPopout()" title="Pop out — large pan/zoom view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
         </div>
         <div class="ccscene-wrap" id="ccSceneWrap">
           <div id="ccZoom">
@@ -5677,7 +5680,7 @@ function renderCCCenter(){
   $('ccCenter').innerHTML=`<div class="card cc-hero-card">
     <div class="cc-hero-head">
       <div class="cc-panel-h" style="margin:0">Cape Canaveral — click a building to drill in</div>
-      <button class="btn ghost" onclick="openCCPopout()" title="Pop out — large pan/zoom view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
+      <button class="btn ghost" onclick="openWorld()" title="The live world map: every craft, site and planet" style="font-size:12px;padding:3px 9px;margin-right:6px">World map</button><button class="btn ghost" onclick="openCCPopout()" title="Pop out — large pan/zoom view + venture summary (Esc/Enter to close)" style="font-size:12px;padding:3px 9px">⤢ Pop out</button>
     </div>
     <div class="ccscene-wrap">
       <canvas id="ccScene" class="ccscene" width="900" height="420"></canvas>

@@ -719,6 +719,7 @@ function updateFlight3DSession(snapshot){
   }catch(e){ flight3dHandoffToFallback(s,e); return false; }
 }
 function endFlight3DSession(){
+  flyOnDrop();
   const s=flight3dSession; flight3dSession=null; setFlightMap(false); clearFlight3DDecision(); clearFlight3DReadout(); clearFlightOrbitHud(); clearFlightAltitude(); const host=$('flight3dHost'), fallback=$('flightZoom'); if(host) host.style.display='none'; if(fallback) fallback.style.visibility='';
   if(!s||typeof cape3d==='undefined'||!cape3d) return false;
   if(!s.handedOff) cape3dExitFlightPresentation();

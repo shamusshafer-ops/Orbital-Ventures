@@ -48,7 +48,7 @@ check('Three-less harness cannot start the dormant 3D Cape', cape3dAvailable()==
   const ds=capeFacilityDescriptors(), plan=cape3dSitePlan(ds,CAPE3D_COAST_X), stalls=k=>plan.lots.filter(l=>l.key===k&&!l.truck).reduce((n,l)=>n+l.stalls,0);
   check('every staffed building gets the stalls its size and purpose call for', ds.filter(d=>CAPE3D_PARKING_RATE[d.type]).every(d=>stalls(d.key)===cape3dParkingStalls(d)));
   const by=k=>ds.find(d=>d.key===k);
-  check('an office block parks far more cars than the dish farm', cape3dParkingStalls(by('personnel'))>5*cape3dParkingStalls(by('infra')));
+  check('an office block parks far more cars than the dish farm', cape3dParkingStalls(by('personnel'))>5*cape3dParkingStalls(by('track')));
   check('lots are real bays: two stall rows per aisle', plan.lots.filter(l=>!l.truck).every(l=>l.bays>=1&&l.stalls<=l.bays*2*l.perRow));
   check('manufacturing and production get truck aprons', ['mfg','prod'].every(k=>plan.lots.some(l=>l.key===k&&l.truck)));
   const F=plan.farm, pad=by('pad');

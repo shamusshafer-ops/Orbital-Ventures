@@ -86,7 +86,7 @@ const CRAFT_ASKS=.1, craftJob=m=>{ const j=CRAFT_JOBS[craftKey(m)]; return j?m.s
 /* The design that flies on this mission, or null for the customer's own. */
 function craftOf(m){ const k=craftKey(m); if(!k) return null; const now=state.craftNow; return now&&now.key===k?now.design:(state.crafts||{})[k]||null; }
 const craftCopy=d=>JSON.parse(JSON.stringify(d));
-function craftKeep(m,d){ const k=craftKey(m); if(!k) return; state.crafts=Object.assign({},state.crafts); if(d) state.crafts[k]=craftCopy(d); else delete state.crafts[k]; state.craftNow=null; }
+function craftKeep(m,d){ const k=craftKey(m); if(!k) return; state.crafts=Object.assign({},state.crafts); if(d) state.crafts[k]=craftCopy(d); else delete state.crafts[k]; if(state.craftNow&&state.craftNow.key===k) state.craftNow=null; }
 const craftSpec=m=>{ const k=craftKey(m); return k?{key:k,design:craftOf(m)}:null; }; // frozen with an order
 
 /* --- where things are --- */
@@ -139,7 +139,7 @@ function craftFacts(d,job){
 }
 /* Folding parts, and what may happen to each. */
 const craftSticks=(d,p)=>(CRAFT_PARTS[p.def].sticks||0)*(d.tested?.35:1);
-const craftCover=m=>m&&!m.crew?curParts().fairing:'standard';
+const craftCover=m=>m&&!m.crew&&!m.stand?curParts().fairing:'standard';
 function craftBare(d,f,cover){ return cover==='none'||f.wide>CRAFT_COVER[cover]+.001; } // not covered on the way up
 const craftOdds=(d,bare)=>1-d.parts.reduce((n,p)=>n*Math.pow(1-craftSticks(d,p)-(bare&&CRAFT_PARTS[p.def].fold?.2:0),p.n),1);
 /* What went wrong on the way up: one copy lost for each unlucky draw. */

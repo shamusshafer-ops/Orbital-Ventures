@@ -35,8 +35,6 @@ function ocPathOf(a){
 function ocThing(id){ if(String(id).startsWith('site:')){ const f=facilityById(id.slice(5)); return f&&facilityBuilt(f.id)?{id,name:f.name,kind:'station',path:Object.assign({t:0},ocPlaced(FM_RE+400000,0,Math.sqrt(FM_MU/(FM_RE+400000)),28.5,0,200))}:null; } const a=orbitAssetById(id); return a?{id,name:a.name,kind:a.kind,path:ocPathOf(a),asset:a}:null; }
 const ocThingAt=(x,t)=>ocAt(x.path,t-x.path.t);
 const ocThings=me=>orbitAssetList().filter(a=>a.id!==me&&a.bodyId==='earth').map(a=>a.id).concat(FACILITY_DEFS.filter(f=>f.body==='earth'&&facilityBuilt(f.id)).map(f=>'site:'+f.id)).map(ocThing).filter(Boolean);
-/* The orbit a launch really ended in, for a craft it leaves there. */
-function ocFromLaunch(m,ctx,id){ try{ const ph=handPhysics(ctx)||handPhysicsFor(ctx), P=cape3dTrajectoryPlan(ph,{isOrbital:true,reqDv:m.reqDv||0}), o=P&&P.orbit; if(!o||!fmConic(o.r,o.vr,o.vh)||fmConic(o.r,o.vr,o.vh).peri<FM_RE+OC_AIR*1000) return null; return Object.assign({t:ocNow()},ocPlaced(o.r,o.vr,o.vh,m.orbitDeployment&&m.orbitDeployment.orbit.inclination||28.5,0,ocHash(id)*360)); }catch(e){ return null; } }
 /* Two craft that are joined, or side by side, go the same way. */
 function ocTogether(a,b){ if(!b.path) b.path=plainRecord(ocPathOf(b)); a.path=plainRecord(b.path); a.orbit=Object.assign({},b.orbit); }
 
