@@ -17,7 +17,7 @@ function modInScene(md,ground,dead){
 /* On the rocket, folded, in place of a plain box. */
 /* The module of your own that this flight delivers. */
 const modCargo=m=>{ const d=m&&m.deliverModule&&ownModuleDef(m.deliverModule.modId); return d?d.design:null; };
-function modOnRocket(d,room,tall){ const k=partMat(d.mat), G=craftMesh(Object.assign({},d,{parts:d.parts.filter(p=>p.on!=='in')}),false,_modScene[k]||(_modScene[k]=craftMats(k))), B=MOD_BODIES[d.body]; G.scale.setScalar(Math.min(room/((B.squeeze||B.wide)+.6),tall/B.h)); return G; }
+function modOnRocket(d,room,tall,unit){ const k=partMat(d.mat), G=craftMesh(Object.assign({},d,{parts:d.parts.filter(p=>p.on!=='in')}),false,_modScene[k]||(_modScene[k]=craftMats(k))), B=MOD_BODIES[d.body]; G.scale.setScalar(unit||Math.min(room/((B.squeeze||B.wide)+.6),tall/B.h)); return G; }
 
 let modShopGroup='Hull';
 const MOD_SHOP={act:'Module design',size:3,base:0,many:def=>/wing|panel|bumper|soil/.test(def)?2:1,keep:(S,d)=>{ state.modDraft={design:d,id:S.id,name:S.name,fid:S.fid,at:S.at,of:S.of}; },

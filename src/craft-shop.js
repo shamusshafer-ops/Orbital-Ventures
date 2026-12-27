@@ -16,7 +16,7 @@ function craftPartGeos(d,p,open){ if(p.on==='in') return modRackGeos(d,p); retur
 function craftMesh(d,open,mats){ const G=new THREE.Group(), add=(g,frame,uid)=>{ const o=new THREE.Mesh(g,frame?mats.frame:mats.base); o.castShadow=o.receiveShadow=true; o.userData={uid}; G.add(o); }; add(landGeo(craftKitArt().parts[!open&&craftKitArt().parts[d.body+'_fold']?d.body+'_fold':d.body]),true,null); for(const p of d.parts) if(open||p.on!=='in'||!bodyOf(d.body).squeeze) for(const [g,uid] of craftPartGeos(d,p,open)) add(g,partOf(p.def).of==='frame',uid); return G; }
 const _craftFlight={};
 /* Under the nose cover, or in orbit once it is off: fitted to the drawn rocket. */
-function craftOnRocket(d,open,room,tall){ if(!craftKitArt()) return null; if(MOD_BODIES[d.body]) return modOnRocket(d,room,tall); const k=partMat(d.mat), G=craftMesh(d,open,_craftFlight[k]||(_craftFlight[k]=craftMats(k))), f=craftFacts(d,CRAFT_JOBS.first_sat), s=Math.min(room/Math.max(.6,f.wide),tall/Math.max(.9,f.tall)); G.scale.setScalar(s); return G; }
+function craftOnRocket(d,open,room,tall,unit){ if(!craftKitArt()) return null; if(MOD_BODIES[d.body]) return modOnRocket(d,room,tall,unit); const k=partMat(d.mat), G=craftMesh(d,open,_craftFlight[k]||(_craftFlight[k]=craftMats(k))), f=craftFacts(d,CRAFT_JOBS.first_sat), s=Math.min(room/Math.max(.6,f.wide),tall/Math.max(.9,f.tall)); G.scale.setScalar(unit||s); return G; }
 
 /* --- opening it --- */
 let craftShop=null, craftShopGroup='Body';

@@ -10,7 +10,7 @@ const CRAFT_BODIES={
   body_drum:{name:'Drum',r:()=>.55,wide:.55,h:.8,span:[.03,.77],top:.45,topY:.8,mass:.055,cost:.25,shed:110,room:14,about:'Meant to spin, which keeps it steady for nothing.',spin:.42},
   body_box:{name:'Box',r:landBoxR(.5,.5,.5),wide:.6,h:1.2,span:[.03,1.17],top:.5,topY:1.2,mass:.10,cost:.45,shed:170,room:22,about:'Flat sides that take almost anything.'},
   body_frame:{name:'Open frame',r:()=>.8,wide:.8,h:1.5,span:[.05,1.45],top:.7,topY:1.5,mass:.13,cost:.8,shed:300,room:30,research:'balloon_tanks',about:'Struts with the works in the middle. Light for its size.'},
-  body_big:{name:'Large bus',r:landBoxR(.95,.95,.95),wide:1.12,h:2.4,span:[.05,2.35],top:.95,topY:2.4,mass:.42,cost:2.2,shed:700,room:44,research:'heavy_booster',about:'Room for the biggest instruments. Needs the extended nose cover.'}};
+  body_big:{name:'Large bus',r:landBoxR(.95,.95,.95),wide:1.12,h:2.4,span:[.05,2.35],top:.95,topY:2.4,mass:.42,cost:2.2,shed:700,room:44,research:'heavy_booster',about:'Room for the biggest instruments. Needs a wide fairing.'}};
 /* use and make in watts. work: how much of `gives`. aim: how steady it must be held. data: what it has to send. sticks: the chance one fails to unfold. out: how far it stands off, folded. months: how long it lasts. */
 const CRAFT_PARTS={
   cells:{of:'plain',name:'Cell patch',group:'Power',on:['side'],w:.34,h:.34,out:.02,mass:.003,cost:.03,make:9,about:'Solar cells glued to the skin. Nothing to go wrong.'},
@@ -76,7 +76,7 @@ const SUN_PROBES={
   jupiter:{name:'Jupiter Flyby',place:'Jupiter',need:4,months:26,days:640,far:80,sun:.037,rays:3,sci:48,rep:46,pay:28,research:'high_gain_antenna',legs:[['Trans-Jupiter Injection',6300]],blurb:'Past the giant and its moons, through the worst radiation there is.'},
   saturn:{name:'Saturn Orbiter',place:'Saturn',need:5,months:52,days:1250,far:120,sun:.011,rays:1.4,sci:70,rep:66,pay:42,research:'gravity_assist_planning',legs:[['Trans-Saturn Injection',7300],['Saturn Orbit Insertion',700]],blurb:'The rings, close up, for as long as it lasts.'}};
 for(const [id,g] of Object.entries(SUN_PROBES)) CRAFT_JOBS['probe_'+id]={gives:'sci',need:g.need,months:g.months,fee:0,far:g.far,dark:0,rays:g.rays||1.3,sun:g.sun,deep:true};
-const CRAFT_COVER={standard:1.0,heavy:1.62}, CRAFT_MAX=44, CRAFT_TEST=.16; // radius inside the nose cover; the unfolding test, as a share of the price
+const CRAFT_COVER={standard:1.0,heavy:1.62}, CRAFT_MAX=44, CRAFT_TEST=.16; // how wide "Design it for me" likes to stay; the unfolding test, as a share of the price
 const CRAFT_BRAIN=[14,32,56,100]; // months the electronics last, by generation
 
 /* --- whose satellite? --- */
@@ -140,7 +140,7 @@ function craftFacts(d,job){
 /* Folding parts, and what may happen to each. */
 const craftSticks=(d,p)=>(CRAFT_PARTS[p.def].sticks||0)*(d.tested?.35:1);
 const craftCover=m=>m&&!m.crew&&!m.stand?curParts().fairing:'standard';
-function craftBare(d,f,cover){ return cover==='none'||f.wide>CRAFT_COVER[cover]+.001; } // not covered on the way up
+function craftBare(d,f,cover){ return cover==='none'; } // not covered on the way up
 const craftOdds=(d,bare)=>1-d.parts.reduce((n,p)=>n*Math.pow(1-craftSticks(d,p)-(bare&&CRAFT_PARTS[p.def].fold?.2:0),p.n),1);
 /* What went wrong on the way up: one copy lost for each unlucky draw. */
 function craftLuck(d,seed,bare){
@@ -156,7 +156,7 @@ function craftWarnings(d,job,cover){
   if(f.dim) w(true,'It goes dead in the Earth\'s shadow. It needs more battery.'); if(aims.length) w(f.steady<.7*CRAFT_PARTS[aims[0].def].aim,`Not held steady enough for: ${CRAFT_PARTS[aims[0].def].name.toLowerCase()}.`); if(f.data&&!f.link) w(true,'It has no radio, so nobody will hear it.'); else if(f.sent<1&&f.ratio<1.05) w(f.sent<.6,`The radio can send only ${Math.round(f.sent*100)}% of what it sees from there.`);
   if(f.raw&&f.ratio<.985) w(f.ratio<.35,f.ratio<.35?`Far short of what they asked for. They will not take it.`:`It does ${Math.round(f.ratio*100)}% of what they asked for, and pays less.`); if(f.hot>1) w(true,`It runs hot: ${Math.round(f.use)} watts, and it can lose ${Math.round(f.shed)}.`); if(f.cold) w(true,'It will freeze so far from the Sun. It needs heaters or an atomic battery.');
   if(f.life<job.months&&f.make>0) w(true,`It lasts about ${craftMonths(f.life)}, and the job needs ${craftMonths(job.months)}: ${f.first.text.replace(/ (ran|wore|faded|killed|dragged|overheated|froze)/,(t,v)=>' '+({ran:'runs',wore:'wears',faded:'fade',killed:'kills',dragged:'drags',overheated:'overheats',froze:'freezes'})[v])}.`);
-  if(cover){ if(cover==='none') w(craftHas(d,'fold').length>0,'No nose cover: the wind may tear off anything that folds.'); else if(f.wide>CRAFT_COVER[cover]+.001) w(true,cover==='standard'&&f.wide<=CRAFT_COVER.heavy?'Too wide for the standard nose cover. Fit the extended one, or the wind may tear parts off.':'Too wide for any nose cover. The wind may tear parts off.'); }
+  if(cover){ if(cover==='none') w(craftHas(d,'fold').length>0,'No nose cover: the wind may tear off anything that folds.'); }
   const odds=craftOdds(d,cover?craftBare(d,f,cover):false); if(odds>.005) w(false,`${Math.round(odds*100)}% chance that something fails to unfold.${d.tested?'':' A test on the ground cuts that.'}`); return W.sort((a,b)=>b.bad-a.bad);
 }
 

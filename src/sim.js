@@ -5358,9 +5358,11 @@ function missionMassManifest(m){
 }
 /* OV-P2: the cover over the cargo weighs something too, more over a bigger cargo (about what real ones do). A flight to orbit drops it in thin air. A short hop wears only a light nose cone. */
 const COVER_SHARE={standard:.08,heavy:.12};
-function coverMass(m,load){ return m&&!(m.crew>0)&&!m.tanker&&missionReachesOrbit(m)?Math.round((COVER_SHARE[curParts().fairing]||0)*load*1000)/1000:0; }
+/* OV-W5b: a cover bigger or smaller than the rocket's own weighs that much more or less, but never less than .55 of it. */
+const coverOn=m=>!!(m&&!(m.crew>0)&&!m.tanker&&missionReachesOrbit(m)), coverLeast=.55;
+function coverMass(m,load){ if(!coverOn(m)) return 0; const c=(COVER_SHARE[curParts().fairing]||0)*load; return c?Math.round(Math.max(c*coverLeast,c+coverMore(m))*1000)/1000:0; }
 /* The cover's part of a launch weight that already holds it. */
-function coverIn(m,all){ const k=coverMass(m,1); return k?Math.max(0,all-partsExtraMass(m)-(state.rider||0))*k/(1+k):0; }
+function coverIn(m,all){ const k=coverOn(m)?COVER_SHARE[curParts().fairing]||0:0, at=Math.max(0,all-partsExtraMass(m)-(state.rider||0)), more=k?coverMore(m):0; return !k?0:!more?at*k/(1+k):Math.max(at*k*coverLeast/(1+k*coverLeast),(at*k+more)/(1+k)); }
 function lvPayload(m){
   // what the launch vehicle must loft to LEO
   if(m&&m.tanker) return inSpaceWet(state.transfer)+partsExtraMass(m); // the tank itself is the cargo
@@ -6338,7 +6340,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed)+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
+  buildCost+=partsBuildCost(crewed)+coverCost(m)+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
@@ -6383,10 +6385,10 @@ function flightPhysicsSpec(m, vehicle, flown){
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
   /* OV-P2: what the flight model also needs: the nose, what is fixed outside, the cover's weight and the pad's push */
   const goal=subGoal(m), orbit=m?{nose:m.crew>0?'crew':fairing==='none'&&designHasNose(m)?'standard':fairing,side:(outStages()||[]).map(t=>Math.round(t.drag*1e4)/1e4),fairingMass:goal||m.crew>0?0:(fairingPart().mass||0)+coverIn(m,v.payload),spin:padSpin(m)}:null;
-  const spec=Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit,goal?{goal}:null);
+  const spec=Object.assign({payload:v.payload,liftoff:v.liftoff,stages,boosters,fairing},cutoff?{cutoff}:null,orbit,goal?{goal}:null); if(m&&!(m.crew>0)){ const k=coverDrag(m); if(k!==1) spec.noseK=k; } // OV-W5b
   if(goal&&flown&&(flown.thrustK||flown.ispK)) spec.kick=subPath(flightPhysicsSpec(m,v,{}),goal).kick; // a weak engine does not know it is weak: it flies the turn that was planned
   const body=m&&!orbitSketch&&!steerBlind?steerBody(m,spec):null; if(body){ spec.body=body; if(spec.kick) spec.kick=bodyKick(flightPhysicsSpec(m,v,{}),goal); }
-  if(flown&&flown.day&&body) spec.day=flown.day; return spec;
+  if(flown&&flown.day&&body) spec.day=flown.day; { const c=coverDrawn(m); if(c) spec.cover=c; } return spec;
 }
 // #37 Max-Q structural check: the real peak dynamic pressure (kPa) THIS vehicle experiences flying
 // THIS mission's ascent, from the same integrated trajectory the 3D flight uses (drag/thrust/gravity-
@@ -7616,6 +7618,7 @@ function rehearsalHTML(m){
 
 /* ---------- launch ---------- */
 function canLaunch(v,m,sim,prebuilt,frozenDockingBuild){
+  if(!prebuilt){ const why=coverWhy(m); if(why) return {ok:false,why,reason:'CARGO_TOO_BIG'}; } // OV-W5b: a finished rocket fitted when it was ordered
   if(m.stationVisit&&m.stationVisit.kind==='crew_rotation'){
     const crewId=state.assignedAstronaut;
     if(!crewId||!staffRecord(crewId)) return {ok:false,why:'Assign the replacement astronaut who will fly to the station.'};
@@ -9090,7 +9093,7 @@ function renderParts(){
   el.innerHTML=`<h2>🔧 Performance Parts</h2>
     ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material (structure σ) · odds with each'})}
     ${group('avionics', AVIONICS, p.avionics, {label:'Avionics / guidance · odds with each'})}
-    ${group('fairing', FAIRINGS, p.fairing, {label:'Payload fairing', note:crewed?`<div class="dim" style="font-size:12px;color:var(--warn)">Crewed flight — flies a capsule; fairing choice is ignored this mission.</div>`:''})}`;
+    ${group('fairing', FAIRINGS, p.fairing, {label:'Payload fairing', note:crewed?`<div class="dim" style="font-size:12px;color:var(--warn)">Crewed flight — flies a capsule; fairing choice is ignored this mission.</div>`:coverNote(m)})}`;
 }
 function renderLivery(){
   const el=$('liveryCard'); if(!el) return;

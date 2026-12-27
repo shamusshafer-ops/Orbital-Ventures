@@ -7,7 +7,7 @@ const JET_PUSH=110, FIN_TURN=20, SKIN_TOUGH=320; // N for a jet on a stage one m
 function steerBody(m,spec){
   const l=outLayout(m), H=l&&l.hulls; if(!H||H.length!==spec.stages.length) return null; const items=l.items, last=H.length-1, bst=items.find(t=>t.kind==='booster'), swing=id=>((ENGINES[id]||{}).swing||0)*Math.PI/180, crew=m&&m.crew>0;
   const engAt=i=>items.filter(t=>t.kind==='engine').sort((a,b)=>a.y-b.y)[i], hulls=H.map((h,i)=>{ const s=spec.stages[i], e=ENGINES[s.engine]||{}, at=engAt(i); return {y0:h.y0,H:h.H,D:h.D,foot:at?at.y+at.h*.6:Math.max(0,h.y0-h.D*.5),eng:(e.mass||0)*600*s.count,swing:swing(s.engine),roll:s.count>1||!!e.vanes}; });
-  const top=l.height, head=H[last].y0+H[last].H, noseD=H[last].D, tail=Math.max(1,...outStock(l).map(p=>p.k)), all=outSpread(state.outside?state.outside.parts:outStock(l),H), mount=t=>(t.d.hold*Math.pow(t.s,2.4)+all.filter(e=>e.d.brace&&e.p.st===t.p.st&&hullTurn(e.a,t.a)<12&&Math.abs(e.y-t.y)<t.h/2).reduce((n,e)=>n+e.d.brace*Math.pow(e.s,2.4),0))*1000*FM_G0, parts=all.map(p=>({st:p.p.st,y:p.Y,a:Math.PI-p.a*Math.PI/180,r:Math.hypot(p.x,p.z),kg:outShell(p)*1000,fuel:outFuel(p)*1000,push:(p.d.push||0)*1000*p.s*p.s,jets:p.d.jets?JET_PUSH*p.s*p.s:0,spin:!!p.d.spin,
+  const top=l.height, head=H[last].y0+H[last].H, noseD=l.cover?l.cover.r*2:H[last].D, tail=Math.max(1,...outStock(l).map(p=>p.k)), all=outSpread(state.outside?state.outside.parts:outStock(l),H), mount=t=>(t.d.hold*Math.pow(t.s,2.4)+all.filter(e=>e.d.brace&&e.p.st===t.p.st&&hullTurn(e.a,t.a)<12&&Math.abs(e.y-t.y)<t.h/2).reduce((n,e)=>n+e.d.brace*Math.pow(e.s,2.4),0))*1000*FM_G0, parts=all.map(p=>({st:p.p.st,y:p.Y,a:Math.PI-p.a*Math.PI/180,r:Math.hypot(p.x,p.z),kg:outShell(p)*1000,fuel:outFuel(p)*1000,push:(p.d.push||0)*1000*p.s*p.s,jets:p.d.jets?JET_PUSH*p.s*p.s:0,spin:!!p.d.spin,
     fin:p.d.fin?{slope:FIN_FLAT(p.d.fin,p.p.k)*Math.PI/4*H[p.p.st].D**2,area:(p.d.fin[0]+p.d.fin[1])/2*p.d.fin[2]*p.s*p.s,move:p.d.move?FIN_TURN*Math.min(1.2,p.d.move)*Math.PI/180:0,tol:p.d.tol*1000,lim:p.d.tol*1000/outBig(p,tail)}:0,what:outName(p.d,1),mount:p.d.fuel?mount(p):0,tough:p.d.fin||p.d.fuel||p.d.rib||p.d.low||p.d.brace?0:SKIN_TOUGH*1000}));
   const ribs=parts.length?all.filter(p=>p.d.rib).length:0;
   const fine=o=>JSON.parse(JSON.stringify(o,(k,x)=>typeof x==='number'?Math.round(x*1e5)/1e5:x));
@@ -18,7 +18,7 @@ function steerBody(m,spec){
 /* --- one flight of the body for each rocket, kept --- */
 let steerRough=0; // the designer looks over many rockets with a roughly set turn, and tunes only the one it picks
 const bodySeen=new Map(), bodyKeep=(key,make)=>{ if(bodySeen.has(key)) return bodySeen.get(key); const x=make(); bodySeen.set(key,x); if(bodySeen.size>2000) bodySeen.delete(bodySeen.keys().next().value); return x; };
-const bodyKey=(p,goal)=>JSON.stringify([p.payload,p.stages,p.boosters,p.nose||p.fairing,p.side,p.fairingMass,p.spin,p.body,goal]);
+const bodyKey=(p,goal)=>JSON.stringify([p.payload,p.stages,p.boosters,p.nose||p.fairing,p.noseK,p.side,p.fairingMass,p.spin,p.body,goal]);
 const bodyKm=(goal,f)=>Math.max(0,goal.far?f.range:f.apex)/1000;
 /* The planned turn, set for how this body really flies. */
 function steerPlan(p,goal){ return bodyKeep((steerRough?'rough':'turn')+bodyKey(p,goal),()=>{
