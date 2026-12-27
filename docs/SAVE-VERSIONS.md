@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v121 — OV-W5c how the lander comes out
+
+`parts.release` is the choice for a robot lander: `spin` or `jets`; missing means springs. It travels in every order's `parts` and in `hardwareConfig().release`. A Moon flight keeps `ctx.moon.release` (`springs`, `spin`, `jets` or `pull`), `bot`, `seat` and `side` (metres from the ship to its lander), and a crewed one the moment `pull` in `ctx.moon.ev`, with `hand` when the player docked. `flight.ship` gained `rel` and `last` (the last rocket stage, seen behind the ship). A flight without them shows its lander on the nose from the start, as before.
+
 ## v120 — OV-W5b fairings with a real size
 
 `parts.size` is the fairing's size: `{d, l, nose, id}`, metres across, metres of straight part, `ogive`, `cone` or `blunt`, and the ready size it is (`COVER_SIZES` in `src/fairing.js`; no `id` means made to order). Missing means it follows the rocket, as before. It travels in every order's `parts` and, for a flown design, in `hardwareConfig().size`.

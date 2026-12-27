@@ -14,10 +14,10 @@ const LANDER_BASES={
 const landBoxR=(f,b,s)=>a=>{ const c=Math.cos(a*Math.PI/180), q=Math.sin(a*Math.PI/180); return Math.min((c>=0?f:b)/Math.max(1e-6,Math.abs(c)),s/Math.max(1e-6,Math.abs(q))); };
 /* use: kWh a day. stores: days of oxygen, CO2 cleaning and water for the crew. stay: the longest it can be lived in, in days. */
 const LANDER_CABINS={
-  cabin_std:{name:'Closed cabin',for:'crew',dry:0,cost:0,mid:3.15,use:15,stores:3,stay:4,span:[3.35,5.3],deck:.95,top:5.76,r:landBoxR(1.72,1.98,1.38),about:'Supplies for 3 days. Too cramped for more than 4.'},
-  cabin_open:{name:'Open deck',for:'crew',dry:-1.1,cost:-1.0,mid:2.75,use:14,stores:1.3,stay:1,risk:1.3,span:[3.3,3.85],deck:1.0,top:3.98,r:()=>1.58,research:'orbital_eva',about:'Crew stand in their suits. 1.1 t lighter, but one day at most and more risk to them.'},
+  cabin_std:{name:'Closed cabin',for:'crew',dry:0,cost:0,mid:3.15,port:[-.5,5.99],use:15,stores:3,stay:4,span:[3.35,5.3],deck:.95,top:5.76,r:landBoxR(1.72,1.98,1.38),about:'Supplies for 3 days. Too cramped for more than 4.'},
+  cabin_open:{name:'Open deck',for:'crew',dry:-1.1,cost:-1.0,mid:2.75,port:[0,5],use:14,stores:1.3,stay:1,risk:1.3,span:[3.3,3.85],deck:1.0,top:3.98,r:()=>1.58,research:'orbital_eva',about:'Crew stand in their suits. 1.1 t lighter, but one day at most and more risk to them.'},
   cabin_light:{name:'Light cabin',for:'crew',dry:-.5,cost:1.4,mid:3.0,use:11,stores:2.4,stay:3,span:[3.35,4.6],deck:.8,top:5.4,r:()=>1.44,research:'composite_isogrid_structures',about:'0.5 t lighter and needs less power. Supplies for 2.4 days, 3 at most.'},
-  cabin_long:{name:'Long-stay cabin',for:'crew',dry:1.3,cost:3.2,mid:3.35,use:18,stores:7,stay:14,roomy:true,span:[3.4,5.5],deck:1.0,top:6.0,r:landBoxR(1.85,1.85,1.42),research:'long_duration_hab',about:'Room to live for 14 days, supplies for 7. 1.3 t heavier.'},
+  cabin_long:{name:'Long-stay cabin',for:'crew',dry:1.3,cost:3.2,mid:3.35,port:[-.2,6.08],use:18,stores:7,stay:14,roomy:true,span:[3.4,5.5],deck:1.0,top:6.0,r:landBoxR(1.85,1.85,1.42),research:'long_duration_hab',about:'Room to live for 14 days, supplies for 7. 1.3 t heavier.'},
   body_return:{name:'Return rocket',for:'robot',dry:0,cost:0,mid:2.9,use:4,stay:14,span:[3.3,4.05],deck:0,top:5.0,r:()=>.95,about:'A small rocket that brings the sample home. Little room round it.'},
   body_deck:{name:'Instrument deck',for:'robot',dry:.16,cost:.6,mid:2.95,use:7,stay:14,span:[3.2,3.9],deck:1.12,deckFrom:.85,top:3.98,r:()=>1.38,research:'planetary_science',about:'The same rocket on a deck with far more room for instruments.'}};
 const LANDER_LEG_DROP=2.3;
