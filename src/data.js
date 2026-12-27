@@ -2021,7 +2021,7 @@ const AVIONICS={
 const FAIRINGS={
   standard:{name:'Standard fairing',  mass:0,   cost:0,    haz:1,    desc:'Protects the payload through max-Q. Weighs about 8% of the cargo on a flight to orbit, and drops away in thin air.'},
   none:    {name:'No fairing',        mass:0,   cost:-0.1, haz:1.3,  desc:'Strip the shroud — −$0.1M, payload exposed. Uncrewed only.'},
-  heavy:   {name:'Extended fairing',  mass:0.5, cost:0.4,  haz:0.75, desc:'Larger shroud: +0.5 t and about 12% of the cargo to loft, and +$0.4M.'},
+  heavy:   {name:'Reinforced fairing',mass:0.5, cost:0.4,  haz:0.75, desc:'Thicker walls that take rough air better: +0.5 t and about 12% of the cargo to loft, and +$0.4M.'},
 };
 const PART_TABLES={tank:TANK_MATERIALS, avionics:AVIONICS, fairing:FAIRINGS};
 const PART_SUBSYS={tank:'structures', avionics:'avionics', fairing:'structures'};
@@ -2215,7 +2215,7 @@ function hardwareConfig(spec,m){
     descent:lander||mods.includes('descent')?tank(spec.descent):null,
     ascent:lander||mods.includes('ascent')?tank(spec.ascent):null,
     crewed, eclss:crewed?(spec.eclss||'open'):null, power:m&&m.profile?(spec.powerSource||'solar'):null,
-    tank:parts.tank, avionics:parts.avionics, fairing:crewed?null:parts.fairing,
+    tank:parts.tank, avionics:parts.avionics, fairing:crewed?null:parts.fairing, ...(parts.size&&!crewed?{size:plainRecord(parts.size)}:null),
     recovery:!!spec.recovery, engineOut:!!spec.engineOut};
 }
 function familyConfig(fam){ return (fam&&fam.config)||hardwareConfig(fam&&fam.spec,null); }
@@ -2245,6 +2245,7 @@ function compareHardware(ref,cur){
   if(ref.recovery!==cur.recovery) major.push(`Recovery hardware ${cur.recovery?'added':'removed'}`);
   if(ref.engineOut!==cur.engineOut) major.push(`Engine-out fit ${cur.engineOut?'added':'removed'}`);
   if(ref.fairing!==cur.fairing&&ref.crewed===cur.crewed) minor.push('Fairing changed');
+  else if(ref.crewed===cur.crewed&&JSON.stringify(ref.size||null)!==JSON.stringify(cur.size||null)) minor.push('Fairing size changed');
   const a=ref.stages[0], b=cur.stages[0], sharedCore=!!a&&!!b&&a.eng===b.eng&&a.count===b.count;
   return {relation:major.length?(sharedCore?'derivative':'unrelated'):(minor.length?'minor':'same'), minor, major,
     core:sharedCore?eng(b)+' core stage':null};

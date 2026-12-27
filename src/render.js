@@ -2462,9 +2462,10 @@ function cape3dFlightVehicleSpec(source){
   const boosters=boosterCount?{count:boosterCount,prop:Math.max(0,Number(b.prop)||0),dia:Math.max(0,Number(b.dia)||0),solid:!!b.solid,eng:String(b.eng||'')}:null;
   const crewed=!!((outer.vehicle?outer.crewed:raw.crewed)), fRaw=raw.fairing!=null?raw.fairing:(raw.physics&&raw.physics.fairing);
   const fairing=crewed?null:(['standard','none','heavy'].includes(fRaw)?fRaw:'standard');
+  const cv=crewed?null:raw.cover||raw.physics&&raw.physics.cover, cover=cv&&cv.r>0?{r:+cv.r,l:+cv.l,n:+cv.n,nose:String(cv.nose)}:null; // OV-W5b: metres; null is the one that follows the rocket
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
-  return {stages,outside,craft,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  return {stages,outside,craft,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2476,11 +2477,11 @@ function cape3dPostAscentVehicleSpec(source){
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,outside:v.outside,craft:v.craft,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -3641,19 +3642,19 @@ function cape3dVehicleMesh(source){
     const fType=vehicleSpec.fairing||'standard';
     if(profile.kind!=='sounding'||fType==='none'){
       cape3dCylinder(topGroup,topR*1.015,.7,detailMat,0,y+.35,0);
-      const fH=noseH*(fType==='heavy'?1.32:1), payR=topR*.56, payH=Math.min(fH*.5,payR*2.4);
+      const unit=topR/coverTopR(vehicleSpec.stages,vehicleSpec.transferProp), cv=vehicleSpec.cover, C=cv?{r:cv.r*unit,l:cv.l*unit,n:cv.n*unit,nose:cv.nose}:Object.assign(coverOwnShape(topR),liv.nose==='blunt'?{nose:'blunt',n:topR*COVER_NOSES.blunt.n}:null), up=coverTail(C,topR), fH=up+C.l+C.n, payR=topR*.56, payH=Math.min(fH*.5,payR*2.4);
       // Payload: a foil-wrapped bus with a dish and stowed arrays (always built; the shroud hides it until jettison).
       const pay=new THREE.Group(); pay.name='cape3d_payload'; pay.position.y=y+.7;
       pay.add(cape3dMesh(new THREE.CylinderGeometry(payR*.8,payR,payH*.18,16),darkMat,0,payH*.09,0,false));
       pay.add(cape3dMesh(new THREE.CylinderGeometry(payR,payR,payH*.62,12),new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.85,roughness:.32}),0,payH*.49,0,false));
       for(const a of [0,Math.PI]) pay.add(cape3dMesh(new THREE.BoxGeometry(.25,payH*.55,payR*1.1),new THREE.MeshStandardMaterial({color:0x1d2c52,metalness:.4,roughness:.35}),Math.cos(a)*payR*1.05,payH*.5,Math.sin(a)*payR*1.05,false));
       const dish=cape3dMesh(new THREE.SphereGeometry(payR*.55,14,8,0,Math.PI*2,0,Math.PI*.35),detailMat,0,payH*.82,0,false); dish.rotation.x=Math.PI; pay.add(dish);
-      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62):null; if(own){ pay.clear(); pay.add(own); }
+      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62,unit):null; if(own){ pay.clear(); pay.add(own); pay.position.y=y+.7+up; }
       topGroup.add(pay);
       if(fType!=='none'){
-        const fairMat=noseMat.clone(); fairMat.side=THREE.DoubleSide; const fg=new THREE.Group(); fg.name='cape3d_fairing'; fg.position.y=y; topGroup.add(fg); const halves=[];
-        for(let k=0;k<2;k++){ const h=new THREE.Group(); h.name='cape3d_fairing_half_'+k; h.add(cape3dMesh(cape3dOgiveGeometry(topR,fH,liv.nose==='blunt',k*Math.PI,Math.PI),fairMat,0,0,0)); const a=k?Math.PI*1.5:Math.PI*.5; cape3dBox(h,.3,fH*.72,.18,darkMat,Math.sin(a)*topR*.78,fH*.36,Math.cos(a)*topR*.78,false); fg.add(h); halves.push(h); }
-        g.userData.fairing={type:fType,group:fg,halves,height:fH,radius:topR,gone:false,debris:[]};
+        const fairMat=noseMat.clone(); fairMat.side=THREE.DoubleSide; const fg=new THREE.Group(); fg.name='cape3d_fairing'; fg.position.y=y; topGroup.add(fg); const halves=[], kit=coverMesh(C,topR,liv); if(kit){ topGroup.add(kit.tail); kit.tail.position.y=y; kit.halves.forEach((h,k)=>{ h.name='cape3d_fairing_half_'+k; fg.add(h); halves.push(h); }); }
+        else for(let k=0;k<2;k++){ const h=new THREE.Group(); h.name='cape3d_fairing_half_'+k; h.add(cape3dMesh(cape3dOgiveGeometry(C.r,fH,liv.nose==='blunt',k*Math.PI,Math.PI),fairMat,0,0,0)); const a=k?Math.PI*1.5:Math.PI*.5; cape3dBox(h,.3,fH*.72,.18,darkMat,Math.sin(a)*topR*.78,fH*.36,Math.cos(a)*topR*.78,false); fg.add(h); halves.push(h); }
+        g.userData.fairing={type:fType,group:fg,halves,height:fH,radius:C.r,gone:false,debris:[]};
       }
     } else {
       topGroup.add(cape3dMesh(cape3dOgiveGeometry(topR,noseH,liv.nose==='blunt'),noseMat,0,y,0));
@@ -7801,7 +7802,7 @@ function structuralLoadFlag(m, v){
   if(!crewed){
     if(sl.fairing==='none' && sl.qStress>0.3) note=' — no fairing on this high-Q ascent; fit one to cut structural-failure risk';
     else if(sl.fairing==='none') note=' — no fairing, but this ascent is gentle enough to carry it';
-    else if(sl.fairing==='heavy' && sl.qStress>0.2) note=' — the extended fairing is absorbing the load';
+    else if(sl.fairing==='heavy' && sl.qStress>0.2) note=' — the reinforced fairing is absorbing the load';
   } else if(sl.qStress>0.4) note=' — an aggressive, high-Q ascent for a crewed vehicle';
   if(!note&&sl.qStress>=0.3) note=' — a very hard climb: more propellant or fewer engines ease it';
   const dim=(sl.band==='Nominal'||sl.band==='Low')?' style="opacity:.85"':'';

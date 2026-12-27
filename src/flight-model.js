@@ -151,11 +151,11 @@ function fmBestAscentAt(v,opts){
 function fmBestHop(v,what,opts){ let best=null; const go=k=>{ const f=fmFly(v,Object.assign({},opts,{kick:k,quick:true,dt:1})); if(!best||f[what]>best.f[what]) best={k,f}; }; for(let k=0;k<60;k+=k<4?.5:2) go(k); const c=best.k; for(let d=-.4;d<=.41;d+=.1) if(c+d>0) go(c+d); return fmFly(v,Object.assign({},opts,{kick:best.k})); }
 
 /* The game's own record of a launch vehicle (flightPhysicsSpec: tonnes, kilonewtons, metres) as this model wants it.
-   What the nose does to the drag: a fairing is what the curve was drawn for; a capsule is blunter, an extended fairing fatter, and a bare satellite much worse.
+   What the nose does to the drag: a fairing is what the curve was drawn for; a capsule is blunter, a reinforced fairing rougher, and a bare satellite much worse.
    `side` is what each stage's outside parts add, in the drag points of OUT_PARTS. A quarter of a point is drag coefficient on the widest hull. */
 const FM_NOSE={standard:1,heavy:1.15,none:1.4,crew:1.12}, FM_SIDE=.25;
 function fmVehicleOf(p){
   const wide=Math.max(...p.stages.map(s=>s.diameterM)), hull=Math.PI/4*wide*wide, hood=p.fairingMass||0;
   const set=(s,n,i)=>({prop:s.prop*1000,dry:s.dry*1000,thrustSL:s.thrustSL*1000,thrustVac:s.thrustVac*1000,ispSL:s.ispSL,ispVac:s.ispVac,area:Math.PI/4*s.diameterM*s.diameterM*n,side:i==null||!p.side?0:(p.side[i]||0)*FM_SIDE/FM_CD[0][1]*hull,drop:s.drop?{prop:s.drop.prop*1000,dry:s.drop.dry*1000}:null,solid:!!s.solid});
-  return {payload:Math.max(1,(p.payload-hood)*1000),fairing:hood>0?{mass:hood*1000}:null,dragK:FM_NOSE[p.nose||p.fairing||'crew']||1,stages:p.stages.map((s,i)=>set(s,1,i)),boosters:p.boosters?set(p.boosters,p.boosters.count):null};
+  return {payload:Math.max(1,(p.payload-hood)*1000),fairing:hood>0?{mass:hood*1000}:null,dragK:(FM_NOSE[p.nose||p.fairing||'crew']||1)*(p.noseK||1),stages:p.stages.map((s,i)=>set(s,1,i)),boosters:p.boosters?set(p.boosters,p.boosters.count):null};
 }

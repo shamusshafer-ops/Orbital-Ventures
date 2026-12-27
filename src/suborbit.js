@@ -10,7 +10,7 @@ function subGoal(m){ return !m||missionReachesOrbit(m)?null:subGoalFor(m.reqDv||
 const subGoalText=g=>g.far?`${fI(g.km)} km away`:`${fI(g.km)} km high`;
 
 const subSeen=new Map(), subKeep=(key,make)=>{ if(subSeen.has(key)) return subSeen.get(key); const x=make(); subSeen.set(key,x); if(subSeen.size>3000) subSeen.delete(subSeen.keys().next().value); return x; };
-const subKey=(p,goal)=>JSON.stringify([p.payload,p.stages,p.boosters,p.nose||p.fairing,p.side,p.spin,goal]);
+const subKey=(p,goal)=>JSON.stringify([p.payload,p.stages,p.boosters,p.nose||p.fairing,p.noseK,p.side,p.spin,goal]);
 /* Speed at the ground that would carry a stone that high, or that far. Turns a miss in km into one in m/s. */
 const subSpeed=(goal,km)=>{ if(!goal.far) return Math.sqrt(2*FM_MU*(1/FM_RE-1/(FM_RE+Math.max(0,km)*1000))); const s=Math.sin(Math.min(Math.PI,Math.max(0,km)*1000/FM_RE)/2); return Math.sqrt(FM_MU/FM_RE*2*s/(1+s)); };
 const subFly=(v,p,o)=>fmFly(v,Object.assign({spin:p.spin,quick:true,dt:.5,dip:30},o)), subKm=(goal,f)=>Math.max(0,goal.far?f.range:f.apex)/1000;

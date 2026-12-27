@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v120 — OV-W5b fairings with a real size
+
+`parts.size` is the fairing's size: `{d, l, nose, id}`, metres across, metres of straight part, `ogive`, `cone` or `blunt`, and the ready size it is (`COVER_SIZES` in `src/fairing.js`; no `id` means made to order). Missing means it follows the rocket, as before. It travels in every order's `parts` and, for a flown design, in `hardwareConfig().size`.
+
 ## v119 — OV-W5a your own craft on screen
 
 `ship` on each mission flight in `activeFlights`, on `vehicleSnapshot` of an orbit asset and on `kept` of a docked station visitor: how the craft looks, taken from the order it left with (`shipDesign()` in `src/ship.js`). Null means it left before this version and is drawn as the stock craft. No migration.

@@ -32,7 +32,7 @@ BARE();
 
 // ---------- folding, and the nose cover ----------
 { const wing={body:'body_box',parts:[{uid:'w',def:'wing_small',on:'side',a:0,y:.6,n:2}]}, tested=Object.assign({},wing,{tested:true}); check('a test cuts the odds',craftOdds(tested,false)<craftOdds(wing,false)*.5); check('an uncovered one is worse',craftOdds(wing,true)>craftOdds(wing,false)*3); check('no luck from the campaign dice',same(craftLuck(wing,'x',false),craftLuck(wing,'x',false)));
-  let n=0; for(let i=0;i<4000;i++) n+=craftLuck(wing,'s'+i,false).lost.length?1:0; check('it fails as often as it says',near(n/4000,craftOdds(wing,false),.018)); check('one of two is lost, not both',craftWithout(wing,['w']).parts[0].n===1); const f=craftFacts({body:'body_big',parts:[]},J.sat_comms); check('the large bus needs the long cover',craftBare({parts:[]},f,'standard')&&!craftBare({parts:[]},f,'heavy')); }
+  let n=0; for(let i=0;i<4000;i++) n+=craftLuck(wing,'s'+i,false).lost.length?1:0; check('it fails as often as it says',near(n/4000,craftOdds(wing,false),.018)); check('one of two is lost, not both',craftWithout(wing,['w']).parts[0].n===1); const f=craftFacts({body:'body_big',parts:[]},J.sat_comms); check('only a craft with no cover rides bare',!craftBare({parts:[]},f,'standard')&&craftBare({parts:[]},f,'none')); }
 
 // ---------- it arrives ----------
 { const m=offer('sat_weather'), good=craftDesign(J.sat_weather,'standard'), blind=Object.assign({},good,{parts:good.parts.filter(p=>!CRAFT_PARTS[p.def].gives)}); craftKeep(m,blind); let r=craftArrives(m,{kind:'success',story:''},{payoutMult:1},null,'h1'); check('a blind weather satellite is only half a success',r.outcome.kind==='partial'&&/carried nothing/.test(r.outcome.story)); check('no fee for it',craftDelivered(m,r.craft)===0);
