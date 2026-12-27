@@ -32,7 +32,7 @@ check('every thing has its own id',new Set(L.map(x=>x.id)).size===L.length);
 
 /* the screen */
 { const before=JSON.stringify(state); check('the map opens',openWorld()===true&&!!worldView); check('it starts at the Cape',worldView.id==='pad'); check('without 3D it is the flat map',worldView.gl||worldView.flat===true);
-  worldPick(craft.id); worldShow(true); const h=worldInfo(worldView,ocNow()); check('a craft shows its height and speed',h.includes('Height now')&&h.includes('Speed')); check('a craft can be flown from the map',h.includes('worldFlyTo(')); check('a name is made safe',!h.includes('<b>Aurora')&&!worldView.host.innerHTML.includes('<b>Aurora'));
+  worldPick(craft.id); worldShow(true); const h=worldInfo(worldView,ocNow()); check('a craft shows its height, and its speed in the display',h.includes('Height now')&&/\d m\/s|km\/h|mph/.test($('wvStateSpeed').textContent)&&!$('wvState').hidden); check('a craft can be flown from the map',h.includes('worldFlyTo(')); check('a name is made safe',!h.includes('<b>Aurora')&&!worldView.host.innerHTML.includes('<b>Aurora'));
   for(const x of worldView.things){ worldPick(x.id); const t=worldInfo(worldView,ocNow()); check('the panel for '+x.name+' has no broken figures',!/NaN|undefined|Infinity/.test(t),t.slice(0,300)); }
   worldPick('pad'); worldRate(99); check('the speed of time stays on the list',worldView.rate===WORLD_RATES.length-1); worldRate(-4); check('and at the other end',worldView.rate===0);
   check('looking changes nothing in the company',JSON.stringify(state)===before); check('it closes',closeWorld()===true&&!worldView); check('closing twice is harmless',closeWorld()===false); }

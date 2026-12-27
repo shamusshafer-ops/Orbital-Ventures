@@ -22,7 +22,7 @@ function navBallPoint(att,pitch,heading){
 function navBallDraw(g,size,att){
   const c=size/2, R=c-5, sp=Math.sin(att.pitch*Math.PI/180), at=(p,h)=>{ const v=navBallPoint(att,p,h); return {x:v.x*R,y:-v.y*R,z:v.z}; };
   g.save(); g.clearRect(0,0,size,size); g.translate(c,c); g.beginPath(); g.arc(0,0,R,0,Math.PI*2); g.clip();
-  g.save(); g.rotate(-(att.roll||0)*Math.PI/180); g.fillStyle='#2f79b5'; g.fillRect(-R,-R,2*R,2*R); g.beginPath(); g.arc(0,0,R,0,Math.PI); g.ellipse(0,0,R,R*Math.abs(sp),0,Math.PI,sp>=0?0:Math.PI*2,sp>=0); g.closePath(); g.fillStyle='#7a5230'; g.fill(); g.restore();
+  g.save(); g.rotate(-(att.roll||0)*Math.PI/180); g.fillStyle=att.look?att.look.sky:'#2f79b5'; g.fillRect(-R,-R,2*R,2*R); g.beginPath(); g.arc(0,0,R,0,Math.PI); g.ellipse(0,0,R,R*Math.abs(sp),0,Math.PI,sp>=0?0:Math.PI*2,sp>=0); g.closePath(); g.fillStyle=att.look?att.look.ground:'#7a5230'; g.fill(); g.restore();
   const line=(pts,col,w)=>{ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); let on=false; for(const p of pts){ if(p.z<=.02){ on=false; continue; } if(on) g.lineTo(p.x,p.y); else g.moveTo(p.x,p.y); on=true; } g.stroke(); };
   for(let p=-80;p<=80;p+=10){ const pts=[]; for(let h=0;h<=360;h+=6) pts.push(at(p,h)); line(pts,p?'rgba(255,255,255,'+(p%30?.2:.5)+')':'#fff',p?1:2.2); }
   for(let h=0;h<360;h+=45){ const pts=[]; for(let p=-80;p<=80;p+=8) pts.push(at(p,h)); line(pts,'rgba(255,255,255,.38)',1); }
