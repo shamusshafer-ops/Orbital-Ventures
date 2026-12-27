@@ -2005,7 +2005,7 @@ function nextOrbitAssetId(){
 }
 function orbitAssetVehicleSnapshot(ctx,source){
   const tx=state.launchTxn&&ctx&&state.launchTxn.missionId===ctx.m.id?state.launchTxn:null;
-  return {source:String(source||'launch'),missionId:ctx&&ctx.m&&ctx.m.id||null,launchSpec:plainRecord(tx&&tx.spec||{}),
+  return {source:String(source||'launch'),missionId:ctx&&ctx.m&&ctx.m.id||null,ship:ctx&&ctx.m?shipDesign(ctx.m,tx&&tx.spec||queueSpecSnapshot(ctx.m)):null,launchSpec:plainRecord(tx&&tx.spec||{}),
     vehicle:plainRecord(ctx&&ctx.v||{}),createdAbs:absDay()};
 }
 /* ---------- #116-A: persistent satellite objects ----------
@@ -2107,7 +2107,7 @@ function releaseStationVisitorToOrbit(facId,operationId){
   const visitor=ops.dockedVisitors[index], hull=hullById(visitor.hullId); if(!hull) return false;
   const id=nextOrbitAssetId(), interfaces=visitor.actor.interfaces.map(port=>makeDockInterface(Object.assign({},port,{occupiedBy:null})));
   const record=makeOrbitAsset({id,hullId:visitor.hullId,name:visitor.kept&&visitor.kept.name||`${orbitAssetKindLabel(visitor.kind)} ${hull.serial}`,kind:visitor.kind,bodyId:'earth',path:orbFromStation(facId),
-    orbit:{band:'low',inclination:28.5},vehicleSnapshot:{source:'station-visitor',missionId:visitor.missionId,actor:plainRecord(visitor.actor)},interfaces,status:'free',
+    orbit:{band:'low',inclination:28.5},vehicleSnapshot:{source:'station-visitor',missionId:visitor.missionId,ship:visitor.kept&&visitor.kept.ship||null,actor:plainRecord(visitor.actor)},interfaces,status:'free',
     crewId:visitor.crewId,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:visitor.kept&&visitor.kept.resources||{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
   if(orbitAssetErrors(record).length||orbitAssetById(id)||orbitAssetList().some(asset=>asset&&asset.hullId===record.hullId)) return false;
   ops.dockedVisitors.splice(index,1);
@@ -5792,7 +5792,7 @@ function settleStationVisit(m,ctx){
   if(mayRemain){
     visitor=makeStationDockVisitor({id:`visitor:${operation.id}`,operationId:operation.id,missionId:m.id,facilityId:visit.facilityId,berthId:visit.berthId,
       hullId:ctx.hullId,kind:visit.actorKind,actor:snapshot.actor,target:snapshot.target,services:operation.services,arrivedAbs:absDay(),transfer,
-      crewId:visit.kind==='crew_rotation'?transfer.crewOutId:null});
+      crewId:visit.kind==='crew_rotation'?transfer.crewOutId:null,kept:{ship:shipLeaving(m)}});
     stationOps(fs).dockedVisitors.push(visitor);
   }
   releaseStationVisitReservation(visit.facilityId,operation.id);
@@ -7763,6 +7763,7 @@ function registerFlight(m,crewed,missionDays){
     launchAbs,
     arriveAbs:launchAbs+Math.max(0,missionDays),
     phase:'cruise',
+    ship:shipLeaving(m), // OV-W5: how it looks
     crew:crewed?(m.crew||0):0,
     marginSnapshot:null // populated in slice 1.4 (cruise telemetry)
   };
