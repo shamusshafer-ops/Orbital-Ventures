@@ -2215,7 +2215,7 @@ function hardwareConfig(spec,m){
     descent:lander||mods.includes('descent')?tank(spec.descent):null,
     ascent:lander||mods.includes('ascent')?tank(spec.ascent):null,
     crewed, eclss:crewed?(spec.eclss||'open'):null, power:m&&m.profile?(spec.powerSource||'solar'):null,
-    tank:parts.tank, avionics:parts.avionics, fairing:crewed?null:parts.fairing, ...(parts.size&&!crewed?{size:plainRecord(parts.size)}:null),
+    tank:parts.tank, avionics:parts.avionics, fairing:crewed?null:parts.fairing, ...(parts.size&&!crewed?{size:plainRecord(parts.size)}:null), ...(parts.release&&!crewed?{release:parts.release}:null),
     recovery:!!spec.recovery, engineOut:!!spec.engineOut};
 }
 function familyConfig(fam){ return (fam&&fam.config)||hardwareConfig(fam&&fam.spec,null); }
@@ -2245,7 +2245,7 @@ function compareHardware(ref,cur){
   if(ref.recovery!==cur.recovery) major.push(`Recovery hardware ${cur.recovery?'added':'removed'}`);
   if(ref.engineOut!==cur.engineOut) major.push(`Engine-out fit ${cur.engineOut?'added':'removed'}`);
   if(ref.fairing!==cur.fairing&&ref.crewed===cur.crewed) minor.push('Fairing changed');
-  else if(ref.crewed===cur.crewed&&JSON.stringify(ref.size||null)!==JSON.stringify(cur.size||null)) minor.push('Fairing size changed');
+  else if(ref.crewed===cur.crewed&&JSON.stringify(ref.size||null)!==JSON.stringify(cur.size||null)) minor.push('Fairing size changed'); if(ref.crewed===cur.crewed&&(ref.release||null)!==(cur.release||null)) minor.push('Lander comes out another way');
   const a=ref.stages[0], b=cur.stages[0], sharedCore=!!a&&!!b&&a.eng===b.eng&&a.count===b.count;
   return {relation:major.length?(sharedCore?'derivative':'unrelated'):(minor.length?'minor':'same'), minor, major,
     core:sharedCore?eng(b)+' core stage':null};

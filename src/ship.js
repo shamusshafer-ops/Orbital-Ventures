@@ -13,7 +13,7 @@ const SHIP_FAR=/^(jupiter|saturn|titan|oort)/; // too dim out there for solar wi
 /* What shows of an order. `s` is the order as queueSpecSnapshot() keeps it. */
 function shipDesign(m,s){
   if(!m) return null; s=s||{}; const go=(m.modules||[]).includes('transfer')&&s.transfer, crew=m.crew||0; let cap=null; if(crew){ if(s.capsule) cap=s.capsule; else try{ cap=capsuleOpen(m)?capsuleStock(m):null; }catch(e){} cap=Object.assign({shield:60,chute:70*crew+40,brake:0,lift:crew>2},cap); }
-  const L=s.livery||{}, bot=m.id==='sample_return', land=landerFlown(m), own=s.craft&&s.craft.design||null, mod=!own&&modCargo(m); return plainRecord({crew,days:Math.round(m.days||0),far:SHIP_FAR.test(m.id)||undefined,cap,go:go?{eng:s.transfer.eng,prop:s.transfer.prop}:null,body:L.body||DEFAULT_LIVERY.body,accent:L.accent||DEFAULT_LIVERY.accent,lander:land?{bot,design:(bot?s.robot:s.lander)||null}:null,load:own||mod||null});
+  const L=s.livery||{}, bot=m.id==='sample_return', land=landerFlown(m), own=s.craft&&s.craft.design||null, mod=!own&&modCargo(m); return plainRecord({crew,days:Math.round(m.days||0),far:SHIP_FAR.test(m.id)||undefined,cap,go:go?{eng:s.transfer.eng,prop:s.transfer.prop}:null,body:L.body||DEFAULT_LIVERY.body,accent:L.accent||DEFAULT_LIVERY.accent,lander:land?{bot,design:(bot?s.robot:s.lander)||null}:null,...(land&&releaseOf(m,s.parts||{})?{rel:releaseOf(m,s.parts||{}),last:bot?undefined:(q=>q?{eng:q.eng,prop:q.prop}:undefined)((s.stages||[]).filter(q=>q&&q.prop>0).pop())}:null),load:own||mod||null});
 }
 /* The same for the flight that is leaving now. */
 function shipLeaving(m){ const tx=state.launchTxn; try{ return shipDesign(m,tx&&tx.missionId===m.id&&tx.spec||queueSpecSnapshot(m)); }catch(e){ return null; } }
@@ -40,7 +40,7 @@ function shipPlan(S,kind){
   else if(S.load&&bodyOf(S.load.body)){ const B=bodyOf(S.load.body); if(!F){ r=Math.max(.5,B.wide*.8); put('eng_storable',.04,r*.5); mouth=.04-SHIP_ENGINES.storable[0]*r*.5; flame=SHIP_ENGINES.storable[1]*r*.5; put('work_1',y,r,.7); y+=.7; } parts.push(['load',y,1,1]); y+=B.topY; wide=Math.max(F?wide:0,B.wide); }
   else if(S.lander&&S.lander.bot) parts.push(['plate',y,r,.08]);
   else { if(F) y+=.02; put('pod',y); parts.push(['wings',y+.9,1.05,1.05]); parts.push(['jets',y+1.9,1.05,.7]); if(mouth==null){ put('eng_storable',.04,.5); mouth=-.9; flame=.39; } y+=2.66; put('port',y+.24); y+=.24; }
-  const mid=(y+mouth)/2, wing=parts.filter(p=>p[0]==='wings').map(p=>[p[1]-mid,p[2]+3.16*p[3],.36*p[3]]); for(const p of parts) p[1]-=mid; const plan={parts,top:y-mid,foot:mouth-mid,wide,mouth:mouth-mid,flame,len:y-mouth,wings:wing,look:S}; if(_shipPlans.size>80) _shipPlans.clear(); _shipPlans.set(key,plan); return plan;
+  const mid=(y+mouth)/2, low=parts.find(p=>/^dome_/.test(p[0])), neck_=parts.find(p=>p[0]==='plate'), wing=parts.filter(p=>p[0]==='wings').map(p=>[p[1]-mid,p[2]+3.16*p[3],.36*p[3]]); for(const p of parts) p[1]-=mid; const plan={parts,top:y-mid,foot:mouth-mid,wide,mouth:mouth-mid,flame,len:y-mouth,wings:wing,look:S,base:-mid+(low?low[1]+mid:0),r0:low?low[2]:cr*.97,neck:neck_?neck_[2]:null}; if(_shipPlans.size>80) _shipPlans.clear(); _shipPlans.set(key,plan); return plan;
 }
 
 /* --- a station of your own --- */
@@ -77,7 +77,7 @@ function shipMesh(S,kind){
 }
 /* The lander on the nose, door to door; a robot lander stands on the stage that carries it. */
 function shipCarry(G,S,half){
-  const bot=S.lander.bot, m=moonLanderMesh(S.lander.design||(bot?ROBOT_STOCK:null),half), b=new THREE.Box3().setFromObject(m), over=!bot; if(over){ m.rotation.x=Math.PI; m.position.y=G.userData.top+b.max.y-.25; } else m.position.y=G.userData.top-b.min.y; G.add(m); G.userData.size+=b.max.y-b.min.y; return G;
+  const bot=S.lander.bot; if(S.rel&&!half&&releaseKitArt()&&landerKitArt()&&coverKitArt()){ const m=moonLanderMesh(S.lander.design||(bot?ROBOT_STOCK:LANDER_STOCK),''), z=landerSizes(S.lander.design,bot); legsFold(m,1); if(S.rel==='jets') jetsMesh(m,S.lander.design,relLiv(S)); if(bot){ const s=shipHold(G,S); m.position.y=G.userData.top+s.y; if(S.rel==='spin') G.userData.turn.position.y=0; const T=G.userData.turn, up=G.userData.top; m.position.y-=up; T.add(m); } else { const q=landerPort(S.lander.design); m.rotation.z=Math.PI; m.position.set(q.x,G.userData.top+q.y,0); G.add(m); } G.userData.size+=z.high-z.low; return G; } const m=moonLanderMesh(S.lander.design||(bot?ROBOT_STOCK:null),half), b=new THREE.Box3().setFromObject(m), over=!bot; if(over){ m.rotation.x=Math.PI; m.position.y=G.userData.top+b.max.y-.25; } else m.position.y=G.userData.top-b.min.y; G.add(m); G.userData.size+=b.max.y-b.min.y; return G;
 }
 let _stationTex=null;
 function stationMesh(fid){
@@ -90,11 +90,11 @@ function stationMesh(fid){
 function hullLook(x,t){
   const site=String(x.id||'').startsWith('site:')&&x.id.slice(5); if(site&&x.kind==='station'){ const p=stationPlan(site); if(p) return {key:'site|'+site+JSON.stringify(p.spec.nodes.map(n=>[n.id,n.x,n.y,n.z,n.yaw,n.hidden])),size:p.len,make:()=>stationMesh(site)}; }
   if(x.craft&&x.craft.design&&craftKitArt()){ const c=x.craft, d=craftWithout(c.design,c.lost||[]), B=bodyOf(d.body), tall=B.topY, wide=B.wide+Math.max(0,...d.parts.filter(p=>p.on==='side').map(p=>(partOf(p.def)||{}).out||0)); return {key:'craft|'+JSON.stringify(d),size:Math.max(1.3,tall*1.4,wide*1.8),make:()=>{ const G=new THREE.Group(), m=craftMesh(d,true,craftMats(partMat(d.mat))); m.position.y=-tall/2; G.add(m); return G; }}; }
-  const kind=x.kind, S=shipOf(x); if(/capsule|pod|tug/.test(kind)&&shipKitArt()){ const p=shipPlan(S,kind), P=x.rec&&moonOf(x.rec); const half=!S||!S.lander?null:P?shipHalf(P,t):''; return {key:'ship|'+kind+'|'+half+'|'+JSON.stringify(S),size:p.len+(half==null?0:half?3:6),make:()=>{ const G=shipMesh(S,kind); return half!=null?shipCarry(G,S,half):G; }}; }
+  const kind=x.kind, S=shipOf(x); if(/capsule|pod|tug/.test(kind)&&shipKitArt()){ const p=shipPlan(S,kind), P=x.rec&&moonOf(x.rec); const half=!S||!S.lander?null:P?shipHalf(P,t):''; return {key:'ship|'+kind+'|'+half+'|'+JSON.stringify(S),size:p.len+(half==null?P&&pullWaits(P)?14:0:half?3:6),make:()=>{ const G=shipMesh(S,kind); if(half==null&&S&&S.lander&&S.lander.bot&&S.rel&&releaseKitArt()&&landerKitArt()&&coverKitArt()) shipHold(G,S); return half!=null?shipCarry(G,S,half):G; }}; }
   return {key:kind,size:kind==='station'?14:kind==='satellite'?11:9,make:()=>orbCraftMesh(kind)};
 }
 /* What of its lander a Moon flight has with it: all of it (''), the upper half ('top'), or none (null). */
-function shipHalf(P,t){ const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
+function shipHalf(P,t){ if(pullEv(P)&&t<pullEv(P).t) return null; const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
 /* How far to stand off to see all of it: in metres, and in km for the thing on the map with this name. */
 const hullFar=x=>clampA(hullLook(x,ocNow()).size*3.4,4.4,170);
 const hullNear=id=>{ const x=worldThings().find(q=>q.id===id); return x?hullFar(x)/1000:.04; };

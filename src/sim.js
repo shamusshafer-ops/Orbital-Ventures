@@ -5345,7 +5345,7 @@ function missionMassManifest(m){
   const modules=m.modules||[];
   const fixed={crew:lifeSupport(m,state.eclss).total,cargo:craftLoad(m,Math.max(0,m.cargo||0)),power:powerSystemMass(m),avionics:avionicsPart().mass,fairing:m.crew>0?0:fairingPart().mass};
   const stages={};
-  if(modules.includes('transfer')) stages.transfer={eng:state.transfer.eng,dry:inSpaceDry(state.transfer),prop:state.transfer.prop};
+  if(modules.includes('transfer')) stages.transfer={eng:state.transfer.eng,dry:inSpaceDry(state.transfer)+releaseMass(m),prop:state.transfer.prop}; // OV-W5c: what lets the lander go stays on it
   if(modules.includes('lander')){
     const kit=landerExtra(m); stages.descent={eng:state.descent.eng,dry:inSpaceDry(state.descent)+kit.dry,prop:state.descent.prop+kit.fuel}; // OV-B1
     stages.ascent={eng:state.ascent.eng,dry:inSpaceDry(state.ascent),prop:state.ascent.prop};
@@ -6231,7 +6231,7 @@ function buildCostBreakdown(m){
       cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
     }
   }
-  cost+=outCost()+craftCost(m); // OV-B2, OV-B3
+  cost+=outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
   rows.push({label:'Base hardware (engines + props + modules)', kind:'base', factor:null, delta:cost, running:cost});
 
   function mult(label, factor){
@@ -6340,7 +6340,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed)+coverCost(m)+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
+  buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
@@ -8182,7 +8182,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
   const rnd=()=>Math.random();
   return { title:m.name, crewed, crew:crewed?(m.crew||0):0, success:true, failPhase:null, comeback:comebackMark(state.launchTxn&&state.launchTxn.id),
     mode:'depart', transitDays, etaAbs, destName:m.name,
-    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m),
+    stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m), robot:robotRides(m),
     boosters: boosterSpec(),
     transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',

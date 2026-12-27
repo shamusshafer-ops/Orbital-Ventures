@@ -24,7 +24,8 @@ function landingEnvFrom(ctx,spec){
   const legs=ctx&&ctx.sim&&ctx.sim.legs||[], at=legs.findIndex(l=>/^Powered Descent/.test(l.name||'')), leg=legs[at], last=legs[legs.length-1]; if(!leg||!leg.pass) return null;
   const own=leg.by!=='transfer', mod=own?spec.descent||state.descent:spec.transfer||state.transfer, e=ENGINES[mod&&mod.eng]; if(!e) return null;
   /* a lander goes down alone; the transfer stage waits in orbit */
-  const ve=e.ispVac*G0, start=own&&!leg.alone?leg.mass-Math.max(0,last.mass-(ctx.sim.crewMass||0)):leg.mass, spare=Math.max(0,(own?leg.cap-leg.dv:last.cap-last.dv-(ctx.moon&&ctx.moon.over||0))||0); if(!(start>0)) return null;
+  const ve=e.ispVac*G0, start=own&&!leg.alone?leg.mass-Math.max(0,last.mass-(ctx.sim.crewMass||0)):leg.mass, spare=Math.max(0,(own?leg.cap-leg.dv:last.cap-last.dv-(ctx.moon&&ctx.moon.over||0))||0)+releaseGain(ctx.m,spec); // OV-W5c
+  if(!(start>0)) return null;
   const m0=start*Math.exp(-Math.max(0,leg.dv-LAND_GATE_DV)/ve), env={thrust:e.thrustVac,ve,floor:e.solid?1:LAND_FLOOR,m0,prop:m0*(1-Math.exp(-(LAND_GATE_DV+spare)/ve)),delay:ctx.m.crew>0?0:LAND_EARTH_DELAY,crew:ctx.m.crew||0,engine:e.name};
   const own_=own&&landerOf(ctx.m,spec.descent?spec[ctx.m.crew?'lander':'robot']||null:undefined); if(own_){ env.build=Object.assign(landerFacts(own_,m0-env.prop),{design:landerCopy(own_)}); } return env; // OV-B1: what was built is what flies, sound or not
 }

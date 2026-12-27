@@ -95,8 +95,8 @@ function orbDockShow(V){
   orbText('orbDockAuto',D.auto?'I will fly it':'Dock for me'); orbText('orbDockLook',V.port?'Look from outside':'Look from the port'); const L=$('orbDockLook'); if(L) L.hidden=!V.gl;
 }
 /* In place of the nav ball: a dot where the port is, and a cross where to turn. Both belong in the middle; the ring is what the latches allow. */
-function orbDockGauge(g,S){
-  const D=_orb.dock, w=orbDockAt(_orb), c=S/2, R=c-6, full=Math.max(.8,Math.min(40,w.gap*.25+.8)), put=(x,y)=>{ const L=Math.hypot(x,y), k=L>1?1/L:1; return [c+x*k*R,c-y*k*R]; }, good=w.wide<=DOCK_OFF&&w.tilt<=DOCK_TILT; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,S,S); g.setLineDash([]); g.beginPath(); g.arc(c,c,R,0,Math.PI*2); g.fillStyle='rgba(5,14,22,.9)'; g.fill(); g.strokeStyle='#5d7f93'; g.lineWidth=2; g.stroke();
+function orbDockGauge(g,S,D,w){
+  D=D||_orb.dock; w=w||orbDockAt(_orb); const c=S/2, R=c-6, full=Math.max(.8,Math.min(40,w.gap*.25+.8)), put=(x,y)=>{ const L=Math.hypot(x,y), k=L>1?1/L:1; return [c+x*k*R,c-y*k*R]; }, good=w.wide<=DOCK_OFF&&w.tilt<=DOCK_TILT; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,S,S); g.setLineDash([]); g.beginPath(); g.arc(c,c,R,0,Math.PI*2); g.fillStyle='rgba(5,14,22,.9)'; g.fill(); g.strokeStyle='#5d7f93'; g.lineWidth=2; g.stroke();
   g.beginPath(); g.moveTo(c-R,c); g.lineTo(c+R,c); g.moveTo(c,c-R); g.lineTo(c,c+R); g.strokeStyle='rgba(140,180,200,.35)'; g.lineWidth=1.5; g.stroke(); g.beginPath(); g.arc(c,c,Math.max(9,DOCK_OFF/full*R),0,Math.PI*2); g.strokeStyle=good?'#8dff9a':'#d7e6ee'; g.lineWidth=2.5; g.stroke();
   const t=put(-D.yaw/20,-D.pitch/20); g.beginPath(); g.moveTo(t[0]-13,t[1]); g.lineTo(t[0]+13,t[1]); g.moveTo(t[0],t[1]-13); g.lineTo(t[0],t[1]+13); g.strokeStyle='#ffb02e'; g.lineWidth=3; g.stroke(); const p=put(-w.off[0]/full,-w.off[1]/full); g.beginPath(); g.arc(p[0],p[1],7,0,Math.PI*2); g.fillStyle=good?'#8dff9a':'#ff9ad5'; g.fill();
 }

@@ -2465,7 +2465,7 @@ function cape3dFlightVehicleSpec(source){
   const cv=crewed?null:raw.cover||raw.physics&&raw.physics.cover, cover=cv&&cv.r>0?{r:+cv.r,l:+cv.l,n:+cv.n,nose:String(cv.nose)}:null; // OV-W5b: metres; null is the one that follows the rocket
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
-  return {stages,outside,craft,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  return {stages,outside,craft,robot:!crewed&&raw.robot||null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2473,15 +2473,15 @@ function cape3dFlightVehicleSpec(source){
 // detached launch hardware reappeared as a pristine full stack at the ascent -> orbit handoff.
 function cape3dPostAscentVehicleSpec(source){
   const v=cape3dFlightVehicleSpec(source), last=v.stages.length?v.stages[v.stages.length-1]:null;
-  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,craft:v.craft,craftOpen:!!v.craft,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
+  return {stages:last?[Object.assign({},last)]:[],outside:v.outside&&last?Object.assign({},v.outside,{parts:v.outside.parts.filter(p=>p.st===v.stages.length-1&&!(OUT_PARTS[p.def]||{}).drop).map(p=>Object.assign({},p,{st:0}))}):null,craft:v.craft,robot:v.robot,craftOpen:!!v.craft,boosters:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing?'none':null,livery:v.livery}; // the shroud was jettisoned on the way up
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
+    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),robot:robotRides(m),boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -3649,7 +3649,7 @@ function cape3dVehicleMesh(source){
       pay.add(cape3dMesh(new THREE.CylinderGeometry(payR,payR,payH*.62,12),new THREE.MeshStandardMaterial({color:0xc9a24a,metalness:.85,roughness:.32}),0,payH*.49,0,false));
       for(const a of [0,Math.PI]) pay.add(cape3dMesh(new THREE.BoxGeometry(.25,payH*.55,payR*1.1),new THREE.MeshStandardMaterial({color:0x1d2c52,metalness:.4,roughness:.35}),Math.cos(a)*payR*1.05,payH*.5,Math.sin(a)*payR*1.05,false));
       const dish=cape3dMesh(new THREE.SphereGeometry(payR*.55,14,8,0,Math.PI*2,0,Math.PI*.35),detailMat,0,payH*.82,0,false); dish.rotation.x=Math.PI; pay.add(dish);
-      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62,unit):null; if(own){ pay.clear(); pay.add(own); pay.position.y=y+.7+up; }
+      const own=vehicleSpec.craft?craftOnRocket(vehicleSpec.craft,vehicleSpec.craftOpen,payR*1.45,fH*.62,unit):vehicleSpec.robot&&releaseKitArt()&&landerKitArt()&&coverKitArt()?(q=>{ q.scale.setScalar(unit); return q; })(landerRide(vehicleSpec.robot.design,vehicleSpec.robot.rel,relLiv(liv))):null; if(own){ pay.clear(); pay.add(own); pay.position.y=y+.7+up; }
       topGroup.add(pay);
       if(fType!=='none'){
         const fairMat=noseMat.clone(); fairMat.side=THREE.DoubleSide; const fg=new THREE.Group(); fg.name='cape3d_fairing'; fg.position.y=y; topGroup.add(fg); const halves=[], kit=coverMesh(C,topR,liv); if(kit){ topGroup.add(kit.tail); kit.tail.position.y=y; kit.halves.forEach((h,k)=>{ h.name='cape3d_fairing_half_'+k; fg.add(h); halves.push(h); }); }
