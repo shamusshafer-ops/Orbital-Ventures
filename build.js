@@ -20,7 +20,7 @@ const path = require('path');
 
 const ROOT = __dirname;
 const MODULES = [
-  'data.js', 'parts.js', 'sim.js', 'ascent.js', 'flight-model.js', 'wind.js', 'flight-body.js', 'orbit.js', 'suborbit.js', 'part-tech.js', 'lander.js', 'landing.js', 'landing-view.js', 'lander-shop.js', 'outside.js', 'steering.js', 'craft.js', 'module.js', 'habitat.js', 'leases.js', 'supply.js', 'craft-shop.js', 'module-shop.js', 'engineering.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'navball.js', 'flight-map.js', 'entry.js', 'capsule.js', 'orbit-fly.js', 'orbit-dock.js', 'orbit-view.js', 'world.js', 'world-view.js', 'launch-orbit.js', 'moon-trip.js', 'moon-flight.js', 'moon-hand.js', 'moon-land.js', 'ship.js', 'fairing.js', 'release.js', 'status.js', 'throttle.js', 'hand.js', 'flight.js', 'render.js', 'cape-site.js', 'cape-life.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'comeback.js', 'wire.js', 'look-back.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'quiet.js', 'knock.js', 'recovery.js', 'attention.js', 'bench.js', 'hangar-parts.js', 'hangar.js', 'hangar-build.js', 'hangar-outside.js', 'autobuild.js', 'hangar-one.js', 'main.js',
+  'data.js', 'parts.js', 'sim.js', 'ascent.js', 'flight-model.js', 'wind.js', 'flight-body.js', 'orbit.js', 'suborbit.js', 'part-tech.js', 'lander.js', 'landing.js', 'landing-view.js', 'lander-shop.js', 'outside.js', 'steering.js', 'craft.js', 'module.js', 'habitat.js', 'leases.js', 'supply.js', 'craft-shop.js', 'module-shop.js', 'engineering.js', 'trips.js', 'reorganization.js', 'save.js', 'shell.js', 'navball.js', 'flight-map.js', 'entry.js', 'capsule.js', 'earth-ground.js', 'orbit-fly.js', 'orbit-dock.js', 'orbit-view.js', 'world.js', 'world-view.js', 'launch-orbit.js', 'moon-trip.js', 'moon-flight.js', 'moon-hand.js', 'moon-land.js', 'ship.js', 'fairing.js', 'release.js', 'status.js', 'throttle.js', 'hand.js', 'flight.js', 'render.js', 'cape-site.js', 'cape-life.js', 'gpu-warm.js', 'departments.js', 'pages.js', 'company-pages.js', 'trip-page.js', 'ledger.js', 'clients.js', 'commercial.js', 'race.js', 'capital.js', 'fleet.js', 'record.js', 'comeback.js', 'wire.js', 'look-back.js', 'revisions.js', 'testing.js', 'production.js', 'delegation.js', 'career.js', 'rescue.js', 'quiet.js', 'knock.js', 'recovery.js', 'attention.js', 'bench.js', 'hangar-parts.js', 'hangar.js', 'hangar-build.js', 'hangar-outside.js', 'autobuild.js', 'hangar-one.js', 'main.js',
 ];
 // 2K equirectangular maps are embedded as data URLs in both browser artifacts. The release is
 // routinely opened as file://, where Firefox may deny Three.TextureLoader's separate image fetches
@@ -32,7 +32,7 @@ const MAP3D_TEXTURE_FILES = {
   uranus:'texture-uranus.jpg', neptune:'texture-neptune.jpg',
   // Flight Earth set (cinematic launch): 4K day / night lights / clouds downscaled from the 8K Solar System Scope
   // maps, plus the 2K ocean mask (its specular map). The 2K `earth` skin above stays for the Solar Map and Low preset.
-  earth_day4k:'texture-earth-day-4k.jpg', earth_night:'texture-earth-lights.jpg', earth_clouds:'texture-earth-clouds-4k.jpg', earth_ocean:'texture-earth-ocean-2k.png',
+  earth_day8k:'texture-earth-day-8k.jpg', earth_night:'texture-earth-lights.jpg', earth_clouds:'texture-earth-clouds-4k.jpg', earth_water:'texture-earth-water-8k.png',
 };
 // Cape's locally packaged material maps follow the same file://-safe route as the solar maps.
 // The generated PNGs are project assets, with their provenance recorded in assets/CREDITS.md.
@@ -79,7 +79,7 @@ function createBuildArtifacts(root = ROOT) {
   const after = shell.slice(afterIdx);
   // Blender art: plain scripts, so they load from file:// and are inlined in the release. In order: the launch site, the bench part
   // pictures, the Moon landing's cockpit and ground, and the parts of the lander, rocket-outside, satellite and station workshops.
-  const kits = ['cape-models.js', 'part-art.js', 'landing-art.js', 'lander-kit.js', 'rocket-kit.js', 'craft-kit.js', 'station-kit.js', 'ship-kit.js', 'fairing-kit.js', 'release-kit.js'].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
+  const kits = ['cape-models.js', 'part-art.js', 'landing-art.js', 'lander-kit.js', 'rocket-kit.js', 'craft-kit.js', 'station-kit.js', 'ship-kit.js', 'fairing-kit.js', 'release-kit.js', ...Array.from({length:10}, (_, k) => `earth-ground-${k}.js`)].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
   const kitScript = Buffer.concat(kits.flatMap((f) => [Buffer.from('<script>'), read(path.join(root, 'assets', f)), Buffer.from('</script>\n')]));
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);

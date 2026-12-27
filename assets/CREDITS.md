@@ -39,16 +39,25 @@ where Firefox can block a separately-fetched sub-resource, and a `data:` URI has
 block. This also means the font ships identically in both `orbital-ventures.html` (release) and
 `index.html` (dev) with no separate build-step wiring, since both share `src/shell.html`.
 
+## Ground and sea from above (2026-12-27)
+
+`earth-ground-0.js` to `earth-ground-9.js` (800 tiles, 43200×21600 in all, WebP in base64), `texture-earth-day-8k.jpg` and
+`texture-earth-water-8k.png` are made by `tools/earth_tiles.py` from NASA's "Blue Marble: Next Generation", July 2004,
+at 500 m a pixel (`world.topo.200407.3x21600x21600.*.jpg`; the version with the sea floor only helps to tell water from land).
+
+- Credit: NASA Earth Observatory, Blue Marble Next Generation by Reto Stöckli, NASA GSFC
+- Obtained from https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/
+- License: NASA imagery, free to use with credit
+- Changes: halved in size, cut into tiles, re-encoded; a water mask was worked out from the two versions.
+
 ## Flight Earth maps (2026-11-17)
 
-`texture-earth-day-4k.jpg` and `texture-earth-clouds-4k.jpg` are 4096×2048
-downscales (two-step high-quality resample; clouds converted to grayscale) of Solar System Scope's 8K Earth
-day map and clouds map. `texture-earth-ocean-2k.png` is the Solar System Scope 2K Earth specular
-map converted losslessly to an 8-bit grayscale PNG (white = water), used as the ocean/sun-glint mask.
+`texture-earth-clouds-4k.jpg` is a 4096×2048 downscale (two-step high-quality resample, converted to grayscale) of Solar
+System Scope's 8K Earth clouds map. `texture-earth-ocean-2k.png` is the Solar System Scope 2K Earth specular map converted
+losslessly to an 8-bit grayscale PNG (white = water). The game no longer loads it; `tools/earth_tiles.py` uses it to find lakes.
 
 - Author: Solar System Scope (https://www.solarsystemscope.com/textures/)
-- Obtained from Wikimedia Commons: `File:Solarsystemscope texture 8k earth daymap.jpg`,
-  `…8k earth clouds.jpg`, `…2k earth specular map.tif`
+- Obtained from Wikimedia Commons: `File:Solarsystemscope texture 8k earth clouds.jpg`, `…2k earth specular map.tif`
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/
 - Changes: resized, re-encoded (JPEG/PNG), clouds desaturated, specular map converted to grayscale.
 
