@@ -13,7 +13,7 @@ const SHIP_FAR=/^(jupiter|saturn|titan|oort)/; // too dim out there for solar wi
 /* What shows of an order. `s` is the order as queueSpecSnapshot() keeps it. */
 function shipDesign(m,s){
   if(!m) return null; s=s||{}; const go=(m.modules||[]).includes('transfer')&&s.transfer, crew=m.crew||0; let cap=null; if(crew){ if(s.capsule) cap=s.capsule; else try{ cap=capsuleOpen(m)?capsuleStock(m):null; }catch(e){} cap=Object.assign({shield:60,chute:70*crew+40,brake:0,lift:crew>2},cap); }
-  const L=s.livery||{}, bot=m.id==='sample_return', land=landerFlown(m), own=s.craft&&s.craft.design||null, mod=!own&&modCargo(m); return plainRecord({crew,days:Math.round(m.days||0),far:SHIP_FAR.test(m.id)||undefined,cap,go:go?{eng:s.transfer.eng,prop:s.transfer.prop}:null,body:L.body||DEFAULT_LIVERY.body,accent:L.accent||DEFAULT_LIVERY.accent,lander:land?{bot,design:(bot?s.robot:s.lander)||null}:null,...(land&&releaseOf(m,s.parts||{})?{rel:releaseOf(m,s.parts||{}),last:bot?undefined:(q=>q?{eng:q.eng,prop:q.prop}:undefined)((s.stages||[]).filter(q=>q&&q.prop>0).pop())}:null),load:own||mod||null});
+  const L=s.livery||{}, bot=m.id==='sample_return', land=landerFlown(m), own=s.craft&&s.craft.design||null, mod=!own&&modCargo(m); return plainRecord({crew,days:Math.round(m.days||0),far:SHIP_FAR.test(m.id)||undefined,cap,go:go?{eng:s.transfer.eng,prop:s.transfer.prop}:null,body:L.body||DEFAULT_LIVERY.body,accent:L.accent||DEFAULT_LIVERY.accent,lander:land?{bot,design:(bot?s.robot:s.lander)||null}:crew&&m.window&&(m.profile||[]).some(l=>l.by==='descent')?{bot:false,design:null}:null, /* a crew that lands on another world has its lander on the nose */ ...(land&&releaseOf(m,s.parts||{})?{rel:releaseOf(m,s.parts||{}),last:bot?undefined:(q=>q?{eng:q.eng,prop:q.prop}:undefined)((s.stages||[]).filter(q=>q&&q.prop>0).pop())}:null),load:own||mod||null});
 }
 /* The same for the flight that is leaving now. */
 function shipLeaving(m){ const tx=state.launchTxn; try{ return shipDesign(m,tx&&tx.missionId===m.id&&tx.spec||queueSpecSnapshot(m)); }catch(e){ return null; } }
@@ -94,7 +94,7 @@ function hullLook(x,t){
   return {key:kind,size:kind==='station'?14:kind==='satellite'?11:9,make:()=>orbCraftMesh(kind)};
 }
 /* What of its lander a Moon flight has with it: all of it (''), the upper half ('top'), or none (null). */
-function shipHalf(P,t){ if(farOf(P)){ const d=P.ev.find(x=>x.k==='down'); return d&&t<d.t?'':null; } if(pullEv(P)&&t<pullEv(P).t) return null; const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
+function shipHalf(P,t){ if(farOf(P)){ const f=(...k)=>k.map(q=>P.ev.find(x=>x.k===q)).find(Boolean), d=f('part','down'), up=P.site&&f('climb'), go=f('leave'); return d&&t<d.t?'':up&&P.down&&t>=up.t&&go&&t<go.t?'top':null; } if(pullEv(P)&&t<pullEv(P).t) return null; const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
 /* How far to stand off to see all of it: in metres, and in km for the thing on the map with this name. */
 const hullFar=x=>clampA(hullLook(x,ocNow()).size*3.4,4.4,170);
 const hullNear=id=>{ const x=worldThings().find(q=>q.id===id); return x?hullFar(x)/1000:.04; };

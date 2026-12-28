@@ -76,7 +76,7 @@ function marsPlan(what,park,day,soon){
   let X=null, best=null; if(back){ best=marsSettle(stop,back.out,leave,[0,-.12,-.06,.06,.12].map(d=>Math.max(.4,C.lap+d))); if(!best) return null; X=best.x; } else X=stop(1);
   const {orb,t}=X; legs.push(...X.legs); for(const e of X.ev) add(...e); if(!back){ add('give',t+7200); return done(t+7200); }
   const T_=best.T, end=T_?T_.t:best.b.t; if(T_){ legs.push(T_.s); add('turn',T_.t,T_.cost); }
-  if(what.land){ add('down',t+3*OC_DAY,null); add('climb',end-2*OC_DAY,null); } const P=back_(best.b.s,'leave'); if(P) P.ev.sort((x,y)=>x.t-y.t); return P;
+  let L=null; if(what.land){ /* the landing itself: mars-land.js */ L=marsLandPlan(legs,t,end); if(L) for(const e of marsLandEv(L)) add(e.k,e.t,null); else { add('down',t+3*OC_DAY,null); add('climb',end-2*OC_DAY,null); } } const P=back_(best.b.s,'leave'); if(P&&L) P.site=L.site; if(P) P.ev.sort((x,y)=>x.t-y.t); return P;
 }
 
 /* --- beyond Mars (OV-W4c-2b) ---

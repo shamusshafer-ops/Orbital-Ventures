@@ -66,7 +66,7 @@ function moonFilm(ctx,tx,rec){
 
 /* --- while it is away --- */
 /* Note what has happened since the last look. */
-function moonMarks(){ const now=ocNow(); for(const f of moonFlights()){ const P=moonOf(f); if(P.live) moonTidy(f); if(P.live) continue; const byHand=moonHolds(f), end=Math.min(P.home,P.stop||Infinity); for(const e of P.ev) if(!e.done&&e.t<=now&&e.t<end&&!(e.k==='land'&&moonLands(f.ctx))&&!(byHand&&e.sec)){ e.done=true; if(e.dv&&P.fuel!=null) P.fuel=Math.max(0,P.fuel-e.dv); const s=moonSay(P,e.k); if(s.log) log('note',s.log(f.name)); } } }
+function moonMarks(){ const now=ocNow(); for(const f of moonFlights()){ const P=moonOf(f); if(P.live) moonTidy(f); if(P.live) continue; const byHand=moonHolds(f), end=Math.min(P.home,P.stop||Infinity); for(const e of P.ev) if(!e.done&&e.t<=now&&e.t<end&&!(e.k==='land'&&moonLands(f.ctx))&&!(byHand&&e.sec)){ e.done=true; if(e.dv&&P.fuel!=null) P.fuel=Math.max(0,P.fuel-e.dv); const s=moonSay(P,e.k); if(s.log) log('note',s.log(f.name)); if(e.k==='down') marsTouched(f); } } }
 /* It has come to the landing, to its end, or to what goes wrong. Called by pumpFlightArrivals. */
 function moonReaches(rec){
   const ctx=rec.ctx, P=ctx.moon, now=ocNow(), L=P.ev.find(e=>e.k==='land'&&!e.done), ops=Object.assign({},P.ops); P.seen=worldView?worldView.id==='flight:'+rec.id?'ship':worldView.id==='lander:'+rec.id?'lander':false:false; if(worldView) closeWorld(true); if(orbView||_orb) closeOrbit(true); /* another craft was being flown */ try{ stopTimeAuto(); }catch(e){}
@@ -85,7 +85,7 @@ function moonAsk(f,e){
 function moonCall(id,on){ const f=moonFlights().find(x=>x.id===id); if(!f) return false; moonOf(f).call=on===undefined?!moonOf(f).call:!!on; if(worldView) worldShow(); return true; }
 /* Go to the flight on the map, and on to just before its next moment. */
 function moonGoTo(id,skip){ const f=moonFlights().find(x=>x.id===id); if(!f) return false; if(modalOpen()) hideModal(); if(!openWorld('flight:'+id,hullNear('flight:'+id))) return false; if(skip) moonSkip(); return true; }
-function moonSkip(){ const V=worldView, f=V&&V.at&&V.at.rec, e=f&&moonOf(f)&&moonNext(f); if(!e) return false; if(e.k==='land'&&moonLanderAway(f)&&moonFollow(f.id)) return moonDownSkip(); const lead=V.hand?(e.sec||0)/2+30:e.k==='pull'?moonLead(e):Math.min(90,moonLead(e)); V.skip=e.t-lead>ocNow()?e.t-lead:e.t+(e.sec||0)/2+5; V.rate=1; worldShow(); return true; }
+function moonSkip(){ const V=worldView, f=V&&V.at&&V.at.rec, e=f&&moonOf(f)&&moonNext(f); if(!e) return false; if((e.k==='land'||farOf(moonOf(f))&&/^(down|up|climb)$/.test(e.k))&&moonLanderAway(f)&&moonFollow(f.id)) return moonDownSkip(); const lead=V.hand?(e.sec||0)/2+30:e.k==='pull'?moonLead(e):Math.min(90,moonLead(e)); V.skip=e.t-lead>ocNow()?e.t-lead:e.t+(e.sec||0)/2+5; V.rate=1; worldShow(); return true; }
 /* How far the clock may go in this frame of the map: a jump that was asked for, or a stop just before something happens to the flight on screen. */
 function moonStep(V,wall,sec){
   const now=ocNow(); if(V.hand&&(V.hand.on||moonOf(V.hand.rec).live)) return moonHandStep(V,wall,sec); if(V.skip){ const left=V.skip-now; if(left<=.5){ V.skip=0; V.rate=1; return Math.max(0,left); } return Math.min(left,Math.max(wall*60,left*Math.min(1,wall*1.6))); }

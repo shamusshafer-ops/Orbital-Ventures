@@ -6,7 +6,7 @@ Where the work stands, for whoever opens this next. Rewrite it at the end of a s
 
 ## Where we are
 
-Everything is on `main`. Nothing is half done. The owner ticked off:
+Everything the owner ticked off is on `main`. OV-W4c-3b, the landing on Mars, is built and tested but not committed: the owner is to try it first. Ticked off:
 
 - **OV-W4c-1:** real trips to Mars
 - **OV-W4c-2:** real trips to the Belt, Jupiter, Saturn and Titan, planned from where the planets are
@@ -20,7 +20,7 @@ Everything is on `main`. Nothing is half done. The owner ticked off:
 
 "One real world", OV-W in the roadmap.
 
-- **Next to build, in roadmap order:** OV-W4c-3b, the landing on Mars in the same world. Landing by hand through its air is OV-P4e.
+- **Waiting to be tried now:** OV-W4c-3b, the landing on Mars in the same world (`src/mars-land.js`). Test page on the owner's computer: `Orbital-Ventures-Mars-Landing-1986.html`. Landing by hand through its air is OV-P4e.
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** OV-P4d-3, space walks.
 

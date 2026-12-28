@@ -15,7 +15,7 @@ function stateShade(S,x,key){
 /* Where it is, how it moves and which way it points, seen from the world it goes round. V: the map it is on, for what the player's hands do. */
 function craftState(V,x,t){
   if(!stateHas(x)) return null; const W=x.way, P=W&&W.moon, H=V&&V.hand&&V.hand.rec===x.rec?V.hand:null, S={t,b:'earth',fire:false,guide:null}; let L=null;
-  if(x.kind==='lander'){ const q=moonLanderPose(x.lander,t); if(!q) return null; Object.assign(S,{b:'moon',p:q.L.p,v:q.v||[0,0,0],nose:q.nose,fire:!!q.fire,ground:q.L.phase==='ground'}); }
+  if(x.kind==='lander'){ const q=moonLanderPose(x.lander,t); if(!q) return null; Object.assign(S,{b:x.body,say:{skim:'Braking in the upper air',air:'Braking in the air',chute:'Under the parachute'}[q.L.phase],p:q.L.p,v:q.v||[0,0,0],nose:q.nose,fire:!!q.fire,ground:q.L.phase==='ground'}); }
   else if(P){ L=H?H.s:moonLegAt(P,Math.min(t,P.home)); Object.assign(S,{b:L.b,p:L.p,v:L.v,nose:worldNose(V,x,t),fire:H?H.on:!!moonBurning(P,t)}); const e=moonGoal(P), l=e&&moonGoalLeg(P,e); if(H) S.guide=moonAimAt(H); else if(l&&Math.abs(e.t-t)<3600){ const d=ocLess(l.v,moonBefore(P,l).v); if(ocLen(d)>.01) S.guide=ocUnit(d); } }
   else if(W&&W.sun) Object.assign(S,{b:'sun',p:W.helio(t),v:worldSpeed(W.helio,t,30),nose:worldNose(V,x,t)});
   else if(x.path){ const s=ocAt(x.path,t-x.path.t); Object.assign(S,{p:s.p,v:s.v,nose:worldNose(V,x,t)}); } else Object.assign(S,{p:x.at(t),v:worldSpeed(x.at,t,.5),nose:worldNose(V,x,t)});
@@ -28,7 +28,7 @@ function stateBall(S){
 }
 /* What it does, in a few words. */
 function stateDoes(S){
-  if(S.ground) return 'Standing on the ground'; if(S.fire) return 'Engine burning'; if(S.off>2) return `Turning, ${Math.round(S.off)}° to go`; const u=ocUnit(S.p), f=S.speed>.5?ocDot(S.nose,ocUnit(S.v)):0, up=ocDot(S.nose,u); return 'Coasting, nose '+(f>.985?'forward':f<-.985?'backward':up>.985?'up':up<-.985?'down':'to the side');
+  if(S.ground) return 'Standing on the ground'; if(S.say) return S.say; if(S.fire) return 'Engine burning'; if(S.off>2) return `Turning, ${Math.round(S.off)}° to go`; const u=ocUnit(S.p), f=S.speed>.5?ocDot(S.nose,ocUnit(S.v)):0, up=ocDot(S.nose,u); return 'Coasting, nose '+(f>.985?'forward':f<-.985?'backward':up>.985?'up':up<-.985?'down':'to the side');
 }
 /* The rows beside the ball: [name, words, how full 0 to 1, how much of that the plan needs, bad]. */
 function stateFacts(S,x,V){

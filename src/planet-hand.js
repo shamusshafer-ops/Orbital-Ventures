@@ -74,15 +74,15 @@ function marsHeld(s){
 /* --- what is still to come ---
    As moonRest: `did` is what is behind it, `job` false gives the job up and only comes home. Null when there is no way. {legs, ev, home, cost} */
 function marsRest(w,did,s,P,job,by){
-  const T=w.trip, day=P.day, tb=(day+T.days)*OC_DAY-3600, o=moonShape(s), pack=(legs,ev,home)=>({legs,ev,home,cost:moonNeed(ev)}), join=(A,B)=>B&&pack(A.legs.concat(B.legs),A.ev.concat(B.ev),B.home), bound=s.b==='mars'&&o.far<FAR_PULL.mars, laps=now=>now?[now].concat(MARS_LAPS):MARS_LAPS;
-  const lander=R=>{ /* down and up again, as long as there is time for it */ if(!R||!w.land||did.climb) return R; const from=R.t, end=R.end-2*OC_DAY, ev=[]; if(!did.down){ if(!job) return R; const t=Math.min(from+3*OC_DAY,from+(end-from)*.3); if(end-t<OC_DAY) return null; ev.push({k:'down',t,dv:null}); } ev.push({k:'climb',t:Math.max(end,s.t+3600),dv:null}); R.ev=R.ev.concat(ev).sort((a,b)=>a.t-b.t); return R; };
+  const T=w.trip, day=P.day, tb=(day+T.days)*OC_DAY-3600, o=moonShape(s), pack=(legs,ev,home)=>({legs,ev,home,cost:moonNeed(ev)}), join=(A,B)=>B&&Object.assign(pack(A.legs.concat(B.legs),A.ev.concat(B.ev),B.home),{site:B.site}), bound=s.b==='mars'&&o.far<FAR_PULL.mars, laps=now=>now?[now].concat(MARS_LAPS):MARS_LAPS;
+  const lander=(R,A)=>{ /* down and up again, as long as there is time for it */ if(!R||!w.land||did.climb) return R; if(!did.down&&!job) return R; { const old=k=>(P.ev.find(e=>e.k===k)||{}).t, L=marsLandPlan([s].concat(A?A.legs:[],R.legs),R.t,R.end,did.down?P.site&&{site:P.site,part:old('part'),down:old('down')}:null); if(L){ R.site=L.site; R.ev=R.ev.concat(marsLandEv(L).filter(e=>!did[e.k])).sort((a,b)=>a.t-b.t); return R; } } const from=R.t, end=R.end-2*OC_DAY, ev=[]; if(!did.down){ if(!job) return R; const t=Math.min(from+3*OC_DAY,from+(end-from)*.3); if(end-t<OC_DAY) return null; ev.push({k:'down',t,dv:null}); } ev.push({k:'climb',t:Math.max(end,s.t+3600),dv:null}); R.ev=R.ev.concat(ev).sort((a,b)=>a.t-b.t); return R; };
   const done=w.stay?did.stop&&(!w.land||did.down):did.pass;
   if(done&&!w.home) return pack([],[{k:'give',t:s.t+7200,dv:null}],s.t+7200);
   if(bound&&(did.stop||!job)) { if(!w.home) return null; const make=marsHeld(s), go=(m,l)=>marsLeave(m,l,T,tb,s.t,by,P.fuel), asIs=o.near<MARS_R+100000?null:go(()=>make(o.lap/MARS_SOL),[1]), R=go(make,laps(o.lap/MARS_SOL)); return lander(asIs&&asIs.cost<=P.fuel&&(!R||asIs.cost<=R.cost+MARS_FUSS)?asIs:R); }
   if(done||!job||did.leave) return !w.home||job&&!done?null:marsBack(s,tb,by);
   if(did.pass) return null;
   /* still round the Earth: the whole trip again, from this orbit */
-  if(s.b==='earth'&&o.far<FAR_PULL.earth&&!did.go){ if(o.near<MOON_AIR) return null; const G=marsPlan(w,s,day,900); return G&&pack(G.legs.slice(1),G.ev,G.home); }
+  if(s.b==='earth'&&o.far<FAR_PULL.earth&&!did.go){ if(o.near<MOON_AIR) return null; const G=marsPlan(w,s,day,900); return G&&Object.assign(pack(G.legs.slice(1),G.ev,G.home),{site:G.site}); }
   /* on the way there, or going past */
   const past=s.b==='mars'&&o.now>=0, at=P.at||(day+T.out)*OC_DAY, N=past?null:farComes(s,'mars','mars',at+60*OC_DAY), days=N?[N.near]:[]; for(const d of [0,-8,8,20,40]) if(at+d*OC_DAY>s.t+3*OC_DAY) days.push(at+d*OC_DAY);
   if(!w.stay){ if(past) return null; /* the way past Mars, and what is burned there */
@@ -98,7 +98,7 @@ function marsRest(w,did,s,P,job,by){
     make=k=>{ const y=marsRound(a,k,ocLen(a.p)); if(!y) return null; if(!w.air) return {legs:[y.orb],ev:[['stop',a.t,y.cost]],orb:y.orb,t:a.t}; const low=Object.assign({},y.orb,{turn:null}), top=moonOn(low,a.t+moonShape(low).lap/2), v=ocTimes(ocUnit(top.v),Math.sqrt(MARS_MU*(2/ocLen(top.p)-2/(ocLen(top.p)+MARS_LOW)))), orb={t:top.t,b:'mars',p:top.p,v}; orb.turn=farDrift(orb.p,orb.v); return {legs:[low,orb],ev:[['stop',a.t,null],['lift',top.t,ocLen(ocLess(v,top.v))]],orb,t:top.t}; };
   }
   const A={legs:x?x.legs:[],ev:x?x.ev:[]}; if(!w.home){ const y=make(1); return y&&pack(A.legs.concat(y.legs),A.ev.concat(y.ev.map(e=>({k:e[0],t:e[1],dv:e[2]})),{k:'give',t:y.t+7200,dv:null}),y.t+7200); }
-  return join(A,lander(marsLeave(make,seeds,T,tb,x?x.near:s.t,by,P.fuel-(x?x.cost:0))));
+  return join(A,lander(marsLeave(make,seeds,T,tb,x?x.near:s.t,by,P.fuel-(x?x.cost:0)),A));
 }
 /* What it is now, as things that happened: as moonSee. `had`: the burn that was being flown. */
 function marsSee(rec,s,spent,had){
