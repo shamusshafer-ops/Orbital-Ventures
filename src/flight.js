@@ -523,7 +523,7 @@ function createGL2D(gl,textCtx,W,H){
 // inline, and cislunar/deep returns aren't wired here yet (future extension).
 /* It came down through the air, whether or not the crew lived. */
 function flightCameDown(s){ return !!s&&(s.success!==false||s.failPhase==='return'); }
-function flightHasReentry(s){ return !!(s && (s.success||s.failPhase==='return') && (s.isOrbital || s.isCislunar) && s.crewed); }
+function flightHasReentry(s){ return !!(s && !s.stays && (s.success||s.failPhase==='return') && (s.isOrbital || s.isCislunar) && s.crewed); }
 /* ---------- Flight 3D Slice 1: presentation adapter + dormant lifecycle ----------
    This adapter reads the proven flight clock and returns presentation-only data. It owns no
    simulation state, outcome logic, time advancement, or save data. The renderer stays disabled
@@ -1181,7 +1181,7 @@ function openFlightForDecision(ctx, decision){
   const spec={ title:m.name, crewed:ctx.crewed, success:true, failPhase:null, comeback:comebackMark(ctx.transactionId),
     stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m), ...vehicleExtras(m),
     boosters: boosterSpec(),
-    transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
+    transferProp: (rideStage(m)||{prop:0}).prop,
     transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
     recovering:false, hasCapsule: !!(state.research.crew_capsule || ctx.crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000), reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,ctx.v,flownBy(ctx.outcome)),

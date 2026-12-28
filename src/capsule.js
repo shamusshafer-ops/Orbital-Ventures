@@ -47,7 +47,7 @@ const capsuleDoom=m=>{ const r=state.capsule?capsuleRead(m):null; return r&&r.do
 /* The crew comes home in the capsule that was launched (ctx.capsule), from the orbit that was flown. `stuck` asks only whether it can leave orbit, before a rescue is offered.
    A crew that stays aboard a station has not come home yet, and one that was rescued came home in something else. */
 function capsuleReturns(ctx,m,outcome,ops,stuck){
-  const d=ctx.capsule; if(!d||!ctx.crewed||ops.rescueResolved||!(/^(success|partial)$/.test(outcome.kind)||outcome.kind==='scrub'&&outcome.failPhase!=='ascent')||m.stationVisit&&m.stationVisit.disposition==='remain') return outcome;
+  const d=ctx.capsule; if(!d||!ctx.crewed||ops.rescueResolved||!(/^(success|partial)$/.test(outcome.kind)||outcome.kind==='scrub'&&outcome.failPhase!=='ascent')||m.free&&outcome.kind==='success'||m.stationVisit&&m.stationVisit.disposition==='remain') return outcome;
   const r=capsuleRead(m,d,m.profile?null:handPhysics(ctx)||handPhysicsFor(ctx)), x=r&&r.doom; if(!x||(x.kind==='stuck')!==!!stuck) return outcome;
   return Object.assign({},outcome,{kind:stuck?'strand':'loss',subsystem:x.sub,failPhase:stuck?'deep':'return',certain:x.part,capsule:x.kind,nearMiss:null,story:x.story});
 }

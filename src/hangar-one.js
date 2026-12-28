@@ -1,7 +1,7 @@
 /* ---------- OV-B4: the hangar is the one builder ----------
    Stages and Outside build in 3D. The two other tabs hold cards the page already had (what the rocket carries; paint, parts and saved designs):
    the same live cards, moved here, so there is one of each. Without 3D they stay on the page, with the stage sliders. */
-const HANGAR_CARDS={load:['craftCard','transferCard','landerCard','crewCard','powerCard'],keep:['blueprintsCard','partsCard','liveryCard']};
+const HANGAR_CARDS={load:['freeCard','craftCard','transferCard','landerCard','crewCard','powerCard'],keep:['blueprintsCard','partsCard','liveryCard']};
 const hangarCardTab=()=>hangar&&hangar.mode==='build'&&HANGAR_CARDS[hangar.tab]?hangar.tab:null;
 function hangarTabsHTML(){
   const at=hangar&&hangar.tab||'stack', T=[['stack','Stages'],...(outKit()?[['out','Outside']]:[]),['load','Payload'],['keep','Look and saved']];
@@ -15,7 +15,7 @@ function hangarCardsShow(){
   const box=$('hangarCards'), P=$('hangarParts'); if(!box||!box.querySelector) return; const tab=hangarCardTab(); box.hidden=!tab; if(hangar.mode==='build') P.hidden=!!tab; if(!tab) return;
   hangarFill($('hangarCardTabs'),hangarTabsHTML()+(tab==='load'?hangarLoadHTML():'')); for(const d of box.querySelectorAll('[data-cards]')) d.hidden=d.dataset.cards!==tab;
 }
-function hangarLoadHTML(){ const m=curMission(); if(!m) return ''; if(HANGAR_CARDS.load.some(id=>{ const c=$(id); return c&&!c.classList.contains('hidden'); })) return ''; return `<p class="dim">The customer brings ${m.payload?`${m.payload} t of cargo`:'the cargo'}. Nothing on top is yours to build for this job.</p>`; }
+function hangarLoadHTML(){ const m=curMission(); if(!m) return ''; if(m.free||HANGAR_CARDS.load.some(id=>{ const c=id!=='freeCard'&&$(id); return c&&!c.classList.contains('hidden'); })) return ''; return `<p class="dim">The customer brings ${m.payload?`${m.payload} t of cargo`:'the cargo'}. Nothing on top is yours to build for this job.</p>`; }
 
 /* ---- the stage a chosen part belongs to, counted from the bottom ---- */
 function hangarStageOf(b,uid){ const g=spineGroups(b); if(g.error) return -1; return g.groups.slice().reverse().filter(q=>q.some(p=>{ const d=partDef(p.defId); return d&&d.engId; })).findIndex(q=>q.some(p=>p.uid===uid)); }

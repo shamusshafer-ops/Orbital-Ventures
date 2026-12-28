@@ -21,6 +21,8 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v128 — OV-X1 a launch without a mission: a job in `contractOffers` with `free` {go, seats, days}, the counter `freeSeq`, and in the `resources` of such a craft `dry`, `ve`, `tank`, `eng`, `seats`, `air` (days left), `spent` (days used). Older saves have none
+
 ## v127 — OV-W4c-3b: the landing on Mars. ctx.moon of a Mars landing has `site` (a key of MARS_AT) and two more moments, `part` and `up`, besides `down` and `climb`. state.marsSites lists what stands on Mars: {id, site, name, abs, crew, design}. A Mars flight from an older save has no `site`: its landing is only told of, as before.
 
 ## v126 — OV-W4c-3a: a Mars flight by hand. ctx.moon of a Mars flight has the fields of a Moon flight flown by hand (fuel, spare, tr, given, bad, live), `what` (the job as it set out) and `at` (when it was to arrive). A Mars flight from an older save has none of these and stays with its autopilot.

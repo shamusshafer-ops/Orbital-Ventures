@@ -37,7 +37,7 @@ function coverShort(c,boxes){ let wide=0, tall=0; for(const [r,h] of boxes){ if(
 function coverAround(c,boxes){ let d=c.r*2, l=c.l; const need=2*(Math.max(...boxes.map(b=>b[0]))+COVER_GAP); if(need>d) d=Math.ceil(need*10-1e-6)/10; let s=coverShape(d,l,c.nose); for(let i=0;i<300&&coverShort(s,boxes);i++) s=coverShape(d,l+=.1,c.nose); return s; }
 
 /* --- the cover this design has --- */
-const coverStage=m=>coverTopR(state.stages,m&&m.profile&&(m.modules||[]).includes('transfer')&&state.transfer?state.transfer.prop:0);
+const coverStage=m=>coverTopR(state.stages,(rideStage(m)||{prop:0}).prop);
 /* {own, c, chosen, custom, short, boxes}: own is the rocket's own cover, c the one it has, short what does not fit. Null when there is none. */
 function coverNow(m,size){
   if(!coverUsed(m)||curParts().fairing==='none') return null; const S=size===undefined?curParts().size||null:size, r=coverStage(m), own=coverOwnShape(r), cargo=cargoBoxes(m); if(cargo.theirs&&coverShort(own,cargo.list)){ const k=Math.min((own.r-COVER_GAP)/cargo.list[0][0],1), q=Math.max(.1,cargo.list[0][0]*k); cargo.list=[[q,Math.min(cargo.list[0][1],coverHigh(own,q+COVER_GAP))]]; }
@@ -46,7 +46,7 @@ function coverNow(m,size){
 /* The same for the drawing: null means the one that follows the rocket. */
 const coverDrawn=m=>{ try{ if(!curParts().size&&!(m&&(craftOf(m)||modCargo(m)||landerFlown(m)))) return null; if(designHasNose(m)) return null; const k=coverNow(m); return k&&k.c!==k.own?k.c:null; }catch(e){ return null; } };
 /* From an order, for a rocket that is not on the bench (cape-life.js). */
-function coverOfOrder(s,m){ if(m&&m.id==='sample_return') m=landerMission(true); if(!coverUsed(m)||s.parts&&s.parts.fairing==='none') return null; const S=s.parts&&s.parts.size; if(S) return coverShape(S.d,S.l,S.nose); const cargo=cargoBoxes(m,{craft:s.craft&&s.craft.design||null,robot:s.robot||undefined}), own=coverOwnShape(coverTopR(s.stages,m.profile&&(m.modules||[]).includes('transfer')&&s.transfer?s.transfer.prop:0)); return !cargo.theirs&&coverShort(own,cargo.list)?coverAround(own,cargo.list):null; }
+function coverOfOrder(s,m){ if(m&&m.id==='sample_return') m=landerMission(true); if(!coverUsed(m)||s.parts&&s.parts.fairing==='none') return null; const S=s.parts&&s.parts.size; if(S) return coverShape(S.d,S.l,S.nose); const cargo=cargoBoxes(m,{craft:s.craft&&s.craft.design||null,robot:s.robot||undefined}), own=coverOwnShape(coverTopR(s.stages,(rideStage(m,s)||{prop:0}).prop)); return !cargo.theirs&&coverShort(own,cargo.list)?coverAround(own,cargo.list):null; }
 const coverM=x=>x<.095?`${Math.max(1,Math.round(x*100))} cm`:`${x.toFixed(1)} m`;
 const coverSays=s=>[s.wide?`${coverM(s.wide)} too wide`:'',s.tall?`${coverM(s.tall)} too tall`:''].filter(Boolean).join(' and ');
 /* Why it cannot fly like this, or ''. */

@@ -206,6 +206,7 @@ function outlinerItems(){
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
   (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>setTab('personnel')); } });
+  orbitAssetList().forEach(a=>{ const d=airLeft(a); if(d==null) return; const it=d>3?d-3:0; push('🫁',it?`${a.name}: air for 3 more days`:`${a.name}: air for ${fI(d)} more days, then its crew comes home`,it,()=>showOrbitAssetOperations(a.id),it?'var(--readout)':'var(--warn)'); }); // OV-X1
   // cheap metal or electronics: an order placed now keeps the price (OV-C4.4)
   MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key)) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
   // #19 slice C: an unstaffed critical department is a standing reliability risk — surface it in the flow
@@ -336,6 +337,7 @@ function fleetRegistryBodyHTML(){
 }
 function renderFleetRegistryBody(){ for(const id of ['fleetRegistryBody','opsRegistryBody']){ const el=$(id); if(el) el.innerHTML=fleetRegistryBodyHTML(); } }
 function fleetDeployButtonsHTML(){ return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn ghost" style="font-size:11px" onclick="hideModal();freeStart()">Launch a ship of your own</button>
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('target')">Deploy docking target</button>
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('pod')">Deploy cargo pod</button>
       <button class="btn ghost" style="font-size:11px" onclick="hideModal();flyOrbitAssetDeployment('capsule')" ${canFlyOrbitAssetDeployment('capsule').ok?'':`disabled title="${esc(canFlyOrbitAssetDeployment('capsule').why)}"`}>Deploy capsule</button>
@@ -438,7 +440,7 @@ function showOrbitAssetOperations(assetToken){
   const fuelPort=(asset.interfaces||[]).some(port=>port.services&&port.services.fuel), refuelAmount=Math.min(1,finiteRecordNumber(state.depot));
   if(fuelPort) controls+=`<div class="card" style="margin-bottom:8px"><b>LEO propellant depot</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px">${orbitUiButton(`Load ${refuelAmount.toFixed(1)} t`,`runOrbitRefuel('${token}',${refuelAmount},'${orbitUiToken(orbitUiRequest('refuel',id))}')`,asset.bodyId!=='earth'||asset.orbit.band!=='low'||refuelAmount<=0,'Requires depot stock and low Earth orbit')}<span class="dim" style="font-size:12px">${finiteRecordNumber(state.depot).toFixed(1)} t available</span></div></div>`;
   const fig=asset.bodyId==='earth'?ocFigures(ocPathOf(asset)):null, fly=fig?`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="openOrbit('${token}')">${orbCanFly(asset)?'Fly it':'Watch it'}</button>`:''; // OV-P4d
-  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${fig?`highest ${orbKm(fig.apo)}, lowest ${orbKm(fig.peri)}`:`${esc(asset.bodyId)} ${esc(asset.orbit.band)} orbit`} · tilt ${asset.orbit.inclination.toFixed(1)}° · ${orbMs(ocLeft(asset))} left in the tanks</div>${fly}${controls}
+  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${fig?`highest ${orbKm(fig.apo)}, lowest ${orbKm(fig.peri)}`:`${esc(asset.bodyId)} ${esc(asset.orbit.band)} orbit`} · tilt ${asset.orbit.inclination.toFixed(1)}° · ${orbMs(ocLeft(asset))} left in the tanks${airLeft(asset)!=null?` · ${asset.resources.seats||1} aboard, air for ${fI(airLeft(asset))} days`:''}</div>${fly}${controls}
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="showFleetRegistry()">Back to registry</button><button class="btn ghost" style="flex:1" onclick="hideModal()">Close</button></div>`,true);
 }
 function runStationCrewTransfer(facToken,visitorToken,direction,crewToken,requestToken){
@@ -766,9 +768,10 @@ function renderSceneMain(){
   if(state.tab!=='map'){ pauseMapGame(); pauseMap3D(); }
   if(state.tab!=='station'&&state.tab!=='base') pauseAssembly3D();
   if(state.tab==='bench'){
+    freeSync(); // OV-X1
     const v2=$('benchV2'); if(v2) v2.classList.toggle('hidden', !BENCH_V2);
     if(BENCH_V2){ renderPartsBench(); }
-    renderVehicleFamilies();renderBlueprints();renderLivery();renderParts();renderArchitecture();renderStages();renderBoosters();renderTransfer();renderLander();renderCrew();renderPower();renderWindowPlanner();renderRoutes();renderReadout();renderVehiclePreview();renderBenchLaunch();renderBenchTabs();
+    renderFree();renderVehicleFamilies();renderBlueprints();renderLivery();renderParts();renderArchitecture();renderStages();renderBoosters();renderTransfer();renderLander();renderCrew();renderPower();renderWindowPlanner();renderRoutes();renderReadout();renderVehiclePreview();renderBenchLaunch();renderBenchTabs();
   }
   renderDepartmentPages();
 }
@@ -2477,7 +2480,7 @@ function cape3dVehicleVisualKey(source){
 }
 function cape3dCurrentVehicleSpec(){
   try{
-    const m=curMission(), hasTransfer=!!(m&&m.profile&&m.modules&&m.modules.includes('transfer')); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),...vehicleExtras(m),fairing:curParts().fairing,boosters:boosterSpec(),transferProp:hasTransfer?state.transfer.prop:0,transferEng:hasTransfer?state.transfer.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
+    const m=curMission(), ride=rideStage(m); return cape3dFlightVehicleSpec({stages:state.stages,outside:state.outside,craft:craftOf(m)||modCargo(m),...vehicleExtras(m),fairing:curParts().fairing,boosters:boosterSpec(),transferProp:ride?ride.prop:0,transferEng:ride?ride.eng:'',crewed:!!(m&&m.crew>0),cover:coverDrawn(m)});
   }catch(e){ return cape3dFlightVehicleSpec({stages:[{prop:2,count:1,dia:1}],boosters:null,transferProp:0,crewed:false}); }
 }
 function cape3dCurrentVehicleShape(){ return buildVehicleShape(cape3dCurrentVehicleSpec()); }
@@ -6126,7 +6129,7 @@ function currentVehicleSpec(){
   const m=curMission();
   return { stages: state.stages.map(s=>({prop:s.prop, count:s.count, dia:s.dia, eng:s.eng})),
     boosters: boosterSpec(),
-    transferProp: (m&&m.profile&&m.modules.includes('transfer'))?state.transfer.prop:0,
+    transferProp: (rideStage(m)||{prop:0}).prop,
     crewed: !!(m&&m.crew>0) };
 }
 // shared 2D draw of the bench silhouette onto any 2D context sized W×H
@@ -12973,7 +12976,7 @@ function renderContractOffers(){
       ${o.rivalBid?(()=>{ const r=RIVALS.find(x=>x.id===o.rivalBid.rivalId); const left2=o.rivalBid.snatchAbs-absMonth();
         return `<p style="font-size:12px;color:var(--warn);margin:0 0 4px">${r?r.flag:''} ${r?esc(r.name):'A rival'} is bidding on this — commit within ${Math.max(0,left2)} mo or lose it.</p>`; })():''}
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-family:var(--mono);font-size:13px;color:var(--ok)">+${fM(o.payout)}, +${o.rep} rep</span>
+        <span style="font-family:var(--mono);font-size:13px;color:var(--ok)">${o.free?'Nobody pays for this':`+${fM(o.payout)}, +${o.rep} rep`}</span>
         <button class="btn" style="font-size:12px" onclick="selectMission('${o.id}');setTab('bench')">Fly ▸</button>
       </div>
     </div>`;

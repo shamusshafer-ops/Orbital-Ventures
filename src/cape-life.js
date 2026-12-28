@@ -6,9 +6,9 @@
 /* The rocket as it was ordered: its own stages, paint and fairing, not the design now on the bench. Null if it has none. */
 function capeVehicleOf(rec){
   const s=rec&&rec.spec; if(!s||!Array.isArray(s.stages)||!s.stages.length||rec.kind==='station-module') return null;
-  const m=rec.missionId&&missionById(rec.missionId)||null, b=s.boosters, t=!!(m&&m.profile&&(m.modules||[]).includes('transfer')&&s.transfer), crewed=!!(m&&m.crew>0), eng=b&&ENGINES[b.eng];
+  const m=rec.missionId&&missionById(rec.missionId)||null, b=s.boosters, t=rideStage(m,s), crewed=!!(m&&m.crew>0), eng=b&&ENGINES[b.eng];
   return {stages:s.stages.map(q=>({prop:q.prop,count:q.count,dia:q.dia,eng:q.eng})),boosters:b&&b.count>0&&eng?{count:b.count,prop:b.prop,eng:b.eng,solid:!!eng.solid}:null,
-    transferProp:t?s.transfer.prop:0,transferEng:t?s.transfer.eng:'',crewed,fairing:crewed?null:((s.parts&&s.parts.fairing)||'standard'),cover:coverOfOrder(s,m),livery:Object.assign(defaultLivery(),plainRecord(s.livery),s.parts&&s.parts.tank&&s.parts.tank!=='standard'?{tank:s.parts.tank}:null),outside:s.outside||null,craft:s.craft&&s.craft.design||modCargo(m),...vehicleExtras(m,s)};
+    transferProp:t?t.prop:0,transferEng:t?t.eng:'',crewed,fairing:crewed?null:((s.parts&&s.parts.fairing)||'standard'),cover:coverOfOrder(s,m),livery:Object.assign(defaultLivery(),plainRecord(s.livery),s.parts&&s.parts.tank&&s.parts.tank!=='standard'?{tank:s.parts.tank}:null),outside:s.outside||null,craft:s.craft&&s.craft.design||modCargo(m),...vehicleExtras(m,s)};
 }
 /* The finished rocket for the chosen job, or else the one that has waited longest. */
 function capeReadyRocket(){ const l=hangarList().filter(r=>capeVehicleOf(r)); return l.find(r=>r.missionId&&r.missionId===state.activeMission)||l[0]||null; }

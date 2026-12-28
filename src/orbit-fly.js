@@ -43,8 +43,8 @@ function ocFall(a){ const b=a.dockedTo; if(b) undockOrbitAssets(a.id); const r=r
 function ocDay(){ const now=ocNow(); for(const a of orbitAssetList().slice()){ if(!a.path||a.bodyId!=='earth'||a.status==='reserved'||!orbitAssetById(a.id)||(_orb&&_orb.id===a.id)) continue; const F=ocFigures(a.path); if(F&&F.falls!=null&&now>=a.path.t+F.falls){ log('note',`${a.name}: its orbit dipped into the air, and it came down.`); ocFall(a); } } }
 
 /* --- the tanks --- */
-const ocDry=a=>OC_DRY[a.kind]||1, ocFuelDv=a=>OC_VE*Math.log(1+Math.max(0,a.resources.fuel)/ocDry(a)), ocLeft=a=>a?Math.max(0,a.resources.rendezvousDv)+ocFuelDv(a):0;
-function ocSpend(a,dv){ const R=a.resources, own=Math.min(dv,Math.max(0,R.rendezvousDv)); R.rendezvousDv-=own; const more=dv-own; if(more>0) R.fuel=Math.max(0,ocDry(a)*(Math.exp((ocFuelDv(a)-more)/OC_VE)-1)); }
+const ocDry=a=>a.resources.dry||OC_DRY[a.kind]||1, ocVe=a=>a.resources.ve||OC_VE, ocFuelDv=a=>ocVe(a)*Math.log(1+Math.max(0,a.resources.fuel)/ocDry(a)), ocLeft=a=>a?Math.max(0,a.resources.rendezvousDv)+ocFuelDv(a):0;
+function ocSpend(a,dv){ const R=a.resources, own=Math.min(dv,Math.max(0,R.rendezvousDv)); R.rendezvousDv-=own; const more=dv-own; if(more>0) R.fuel=Math.max(0,ocDry(a)*(Math.exp((ocFuelDv(a)-more)/ocVe(a))-1)); }
 /* What it takes to go from one height to another and turn the plane, the cheapest way: half an ellipse, turning while slow. */
 function ocMoveCost(kmA,kmB,turn){ const a=FM_RE+Math.min(kmA,kmB)*1000, b=FM_RE+Math.max(kmA,kmB)*1000, v=r=>Math.sqrt(FM_MU/r), e=(r,o)=>Math.sqrt(2*FM_MU*o/(r*(r+o))), hi=e(b,a), T=Math.cos(turn*Math.PI/180); return Math.abs(e(a,b)-v(a))+Math.sqrt(Math.max(0,hi*hi+v(b)*v(b)-2*hi*v(b)*T)); }
 

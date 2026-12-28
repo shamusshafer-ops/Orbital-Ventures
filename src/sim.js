@@ -930,7 +930,7 @@ function advanceDays(days){
     if(monthEnd) tickMonthlyBoundary(); // discrete monthly subsystems — same order as the old tick
     if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
     checkCareer(); /* OV-C5.1 */
-    ocDay(); /* OV-P4d: orbits that dip into the air */
+    freeDay(); /* OV-X1: air and cold propellant */ ocDay(); /* OV-P4d: orbits that dip into the air */
     if(moonDay()) break; /* OV-W4: a flight at the Moon needs the player */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
@@ -2362,7 +2362,7 @@ function returnOrbitAsset(assetId,requestId){
   const appended=appendOrbitOperationRecord({requestId,kind:'return',phase:'returned',actor:{type:'orbit-asset',id:asset.id},target:{type:'facility',id:`${asset.bodyId}:recovery`},
     services:[],payload:{hullId:hull.id,crewId:asset.crewId,disposition,orbit:plainRecord(asset.orbit)},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
-  state.orbitAssets=orbitAssetList().filter(item=>item!==asset); hull.status=disposition; addHullEvent(hull,disposition,'orbit-return',appended.operation.id);
+  state.orbitAssets=orbitAssetList().filter(item=>item!==asset); freeHome(asset); hull.status=disposition; addHullEvent(hull,disposition,'orbit-return',appended.operation.id);
   appendOrbitOperationReceipt(appended.operation,appended.operation.requestId,'return',{hullId:hull.id,crewId:asset.crewId,disposition});
   log(disposition==='recovered'?'ok':'note',`${asset.name}: return complete; hull ${hull.serial} ${disposition}${asset.crewId?' and crew available':''}.`);
   if(typeof render==='function') render();
@@ -2393,6 +2393,7 @@ function transferOrbitServices(sourceAssetId,targetAssetId,transfer,requestId){
     payload.cargo={key,amount}; details.cargo=payload.cargo;
   }else{
     const amount=round2(Math.max(0,finiteRecordNumber(transfer.fuel)));
+    if(pair.target.resources.tank!=null&&pair.target.resources.fuel+amount>pair.target.resources.tank+.01) return {ok:false,why:`${pair.target.name} has no room for that.`};
     if(amount<=0||pair.source.resources.fuel<amount) return {ok:false,why:'The source does not hold that propellant quantity.'};
     payload.fuel=amount; details.fuel=amount;
   }
@@ -2442,6 +2443,7 @@ function refuelOrbitAssetFromDepot(assetId,amount,requestId){
   if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
   if(asset.bodyId!=='earth'||asset.orbit.band!=='low') return {ok:false,why:'Depot transfers are currently available only in low Earth orbit.'};
   if(!(asset.interfaces||[]).some(port=>port.services&&port.services.fuel)) return {ok:false,why:'The spacecraft has no propellant-transfer interface.'};
+  if(asset.resources.tank!=null&&asset.resources.fuel+tons>asset.resources.tank+.01) return {ok:false,why:asset.resources.tank>0?`Its tank has room for ${Math.max(0,asset.resources.tank-asset.resources.fuel).toFixed(1)} t more.`:'It has no tank for propellant.'}; // OV-X1
   if(tons<=0||finiteRecordNumber(state.depot)<tons) return {ok:false,why:'The depot does not hold that propellant quantity.'};
   const appended=appendOrbitOperationRecord({requestId,kind:'refuel',phase:'refueled',actor:{type:'depot',id:'leo-propellant-depot'},target:{type:'orbit-asset',id:asset.id},
     services:['fuel'],payload:{tons},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
@@ -3776,7 +3778,7 @@ function launchCommitmentQuote(m,v,sim,prebuilt,frozenDockingBuild){
   const {engines,parts}=prebuilt?NO_YARD_FIT:yardFit(m,v.buildCost), stockAdjustedBuild=!prebuilt&&(!!m.window||engines.total+parts.total>0); /* OV-C4.4: every order uses matching yard parts */
   const docking=dockingMissionCapability(m,frozenDockingBuild);
   const monthlyNet=projectedLaunchMonthlyNet(!!prebuilt);
-  const quote=calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?BUILD_FLOOR_COST:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.days||0,monthlyBurn:Math.max(0,-monthlyNet),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
+  const quote=calculateLaunchQuote({prebuilt:!!prebuilt,trackedBuild:!prebuilt&&!m.window,window:!!m.window,stockAdjustedBuild,buildCost:v.buildCost,buildCredit:engines.credit+parts.credit,buildSaveDays:engines.saveDays+parts.saveDays,buildFloorCost:stockAdjustedBuild?BUILD_FLOOR_COST:0,buildFloorDays:stockAdjustedBuild?ENGINE_BUILD_FLOOR_DAYS:0,stock:{engines,parts},launchCost:v.launchCost,testCost:tl.cost||0,rehearsalCost:state.rehearsal?rehearsalCost(m):0,buildMonths:buildMo,testMonths:tl.months||0,rehearsalMonths:rehMo,launchMonths:launchMo,missionDays:m.free?0:m.days||0,monthlyBurn:Math.max(0,-monthlyNet),money:state.money,nowAbsDay:absDay(),windowAbs:state.committedWindow&&state.committedWindow.missionId===m.id?state.committedWindow.abs:null,reliability:effectiveReliability(m,v,sim,!!m.crew,docking)});
   return {...quote,monthlyNet};
 }
 function launchCommitmentActionView(m,v,sim){
@@ -5822,10 +5824,11 @@ function settleOrbitAssetDeployment(m,ctx){
   const actor=orbitDeploymentActor(m,ctx); if(!actor) return {ok:false,reason:'missing-built-interface'};
   const hull=hullById(ctx.hullId); if(!hull) return {ok:false,reason:'missing-hull'};
   const deploy=m.orbitDeployment, id=nextOrbitAssetId();
-  const asset=appendOrbitAsset({id,hullId:hull.id,name:`${orbitAssetKindLabel(deploy.kind)} ${hull.serial}`,kind:deploy.kind,bodyId:deploy.bodyId,
+  const asset=appendOrbitAsset({id,hullId:hull.id,name:m.free?m.name:`${orbitAssetKindLabel(deploy.kind)} ${hull.serial}`,kind:deploy.kind,bodyId:deploy.bodyId,
     orbit:deploy.orbit,vehicleSnapshot:orbitAssetVehicleSnapshot(ctx,'launch-deployment'),interfaces:actor.interfaces.map(port=>Object.assign({},port,{occupiedBy:null})),
-    status:'free',crewId:null,cargo:{},resources:{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
+    status:'free',crewId:m.free&&ctx.crewed?ctx.crewId||null:null,cargo:{},resources:m.free?freeStores(m,ctx):{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
+  if(asset.crewId&&state.assignedAstronaut===asset.crewId) state.assignedAstronaut=null; // OV-X1: they are up there
   asset.path=ocFromLaunch(m,ctx); clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
@@ -6230,7 +6233,7 @@ function buildCostBreakdown(m){
       cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
     }
   }
-  cost+=outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
+  cost+=freeCost(m)+outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
   rows.push({label:'Base hardware (engines + props + modules)', kind:'base', factor:null, delta:cost, running:cost});
 
   function mult(label, factor){
@@ -6339,7 +6342,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m); totalProp+=outProp(); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
+  buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m)+freeCost(m); totalProp+=outProp()+freeProp(m); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
@@ -7617,6 +7620,7 @@ function rehearsalHTML(m){
 
 /* ---------- launch ---------- */
 function canLaunch(v,m,sim,prebuilt,frozenDockingBuild){
+  if(!prebuilt){ const no=freeWhy(m); if(no) return {ok:false,why:no,reason:'CAPSULE'}; } // OV-X1
   if(!prebuilt){ const why=coverWhy(m); if(why) return {ok:false,why,reason:'CARGO_TOO_BIG'}; } // OV-W5b: a finished rocket fitted when it was ordered
   if(m.stationVisit&&m.stationVisit.kind==='crew_rotation'){
     const crewId=state.assignedAstronaut;
@@ -8123,7 +8127,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
 }
 /* The rest of a launch, once the rocket has gone: by the autopilot, or by hand and then with what came of it in ctx.outcome. */
 function continueLaunch(ctx){
-  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)||farTrip(m)&&!ctx.moonless?0:Math.round(m.days||0); /* OV-W4: a flight to the Moon or Mars takes its days out there */
+  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)||farTrip(m)&&!ctx.moonless||m.free?0:Math.round(m.days||0); /* OV-W4: a flight to the Moon or Mars takes its days out there */
   // P1 1.2a/1.2b: a long interplanetary cruise (crewed or not) becomes a live flight. The outcome is already
   // locked (resolved above at launch-time tech); it is APPLIED on arrival as the player runs the clock, via
   // pumpFlightArrivals() — instead of one fast-forward. Short flights stay fully synchronous (byte-identical).
@@ -8183,8 +8187,8 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
     mode:'depart', transitDays, etaAbs, destName:m.name,
     stages: state.stages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:curLivery(), outside:state.outside, craft:craftOf(m)||modCargo(m), ...vehicleExtras(m),
     boosters: boosterSpec(),
-    transferProp: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.prop:0,
-    transferEng: (m.profile&&m.modules&&m.modules.includes('transfer'))?state.transfer.eng:'',
+    transferProp: (rideStage(m)||{prop:0}).prop,
+    transferEng: (rideStage(m)||{eng:''}).eng,
     recovering: recoveryActive(m) && state.stages.length>1,
     hasCapsule: !!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
@@ -8307,7 +8311,7 @@ function finalizeLaunch(ctx, ops){
     creditEngineHeritage(tx&&tx.spec||null,m); // the exact launched engines earn heritage, even if the Bench changes during a deferred cruise
 
     // M14: missions yield science — more for novel, deep, or first-time flights
-    let sciGain=Math.max(1, Math.round(((routine||m.proc)?0.3:1)*((m.rep||5)*0.12 + (m.profile?5:1))*sciYieldMult()*doctrineMult('sci'))); // #6b: Science track multiplies mission science yield; CE3(a) Science doctrine boosts it — E1.3: procedural contracts are perpetual filler, not a first, so they get the routine-tier rate too
+    let sciGain=m.free?0:Math.max(1, Math.round(((routine||m.proc)?0.3:1)*((m.rep||5)*0.12 + (m.profile?5:1))*sciYieldMult()*doctrineMult('sci'))); // #6b: Science track multiplies mission science yield; CE3(a) Science doctrine boosts it — E1.3: procedural contracts are perpetual filler, not a first, so they get the routine-tier rate too
     if(m.sciYield && !routine && !m.proc) triggerSampleDecision(m, Math.round(m.sciYield*sciYieldMult()*doctrineMult('sci'))); // #81: prestige science missions now offer a bank/sell decision instead of an automatic sci add (first flight only — not farmable on routine reflights, and not on a regenerating procedural offer either)
     state.science=round2((state.science||0)+sciGain);
     // E1.7: flying the Orbital Observatory also stands up a passive science program (steady monthly
@@ -8328,8 +8332,8 @@ function finalizeLaunch(ctx, ops){
     const firstOfDesign=!!ctx.maiden; // OV-C1.4: frozen at liftoff with the exact hardware flown
     if(firstOfDesign) payout*=(1+FIRST_DESIGN_PAYOUT_BONUS);
     if(outcome.flown&&outcome.flown.hit) payout*=(1+AIM_BONUS); // OV-F2: it came down where the ship was waiting
-    const rep=Math.max(0,Math.round(((routine?2:m.rep)+opsRep+(firstOfDesign?FIRST_DESIGN_REP_BONUS:0))*doctrineMult('rep'))); // CE3(a): Statecraft lifts reputation gain
-    addSupport(routine?supportDelta('routineSuccess'):clampA(2+(m.rep||5)*0.05,2,10), 'routineSuccess'); // #8: a win lifts public mood, scaled by how big a win
+    const rep=Math.max(0,Math.round(((routine?2:m.rep)+opsRep+(firstOfDesign?FIRST_DESIGN_REP_BONUS:0))*doctrineMult('rep')))*(m.free?0:1); // CE3(a): Statecraft lifts reputation gain
+    if(!m.free) addSupport(routine?supportDelta('routineSuccess'):clampA(2+(m.rep||5)*0.05,2,10), 'routineSuccess'); // #8: a win lifts public mood, scaled by how big a win
     if(m.tanker){
       const delivered=tankerDelivery();
       state.depot+=delivered;
@@ -8343,9 +8347,9 @@ function finalizeLaunch(ctx, ops){
       fulfillSpecialIfMatch(m.id); // special contract bonus on a matching routine/repeat flight
       const qTxt = m.window?(windowQuality>1.05?' Favorable window geometry boosted the payload value.':windowQuality<0.92?' A marginal window cut into the payload value.':''):'';
       const scoopTxt = (!routine && state.scooped[m.id]) ? ' (scooped — reduced first-time payout)' : '';
-      const firstTxt = firstOfDesign ? ` This vehicle's maiden flight — a +${Math.round(FIRST_DESIGN_PAYOUT_BONUS*100)}% prestige premium and +${FIRST_DESIGN_REP_BONUS} rep for flying it new.` : '';
-      const crewResult=crewed?(m.stationVisit&&stationSettlement&&stationSettlement.transfer&&stationSettlement.transfer.status==='applied'?' Crew transfer complete.':` Crew of ${m.crew} home safe.`):'';
-      log('ok',`${m.name}: SUCCESS.${crewResult} +${fM(payout)}, +${rep} rep, +${sciGain} sci. (reliability ${(rel*100|0)}%)${qTxt}${scoopTxt}${firstTxt}${outcome.flown&&outcome.flown.hit?' '+aimText(outcome.flown):''}${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
+      const firstTxt = firstOfDesign && !m.free ? ` This vehicle's maiden flight — a +${Math.round(FIRST_DESIGN_PAYOUT_BONUS*100)}% prestige premium and +${FIRST_DESIGN_REP_BONUS} rep for flying it new.` : '';
+      const crewResult=crewed?(m.stationVisit&&stationSettlement&&stationSettlement.transfer&&stationSettlement.transfer.status==='applied'?' Crew transfer complete.':m.free?` Crew of ${m.crew} in orbit.`:` Crew of ${m.crew} home safe.`):'';
+      log('ok',`${m.name}: SUCCESS.${crewResult}${m.free?'':` +${fM(payout)}, +${rep} rep, +${sciGain} sci.`} (reliability ${(rel*100|0)}%)${qTxt}${scoopTxt}${firstTxt}${outcome.flown&&outcome.flown.hit?' '+aimText(outcome.flown):''}${nearMissText(outcome.nearMiss)}`, null, phaseDetail);
     }
     const launchedDepotUse=ctx.depotUse==null?(state.depotUse||0):ctx.depotUse;
     if(m.profile && launchedDepotUse>0){ state.depot=Math.max(0,state.depot-launchedDepotUse);
@@ -8373,7 +8377,7 @@ function finalizeLaunch(ctx, ops){
       checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
     }
     if(m.proc) state.contractOffers=(state.contractOffers||[]).filter(o=>o.id!==m.id); // E1.3: one-shot — consumed on success, not reflown
-    if(m.proc) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives
+    if(m.proc&&!m.free) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives
     if(m.proc&&m.service) serviceFlightDelivered(m); // step 5a
     flightRevenue+=craftDelivered(m,_craft.craft); probeArrived(m); // OV-B3
     if(m.deliverModule&&!m.stationVisit){ // surface delivery keeps the established settlement path; orbital station transfer is handled atomically by settleStationVisit above
@@ -8471,8 +8475,8 @@ function finalizeLaunch(ctx, ops){
   }
   if(m.stationVisit&&!success) failStationVisit(m);
   if(m.vehicleDocking&&!success) failVehicleDocking(m);
-  if(crewed && (outcome.kind==='success'||outcome.kind==='partial')) applyCrewDose(m, ctx.crewId); // surviving crew take a radiation dose
-  if(crewed && ctx.crewId) logAstronautFlight(ctx.crewId, m.name, outcome.kind); // E1.4: per-astronaut flight log, survives the person leaving state.staff
+  if(crewed && (outcome.kind==='success'&&!m.free||outcome.kind==='partial')) applyCrewDose(m.free?Object.assign({},m,{days:1}):m, ctx.crewId); // surviving crew take a radiation dose
+  if(crewed && ctx.crewId && !(m.free&&outcome.kind==='success')) logAstronautFlight(ctx.crewId, m.name, outcome.kind); // E1.4: per-astronaut flight log, survives the person leaving state.staff
   const persistentDisposition=stationSettlement&&stationSettlement.remained?'docked':(orbitSettlement&&orbitSettlement.ok?'orbit':null);
   settleHullFlight(ctx.hullId, m, outcome.kind,tx&&tx.id,persistentDisposition);
   if(tx&&stationSettlement&&stationSettlement.remained) tx.resolution=Object.assign({},tx.resolution,{vehicleDisposition:'docked',recoveryMethod:null});
@@ -8533,8 +8537,8 @@ function finalizeLaunch(ctx, ops){
     crewEscaped: crewed && resolution.launchEscapeFitted && /^(abort|scrub)$/.test(outcome.kind) && failPhase==='ascent',
     stages: snapStages.map(s=>({prop:s.prop,count:s.count,dia:s.dia,eng:s.eng})), livery:launchSpec.livery||curLivery(), outside:launchSpec.outside!==undefined?launchSpec.outside:state.outside, craft:launchSpec.craft?launchSpec.craft.design:modCargo(m), ...vehicleExtras(m,launchSpec.stages?launchSpec:null),
     boosters: snapBoost,
-    transferProp: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.prop)||state.transfer.prop):0,
-    transferEng: (m.profile&&m.modules.includes('transfer'))?((launchSpec.transfer&&launchSpec.transfer.eng)||state.transfer.eng):'',
+    transferProp: (rideStage(m,launchSpec.transfer?launchSpec:null)||{prop:0}).prop,
+    transferEng: (rideStage(m,launchSpec.transfer?launchSpec:null)||{eng:''}).eng, stays:!!(m.free&&success)||undefined,
     recovering: resolution.vehicleDisposition==='recovered' && snapStages.length>1 && failPhase!=='ascent',
     hasCapsule: resolution.crewCapsuleFitted!=null?resolution.crewCapsuleFitted:!!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),

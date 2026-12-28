@@ -61,7 +61,7 @@ function outHulls(layout){
 let _outLay=null;
 /* The flown design in metres, for mission m. */
 function outLayout(m){
-  const dress={transferProp:m&&m.profile&&m.modules&&m.modules.includes('transfer')?state.transfer.prop:0,crewed:!!(m&&m.crew>0),fairing:!(m&&m.crew>0)&&curParts().fairing!=='none',cover:coverDrawn(m),tower:towerFitted()}, sig=benchDesignSig()+JSON.stringify(dress), live=state.build&&state.build.parts&&state.build.parts.length&&buildDesignSig(state.build)===benchDesignSig()?state.build:null, key=sig+(live?JSON.stringify(live.parts.map(p=>[p.defId,p._diaOverride])):'');
+  const dress={transferProp:(rideStage(m)||{prop:0}).prop,crewed:!!(m&&m.crew>0),fairing:!(m&&m.crew>0)&&curParts().fairing!=='none',cover:coverDrawn(m),tower:towerFitted()}, sig=benchDesignSig()+JSON.stringify(dress), live=state.build&&state.build.parts&&state.build.parts.length&&buildDesignSig(state.build)===benchDesignSig()?state.build:null, key=sig+(live?JSON.stringify(live.parts.map(p=>[p.defId,p._diaOverride])):'');
   if(_outLay&&_outLay.key===key) return _outLay.l; const g=benchClone(live||stateDesignToBuild(state)); if(!g) return null; benchSyncPayloadRoot(g,dress.crewed); const l=hangarLayout(g,dress); l.hulls=outHulls(l); _outLay={key,l}; return l;
 }
 /* The old small rockets were always drawn with four fins, and flew with them. Taking those off is a change; leaving them is not. */
