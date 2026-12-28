@@ -28,7 +28,7 @@ function buildPlayedState(){
   animEnabled=false; animState=null;
   for(let i=0;i<6;i++) advanceDays(30);
   state.money=5e6;
-  const m=MISSIONS.find(x=>x.id==='belt_survey');
+  const m=Object.assign({},MISSIONS.find(x=>x.id==='belt_survey'),{window:false}); /* OV-W4c-2b: without a launch window it is a long flight of the old kind, as supply runs still are */
   const v=computeVehicle();
   let sim=null; try{ sim=simulateMission(m); }catch(e){}
   beginLaunchTransaction({requestId:'save-roundtrip-flight',source:'hangar',missionId:m.id,quote:{fixture:true},spec:queueSpecSnapshot(),timing:{startedAbs:absDay()}});

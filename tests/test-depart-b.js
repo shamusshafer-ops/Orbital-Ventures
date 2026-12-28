@@ -131,7 +131,7 @@ function pumpFlight(stepMs, maxFrames){
   newGame('engineer');
   animEnabled=true;
   animState=null;
-  const m=MISSIONS.find(x=>x.id==='belt_survey'); // uncrewed, days:780 (≥ DEFER_CRUISE_DAYS)
+  const m=Object.assign({},MISSIONS.find(x=>x.id==='belt_survey'),{window:false}); /* OV-W4c-2b: without a launch window it is a long flight of the old kind, as supply runs still are */ // uncrewed, days:780 (≥ DEFER_CRUISE_DAYS)
   const v=computeVehicle();
   const sim=simulateMission(m);
   let departBuilt=0;
@@ -151,7 +151,7 @@ function pumpFlight(stepMs, maxFrames){
   newGame('engineer');
   animEnabled=false;
   animState=null;
-  const m=MISSIONS.find(x=>x.id==='belt_survey');
+  const m=Object.assign({},MISSIONS.find(x=>x.id==='belt_survey'),{window:false}); /* OV-W4c-2b: without a launch window it is a long flight of the old kind, as supply runs still are */
   const v=computeVehicle();
   const sim=simulateMission(m);
   let departBuilt=0;

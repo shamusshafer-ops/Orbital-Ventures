@@ -6,7 +6,7 @@ Where the work stands, for whoever opens this next. Rewrite it at the end of a s
 
 ## Where we are
 
-OV-W4c-2a (trips beyond Mars planned from where the planets are) is built and waits for the owner to try it. Everything before it is on `main`; the owner flew and ticked off:
+OV-W4c-2 (trips to the Belt, Jupiter, Saturn and Titan, planned from where the planets are and flown on a real path) is built and waits for the owner to try it. Everything before it is on `main`; the owner flew and ticked off:
 
 - **OV-W4c-1:** real trips to Mars
 - **OV-W7:** the face of the Earth (night side, ground up close, clouds)
@@ -18,8 +18,8 @@ OV-W4c-2a (trips beyond Mars planned from where the planets are) is built and wa
 
 "One real world", OV-W in the roadmap.
 
-- **Next to build, in roadmap order:** OV-W4c-2b, the trips to the Belt, Jupiter and Saturn flown on a real path, as Mars has (`marsPlan` in `src/planet-trip.js` is the pattern). Then OV-W4c-3, Mars by hand.
-- **Built, waiting for the owner's word:** OV-W4c-2a (trips beyond Mars), OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
+- **Next to build, in roadmap order:** OV-W4c-3, Mars by hand.
+- **Built, waiting for the owner's word:** OV-W4c-2 (trips beyond Mars), OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** OV-P4d-3, space walks.
 
 ## Open question

@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v125 — OV-W4c-2b real trips beyond Mars
+
+`ctx.moon.to` may be `belt`, `jupiter` or `saturn`, and so may `b` of its `legs`. `turn` is on the orbit there. A flight to one of them that left before this comes home as it did then.
+
 ## v124 — OV-W4c-2a trips planned beyond Mars
 
 A trip (`committedWindow.trip`, `rec.trip`, `m.trip`) may have `to`: `belt`, `jupiter` or `saturn`. None means Mars, so older trips need no change. The Belt, Jupiter, Saturn and Titan jobs now have launch windows; a rocket already built for one waits until a launch day is chosen.

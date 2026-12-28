@@ -1,12 +1,12 @@
 /* ---------- OV-W6: how the craft is ----------
    One display for every craft in space: the nav ball, how fast, which way, and what is left. It is under the world map and on the orbit screen.
    craftState() is the only judge of what it says, and stateFacts() of the words. Both only read the flight: what the game does not know (the tanks of a craft on its way to Mars) is left out, never guessed. */
-const STATE_BALL={earth:null,moon:{sky:'#26323f',ground:'#77777a'},mars:{sky:'#3a2a26',ground:'#a4552f'},sun:{sky:'#1a2438',ground:'#8a6a24'}}, STATE_OF={earth:'the Earth',moon:'the Moon',mars:'Mars',sun:'the Sun'}, STATE_SHADE=60, STATE_LOOK=4*3600; // s: how finely, and how far ahead, it looks for the next shadow
+const STATE_BALL={earth:null,moon:{sky:'#26323f',ground:'#77777a'},mars:{sky:'#3a2a26',ground:'#a4552f'},belt:{sky:'#26282c',ground:'#77736b'},jupiter:{sky:'#33291f',ground:'#a9794a'},saturn:{sky:'#332e20',ground:'#b39a62'},sun:{sky:'#1a2438',ground:'#8a6a24'}}, STATE_OF={earth:'the Earth',moon:'the Moon',mars:'Mars',belt:'Ceres',jupiter:'Jupiter',saturn:'Saturn',sun:'the Sun'}, STATE_SHADE=60, STATE_LOOK=4*3600; // s: how finely, and how far ahead, it looks for the next shadow
 const stateHas=x=>!!x&&!x.landed&&!x.craft&&x.group!=='far'&&(x.kind==='lander'?!!x.lander:!!(x.way||x.path&&x.group==='orbit'));
 /* A direction as the ball wants it: degrees up from level, and from north. */
 function stateWay(d,u,pole){ let east=ocCross(pole,u); east=ocLen(east)<1e-6?[1,0,0]:ocUnit(east); const north=ocCross(u,east); return {pitch:Math.asin(clampA(ocDot(d,u),-1,1))*180/Math.PI,heading:(Math.atan2(ocDot(d,east),ocDot(d,north))*180/Math.PI+360)%360}; }
 /* How much of the Sun reaches it: p in metres from the Earth, b the world it goes round. */
-const stateLit=(p,b,t)=>{ const sun=ocUnit(worldBody('sun',t)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):b==='mars'?marsLit(ocLess(p,worldBody('mars',t)),sun):ocLen(p)<4e8?orbLit(p,sun):1; };
+const stateLit=(p,b,t)=>{ const sun=ocUnit(worldBody('sun',t)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
 /* Seconds until light turns to shadow or back, or null when neither comes soon. Kept until it has passed. */
 function stateShade(S,x,key){
   const lit=q=>stateLit(x.at(q),S.b,q)>.5, now=lit(S.t), was=stateShade.kept; if(was&&was.key===key&&was.now===now&&S.t>=was.from&&S.t<(was.at||was.from+600)) return {lit:now,at:was.at}; let at=null;

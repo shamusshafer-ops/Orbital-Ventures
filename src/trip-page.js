@@ -16,7 +16,7 @@ function tripShipKey(rk){ return JSON.stringify([rk.rec?rk.rec.id:0,rk.rec?rk.re
 /* 2: this rocket can go. 1: a good day, for a stronger rocket. 0: no. */
 const _tripDays=new Map();
 function tripDay(m,rk,key,d){ return tripKeep(_tripDays,m.id+d+key,()=>{ const terms=tripTerms(m), much=TRIP_TO[terms.to].much; if(terms.kind!=='flyby'&&tripLeast(d,terms)>much) return 0; const l=tripChoices(d,terms); if(!l.length||l[0].need>much) return 0;
-  if(tripAsk(rk,()=>tripFit(m,l[0]).ok)) return 2; const near=tripWindows(m,d-120,2).filter(w=>Math.abs(w.abs-d)<=120)[0]; return near&&l[0].need<near.trip.need+500?1:0; },6000); }
+  const good=tripBest(d,terms); if(tripAsk(rk,()=>tripFit(m,l[0]).ok||good!==l[0]&&tripFit(m,good).ok)) return 2; /* the least fuel can mean the most food */ const near=tripWindows(m,d-120,2).filter(w=>Math.abs(w.abs-d)<=120)[0]; return near&&l[0].need<near.trip.need+500?1:0; },6000); }
 function tripStart(){ return tripGrid(absDay()+1); }
 function tripView(m){
   const rk=tripRocket(m), terms=tripTerms(m), from=tripStart(), cw=committedTrip(m.id);

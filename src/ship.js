@@ -94,7 +94,7 @@ function hullLook(x,t){
   return {key:kind,size:kind==='station'?14:kind==='satellite'?11:9,make:()=>orbCraftMesh(kind)};
 }
 /* What of its lander a Moon flight has with it: all of it (''), the upper half ('top'), or none (null). */
-function shipHalf(P,t){ if(P.to==='mars'){ const d=P.ev.find(x=>x.k==='down'); return d&&t<d.t?'':null; } if(pullEv(P)&&t<pullEv(P).t) return null; const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
+function shipHalf(P,t){ if(farOf(P)){ const d=P.ev.find(x=>x.k==='down'); return d&&t<d.t?'':null; } if(pullEv(P)&&t<pullEv(P).t) return null; const e=k=>(P.ev.find(x=>x.k===k)||{}).t, part=e('part'), leave=e('leave'), W=moonLanderWay(P); if(part==null) return e('land')!=null&&t<e('land')?'':null; if(t<part) return ''; return P.down&&W&&t>=W.end&&(leave==null||t<leave)?'top':null; }
 /* How far to stand off to see all of it: in metres, and in km for the thing on the map with this name. */
 const hullFar=x=>clampA(hullLook(x,ocNow()).size*3.4,4.4,170);
 const hullNear=id=>{ const x=worldThings().find(q=>q.id===id); return x?hullFar(x)/1000:.04; };

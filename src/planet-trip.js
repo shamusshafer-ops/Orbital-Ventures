@@ -1,8 +1,8 @@
 /* ---------- OV-W4c: a real trip to Mars ----------
    The same kind of trip as moon-trip.js, a list of `legs`, with two more worlds to go round: `sun` and `mars`. Near the Earth only the Earth pulls, near Mars only Mars, and the Sun in between.
    The days are the ones the trip was planned for (trips.js); the path between them is worked out here from where the craft really is. No random numbers. planet-flight.js says what the company sees of it. */
-const MARS_MU=4.2828e13, MARS_R=WORLD_SIZE.mars*1000, MARS_LOW=TRIP_R_MARS, MARS_AIR=MARS_R+48000, FAR_PULL={earth:9.24e8,mars:5.77e8}; // where it slows down; how deep it goes to brake in the air; how far each world's pull is reckoned
-const FAR_MU={sun:WORLD_SUN_MU,mars:MARS_MU,earth:FM_MU};
+const MARS_MU=4.2828e13, MARS_R=WORLD_SIZE.mars*1000, MARS_LOW=TRIP_R_MARS, MARS_AIR=MARS_R+48000, FAR_PULL={earth:9.24e8,mars:5.77e8,belt:7.7e7,jupiter:4.82e10,saturn:5.46e10}; // where it slows down; how deep it goes to brake in the air; how far each world's pull is reckoned
+const FAR_MU={sun:WORLD_SUN_MU,mars:MARS_MU,earth:FM_MU,belt:TRIP_TO.belt.gm,jupiter:TRIP_TO.jupiter.gm,saturn:TRIP_TO.saturn.gm};
 /* The bulge of Mars slowly turns an orbit round it: the whole plane about the poles, and the long axis within the plane. Trips are planned so that months of it end up pointing home. */
 const MARS_J2=1.9605e-3, MARS_POLE=(d=>[Math.cos(52.887*d)*Math.cos(317.681*d),Math.cos(52.887*d)*Math.sin(317.681*d),Math.sin(52.887*d)])(Math.PI/180);
 const farRoll=(v,k,a)=>{ const c=Math.cos(a), s=Math.sin(a); return ocMix(ocMix(ocTimes(v,c),ocCross(k,v),s),k,ocDot(k,v)*(1-c)); };
@@ -19,8 +19,8 @@ function farOut(go){ const o=moonShape(go); if(o.far<FAR_PULL[go.b]) return null
 /* Where world b takes hold of a leg round the Sun, or null by second `till`. */
 function farIn(s,b,till){ const gap=t=>ocLen(ocLess(moonOn(s,t).p,worldHelio(b,t)))-FAR_PULL[b]; let t=s.t, was=t, g=gap(t); for(let i=0;i<900&&g>0&&t<till;i++){ was=t; t+=Math.max(300,g/30000); g=gap(t); } if(g>0) return null; let lo=was, hi=t; for(let i=0;i<44;i++){ const m=(lo+hi)/2; if(gap(m)>0) lo=m; else hi=m; } return farSwap(moonOn(s,hi),b); }
 /* The burn at `a` that reaches world b about second ta, passing `R` metres from its middle on the side that `side(S)` says (the way it goes round, for the way it comes in). */
-function farHit(a,b,ta,R,side){
-  const L=farLambert(a.b,a.t,b,ta), mu=moonMu(b), mid=worldHelio(b,ta); if(!L) return null; let v=farAway(a.p,L.out,moonMu(a.b)), off=[0,0,0], out=null;
+function farHit(a,b,ta,R,side,guess){
+  const L=farLambert(a.b,a.t,b,ta), mu=moonMu(b), mid=worldHelio(b,ta); if(!L) return null; let v=guess||farAway(a.p,L.out,moonMu(a.b)), off=[0,0,0], out=null;
   const end=v=>{ const s=farOut({t:a.t,b:a.b,p:a.p,v}); return s&&{s,p:ocLess(moonOn(s,ta).p,mid)}; };
   for(let i=0;i<14;i++){
     for(let k=0;k<9;k++){ const x=end(v); if(!x) return null; const m=ocLess(off,x.p); if(ocLen(m)<100) break; const J=[0,1,2].map(j=>{ const w=v.slice(); w[j]+=.02; const y=end(w); return y?ocTimes(ocLess(y.p,x.p),50):null; }); if(J.some(q=>!q)) return null; const det=ocDot(J[0],ocCross(J[1],J[2])), d=[ocDot(m,ocCross(J[1],J[2]))/det,ocDot(J[0],ocCross(m,J[2]))/det,ocDot(J[0],ocCross(J[1],m))/det], n=ocLen(d); v=ocMix(v,d,n>400?400/n:1); }
@@ -52,9 +52,9 @@ function farChoose(S,fast,near,W,leave,R,free){
   for(const lap of MARS_LAPS) for(let i=0;i<36;i++) look(i*Math.PI/18,lap); if(best) for(let k=0,a=Math.PI/36,b=.05;k<4;k++,a/=2,b/=2){ const {th,lap}=best; for(const x of [-a,0,a]) for(const y of [-b,0,b]) if(x||y) look(th+x,Math.max(.45,lap+y)); } return best;
 }
 /* How near to pass so that the pull of Mars alone turns the path from A to C. */
-function farSwing(A,C){ const a=ocDot(A,A), c=ocDot(C,C), turn=Math.acos(clampA(ocDot(ocUnit(A),ocUnit(C)),-1,1)), f=r=>Math.asin(1/(1+r*a/MARS_MU))+Math.asin(1/(1+r*c/MARS_MU)); let lo=3.69e6, hi=3.5e8; if(f(lo)<turn) return lo; if(f(hi)>turn) return hi; for(let i=0;i<50;i++){ const m=(lo+hi)/2; if(f(m)>turn) lo=m; else hi=m; } return lo; }
-/* Which way, far from the Earth, the ship has to go for Mars. */
-const marsWay=(trip,t)=>(farLambert('earth',t,'mars',t+trip.out*OC_DAY)||{}).out;
+function farSwing(A,C,mu,near,most){ mu=mu||MARS_MU; const a=ocDot(A,A), c=ocDot(C,C), turn=Math.acos(clampA(ocDot(ocUnit(A),ocUnit(C)),-1,1)), f=r=>Math.asin(1/(1+r*a/mu))+Math.asin(1/(1+r*c/mu)); let lo=near||3.69e6, hi=most||3.5e8; if(f(lo)<turn) return lo; if(f(hi)>turn) return hi; for(let i=0;i<50;i++){ const m=(lo+hi)/2; if(f(m)>turn) lo=m; else hi=m; } return lo; }
+/* Which way, far from the Earth, the ship has to go for the world of its trip. */
+const marsWay=(trip,t)=>(farLambert('earth',t,tripTo(trip),t+trip.out*OC_DAY)||{}).out;
 
 /* --- the whole trip ---
    `what`: {kind: 'round', 'oneway' or 'flyby' (tripKind), trip, stay: goes into orbit, land, air: brakes in the air}; `park`: the orbit the climb ended in. Null when it cannot be flown that way. */
@@ -71,4 +71,40 @@ function marsPlan(what,park,day,soon){
   const {orb,t}=X; legs.push(...X.legs); for(const e of X.ev) add(...e); if(!back){ add('give',t+7200); return done(t+7200); }
   const T_=best.T, end=T_?T_.t:best.b.t; if(T_){ legs.push(T_.s); add('turn',T_.t,T_.cost); }
   if(what.land){ add('down',t+3*OC_DAY,null); add('climb',end-2*OC_DAY,null); } const P=back_(best.b.s,'leave'); if(P) P.ev.sort((x,y)=>x.t-y.t); return P;
+}
+
+/* --- beyond Mars (OV-W4c-2b) ---
+   Ceres, Jupiter and Saturn. A stay is too short for the bulge of a giant to turn the orbit, so its moons do it: passing close to them is how real craft there turn their orbits for almost no fuel. That is kept as one slow, even turn (`turn`), from the way it came in to the way home. Ceres has no moons: the orbit there is low and round, and lies in both ways from the start.
+   skim: how deep it goes to brake in the air. up: how low it stays after that. */
+const DEEP_AT={belt:{},jupiter:{skim:7.17e7,up:1.43e8},saturn:{skim:6.05e7,up:1.507e8}}, DEEP_POLE=worldEq([0,0,1]);
+/* The way it goes, far out, on an open path: from the shape of it. */
+const farGone=o=>ocTimes(ocMix(ocTimes(o.E,-1/o.e),ocCross(o.n,o.E),Math.sqrt(1-1/(o.e*o.e))),o.fast);
+/* The one turn that takes place P and pole n to place Q and pole m: {n: about what, angle}. */
+function deepTurn(P,n,Q,m){
+  const A=[P,ocCross(n,P),n], B=[Q,ocCross(m,Q),m], M=[0,1,2].map(i=>[0,1,2].map(j=>A.reduce((x,a,k)=>x+B[k][i]*a[j],0))), c=clampA((M[0][0]+M[1][1]+M[2][2]-1)/2,-1,1), w=[M[2][1]-M[1][2],M[0][2]-M[2][0],M[1][0]-M[0][1]]; if(ocLen(w)>1e-6) return {n:ocUnit(w),angle:Math.acos(c)};
+  if(c>0) return {n,angle:0}; const i=[0,1,2].reduce((a,k)=>M[k][k]>M[a][a]?k:a,0); return {n:ocUnit([0,1,2].map(k=>M[k][i]+(k===i?1:0))),angle:Math.PI};
+}
+/* A first guess good enough for the long ways: months pass before a ship is out of a giant's pull, so the path is looked for from where and when it really comes out. */
+const deepFlat=r=>{ const c=Math.cos(WORLD_TILT), s=Math.sin(WORLD_TILT); return [r[0],r[1]*c+r[2]*s,r[2]*c-r[1]*s]; };
+function deepGuess(a,b,ta){
+  const mu=moonMu(a.b), L=farLambert(a.b,a.t,b,ta); if(!L) return null; let C=L.out, v=farAway(a.p,C,mu); for(let i=0;i<8;i++){ const x=farOut({t:a.t,b:a.b,p:a.p,v}); if(!x) return null; const K=tripPath(ocTimes(deepFlat(x.p),1/WORLD_AU),tripBodyAt(b,ta/OC_DAY),(ta-x.t)/OC_DAY); if(!K) break; const d=ocLess(worldEq(ocTimes(K.v1,WORLD_AU/OC_DAY)),x.v); C=ocMix(C,d,1); v=farAway(a.p,C,mu); if(ocLen(d)<.05) break; } return v;
+}
+/* To world b, nearest at second `at`: its pull hurries the ship, so the aim is moved until the day is right. */
+function deepHit(a,b,at,R,side){ let ta=at, H=null; for(let i=0;i<7;i++){ H=farHit(a,b,ta,R,side,deepGuess(a,b,ta)); if(!H) return null; const late=H.near-at; if(Math.abs(late)<1800) break; ta-=late; } return H; }
+/* The same as marsPlan, for a world beyond it. */
+function deepPlan(what,park,day,soon){
+  const T=what.trip, to=tripTo(T), W=TRIP_TO[to], X=DEEP_AT[to], mu=W.gm, start={t:park.t,b:'earth',p:park.p,v:park.v}, from=park.t+(soon||5400), one=what.kind==='oneway', ta=one?(day+T.out)*OC_DAY-64*3600:from+T.out*OC_DAY, tb=(day+T.days)*OC_DAY-3600, ev=[], add=(k,t,dv)=>ev.push({k,t,dv:dv==null?null:Math.round(dv)}), round=W.a<=W.r;
+  const L=farLambert('earth',from,to,ta), leave=what.kind==='flyby'?ta:tb-T.back*OC_DAY, back=T.back?farLambert(to,leave,'earth',tb):null; if(!L||T.back&&!back) return null;
+  const go=moonOn(start,farWhen(start,from,L.out)), east=farEast(DEEP_POLE), home=(s,k,legs,H)=>{ const B=farHit(s,'earth',tb,MOON_DIVE,farEast([0,0,1]),deepGuess(s,'earth',tb)); if(!B) return null; const o=moonShape(B.in), end=B.in.t+o.since(MOON_AIR,-1)-o.now; return {B,legs:[...legs,B.go,B.mid,B.in],end,low:H.low-WORLD_SIZE[to]*1000,k,t:s.t}; };
+  const done=(P,H)=>{ add('go',H.go.t,H.cost); if(P.B){ add(P.k,P.t,P.B.cost); add('home',P.end); } ev.sort((x,y)=>x.t-y.t); return {legs:P.legs,ev,home:P.end,low:P.low,to}; };
+  if(what.kind==='flyby'){ const all=b=>b.H.cost+b.P.B.cost; let best=null; for(const d of [0,-30,30,-60,60]){ /* passing sooner or later can be much cheaper; the day home stays */ const at=ta+d*OC_DAY, l=farLambert('earth',from,to,at), b=farLambert(to,at,'earth',tb); if(!l||!b) continue; const g=moonOn(start,farWhen(start,from,l.out)); let A=l.in, C=b.out, B=null; for(let i=0;i<8;i++){ const R=farSwing(A,C,mu,W.near,FAR_PULL[to]*.6), n=ocCross(A,C), H=deepHit(g,to,at,R,()=>n); if(!H) break; const s=moonOn(H.in,H.near), P=home(s,'pass',[start,H.go,H.mid,H.in],H); if(!P) break; if(!B||P.B.cost<B.P.B.cost) B={P,H}; if(P.B.cost<25) break; A=ocTimes(H.S,H.fast); C=farGone(moonShape(P.B.go)); } if(B&&(!best||all(B)<all(best))) best=B; if(best&&all(best)<T.leave+T.home+250) break; } return best&&done(best.P,best.H); }
+  const air=what.air&&X.skim, R=air?X.skim:W.r, low=air?X.up:W.r, n=round&&back&&ocLen(ocCross(ocUnit(L.in),ocUnit(back.out)))>.02?(c=>ocDot(c,DEEP_POLE)<0?ocTimes(c,-1):c)(ocUnit(ocCross(L.in,back.out))):null, H=deepHit(go,to,ta,R,n?S=>ocMix(n,S,-ocDot(S,n)):east); if(!H) return null;
+  const a=moonOn(H.in,H.near), legs=[start,H.go,H.mid,H.in], put=(s,far,b)=>({t:s.t,b:to,p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(mu*(2/ocLen(s.p)-2/(ocLen(s.p)+far))))}), lapOf=(r,f)=>2*Math.PI*Math.sqrt(Math.pow((r+f)/2,3)/mu);
+  /* how far out the orbit goes is settled so that it is at its lowest, where a burn does most, on the day it leaves */
+  let far=2*W.a-W.r; const first=f=>air?lapOf(R,f)/2:0, half=air?.5:0; if(back&&!round){ const N=Math.max(air?0:1,Math.round((leave-H.near-first(far))/lapOf(low,far)-half)); let lo=low*1.2, hi=FAR_PULL[to]*.4; for(let i=0;i<60;i++){ const f=(lo+hi)/2; if(H.near+first(f)+(N+half)*lapOf(low,f)<leave) lo=f; else hi=f; } far=lo; }
+  let orb=put(a,far), t=H.near; add('stop',t,air?null:ocLen(ocLess(orb.v,a.v))); legs.push(orb); if(air){ t+=first(far); const top=moonOn(orb,t); orb=put(top,low); add('lift',t,ocLen(ocLess(orb.v,top.v))); legs.push(orb); }
+  if(!back){ add('give',t+7200); return done({legs,end:t+7200,low:H.low-WORLD_SIZE[to]*1000},H); }
+  if(what.land){ add('down',t+(leave-t)*.2,null); add('climb',t+(leave-t)*.8,null); }
+  if(round){ const P=home(moonOn(orb,farWhen(orb,leave-moonShape(orb).lap/2,back.out)),'leave',legs,H); return P&&done(P,H); }
+  let C=back.out, best=null; const o=moonShape(orb), free=moonOn(orb,leave); for(let i=0;i<6;i++){ const m=ocUnit(east(ocUnit(C))), s=ocUnit(C), w=ocLen(C), e=1+low*w*w/mu, Q=ocMix(ocTimes(s,-1/e),ocCross(m,s),-Math.sqrt(1-1/(e*e))), K=deepTurn(ocUnit(free.p),o.n,Q,m); orb.turn={n:K.n,node:0,axis:K.angle/(leave-t)}; const P=home(moonOn(orb,leave),'leave',legs.slice(0,-1).concat([Object.assign({},orb,{turn:Object.assign({},orb.turn)})]),H); if(!P) break; if(!best||P.B.cost<best.B.cost-1) best=P; else break; C=farGone(moonShape(P.B.go)); } return best&&done(best,H);
 }
