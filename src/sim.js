@@ -2186,6 +2186,7 @@ function canPlanOrbitDocking(actorAssetId,targetAssetId){
   const actor=orbitAssetById(actorAssetId), target=orbitAssetById(targetAssetId);
   if(!actor||!target) return {ok:false,why:'Both orbital craft must still exist.'};
   if(actor.id===target.id) return {ok:false,why:'A spacecraft cannot dock with itself.'};
+  if(ownTrip(actor)||ownTrip(target)) return {ok:false,why:'One of them is away from the Earth.'}; /* OV-X2a */
   if(actor.status!=='free'||target.status!=='free') return {ok:false,why:'Both spacecraft must be free before rendezvous planning.'};
   if(activeOrbitDockOperationForAsset(actor.id)||activeOrbitDockOperationForAsset(target.id)) return {ok:false,why:'Close or retry the existing waved-off rendezvous before planning another.'};
   if(actor.bodyId!==target.bodyId||actor.orbit.band!==target.orbit.band) return {ok:false,why:'Move both spacecraft into the same body and orbit band before rendezvous.'};
@@ -2337,7 +2338,7 @@ function relocateOrbitAsset(assetId,destination,requestId){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Relocating an orbital spacecraft')) return {ok:false,why:'Ordinary actions are suspended.'};
   const replay=requestId&&orbitOperationRequestReplay(requestId,'relocate'); if(replay) return replay;
   const asset=orbitAssetById(assetId); if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
-  if(asset.status!=='free') return {ok:false,why:'Undock or cancel the current approach before relocating.'};
+  if(asset.status!=='free') return {ok:false,why:'Undock or cancel the current approach before relocating.'}; if(ownTrip(asset)) return {ok:false,why:'It is away from the Earth.'};
   const requested=typeof destination==='string'?{band:destination,inclination:asset.orbit.inclination}:(destination||{});
   const targetOrbit={band:String(requested.band||asset.orbit.band),inclination:finiteRecordNumber(requested.inclination,asset.orbit.inclination)};
   if(!ORBIT_BAND_ORDER.includes(targetOrbit.band)||targetOrbit.inclination<0||targetOrbit.inclination>180) return {ok:false,why:'Choose a supported orbit band and inclination from 0° to 180°.'};
@@ -2356,7 +2357,7 @@ function returnOrbitAsset(assetId,requestId){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Returning an orbital spacecraft')) return {ok:false,why:'Ordinary actions are suspended.'};
   const replay=requestId&&orbitOperationRequestReplay(requestId,'return'); if(replay) return replay;
   const asset=orbitAssetById(assetId); if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
-  if(asset.status!=='free') return {ok:false,why:'The spacecraft must be free before return.'};
+  if(asset.status!=='free') return {ok:false,why:'The spacecraft must be free before return.'}; if(ownTrip(asset)) return {ok:false,why:'It is away from the Earth. Change its plan on the world map.'};
   const hull=hullById(asset.hullId); if(!hull) return {ok:false,why:'The spacecraft no longer owns a physical hull.'};
   const disposition=(asset.kind==='capsule'||hull.recoveryFitted)?'recovered':'expended';
   const appended=appendOrbitOperationRecord({requestId,kind:'return',phase:'returned',actor:{type:'orbit-asset',id:asset.id},target:{type:'facility',id:`${asset.bodyId}:recovery`},
@@ -3634,7 +3635,7 @@ function auditLifecycleState(snapshot){
     if(activeLaunchTransaction(s)&&s.launchTxn.applied.ownership&&!s.launchTxn.applied.hull&&s.launchTxn.hullId) owned.add(s.launchTxn.hullId);
   }
   for(const rec of (s.activeFlights||[])){
-    if(!rec||!rec.deferred||rec.kind==='logistics') continue;
+    if(!rec||!rec.deferred||rec.kind==='logistics'||rec.kind==='own') continue;
     if(!rec.ctx||!rec.txn){ errors.push(`flight ${rec.id||'?'}: missing resumable context/transaction owner`); continue; }
     errors.push(...lifecycleRecordErrors('transaction',rec.txn).map(e=>`flight ${rec.id||'?'} txn: ${e}`));
     if(rec.ctx&&rec.ctx.docking) errors.push(...dockingReservationErrors(rec.ctx.docking).map(e=>`flight ${rec.id||'?'} docking: ${e}`));
@@ -5829,7 +5830,7 @@ function settleOrbitAssetDeployment(m,ctx){
     status:'free',crewId:m.free&&ctx.crewed?ctx.crewId||null:null,cargo:{},resources:m.free?freeStores(m,ctx):{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
   if(asset.crewId&&state.assignedAstronaut===asset.crewId) state.assignedAstronaut=null; // OV-X1: they are up there
-  asset.path=ocFromLaunch(m,ctx); clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
+  const by=m.free&&freeAim(m)==='moon'?moonLaunch(absDay(),state.orbitSec||0):undefined; asset.path=ocFromLaunch(m,ctx,by)||(by?ocFromLaunch(m,ctx):null); if(by&&asset.path) asset.orbit.inclination=Math.round(ocFigures(asset.path).tilt*100)/100; /* OV-X2a */ clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
 }
@@ -7806,6 +7807,7 @@ function pumpFlightArrivals(){
   const rec=(state.activeFlights||[]).filter(f=>f&&f.deferred&&flightDue(f))
     .sort((a,b)=>finiteRecordNumber(a.arriveAbs)-finiteRecordNumber(b.arriveAbs))[0];
   if(!rec) return;
+  if(isOwn(rec)){ _flightResolving=true; try{ ownReaches(rec); }finally{ _flightResolving=false; } return pumpFlightArrivals(); } /* OV-X2a */
   if(rec.kind==='logistics'){ // 2.1: a resupply shipment reaching its destination — top up provisions, no ctx/modal
     const fs=facilityState(rec.facId), def=facilityById(rec.facId);
     if(fs){
@@ -7843,6 +7845,7 @@ function flightsPanelHTML(){
         <div style="height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${pct}%;background:var(--ignite)"></div></div>
       </div>`;
     }
+    if(isOwn(fl)){ const P=moonOf(fl); return `<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">🚀 ${esc(fl.name)}</b><span class="pill">${fl.crew>0?`crew ${fl.crew}`:'uncrewed'}</span></div><div class="dim" style="font-size:12px;margin:5px 0">${moonWhere(P,ocNow())}${P.open||P.short?'':` · home ${dayToDate(fl.arriveAbs)}`}</div><button class="btn" style="font-size:12px;margin-top:2px" onclick="hideModal();moonGoTo('${fl.id}')">Go to it</button></div>`; } /* OV-X2a */
     const ms=fl.marginSnapshot||{};
     const relTxt=ms.rel!=null?`${Math.round(ms.rel*100)}%`:'—';
     const dvTxt=ms.tightDv!=null?`${ms.tightDv} m/s`:'—';
@@ -7894,9 +7897,9 @@ function assetRegistryGroups(){
   { const own=craftRegistry(); if(own) groups.push(own); }
   if(orbital.length) groups.push({key:'orbit-assets',label:'Spacecraft in orbit',icon:'◈',items:orbital.map(asset=>{
     const hull=hullById(asset.hullId), partner=asset.dockedTo&&orbitAssetById(asset.dockedTo), operation=activeOrbitDockOperationForAsset(asset.id);
-    const status=asset.status==='free'?`free · ${asset.orbit.band} orbit`:asset.status==='reserved'?(operation?'stationkeeping':'target reserved'):asset.status==='docked'?`docked to ${partner?partner.name:asset.dockedTo}`:'soft captured';
+    const status=ownTrip(asset)?moonWhere(moonOf(ownTrip(asset)),now*OC_DAY+(state.orbitSec||0)).toLowerCase():asset.status==='free'?`free · ${asset.orbit.band} orbit`:asset.status==='reserved'?(operation?'stationkeeping':'target reserved'):asset.status==='docked'?`docked to ${partner?partner.name:asset.dockedTo}`:'soft captured';
     return {id:asset.id,icon:asset.kind==='capsule'?'◉':asset.kind==='pod'?'◇':'◈',name:asset.name,status,
-      detail:{'Kind':orbitAssetKindLabel(asset.kind),'Hull':hull?hull.serial:asset.hullId,'Location':`${asset.bodyId} · ${asset.orbit.band} orbit · ${asset.orbit.inclination.toFixed(1)}°`,'Docking state':operation?operation.phase.replace('_',' '):asset.status,'Linked craft':partner?partner.name:'—','Rendezvous reserve':`${asset.resources.rendezvousDv} m/s`,'Propellant':`${asset.resources.fuel.toFixed(1)} t`},
+      detail:{'Kind':orbitAssetKindLabel(asset.kind),'Hull':hull?hull.serial:asset.hullId,'Location':ownTrip(asset)?moonWhere(moonOf(ownTrip(asset)),ocNow()):`${asset.bodyId} · ${asset.orbit.band} orbit · ${asset.orbit.inclination.toFixed(1)}°`,'Docking state':operation?operation.phase.replace('_',' '):asset.status,'Linked craft':partner?partner.name:'—','Rendezvous reserve':`${asset.resources.rendezvousDv} m/s`,'Propellant':`${asset.resources.fuel.toFixed(1)} t`},
       action:{label:'Manage orbital craft',fn:`showOrbitAssetOperations('${asset.id}')`}};
   })});
 
@@ -8031,7 +8034,7 @@ function assetRegistryGroups(){
       if(isCrewDeployed(s.id)){
         const fl=(state.activeFlights||[]).find(f=>f&&f.crewId===s.id);
         const asset=orbitAssetList().find(item=>item&&item.crewId===s.id);
-        where=asset?'in orbit':'in flight'; whereDetail=asset?`Aboard ${asset.name} in ${asset.orbit.band} orbit.`:(fl?`Aboard ${fl.name||'a mission'} in cruise.`:'Aboard an active mission.');
+        where=asset?'in orbit':'in flight'; whereDetail=asset?`Aboard ${asset.name}${ownTrip(asset)?', on its way':` in ${asset.orbit.band} orbit`}.`:(fl?`Aboard ${fl.name||'a mission'} in cruise.`:'Aboard an active mission.');
       } else {
         const facId=Object.keys(state.facilities||{}).find(fid=>stationCrewIds(facilityState(fid)).includes(s.id));
         if(facId){ const def=facilityById(facId); where='on station'; whereDetail=`Stationed at ${def?def.name:facId}.`; }
@@ -8059,7 +8062,7 @@ function confirmAbortFlight(id){
     </div>`);
 }
 function abortFlight(id){
-  const rec=(state.activeFlights||[]).find(f=>f&&f.id===id); if(!rec||!rec.ctx){ hideModal(); return; }
+  const rec=(state.activeFlights||[]).find(f=>f&&f.id===id); if(!rec||!rec.ctx||isOwn(rec)){ hideModal(); return; }
   if(activeLaunchTransaction()){ announceAction(`Launch ${state.launchTxn.id} already owns Mission Control; finish it before recalling another flight.`); return false; }
   hideModal();
   const recallTxn=rec.txn

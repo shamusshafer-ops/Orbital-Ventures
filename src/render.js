@@ -241,7 +241,7 @@ function outlinerItems(){
     push('☄', 'Window: '+(m?m.name:'mission'), state.committedWindow.abs-nowD, ()=>setTab('map'), 'var(--readout)'); }
   // P1 1.2c: live in-flight missions — day-by-day cruise progress (% climbs, ETA counts down); the
   // outcome lands on arrival. Being outliner items, arrivals also become "next event" stop points.
-  (state.activeFlights||[]).forEach(fl=>{ if(!fl||!fl.deferred) return;
+  (state.activeFlights||[]).forEach(fl=>{ if(!fl||!fl.deferred||isOwn(fl)&&moonOf(fl).open) return; /* one that stays is in the list of craft */
     const eta=(fl.arriveAbs||0)-nowD;
     const total=(fl.arriveAbs||0)-(fl.launchAbs||0);
     const pct=total>0?Math.min(100,Math.max(0,Math.round((nowD-(fl.launchAbs||0))/total*100))):0;
@@ -437,10 +437,11 @@ function showOrbitAssetOperations(assetToken){
     if(shared.includes('data')) buttons.push(orbitUiButton(`Data-service ${partner.name}`,`runOrbitService('${token}','${partnerToken}','data','${orbitUiToken(orbitUiRequest('data',id))}')`));
     controls+=`<div class="card" style="margin-bottom:8px"><b>Hard dock · ${esc(partner.name)}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${orbitUiButton('Undock exact ports',`runOrbitUndock('${token}','${orbitUiToken(`undock:${asset.dockOperation.id}`)}')`)}${buttons.join('')||'<span class="dim" style="font-size:12px">No transferable service is currently loaded on this side.</span>'}</div></div>`;
   }
-  const fuelPort=(asset.interfaces||[]).some(port=>port.services&&port.services.fuel), refuelAmount=Math.min(1,finiteRecordNumber(state.depot));
+  const away=ownTrip(asset); if(away) controls=`<p>${moonWhere(moonOf(away),ocNow())}.</p>`; /* OV-X2a */
+  const fuelPort=!away&&(asset.interfaces||[]).some(port=>port.services&&port.services.fuel), refuelAmount=Math.min(1,finiteRecordNumber(state.depot));
   if(fuelPort) controls+=`<div class="card" style="margin-bottom:8px"><b>LEO propellant depot</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px">${orbitUiButton(`Load ${refuelAmount.toFixed(1)} t`,`runOrbitRefuel('${token}',${refuelAmount},'${orbitUiToken(orbitUiRequest('refuel',id))}')`,asset.bodyId!=='earth'||asset.orbit.band!=='low'||refuelAmount<=0,'Requires depot stock and low Earth orbit')}<span class="dim" style="font-size:12px">${finiteRecordNumber(state.depot).toFixed(1)} t available</span></div></div>`;
-  const fig=asset.bodyId==='earth'?ocFigures(ocPathOf(asset)):null, fly=fig?`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="openOrbit('${token}')">${orbCanFly(asset)?'Fly it':'Watch it'}</button>`:''; // OV-P4d
-  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${fig?`highest ${orbKm(fig.apo)}, lowest ${orbKm(fig.peri)}`:`${esc(asset.bodyId)} ${esc(asset.orbit.band)} orbit`} · tilt ${asset.orbit.inclination.toFixed(1)}° · ${orbMs(ocLeft(asset))} left in the tanks${airLeft(asset)!=null?` · ${asset.resources.seats||1} aboard, air for ${fI(airLeft(asset))} days`:''}</div>${fly}${controls}
+  const fig=asset.bodyId==='earth'?ocFigures(ocPathOf(asset)):null, fly=fig?`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="openOrbit('${token}')">${orbCanFly(asset)?'Fly it':'Watch it'}</button>${ownWhy(asset)?'':`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="showGo('${asset.id}')">Go somewhere</button>`}`:away?`<button class="btn launch" style="width:100%;margin-bottom:10px" onclick="hideModal();moonGoTo('${away.id}')">Go to it</button>`:''; // OV-P4d
+  showModal(`<h2>◈ ${esc(asset.name)}</h2>${notice}<div class="dim" style="font-size:12px;margin-bottom:10px">${esc(orbitAssetKindLabel(asset.kind))} · ${fig?`highest ${orbKm(fig.apo)}, lowest ${orbKm(fig.peri)} · tilt ${asset.orbit.inclination.toFixed(1)}°`:'away from the Earth'} · ${orbMs(ocLeft(asset))} left in the tanks${airLeft(asset)!=null?` · ${asset.resources.seats||1} aboard, air for ${fI(airLeft(asset))} days`:''}</div>${fly}${controls}
     <div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="showFleetRegistry()">Back to registry</button><button class="btn ghost" style="flex:1" onclick="hideModal()">Close</button></div>`,true);
 }
 function runStationCrewTransfer(facToken,visitorToken,direction,crewToken,requestToken){

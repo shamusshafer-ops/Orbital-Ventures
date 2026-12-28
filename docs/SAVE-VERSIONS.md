@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v129
+
+OV-X2a, a craft in orbit goes somewhere by itself. `activeFlights` may hold records of `kind:'own'`: `craft` is the id of the orbit asset it is, and there is no `txn`.
+Its `ctx.moon` has `own` {can, dry, ve, airEnd}, `what` (the plan: way, stay, home, stayFor, days), `open` (it stays until told otherwise) and `told`. The asset itself stays in `orbitAssets`
+with `bodyId:'moon'` and `resources.deep` 1. A launch without a mission may have `free.aim` ('home' or 'moon'): which way its orbit lies. Older saves need no change.
+
 ## v128 — OV-X1 a launch without a mission: a job in `contractOffers` with `free` {go, seats, days}, the counter `freeSeq`, and in the `resources` of such a craft `dry`, `ve`, `tank`, `eng`, `seats`, `air` (days left), `spent` (days used). Older saves have none
 
 ## v127 — OV-W4c-3b: the landing on Mars. ctx.moon of a Mars landing has `site` (a key of MARS_AT) and two more moments, `part` and `up`, besides `down` and `climb`. state.marsSites lists what stands on Mars: {id, site, name, abs, crew, design}. A Mars flight from an older save has no `site`: its landing is only told of, as before.
