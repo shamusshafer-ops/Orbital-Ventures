@@ -19,7 +19,8 @@ Everything is on `main`. Nothing is half done. The owner ticked off:
 
 "One real world", OV-W in the roadmap.
 
-- **Next to build, in roadmap order:** OV-W4c-3, Mars by hand.
+- **Built, the owner is to try it:** OV-W4c-3a, the burns of a Mars flight by hand (`src/planet-hand.js`, SAVE_VERSION 126). Test page outside the repo: `Orbital-Ventures-Mars-By-Hand-1986.html`.
+- **Next to build, in roadmap order:** OV-W4c-3b, the landing on Mars in the same world. Landing by hand through its air is OV-P4e.
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** OV-P4d-3, space walks.
 

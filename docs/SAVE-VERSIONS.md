@@ -21,6 +21,8 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v126 — OV-W4c-3a: a Mars flight by hand. ctx.moon of a Mars flight has the fields of a Moon flight flown by hand (fuel, spare, tr, given, bad, live), `what` (the job as it set out) and `at` (when it was to arrive). A Mars flight from an older save has none of these and stays with its autopilot.
+
 ## v125 — OV-W4c-2b real trips beyond Mars
 
 `ctx.moon.to` may be `belt`, `jupiter` or `saturn`, and so may `b` of its `legs`. `turn` is on the orbit there. A flight to one of them that left before this comes home as it did then.

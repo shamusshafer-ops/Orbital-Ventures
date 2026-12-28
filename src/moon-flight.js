@@ -30,8 +30,8 @@ const moonNextTime=()=>moonFlights().reduce((t,f)=>Math.min(t,moonDue(f),...moon
 /* --- setting out --- */
 /* The second it really happens, and how long the engine burns for it. */
 function moonBurns(P,ctx,tr){
-  const legs=(ctx.sim&&ctx.sim.legs||[]).filter(l=>l.by==='transfer'), E=tr&&ENGINES[tr.eng], of={go:'Trans-Lunar Injection',stop:'Lunar Orbit Insertion',leave:'Trans-Earth Injection',fix:'Lunar Orbit Insertion',round:'Lunar Orbit Insertion',turn:'Lunar Orbit Insertion',trim:'Trans-Earth Injection'}, names=farOf(P)?farBurns(P):of;
-  for(const e of P.ev){ if(e.dv==null||e.done) continue; const l=legs.find(x=>x.name===names[e.k]), ve=E?E.ispVac*FM_G0:3200, kg=(l&&l.mass||20)*1000, push=E?E.thrustVac*1000*Math.max(1,tr.count||1):kg*8; e.sec=Math.round(clampA(kg*(1-Math.exp(-e.dv/ve))*ve/push,2,1500)); e.push=e.sec>2&&e.sec<1500?e.dv/e.sec:push/kg; }
+  const legs=(ctx.sim&&ctx.sim.legs||[]).filter(l=>l.by==='transfer'), E=tr&&ENGINES[tr.eng], of={go:'Trans-Lunar Injection',stop:'Lunar Orbit Insertion',leave:'Trans-Earth Injection',fix:'Lunar Orbit Insertion',round:'Lunar Orbit Insertion',turn:'Lunar Orbit Insertion',trim:'Trans-Earth Injection'}, names=farOf(P)?farBurns(P):of, long=farOf(P)?900:1500; /* a weak engine leaves for a planet in several burns; they are flown as one of fifteen minutes */
+  for(const e of P.ev){ if(e.dv==null||e.done) continue; const l=legs.find(x=>x.name===names[e.k]), ve=E?E.ispVac*FM_G0:3200, kg=(l&&l.mass||20)*1000, push=E?E.thrustVac*1000*Math.max(1,tr.count||1):kg*8; e.sec=Math.round(clampA(kg*(1-Math.exp(-e.dv/ve))*ve/push,2,long)); e.push=e.sec>2&&(e.sec<long||farOf(P))?e.dv/e.sec:push/kg; }
 }
 function moonSetOut(ctx,w,tx){
   if(farOf(w)) return marsSetOut(ctx,w,tx); /* OV-W4c */

@@ -20,11 +20,11 @@ function farOut(go){ const o=moonShape(go); if(o.far<FAR_PULL[go.b]) return null
 function farIn(s,b,till){ const gap=t=>ocLen(ocLess(moonOn(s,t).p,worldHelio(b,t)))-FAR_PULL[b]; let t=s.t, was=t, g=gap(t); for(let i=0;i<900&&g>0&&t<till;i++){ was=t; t+=Math.max(300,g/30000); g=gap(t); } if(g>0) return null; let lo=was, hi=t; for(let i=0;i<44;i++){ const m=(lo+hi)/2; if(gap(m)>0) lo=m; else hi=m; } return farSwap(moonOn(s,hi),b); }
 /* The burn at `a` that reaches world b about second ta, passing `R` metres from its middle on the side that `side(S)` says (the way it goes round, for the way it comes in). */
 function farHit(a,b,ta,R,side,guess){
-  const L=farLambert(a.b,a.t,b,ta), mu=moonMu(b), mid=worldHelio(b,ta); if(!L) return null; let v=guess||farAway(a.p,L.out,moonMu(a.b)), off=[0,0,0], out=null;
-  const end=v=>{ const s=farOut({t:a.t,b:a.b,p:a.p,v}); return s&&{s,p:ocLess(moonOn(s,ta).p,mid)}; };
+  const free=a.b==='sun', L=free?null:farLambert(a.b,a.t,b,ta), mu=moonMu(b), mid=worldHelio(b,ta); if(free?!guess:!L) return null; const out_=v=>free?{t:a.t,b:'sun',p:a.p,v}:farOut({t:a.t,b:a.b,p:a.p,v}); let v=guess||farAway(a.p,L.out,moonMu(a.b)), off=[0,0,0], out=null;
+  const end=v=>{ const s=out_(v); return s&&{s,p:ocLess(moonOn(s,ta).p,mid)}; };
   for(let i=0;i<14;i++){
     for(let k=0;k<9;k++){ const x=end(v); if(!x) return null; const m=ocLess(off,x.p); if(ocLen(m)<100) break; const J=[0,1,2].map(j=>{ const w=v.slice(); w[j]+=.02; const y=end(w); return y?ocTimes(ocLess(y.p,x.p),50):null; }); if(J.some(q=>!q)) return null; const det=ocDot(J[0],ocCross(J[1],J[2])), d=[ocDot(m,ocCross(J[1],J[2]))/det,ocDot(J[0],ocCross(m,J[2]))/det,ocDot(J[0],ocCross(J[1],m))/det], n=ocLen(d); v=ocMix(v,d,n>400?400/n:1); }
-    const s=farOut({t:a.t,b:a.b,p:a.p,v}), in_=s&&farIn(s,b,ta+20*OC_DAY); if(!in_) return null; const o=moonShape(in_); if(!(o.fast>0)) return null; const S=ocMix(ocTimes(o.E,1/o.e),ocCross(o.n,o.E),Math.sqrt(1-1/(o.e*o.e))), B=ocTimes(ocCross(S,o.n),o.H/o.fast), n=ocUnit(side(S)), want=ocTimes(ocCross(S,n),R*Math.sqrt(1+2*mu/(R*o.fast*o.fast))), miss=ocLess(want,B);
+    const s=out_(v), in_=s&&farIn(s,b,ta+20*OC_DAY); if(!in_) return null; const o=moonShape(in_); if(!(o.fast>0)) return null; const S=ocMix(ocTimes(o.E,1/o.e),ocCross(o.n,o.E),Math.sqrt(1-1/(o.e*o.e))), B=ocTimes(ocCross(S,o.n),o.H/o.fast), n=ocUnit(side(S)), want=ocTimes(ocCross(S,n),R*Math.sqrt(1+2*mu/(R*o.fast*o.fast))), miss=ocLess(want,B);
     out={go:{t:a.t,b:a.b,p:a.p,v},mid:s,in:in_,S,fast:o.fast,near:in_.t-o.now,low:o.near,cost:ocLen(ocLess(v,a.v)),miss:ocLen(miss)}; if(out.miss<400) break; off=ocMix(off,miss,.9); }
   return out;
 }
@@ -56,6 +56,12 @@ function farSwing(A,C,mu,near,most){ mu=mu||MARS_MU; const a=ocDot(A,A), c=ocDot
 /* Which way, far from the Earth, the ship has to go for the world of its trip. */
 const marsWay=(trip,t)=>(farLambert('earth',t,tripTo(trip),t+trip.out*OC_DAY)||{}).out;
 
+/* The orbit, by the length of its lap, from which it is cheapest to leave along W about second `leave`. `make(k)`: {legs, ev, orb, t} for laps of k Martian days. {c, b: the burn, T: the tilt before it, x: what was made, k} */
+function marsSettle(make,W,leave,first){
+  let best=null; const look=k=>{ const x=make(k); if(!x) return; const all=[[farBest(x.orb,W,leave),null]], T=farTilt(x.orb,W,leave); if(T&&T.cost>=1) all.push([farBest(T.s,W,leave),T]); for(const [b,T] of all) if(b){ const c=b.cost+(T?T.cost:0)+x.ev.reduce((n,e)=>n+(e[2]||0),0); if(!best||c<best.c) best={c,b,T,x,k}; } };
+  for(const k of first) look(k); for(let k=0,w=.04;best&&k<7;k++,w/=1.8){ const c=best.k; look(Math.max(.4,c-w)); look(c+w); } return best;
+}
+
 /* --- the whole trip ---
    `what`: {kind: 'round', 'oneway' or 'flyby' (tripKind), trip, stay: goes into orbit, land, air: brakes in the air}; `park`: the orbit the climb ended in. Null when it cannot be flown that way. */
 function marsPlan(what,park,day,soon){
@@ -67,7 +73,7 @@ function marsPlan(what,park,day,soon){
   if(what.kind==='flyby') return back_(a,'pass'); if(!what.stay){ add('give',H.near); return done(H.near); }
   const slow=(s,far)=>{ const r=ocLen(s.p); return {t:s.t,b:'mars',p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(MARS_MU*(2/r-2/(r+far))))}; }, stop=k=>{ const lap=k*MARS_SOL, far=2*Math.cbrt(MARS_MU*lap*lap/(4*Math.PI*Math.PI))-MARS_LOW; let orb=slow(a,far), t=H.near, X={legs:[],ev:[]}; if(what.air){ X.legs.push(orb); X.ev.push(['stop',t,null]); t+=moonShape(orb).lap/2; const top=moonOn(orb,t); orb=slow(top,MARS_LOW); X.ev.push(['lift',t,ocLen(ocLess(orb.v,top.v))]); } else X.ev.push(['stop',t,ocLen(ocLess(orb.v,a.v))]); orb.turn=farDrift(orb.p,orb.v); X.legs.push(orb); return Object.assign(X,{orb,t}); };
   /* the lap time is settled last, from where it really came in */
-  let X=null, best=null; const tryLap=k=>{ const x=stop(k), all=[[farBest(x.orb,back.out,leave),null]], T=farTilt(x.orb,back.out,leave); if(T&&T.cost>=1) all.push([farBest(T.s,back.out,leave),T]); for(const [b,T] of all) if(b){ const c=b.cost+(T?T.cost:0)+x.ev.reduce((n,e)=>n+(e[2]||0),0); if(!best||c<best.c) best={c,b,T,x,k}; } }; if(back){ for(const d of [0,-.12,-.06,.06,.12]) tryLap(Math.max(.4,C.lap+d)); for(let k=0,w=.04;best&&k<7;k++,w/=1.8){ const c=best.k; tryLap(Math.max(.4,c-w)); tryLap(c+w); } if(!best) return null; X=best.x; } else X=stop(1);
+  let X=null, best=null; if(back){ best=marsSettle(stop,back.out,leave,[0,-.12,-.06,.06,.12].map(d=>Math.max(.4,C.lap+d))); if(!best) return null; X=best.x; } else X=stop(1);
   const {orb,t}=X; legs.push(...X.legs); for(const e of X.ev) add(...e); if(!back){ add('give',t+7200); return done(t+7200); }
   const T_=best.T, end=T_?T_.t:best.b.t; if(T_){ legs.push(T_.s); add('turn',T_.t,T_.cost); }
   if(what.land){ add('down',t+3*OC_DAY,null); add('climb',end-2*OC_DAY,null); } const P=back_(best.b.s,'leave'); if(P) P.ev.sort((x,y)=>x.t-y.t); return P;
