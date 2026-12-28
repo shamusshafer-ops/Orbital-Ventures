@@ -18,7 +18,7 @@ function flightTanksAt(plan,physics,t){
   const L=plan&&plan.points; if(!L||!L.length||L[0].left==null||!physics) return null; let lo=0, hi=L.length-1; while(lo<hi){ const mid=(lo+hi+1)>>1; if(L[mid].t<=t+1e-6) lo=mid; else hi=mid-1; }
   const a=L[lo], b=L[lo+1], f=b&&b.stage===a.stage&&b.boosting===a.boosting&&b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):0, mix=k=>f?a[k]+(b[k]-a[k])*f:a[k], v=plan._tanks||(plan._tanks=fmVehicleOf(physics)), at={stage:a.stage,left:mix('left'),bl:mix('bl'),mass:mix('mass'),boosting:a.boosting}, dv=fmSpeedLeft(v,at), on=a.on&&t<plan.burnoutTime-1e-6;
   const rows=v.stages.map((s,i)=>({name:'Stage '+(i+1),part:i<at.stage?0:i===at.stage?at.left/s.prop:1,kg:i<at.stage?0:i===at.stage?at.left:s.prop,dv:dv.stages[i],gone:i<at.stage,on:on&&i===at.stage})).reverse(); if(v.boosters) rows.push({name:'Boosters',part:at.boosting?at.bl/v.boosters.prop:0,kg:at.boosting?at.bl:0,dv:dv.boost,gone:!at.boosting,on:on&&at.boosting});
-  return {rows,dv:dv.total,on,stage:at.stage,level:a.level};
+  return {rows,dv:dv.total,on,stage:at.stage,level:a.level,mass:at.mass,left:at.left,bl:at.bl,boosting:at.boosting};
 }
 const flightLevelAt=(plan,t)=>{ let k=1; if(plan&&plan.throttle) for(const p of plan.throttle){ if(p.t>t+1e-6) break; k=p; } if(k===1) return 1; const drop=plan.stageEvents.find(e=>e.kind==='stage'&&e.index===k.i); return drop&&drop.t<=t?1:k.k; };
 

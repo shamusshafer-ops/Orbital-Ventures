@@ -18,6 +18,8 @@ Everything the owner ticked off is on `main`. Three steps are built, tested and 
 
 ## What we are working on
 
+OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done and ticked off by the owner. "White on black" is the standard; there are four other colour sets.
+
 "Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. Next: X2b, the planets.
 
 - **Waiting to be tried now:** OV-W4c-3b, the landing on Mars in the same world (`src/mars-land.js`). Test page on the owner's computer: `Orbital-Ventures-Mars-Landing-1986.html`. Landing by hand through its air is OV-P4e.
@@ -34,7 +36,7 @@ The owner's rocket exploded when the upper stage lit. Only the picture of the ex
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2026-12-28, with OV-X2a): 292 of 294 suites passed and `test-progress-unify.js` is always skipped. `test-dead-tokens.js` failed on a colour name set twice; that is removed, it passes 4 of 4, and the 17 other suites near it were run again and pass.
+- Last full run (2026-12-28, with OV-X2a and OV-UI1): 292 of 294 suites passed and `test-progress-unify.js` is always skipped. `test-dead-tokens.js` failed on a colour name set twice; that is removed, it passes 4 of 4, and the 17 other suites near it were run again and pass.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.
 
