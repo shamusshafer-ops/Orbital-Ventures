@@ -10,6 +10,7 @@ Everything is on `main`. Nothing is half done. The owner ticked off:
 
 - **OV-W4c-1:** real trips to Mars
 - **OV-W4c-2:** real trips to the Belt, Jupiter, Saturn and Titan, planned from where the planets are
+- **OV-W4c-3a:** the burns of a Mars flight by hand (`src/planet-hand.js`)
 - **OV-W7:** the face of the Earth (night side, ground up close, clouds)
 - **OV-W8:** the rocket you built is the rocket on the pad
 - **OV-W9:** pieces that come off for real, the escape tower leaving by itself, staging by hand (G, J, V), a flame under every booster, a calmer flight camera with click to lock
@@ -19,7 +20,6 @@ Everything is on `main`. Nothing is half done. The owner ticked off:
 
 "One real world", OV-W in the roadmap.
 
-- **Built, the owner is to try it:** OV-W4c-3a, the burns of a Mars flight by hand (`src/planet-hand.js`, SAVE_VERSION 126). Test page outside the repo: `Orbital-Ventures-Mars-By-Hand-1986.html`.
 - **Next to build, in roadmap order:** OV-W4c-3b, the landing on Mars in the same world. Landing by hand through its air is OV-P4e.
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** OV-P4d-3, space walks.
