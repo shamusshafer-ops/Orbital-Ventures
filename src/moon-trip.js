@@ -3,9 +3,9 @@
    A trip is a list of `legs`, {t,b,p,v}: from second t the craft flies freely round body b (metres from its middle). A burn is where one leg ends and the next begins at the same place.
    Everything here is worked out from the launch, with no random numbers. moon-flight.js is what the company does with it. */
 const MOON_MU=4.9048695e12, MOON_R=WORLD_SIZE.moon*1000, MOON_PULL=66.1e6, MOON_LOW=110000, MOON_OUT=2.9*OC_DAY, MOON_AIR=FM_RE+120000, MOON_DIVE=FM_RE+42000; // how high it goes round; the way out; where the air begins; how low the way home aims
-const moonMu=b=>b==='moon'?MOON_MU:FM_MU, moonV=t=>worldSpeed(worldMoon,t,30);
+const moonMu=b=>b==='moon'?MOON_MU:FAR_MU[b]||FM_MU, moonV=t=>worldSpeed(worldMoon,t,30);
 const moonSwap=(s,b)=>{ const k=b==='moon'?-1:1; return s.b===b?s:{t:s.t,b,p:ocMix(s.p,worldMoon(s.t),k),v:ocMix(s.v,moonV(s.t),k)}; };
-const moonOn=(s,t)=>{ const o=worldCoast(s.p,s.v,t-s.t,moonMu(s.b)); return {t,b:s.b,p:o.p,v:o.v}; };
+const moonOn=(s,t)=>{ const o=worldCoast(s.p,s.v,t-s.t,moonMu(s.b)); if(s.turn) for(const k of ['p','v']) o[k]=farTurned(s.turn,o[k],t-s.t); /* OV-W4c: an orbit round Mars */ return {t,b:s.b,p:o.p,v:o.v}; };
 /* The shape of free flight: nearest point, and seconds from there to any distance on the way in (-1) or out (1). */
 function moonShape(s){
   const mu=moonMu(s.b), r=ocLen(s.p), vr=ocDot(s.p,s.v), h=ocCross(s.p,s.v), H=ocLen(h), al=2/r-ocDot(s.v,s.v)/mu, E=ocMix(ocTimes(ocCross(s.v,h),1/mu),s.p,-1/r), e=ocLen(E), a=1/al, near=H*H/mu/(1+e);
@@ -25,9 +25,9 @@ function moonFly(s,end){
 }
 
 /* --- leaving the Earth --- */
-/* An orbit from the Cape that has the Moon in its plane when the craft gets there: tilt, where it crosses the equator, and the second of liftoff today. By day when there is a choice. */
-function moonLaunch(day,notBefore){
-  let best=null; for(const k of [0,1]){ let up=(day+.5)*OC_DAY, tilt=0, node=0, u=null, was=0; for(let i=0;i<4;i++){ was=up; const m=ocUnit(worldMoon(up+9000+MOON_OUT)), dec=Math.asin(m[2]), ra=Math.atan2(m[1],m[0]); tilt=Math.max(28.7,Math.abs(dec)*180/Math.PI+.6); const x=Math.asin(clampA(-Math.tan(dec)/Math.tan(tilt*Math.PI/180),-1,1)); node=(ra+(k?Math.PI-x:x))*180/Math.PI; u=liftoffMoment(tilt,node,day); up=u.t; }
+/* An orbit from the Cape that has the Moon in its plane when the craft gets there: tilt, where it crosses the equator, and the second of liftoff today. By day when there is a choice. `to`: another way to go, by the second of liftoff. */
+function moonLaunch(day,notBefore,to){
+  let best=null; for(const k of [0,1]){ let up=(day+.5)*OC_DAY, tilt=0, node=0, u=null, was=0; for(let i=0;i<4;i++){ was=up; const m=to?to(up):ocUnit(worldMoon(up+9000+MOON_OUT)), dec=Math.asin(m[2]), ra=Math.atan2(m[1],m[0]); tilt=Math.max(28.7,Math.abs(dec)*180/Math.PI+.6); const x=Math.asin(clampA(-Math.tan(dec)/Math.tan(tilt*Math.PI/180),-1,1)); node=(ra+(k?Math.PI-x:x))*180/Math.PI; u=liftoffMoment(tilt,node,day); up=u.t; }
     const dark=launchInDark({t:up}), late=up<day*OC_DAY+(notBefore||0), w=(Math.abs(up-was)>300?9:0)+(late?2:0)+(dark?1:0)+(up/OC_DAY-day)*.1; if(!best||w<best.w) best={w,t:up,tilt,node,past:u.past,dark}; }
   return best;
 }
@@ -79,4 +79,4 @@ function moonPlan(what,park,day,soon){
 }
 /* Where it is at second t, as a leg would have it, and in the frame of the world. */
 function moonLegAt(P,t){ let s=P.legs[0]; for(const l of P.legs) if(l.t<=t) s=l; return moonOn(s,Math.max(t,P.legs[0].t)); }
-const moonPlace=(P,t)=>{ const s=moonLegAt(P,t); return s.b==='moon'?ocMix(s.p,worldMoon(s.t),1):s.p; };
+const moonPlace=(P,t)=>{ const s=moonLegAt(P,t); return s.b==='earth'?s.p:ocMix(s.p,worldBody(s.b,s.t),1); };

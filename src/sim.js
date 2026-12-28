@@ -8125,7 +8125,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
 }
 /* The rest of a launch, once the rocket has gone: by the autopilot, or by hand and then with what came of it in ctx.outcome. */
 function continueLaunch(ctx){
-  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)||moonTrip(m)&&!ctx.moonless?0:Math.round(m.days||0); /* OV-W4: a Moon flight takes its days out there */
+  const {m,sim,crewed,outcome}=ctx, tx=state.launchTxn&&state.launchTxn.id===ctx.transactionId?state.launchTxn:null, missionDays=ctx.byHand&&endedInClimb(outcome)||farTrip(m)&&!ctx.moonless?0:Math.round(m.days||0); /* OV-W4: a flight to the Moon or Mars takes its days out there */
   // P1 1.2a/1.2b: a long interplanetary cruise (crewed or not) becomes a live flight. The outcome is already
   // locked (resolved above at launch-time tech); it is APPLIED on arrival as the player runs the clock, via
   // pumpFlightArrivals() — instead of one fast-forward. Short flights stay fully synchronous (byte-identical).

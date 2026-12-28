@@ -1263,14 +1263,14 @@ function drawDepartCard(ct, held){
     const months=Math.max(1,Math.round(transitDays/30));
     const eta=s.etaAbs!=null?dayToDate(s.etaAbs):null;
     const rows=[['DESTINATION', s.destName||s.title], s.flyMoon?['AWAY FOR', transitDays+' days']:['TRANSIT', transitDays+' days (~'+months+' mo)']];
-    if(eta) rows.push([s.flyMoon?'BACK':'ARRIVAL', eta]);
+    if(eta) rows.push([s.flyMoon&&!s.oneWay?'BACK':'ARRIVAL', eta]);
     if(s.crewed && s.crew>0) rows.push(['CREW', s.crew+' aboard']);
     const panelW=250, panelH=46+rows.length*16, panelX=(W-panelW)/2, panelY=Math.round(H*0.30);
     ctx.fillStyle=themeRgba('bg',0.82); ctx.fillRect(panelX,panelY,panelW,panelH);
     ctx.strokeStyle=themeRgba('readout',0.3); ctx.lineWidth=0.5; ctx.strokeRect(panelX,panelY,panelW,panelH);
     ctx.textAlign='center'; ctx.textBaseline='top';
     ctx.fillStyle=themeColor('readout'); ctx.font='bold 15px ui-monospace,monospace';
-    ctx.fillText(s.flyMoon?'IN ORBIT, NEXT THE MOON':'CRUISE BEGINS', W/2, panelY+10);
+    ctx.fillText(s.flyMoon?'IN ORBIT, NEXT '+(s.destName||'The Moon').toUpperCase():'CRUISE BEGINS', W/2, panelY+10);
     ctx.font='10px ui-monospace,monospace'; ctx.textBaseline='alphabetic';
     rows.forEach((r,i)=>{ const ry=panelY+42+i*16;
       ctx.textAlign='left'; ctx.fillStyle=themeColor('dim'); ctx.fillText(r[0],panelX+14,ry);

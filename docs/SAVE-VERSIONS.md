@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v123 — OV-W4c-1 a real trip to Mars
+
+A Mars flight under way keeps `ctx.moon`, as a Moon flight does, with `to:'mars'`. Its `legs` may have `b` of `sun` or `mars`, and an orbit round Mars has `turn`: `{n, node, axis}`, how fast the orbit turns. New moments in `ev`: `lift`, `down` and `climb`. `ctx.moon.rec.trip` is the planned trip. A Mars flight that left before this comes home as it did then.
+
 ## v121 — OV-W5c how the lander comes out
 
 `parts.release` is the choice for a robot lander: `spin` or `jets`; missing means springs. It travels in every order's `parts` and in `hardwareConfig().release`. A Moon flight keeps `ctx.moon.release` (`springs`, `spin`, `jets` or `pull`), `bot`, `seat` and `side` (metres from the ship to its lander), and a crewed one the moment `pull` in `ctx.moon.ev`, with `hand` when the player docked. `flight.ship` gained `rel` and `last` (the last rocket stage, seen behind the ship). A flight without them shows its lander on the nose from the start, as before.

@@ -8,6 +8,7 @@ Where the work stands, for whoever opens this next. Rewrite it at the end of a s
 
 Everything is on `main`. Nothing is half done. The owner flew and ticked off:
 
+- **OV-W4c-1:** real trips to Mars
 - **OV-W7:** the face of the Earth (night side, ground up close, clouds)
 - **OV-W8:** the rocket you built is the rocket on the pad
 - **OV-W9:** pieces that come off for real, the escape tower leaving by itself, staging by hand (G, J, V), a flame under every booster, a calmer flight camera with click to lock
@@ -17,7 +18,7 @@ Everything is on `main`. Nothing is half done. The owner flew and ticked off:
 
 "One real world", OV-W in the roadmap.
 
-- **Next to build, in roadmap order:** OV-W4c, real trips to the planets. The owner has not confirmed it yet: ask first.
+- **Next to build, in roadmap order:** OV-W4c-2, beyond Mars (the belt, Jupiter, Saturn). Its jobs first need trips planned from where the planets really are, as Mars has. Then OV-W4c-3, Mars by hand.
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** OV-P4d-3, space walks.
 
