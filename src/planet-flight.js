@@ -11,9 +11,9 @@ const MARS_SAYS={
   leave:{name:'Burn for home',ask:'It leaves Mars today. The planets will not stand like this again for two years.',log:n=>`${n} has left Mars and is coming home.`},
   give:{name:'Arrive at Mars'}};
 const moonSay=(P,k)=>P.to==='mars'&&MARS_SAYS[k]||MOON_SAYS[k];
-/* What a job does at Mars, or null for any other job. Its days are those of its trip (trips.js). */
+/* What a job does at Mars, or null for any other job (trips beyond Mars are planned in trips.js, but not flown on a real path yet). Its days are those of its trip (trips.js). */
 function marsTrip(m){
-  const kind=tripKind(m); if(!kind) return null; const f=m.trip?m:withTrip(m), trip=f.trip; if(!trip) return null; const has=n=>m.profile.some(l=>l.name===n), stay=has('Mars Orbit Insertion');
+  const kind=tripKind(m); if(!kind||tripWorld(m)!=='mars') return null; const f=m.trip?m:withTrip(m), trip=f.trip; if(!trip) return null; const has=n=>m.profile.some(l=>l.name===n), stay=has('Mars Orbit Insertion');
   return {to:'mars',kind,trip,stay,land:stay&&has('Powered Descent')&&kind==='round',home:!!trip.back,air:stay&&!!state.research.aerocapture,days:trip.days};
 }
 const farTrip=m=>moonTrip(m)||marsTrip(m);

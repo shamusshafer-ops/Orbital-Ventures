@@ -5594,9 +5594,14 @@ const ISRU_FREE_LEG = {
   belt_mining:  {leg:'Trans-Earth Injection', research:'belt_volatiles', label:'Belt Volatiles ISRU'},
 };
 // I6: orbital-capture legs at atmosphere-bearing bodies — Mars, Jupiter, Saturn — that Aerocapture
-// research cuts by 70% once researched (see legDv() inside simulateMission). Airless-body captures
+// research cuts by 70% once researched (see legBurn()). Airless-body captures
 // (Ceres, the Moon, etc.) are correctly untouched — there's no atmosphere there to skim.
 const AEROCAPTURE_LEG_RE=/Mars Orbit Insertion|Jovian Orbit Insertion|Saturn System Capture/;
+/* What one burn really costs this company, m/s. Other planets give a push on the long ways out; braking in the air is a different burn, so both can count in one trip. */
+function legBurn(leg){
+  let dv=leg.dv; if(state.research.gravity_assist_planning && leg.by!=='lv' && /Jupiter|Trans-Belt|Saturn/i.test(leg.name||'')) dv=Math.round(dv*.92);
+  if(state.research.aerocapture && AEROCAPTURE_LEG_RE.test(leg.name||'')) dv=Math.round(dv*.3); return dv;
+}
 function missionAerocaptureLeg(m){ const l=(m&&m.profile||[]).find(x=>AEROCAPTURE_LEG_RE.test(x.name||'')); return l?l.name:null; }
 // walk a mission profile leg by leg; in-space stages spend propellant while carrying the surviving stack
 // #6: orbital-assembly route — pre-position the heavy in-space modules on separate
@@ -5930,14 +5935,7 @@ function simulateMission(m){
   };
   const stackMass=()=>{let s=0; for(const key in carried) s+=carried[key]; for(const key in present) s+=present[key].dry+present[key].propLeft; return s;};
   const legs=[]; let ok=true, inSpaceLegs=0, lift=null;
-  const gaMult=state.research.gravity_assist_planning?0.92:1; // gravity-assist chains shave the big injection burns
-  const aeroMult=state.research.aerocapture?0.3:1; // I6: atmosphere does almost all the braking on a real capture burn — a much steeper cut than gravity-assist's trajectory shave, and a DIFFERENT leg (the insertion/capture itself, not the interplanetary injection), so the two can legitimately stack
-  const legDv=(leg)=>{
-    let dv=leg.dv;
-    if(gaMult<1 && leg.by!=='lv' && /Jupiter|Belt Transfer|Saturn/i.test(leg.name||'')) dv=Math.round(dv*gaMult);
-    if(aeroMult<1 && AEROCAPTURE_LEG_RE.test(leg.name||'')) dv=Math.round(dv*aeroMult);
-    return dv;
-  };
+  const legDv=legBurn;
   for(let index=0;index<m.profile.length;index++){
     const leg=m.profile[index];
     const authoredCoast=legCoastDays(leg);

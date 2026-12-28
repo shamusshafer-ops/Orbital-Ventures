@@ -60,7 +60,7 @@ function homeOf(m,design){ if(!m||!(m.crew>0)) return null; const h=homeWay(m), 
 function homeWay(m){
   const kg=capStockKg(m.crew); if(!m.profile) return Object.assign({seats:m.crew,kg,far:null},missionReachesOrbit(m)?null:{hop:true});
   const to=m.body&&ORBITAL_ELEMENTS[m.body]?m.body:missionTargetBody(m.id); if(to==='moon'||!ORBITAL_ELEMENTS[to]||to==='earth') return {seats:m.crew,kg,far:-1};
-  const T=m.trip; if(T&&T.back){ const d=T.abs+T.out+T.wait, a=tripBody('mars',d), b=tripBody('earth',d+T.back), p=tripPath(a.r,b.r,T.back); if(p) return {seats:m.crew,kg,far:Math.round(tripGap(p.v2,b.v))}; }
+  const T=m.trip; if(T&&T.back){ const d=T.abs+T.out+T.wait, a=tripBody(tripTo(T),d), b=tripBody('earth',d+T.back), p=tripPath(a.r,b.r,T.back); if(p) return {seats:m.crew,kg,far:Math.round(tripGap(p.v2,b.v))}; }
   const a=ORBITAL_ELEMENTS[to].a; return {seats:m.crew,kg,far:Math.round(29785*Math.abs(Math.sqrt(2*a/(1+a))-1))}; // the slow way round the Sun
 }
 /* The entry of one flight: {points, marks, cap, from, maxG, end, ...}. The same flight always gets the same one. `judge`: the plain truth, also when it never comes down (end 'stuck'). */

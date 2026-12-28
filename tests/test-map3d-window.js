@@ -80,13 +80,14 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   check('earth does not', bodyHasWindows('earth')===false);
   check('a body with no missions at all does not', bodyHasWindows('mercury')===false);
   check('an unknown body is handled without throwing', bodyHasWindows('nonexistent_xyz')===false);
-  // Documents the current content reality: window:true exists on exactly 4 missions, all targeting
-  // Mars. The control is therefore Mars-only TODAY, but is data-driven — any future body whose
+  // Documents the current content reality: window:true exists on the Mars missions and, since
+  // OV-W4c-2a, the Belt, Jupiter, Saturn and Titan ones. The control is data-driven — any future body whose
   // missions declare window:true lights it up with no code change. This assertion is a canary: if it
   // starts failing, new window content was authored and D4's reach widened automatically.
   const withWindows=BODIES.filter(b=>bodyHasWindows(b.id)).map(b=>b.id);
-  check('exactly one body currently has window-gated missions (mars) — canary for new window content: '+withWindows.join(','),
-    withWindows.length===1 && withWindows[0]==='mars');
+  check('only Mars and the worlds beyond it have window-gated missions — canary for new window content: '+withWindows.join(','),
+    withWindows.join()==='mars,belt,jupiter,saturn,titan');
+  for(const id of ['belt','jupiter','saturn','titan']){ const w=nextWindowFromDay(id,absDay()); check(id+': the map gives a real next window', !!w&&w.abs>absDay()&&w.abs<absDay()+800); }
 }
 
 // ---------- mapWindowReadoutHTML ----------

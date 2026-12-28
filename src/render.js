@@ -7853,7 +7853,7 @@ function flightTransferElements(r0,r1){
 // target (unknown mission / schematic-only body) or the flight record is missing its timing.
 /* OV-C5.6: a real position (AU) in each map's own spacing. */
 function tripScenePoint(r){ const au=tripLen(r), k=sceneRadiusAtAU(au)/au; return {x:r[0]*k,y:r[2]*k,z:r[1]*k}; }
-function tripMapPoint(cx,cy,t,el){ const s=tripShip(t,el), E=BODIES.find(b=>b.id==='earth').r, M=BODIES.find(b=>b.id==='mars').r, a=Math.atan2(s.r[1],s.r[0]), au=tripLen(s.r), out=s.phase==='out', e0=tripLen(tripBodyAt('earth',out?t.abs:t.abs+t.days)), m0=tripLen(tripBodyAt('mars',out?t.abs+t.out:t.abs+t.out+t.wait)), R=s.phase==='wait'?M:E+(M-E)*(au-e0)/(m0-e0); return {x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}; }
+function tripMapPoint(cx,cy,t,el){ const s=tripShip(t,el), E=BODIES.find(b=>b.id==='earth').r, to=tripTo(t), M=BODIES.find(b=>b.id===to).r, a=Math.atan2(s.r[1],s.r[0]), au=tripLen(s.r), out=s.phase==='out', e0=tripLen(tripBodyAt('earth',out?t.abs:t.abs+t.days)), m0=tripLen(tripBodyAt(to,out?t.abs+t.out:t.abs+t.out+t.wait)), R=s.phase==='wait'?M:E+(M-E)*(au-e0)/(m0-e0); return {x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R}; }
 function flightScenePos(rec, absD){
   if(!rec || rec.launchAbs==null || rec.arriveAbs==null) return null;
   if(rec.trip){ const el=clampA(absD-rec.launchAbs,0,rec.trip.days), s=tripShip(rec.trip,el); return Object.assign(tripScenePoint(s.r),{progress:el/rec.trip.days,phase:s.phase}); }

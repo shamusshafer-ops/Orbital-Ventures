@@ -44,7 +44,7 @@ function worldCoast(p,v,dt,mu){
 const _worldWays=new Map();
 function worldFlight(rec){
   if(!rec||rec.launchAbs==null||rec.arriveAbs==null) return null; if(moonOf(rec)) return moonWay(rec); /* OV-W4: a real path */ const key=[rec.id,rec.launchAbs,rec.arriveAbs,rec.mission,rec.facId].join(); if(_worldWays.has(key)) return _worldWays.get(key); if(_worldWays.size>60) _worldWays.clear();
-  const def=rec.facId&&facilityById(rec.facId), to=rec.trip?'mars':def?def.body:(rec.ctx&&rec.ctx.m&&rec.ctx.m.destination&&WORLD_SIZE[rec.ctx.m.destination.id]?rec.ctx.m.destination.id:null)||flightTargetBody(rec.mission), d0=rec.launchAbs, d1=Math.max(rec.arriveAbs,d0+.5), t0=d0*OC_DAY, t1=d1*OC_DAY; let W=null;
+  const def=rec.facId&&facilityById(rec.facId), to=rec.trip?tripTo(rec.trip):def?def.body:(rec.ctx&&rec.ctx.m&&rec.ctx.m.destination&&WORLD_SIZE[rec.ctx.m.destination.id]?rec.ctx.m.destination.id:null)||flightTargetBody(rec.mission), d0=rec.launchAbs, d1=Math.max(rec.arriveAbs,d0+.5), t0=d0*OC_DAY, t1=d1*OC_DAY; let W=null;
   /* it starts and ends at a world's surface, never at its middle */
   const clear=(p,body,t)=>{ const c=worldBody(body,t), rel=ocLess(p,c), low=(WORLD_SIZE[body]||1000)*1000+300000, r=ocLen(rel); return r<low?ocMix(c,r>1?ocTimes(rel,1/r):[1,0,0],low):p; };
   if(!to||!WORLD_SIZE[to]) W=null;
