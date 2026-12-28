@@ -50,5 +50,6 @@ const days=(n,stop)=>{ for(let i=0;i<n;i++){ const d=absDay(); advanceDays(1); i
 { const s=send('mars_orbit','loss',{failPhase:'ascent',subsystem:'propulsion'}); check('a rocket lost in the climb is known at once',gone()&&state.lastDebrief.kind==='loss'&&!s.P); }
 { setup('mars_orbit'); const m=curMission(), a=JSON.stringify(state); marsTrip(m); farTrip(m); check('asking changes nothing',JSON.stringify(state)===a); check('other jobs are not Mars trips',!marsTrip(M('luna_landing'))&&!marsTrip(M('jupiter_flyby'))&&!marsTrip(M('first_sat'))&&!!farTrip(M('luna_orbit'))); }
 
+{ /* the button in orbit names the place it goes to */ const was=animState; for(const [to,say] of [['Mars','On to Mars ▸'],['The Moon','On to the Moon ▸']]){ animState={spec:{flyMoon:'x',destName:to},coast:{sec:1,done:false},virtT:10,padDur:0,clock:{climb:5}}; check('waiting in orbit',flightCoasting(animState)); syncFlyOn(); check('in orbit: '+say,$('flightFlyOnBtn').textContent===say,$('flightFlyOnBtn').textContent); } animState=was; }
 console.log(`${pass}/${total}`); process.exit(pass===total?0:1);
 }
