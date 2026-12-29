@@ -30,7 +30,7 @@ Rivals and Doctrine have no department in the design. They live here: Rivals und
 | `command` | Command Center | 1 | — | Headquarters |
 | `bench` | Design Bench | 2 | — | Engineering. Launch and test choices hand off to Operations |
 | `rnd` | R&D | 3 | — | Research |
-| `map` | Solar System | 4 | first deep-space or tracking need | Solar System |
+| `map` | No page since OV-W11b: it opens the world map over the page that is there | — | first deep-space or tracking need | Solar System |
 | `station` | Outposts, orbital board | 5 | Crewed Orbit or an Earth-orbit facility | Infrastructure |
 | `base` | Outposts, surface board (shares the Outposts button) | — | Lunar Landing, Mars Orbit or a surface facility | Infrastructure |
 | `commercial` | New in OV-C2.3: open jobs, then every contract and passive income | 2 | — | Commercial |
@@ -63,7 +63,7 @@ Older saves may name `planner`, `missions`, `programs`, `rivals`, `personnel`, `
 | `personnel` | Personnel | Personnel *(moved in OV-C2.6)* | Personnel |
 | `track` | Tracking *(new in OV-W2)* | The world map | Headquarters |
 | `infra` | Orbital Ops | Infrastructure *(moved in OV-C2.6)* | Infrastructure |
-| `map` | Solar System | Solar System | Solar System |
+| `map` | Trip Planning *(was Solar System until OV-W11b)* | The trip planner on the world map | Solar System |
 | `rivals` | Rivals | Rivals page | Commercial |
 | `doctrine` | Doctrine | Doctrine page | Headquarters |
 
@@ -104,7 +104,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openLook` | Company History on its Looking back tab: today, or one that was kept | Company History |
 | `openPublicSupport` | Finance, at the public support card | Finance |
 | `openLedgerRef` | From a payment on Finance to its rocket, site, order or department | Finance |
-| `openRoutePlan` | The bench on its Mission tab, from the route card in Solar System | Engineering |
+| `openRoutePlan` | The bench on its Mission tab, from the trip planner on the world map | Engineering |
 | `showFrontPage` | One newspaper front page | Company History |
 | `openOutposts` | Last used outpost board, from the Infrastructure page | Infrastructure |
 
@@ -161,7 +161,6 @@ Large overlays. Tab and 1–5 hop between them, Esc or Enter closes. The number 
 | `openStationPopout` | Station board | Infrastructure |
 | `openBasePopout` | Base board | Infrastructure |
 | `openAssemblyPopout` | Shared code behind those two | Infrastructure |
-| `openMapPopout` | Solar System map | Solar System |
 | `openEarthPopout` | Earth and launch sites | Solar System |
 | `openCCPopout` | Cape | Headquarters |
 

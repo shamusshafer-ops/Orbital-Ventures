@@ -272,6 +272,7 @@ function applyLoadedSave(payload){
   migrateLifecycleV62(saved,payload.v); // Gate 2: active pre-v62 launches were rejected before mutation
   migrateReorganizationV63(saved,payload.v); // Gate 3: pre-v63 is Standard/no active recovery; v63 is strict
   migrateOrbitAssetsV68(saved,payload.v); // #116-A: orbit-asset schema v1 -> v2 (health backfill)
+  if(saved.tab==='map') saved.tab='command'; /* OV-W11b: the Solar System page is gone */
   const defaults=loadDefaults();
   for(const k in defaults){ if(saved[k]===undefined) saved[k]=defaults[k]; }
   rehydrateReorganizationRecords(saved); // copy only validated JSON state into canonical record shapes

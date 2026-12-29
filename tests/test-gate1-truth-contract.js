@@ -64,10 +64,10 @@ g1TruthCheck('Oort Cloud remains a sourced schematic reference with no operation
   g1TruthOort&&g1TruthOort.truth==='schematic'&&g1TruthOort.sources.includes('oort_cloud')&&
   !(g1TruthOort.missions||[]).length&&/2,000–100,000 AU/.test(g1TruthOort.note));
 newGame('engineer'); state.selectedBody='oort';
-const g1TruthOortCard=bodyCardHTML();
+const g1TruthOortCard=worldBodyHTML('oort');
 g1TruthCheck('mission lookup, planning, completion, and body UI never route the precursor to Oort',
   missionBody('oort_precursor')===null&&bodyMissions('oort').length===0&&bodyFirsts('oort').length===0&&
-  !/Fly this/.test(g1TruthOortCard)&&/No missions to this body yet/.test(g1TruthOortCard));
+  !/Fly this/.test(g1TruthOortCard)&&/There is no job here yet/.test(g1TruthOortCard));
 g1TruthCheck('Daedalus program language stops at a heliopause precursor',
   /heliopause/i.test(PROGRAMS.find(p=>p.id==='daedalus').blurb));
 
@@ -100,8 +100,6 @@ g1TruthCheck('fusion engine is an explicitly sourced concept with modeled specif
 if(g1TruthFail&&(!g1TruthFusionOption.includes('[CONCEPT · MODELED]')||!g1TruthFusionModifier.some(line=>line.includes('Modeled game specification')))){
   console.log('fusion truth render detail:',JSON.stringify({option:g1TruthFusionOption,modifier:g1TruthFusionModifier}));
 }
-g1TruthCheck('Solar System surface carries an explicit SCHEMATIC badge',
-  /truth-schematic">SCHEMATIC/.test(g1TruthShell)&&/not to scale/.test(g1TruthShell));
 g1TruthCheck('startup and new-game surfaces carry the alternate-history label',
   /truthBadge\('fiction'\)/.test(g1TruthSave)&&/government-enabled public-private/.test(g1TruthSave)&&/truthModelNote\(\)/.test(g1TruthSave));
 g1TruthCheck('player-facing masthead uses Orbital Wire, not Agency Wire',

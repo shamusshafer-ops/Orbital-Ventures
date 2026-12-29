@@ -7,7 +7,7 @@
 let pass=0, fail=0;
 function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
 function checkAt(day, bodyId){ const saved=absDay; absDay=()=>day; const c=nextConjunction(bodyId); absDay=saved; return c; }
-function cardAt(day, bodyId){ const saved=absDay; absDay=()=>day; state.selectedBody=bodyId; const h=bodyCardHTML(); absDay=saved; return h; }
+function cardAt(day, bodyId){ const saved=absDay; absDay=()=>day; const h=worldBodyHTML(bodyId); absDay=saved; return h; }
 
 newGame('engineer');
 
@@ -46,14 +46,13 @@ newGame('engineer');
   const syn=synodicDays('mars'), half=syn/2;
   const blackoutCard=cardAt(half,'mars');
   check('during blackout: shows the warning flag', /flag warn/.test(blackoutCard) && /Solar conjunction/.test(blackoutCard));
-  check('during blackout: does NOT also show the "next conjunction" metric', !/Next solar conjunction/.test(blackoutCard));
+  check('during blackout: does NOT also show the "next conjunction" metric', !/Next behind the Sun/.test(blackoutCard));
 
   const clearCard=cardAt(0,'mars');
-  check('away from blackout: shows the metric, not the flag', /Next solar conjunction/.test(clearCard) && !/flag warn/.test(clearCard));
+  check('away from blackout: shows the metric, not the flag', /Next behind the Sun/.test(clearCard) && !/flag warn/.test(clearCard));
 
-  check('moon card: no conjunction content at all', !/[Ss]olar conjunction/.test(cardAt(0,'moon')));
-  check('earth card: no conjunction content at all', !/[Ss]olar conjunction/.test(cardAt(0,'earth')));
-  state.selectedBody=null;
+  check('moon card: no conjunction content at all', !/[Ss]olar conjunction|behind the Sun/.test(cardAt(0,'moon')));
+  check('earth card: no conjunction content at all', !/[Ss]olar conjunction|behind the Sun/.test(cardAt(0,'earth')));
 }
 
 console.log(`${pass}/${pass+fail} checks passed`);

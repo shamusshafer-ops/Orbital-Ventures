@@ -28,9 +28,6 @@ try{ openStationPopout(); check('openStationPopout: no throw', true); }catch(e){
 check('openStationPopout: stnPop.z defaults to the boost', stnPop.z===POPOUT_ZOOM_BOOST);
 closeStationPopout();
 
-try{ openMapPopout(); check('openMapPopout: no throw', true); }catch(e){ check('openMapPopout: no throw ('+e.message+')', false); }
-check('openMapPopout: mapPop.z defaults to the boost', mapPop.z===POPOUT_ZOOM_BOOST);
-closeMapPopout();
 
 try{ openEarthPopout(); check('openEarthPopout: no throw', true); }catch(e){ check('openEarthPopout: no throw ('+e.message+')', false); }
 check('openEarthPopout: earthPop.z defaults to the boost', earthPop.z===POPOUT_ZOOM_BOOST);
@@ -46,6 +43,35 @@ try{
   openVehPopout(); closeVehPopout(); openVehPopout(); closeVehPopout();
   check('vehicle pop-out: open/close/open/close cycles without throwing', true);
 }catch(e){ check('vehicle pop-out: open/close/open/close cycles without throwing ('+e.message+')', false); }
+
+// ---------- keys in the flat pop-outs ----------
+{
+  // st.x/st.y are a CONTENT offset; a keyboard "d" (move the view right) must shift content LEFT —
+  // the inverse of what a rightward drag does — verified against a mock so the actual sign is locked
+  // in without needing a real DOM/pointermove sequence.
+  let calls=[];
+  const mockSt={keyPan:(dx,dy)=>calls.push(['pan',dx,dy]), keyZoom:(m)=>calls.push(['zoom',m])};
+  svgPopKeyNav(mockSt,'d');
+  check('"d" pans content LEFT (negative dx) — inverse of a rightward drag', calls[0][0]==='pan' && calls[0][1]<0 && calls[0][2]===0);
+  calls=[];
+  svgPopKeyNav(mockSt,'a');
+  check('"a" pans content RIGHT (positive dx)', calls[0][1]>0);
+  calls=[];
+  svgPopKeyNav(mockSt,'w');
+  check('"w" pans content DOWN (positive dy) — inverse of an upward camera move', calls[0][2]>0);
+  calls=[];
+  svgPopKeyNav(mockSt,'s');
+  check('"s" pans content UP (negative dy)', calls[0][2]<0);
+  calls=[];
+  svgPopKeyNav(mockSt,'e');
+  check('"e" zooms in (multiplier > 1)', calls[0][0]==='zoom' && calls[0][1]>1);
+  calls=[];
+  svgPopKeyNav(mockSt,'q');
+  check('"q" zooms out (multiplier < 1)', calls[0][1]<1);
+  check('an unhandled key returns false', svgPopKeyNav(mockSt,'z')===false);
+  check('a null/missing st returns false, never throws', (()=>{ try{ return svgPopKeyNav(null,'d')===false; }catch(e){ return false; } })());
+  check('an st without keyPan (not yet initialized) returns false, never throws', (()=>{ try{ return svgPopKeyNav({},'d')===false; }catch(e){ return false; } })());
+}
 
 console.log(pass+'/'+(pass+fail)+' checks passed');
 process.exit(fail>0 ? 1 : 0);

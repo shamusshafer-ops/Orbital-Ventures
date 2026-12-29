@@ -4,7 +4,7 @@
 const PLAN_OUT='#f5a623', PLAN_BACK='#5fd0dc';
 const planOn=()=>!!(worldView&&worldView.side==='plan');
 const planDrawn=()=>planOn()&&!!worldView.gl&&!worldView.flat; /* the real map shows the path, so the small one is not needed */
-const planTrip=()=>planDrawn()&&_tripShown&&!_tripShown.live?_tripShown.t:null;
+const planTrip=()=>planDrawn()&&_tripShown?_tripShown.t:null;
 
 /* Open the map at the planner, or at one world. */
 function openPlan(){ if(!worldView&&!openWorld('earth')) return false; worldSide('plan'); return true; }
@@ -15,6 +15,7 @@ function worldSide(k){
 }
 /* Take up a job without leaving the map. */
 function worldJob(id){
+  if(!worldView) return flyTo(id); /* from the live globe */
   if(!guardOrdinaryAction('Mission selection')) return false; const m=missionById(id); if(!m||state.rep<m.minRep||!missionTechMet(m)) return false; state.activeMission=id; render(); if(worldView) worldSide('plan'); return true;
 }
 function worldWhoShow(on){ const V=worldView; if(!V) return; V.who=!!on; const b=$('wvWho'); if(b){ b.classList.toggle('on',V.who); b.setAttribute('aria-pressed',String(V.who)); } }
@@ -54,6 +55,7 @@ function worldBodyHTML(id){
   if(id!=='earth'){
     out.push('<h3>Who has been here</h3>',mine.length||them.length?(mine.length?row('You',esc(mine.join(', '))):'')+them.map(h=>row(`<i class="wv-dot" style="background:${h.rival.color}"></i>${esc(h.rival.name)}`,`${esc(h.name)}, ${h.year}`)).join(''):'<p class="dim">Nobody yet.</p>');
     if(b.legs.length) out.push(`<details data-fold="legs"><summary>Speed needed, step by step</summary>${b.legs.map(l=>row(esc(l.label),`${fI(l.dv)} m/s`)).join('')}<p class="dim">From the ground, there and back. Each step is a burn of its own.</p></details>`);
+    const c=nextConjunction(id); if(c&&!c.inBlackout) out.push(row('Next behind the Sun',`in ${Math.max(1,Math.round(c.daysToNext/30))} months`)); /* no radio then */
     const r=P.routes.isru; if(r) out.push(row('Fuel made there',!r.known?'needs research':r.site?r.online?`${r.tons.toFixed(1)} t ready`:`needs a working ${esc(facilityById(r.site).name)}`:'yes'));
   } else {
     if((state.depot||0)>.05) out.push(row('Fuel in the depot',`${round2(state.depot)} t`)); const ev=state.econEvents||[]; if(ev.length) out.push('<h3>The market</h3>',ev.map(e=>row(esc(e.label),`${e.monthsLeft} months`)).join('')); out.push(trackingPanelHTML());

@@ -35,7 +35,6 @@ for (const sel of paletteAnchors) {
 
 /* 2. the migrated map-overlay surfaces are tokenised, not literal */
 const MUST_BE_TOKEN = [
-  ['section caption colour', /style="color:var\(--label\)/, /style="color:#7fb6dd/],
   ['overlay body text', /color:var\(--muted\)/, /color:#8fa9b9/],
   ['overlay value text', /color:var\(--ink\)/, /color:#dcecf7/],
   ['overlay footnote text', /color:var\(--dim\)/, /color:#63798a/],

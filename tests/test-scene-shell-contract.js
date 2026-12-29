@@ -10,7 +10,7 @@ document.getElementById=(id)=>_els[id]||(_els[id]=_get(id));
 newGame('engineer');
 
 const expected={
-  bench:'workspace', station:'assembly', base:'assembly', map:'immersive', command:'immersive', rnd:'workspace',
+  bench:'workspace', station:'assembly', base:'assembly', map:'over', command:'immersive', rnd:'workspace',
   commercial:'page', production:'page', operations:'page',
   finance:'page', personnel:'page', sites:'page', history:'page', rivals:'page', doctrine:'page', fleet:'page', testing:'page', craft:'page', modules:'page',
 };
@@ -18,7 +18,7 @@ check('the primary scenes are registered', SCENE_TABS.length===Object.keys(expec
 check('Base Bench is a real scene', isSceneTab('base')===true && sceneDef('base').viewId==='baseView');
 check('every scene has the complete shell contract', SCENE_TABS.every(id=>{
   const d=sceneDef(id);
-  return d && d.id===id && d.label && d.icon && d.layout && d.viewId && d.navId && d.badgeId && d.railId && d.dockOrder;
+  return d && d.id===id && d.label && d.icon && d.layout && d.navId && d.badgeId && d.dockOrder && (d.layout==='over' ? !d.viewId : d.viewId && d.railId); /* the map lies over the page (OV-W11b) */
 }));
 check('scene variants match the planned shell families', Object.keys(expected).every(id=>sceneDef(id).layout===expected[id]));
 check('unknown tabs are not scenes', sceneDef('missions')===null && isSceneTab('missions')===false);

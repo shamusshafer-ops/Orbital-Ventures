@@ -447,7 +447,7 @@ function partnershipUpkeep(){ if(!state.partnerships) return 0; return round2(st
    build-only for V1, no dissolve — decommissioning your only station would re-lock content that was
    flyable a moment ago, and there's no player-facing reason to want that yet.
    TRACKING_NETWORK_LIVE: the flag that actually turns the gate on. As of slice 2 (2026-07-17) the Map
-   tab's Earth body-card carries the build panel (trackingPanelHTML, render.js), so the gate is now LIVE
+   map's panel for the Earth carries the build panel (trackingPanelHTML, render.js), so the gate is now LIVE
    — a player who hits a locked deep-space mission has an in-game path to satisfy it. The flag is kept
    (rather than deleted) as a single kill-switch: flip to false to fully disable the requirement if a
    balance problem surfaces in playtest, without unwinding the wiring. Declared `let`, not `const` — the
@@ -5155,7 +5155,7 @@ function missionTargetBody(missionId){
 // E4.5: general mission→body lookup for the 3D ship-marker trajectory, distinct from
 // missionTargetBody above (which exists for window math and always falls back to Mars —
 // wrong for a marker: an Apollo mission should head to the Moon, not collapse to Mars).
-// Returns the body id whose bodyScenePos is a meaningful transfer destination, or null when
+// Returns the body id that is a meaningful transfer destination, or null when
 // there isn't one (unknown mission, or a schematic non-point body like the Oort shell/cloud —
 // 'kind':'cloud' bodies have no single position for a marker to arrive at).
 function flightTargetBody(missionId){
@@ -5255,7 +5255,7 @@ function cancelWindow(){ if(!guardOrdinaryAction('Transfer-window commitments'))
 /* ---------- #13: map as a planning surface ----------
    Pure planners (no DOM) that turn the selected body into actionable plans:
    the next transfer window, propellant routes (LEO depot / on-site ISRU), and
-   per-mission lead time + economics. renderBodyCard() consumes these so the
+   per-mission lead time + economics. The world map's panel (world-plan.js) shows these, so the
    solar map becomes a place you plan, not just read. Headless-testable. */
 function bodyMissions(bodyId){
   const b=BODIES.find(x=>x.id===bodyId); if(!b) return [];
@@ -8625,7 +8625,7 @@ const SCENE_DEFS = Object.freeze({
     assembly:Object.freeze({ title:'Outposts — orbital station', summary:'Orbit the camera around the live station model. Every hull, docking node, truss, array and module is generated from the current assembly.', hostId:'station3dHost', canvasId:'stationCanvas', inspectorId:'stationStats', paletteHomeId:'stationPaletteHome', zoomLabelId:'stationZoomLabel', expandId:'stationExpandBtn', popout:'openStationPopout', expand:'toggleStationExpand', zoom:'zoomStation', reset:'resetStationView' }) }),
   base:    Object.freeze({ id:'base',    label:'Outposts',       icon:'⛰', navAlias:'station', layout:'assembly',   viewId:'baseView',    navId:'tabBase',    badgeId:'badgeBase',    railId:'railBase',    leftSlot:'assemblyPalette', dockOrder:6,
     assembly:Object.freeze({ title:'Outposts — surface base', summary:'Orbit across the Moon or Mars site. Habitats, reactors, ISRU hardware, garages, arrays and corridors sit directly on the local terrain.', hostId:'base3dHost', canvasId:'baseCanvas', inspectorId:'baseStats', paletteHomeId:'basePaletteHome', zoomLabelId:'baseZoomLabel', expandId:'baseExpandBtn', popout:'openBasePopout', expand:'toggleBaseExpand', zoom:'zoomBase', reset:'resetBaseView' }) }),
-  map:     Object.freeze({ id:'map',     label:'Solar System',   icon:'☉', layout:'immersive', viewId:'mapView',     navId:'tabMap',     badgeId:'badgeMap',     railId:'railMap',     leftSlot:'mapRoster', dockOrder:4 }),
+  map:     Object.freeze({ id:'map',     label:'Map',            icon:'☉', layout:'over', navId:'tabMap', badgeId:'badgeMap', dockOrder:4 }), /* OV-W11b: no page of its own. setTab('map') opens the world map over whatever page is there */
   command: Object.freeze({ id:'command', label:'Command Center',icon:'⌂', layout:'immersive', viewId:'commandView', navId:'tabCommand', badgeId:'badgeCommand', railId:'railCommand', dockOrder:1 }),
   rnd:     Object.freeze({ id:'rnd',     label:'R&D',            icon:'⚛', layout:'workspace',  viewId:'rndView',     navId:'tabRnd',     badgeId:'badgeRnd',     railId:'railRnd',     leftSlot:'workspaceContext', dockOrder:3,
     workspace:Object.freeze({ contextId:'rndWorkspaceContext', contextHomeId:'rndWorkspaceHome' }) }),
@@ -8720,6 +8720,7 @@ function setTab(t){
   if(typeof ordinaryActionsSuspended==='function'&&ordinaryActionsSuspended()){
     guardOrdinaryAction('Navigation'); resumeReorganizationUI(); return false;
   }
+  if(t==='map') return openWorld('earth'); /* OV-W11b */
   if(worldView) closeWorld(true); /* the world map lies over every page */
   closeLiveModal();
   if(state.tab===t) _navClosedDialog=null; /* same screen underneath: nothing to come back to */
@@ -8753,7 +8754,7 @@ function moveStage(from,to){
   collapsedStages={};
   render();
 }
-// #27: transient drag/collapse UI (not persisted, like mapExpanded)
+// #27: transient drag/collapse UI (not persisted)
 let stageDrag=null, collapsedStages={};
 function stageDragStart(e,i){ stageDrag=i; if(e&&e.dataTransfer){ e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',String(i)); }catch(_){} } }
 function stageDragOver(e){ if(e){ e.preventDefault(); if(e.dataTransfer) e.dataTransfer.dropEffect='move'; const t=e.currentTarget; if(t&&t.classList) t.classList.add('drag-over'); } }

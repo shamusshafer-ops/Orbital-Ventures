@@ -181,19 +181,6 @@ newGame('engineer');
   check('panel: a built site reads as online, not another Build button', /online/.test(partial));
   check('panel: header count reflects built/total', /1\/3/.test(partial));
 
-  // map asset model carries stations under earth, and only when >0
-  state.trackingStations=[];
-  check('map model: no stations key when none built', !mapAssetModel().earth || !mapAssetModel().earth.stations);
-  state.trackingStations=['goldstone','madrid'];
-  const em=mapAssetModel().earth;
-  check('map model: earth.stations reflects built ids', !!em && Array.isArray(em.stations) && em.stations.length===2);
-
-  // both marker renderers accept the model without throwing
-  let threw=false;
-  try{ assetMarkersSVG('earth', 100, 100, 12, mapAssetModel()); }catch(e){ threw=true; console.log('  svg threw:', e.message); }
-  check('map marker: assetMarkersSVG renders the station cluster without throwing', !threw);
-  check('map marker: SVG output contains a dish path for earth', /A 3 3/.test(assetMarkersSVG('earth',100,100,12,mapAssetModel())));
-
   state.trackingStations=[];
 }
 

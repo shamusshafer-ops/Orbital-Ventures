@@ -14,7 +14,7 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 {
   const r=shell.slice(shell.indexOf('id="railRight"'));
   const at=id=>r.indexOf(`id="${id}"`);
-  check('every screen panel comes before the shared bar', ['railCommand','railBench','railMap','railRnd','railStation','railBase'].every(id=>at(id)>0&&at(id)<at('railPersistent')));
+  check('every screen panel comes before the shared bar', ['railCommand','railBench','railRnd','railStation','railBase'].every(id=>at(id)>0&&at(id)<at('railPersistent')));
   check('…and Up Next follows the shared bar', at('railPersistent')<at('outlinerCard'));
   check('the shared bar has short labels (full names stay in the tooltips)', /<span class="cc-nav-label">Mission<\/span>/.test(shell) && /<span class="cc-nav-label">Plan<\/span>/.test(shell) && /<span class="cc-nav-label">Goals<\/span>/.test(shell) && /double-click to open Mission Control/.test(shell));
   check('the bar is one row, sections open full width beneath it', /\.rail-accordion\{flex-direction:row;flex-wrap:wrap/.test(shell) && /\.rail-acc-body\{order:1;flex-basis:100%\}/.test(shell));
@@ -49,10 +49,10 @@ const strip=h=>String(h||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 
 // ---------- one header pattern ----------
 {
-  check('centre panels share the scene-title pattern with the screen colour dot', ['Vehicle assembly','Technology Tree','Solar System — click'].every(t=>new RegExp(`<h2 class="scene-title"[^>]*><span class="dom-dot"[^>]*></span>${t}`).test(shell)));
+  check('centre panels share the scene-title pattern with the screen colour dot', ['Vehicle assembly','Technology Tree'].every(t=>new RegExp(`<h2 class="scene-title"[^>]*><span class="dom-dot"[^>]*></span>${t}`).test(shell)));
   newGame('engineer'); renderAssemblyShells();
   check('…the Outposts boards too', /class="assembly-title scene-title"><span class="dom-dot"/.test((document.getElementById('stationView')||{}).innerHTML||''));
-  check('left rails use the shared section header (the bench leads with the job, OV-C2.5)', /<h2 class="sr-only">Your vehicle<\/h2>/.test(shell) && /cc-panel-h[^>]*><span class="dom-dot"[^>]*><\/span>Bodies/.test(mapRosterHTML()));
+  check('left rails use the shared section header (the bench leads with the job, OV-C2.5)', /<h2 class="sr-only">Your vehicle<\/h2>/.test(shell));
 }
 
 // ---------- content moved where it belongs ----------

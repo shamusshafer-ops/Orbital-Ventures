@@ -1,8 +1,7 @@
-/* ---------- OV-C5.6, OV-W4c-2: the trip planner on the Solar System page ----------
-   Plan the trip for the job in hand, or follow a ship that is on one. Everything shown is asked of the rocket you have: a finished one for this job,
+/* ---------- OV-C5.6, OV-W4c-2, OV-W11: the trip planner on the world map ----------
+   Plan the trip for the job in hand. A ship under way is on the map itself. Everything shown is asked of the rocket you have: a finished one for this job,
    one being built, or the one on the bench. Looking changes nothing; only "Choose this trip" does. */
-let _trip={mid:null,d:0,i:null,follow:null,play:null}, _tripYaw=0, _tripTilt=48, _tripRun=0, _tripFill=0;
-function tripFlights(){ return (state.activeFlights||[]).filter(f=>f&&f.deferred&&f.trip); }
+let _trip={mid:null,d:0,i:null,play:null}, _tripYaw=0, _tripTilt=48, _tripRun=0, _tripFill=0;
 function tripMissionBase(){ const m=missionById(state.activeMission); return tripKind(m)?m:null; }
 /* The rocket this trip is asked of, and the first day it could leave. */
 function tripRocket(m){
@@ -20,7 +19,7 @@ function tripDay(m,rk,key,d){ return tripKeep(_tripDays,m.id+d+key,()=>{ const t
 function tripStart(){ return tripGrid(absDay()+1); }
 function tripView(m){
   const rk=tripRocket(m), terms=tripTerms(m), from=tripStart(), cw=committedTrip(m.id);
-  if(_trip.mid!==m.id||_trip.d<from){ _trip={mid:m.id,d:cw?cw.abs:0,i:null,follow:_trip.follow,play:null}; if(!_trip.d||_trip.d<from) _trip.d=((tripWindows(m,Math.max(from,rk.ready),1)[0])||{abs:from}).abs; }
+  if(_trip.mid!==m.id||_trip.d<from){ _trip={mid:m.id,d:cw?cw.abs:0,i:null,play:null}; if(!_trip.d||_trip.d<from) _trip.d=((tripWindows(m,Math.max(from,rk.ready),1)[0])||{abs:from}).abs; }
   const list=tripChoices(_trip.d,terms), best=tripBest(_trip.d,terms); let i=_trip.i; if(i===null) i=cw&&cw.abs===_trip.d?list.findIndex(t=>t.days===cw.days):-1; if(i<0||i>=list.length) i=list.indexOf(best);
   const t=list[i]||null, fit=t?tripAsk(rk,()=>tripFit(m,t)):null, soon=t&&!fit.ok?list.find(x=>tripAsk(rk,()=>tripFit(m,x).ok)):null, chosen=!!(cw&&t&&cw.abs===t.abs&&cw.days===t.days);
   const food=t&&m.crew?tripAsk(rk,()=>lifeSupport(tripMission(m,t),state.eclss).consumables):0;
@@ -45,35 +44,29 @@ function tripFactsHTML(v){ const t=v.t, to=TRIP_TO[v.terms.to].name, row=(k,x)=>
   return row('Leave Earth',dayToDate(t.abs))+(v.terms.kind==='flyby'?row('Pass '+to,dayToDate(t.abs+t.out)):row('Reach '+to,dayToDate(t.abs+t.out)))+(t.wait?row('Leave '+to,dayToDate(t.abs+t.out+t.wait)):'')+(t.back?row('Home',dayToDate(t.abs+t.days)):'')
     +row('Burns after orbit',`${fI(t.need)} m/s`)+(v.m.crew?row(`Food, water and air for ${v.m.crew}`,`${v.food.toFixed(1)} t`):''); }
 function tripCardHTML(){
-  const wide=planOn(), m=tripMissionBase(), F=wide?[]:tripFlights(), follow=F.find(f=>f.id===_trip.follow)||(!m?F[0]:null), pick=F.length&&(m||F.length>1)?`<div class="page-actions trip-tabs" role="group" aria-label="What to show">${m?`<button class="btn" aria-pressed="${!follow}" onclick="tripFollow(null)">Plan ${esc(m.name)}</button>`:''}${F.map(f=>`<button class="btn" aria-pressed="${follow===f}" onclick="tripFollow('${f.id}')">Follow ${esc(f.name)}</button>`).join('')}</div>`:'';
-  if(!m&&!follow) return '';
+  const m=tripMissionBase(); if(!m) return '';
   const map=(planDrawn()?'':'<canvas id="tripMap" class="trip-map" role="img" aria-label="The Sun, Earth, the world it goes to and the ship’s path. Drag to turn it."></canvas>')+'<canvas id="tripBar" role="img" aria-label="Days flying and waiting"></canvas>';
-  if(follow) return `${pick}<h3>${esc(follow.name)}</h3><div class="trip-grid"><div>${map}</div><div><p class="cmp-verdict" id="tripV" role="status"></p><dl class="job-facts" id="tripF"></dl></div></div>`;
-  return `${pick}<h3>Plan the trip: ${esc(m.name)}</h3><div class="trip-grid"><div>${map}<label class="trip-lab" for="tripDay">Launch day</label><canvas id="tripDays" role="img" aria-label="Which days are open"></canvas><input id="tripDay" type="range" min="0" max="${TRIP_HORIZON}" step="${TRIP_STEP}" oninput="tripSet({d:tripStart()+ +this.value,i:null})">
+  return `<h3>Plan the trip: ${esc(m.name)}</h3><div class="trip-grid"><div>${map}<label class="trip-lab" for="tripDay">Launch day</label><canvas id="tripDays" role="img" aria-label="Which days are open"></canvas><input id="tripDay" type="range" min="0" max="${TRIP_HORIZON}" step="${TRIP_STEP}" oninput="tripSet({d:tripStart()+ +this.value,i:null})">
       <p class="trip-key"><span><i style="background:var(--ok)"></i>this rocket can go</span><span><i style="background:var(--warn)"></i>open, for a stronger rocket</span></p>
       <div id="tripS"><label class="trip-lab" for="tripLen">Days away: <b id="tripN"></b></label><input id="tripLen" type="range" min="0" step="1" oninput="tripSet({i:+this.value})"><p class="trip-ends"><span>Less fuel</span><span>Home sooner</span></p></div></div>
     <div><p class="cmp-verdict" id="tripV" role="status"></p><div class="page-actions" id="tripA"></div><dl class="job-facts" id="tripF"></dl>
       <h4>What limits this trip</h4><p id="tripL"></p><p class="muted" id="tripR"></p></div></div>`;
 }
 function tripSet(x){ Object.assign(_trip,x,{play:null}); _tripRun++; renderTripCard(); }
-function tripFollow(id){ _trip.follow=id; _trip.play=null; _tripRun++; renderTripCard(); }
 function tripNear(step){ const w=tripWindows(tripMissionBase(),Math.max(tripStart()-1,step>0?_trip.d+30:0),6).filter(x=>x.abs<=tripStart()+TRIP_HORIZON&&(step>0||x.abs<_trip.d-30)); return (step>0?w[0]:w[w.length-1])||null; }
 function tripJump(step){ const to=tripNear(step); if(to) tripSet({d:to.abs,i:null}); }
 function tripChoose(){ const m=tripMissionBase(), v=m&&tripView(m); if(v&&v.t) commitTrip(m.id,v.t); }
 function tripPlay(){ if(_trip.play!==null){ tripSet({}); return; } const me=++_tripRun, t0=performance.now(); _trip.play=0; const step=t=>{ if(me!==_tripRun) return; _trip.play=Math.min(1,Math.max(0,t-t0)/14000); tripDraw(); if(_trip.play<1&&(planDrawn()||$('tripMap')&&$('tripMap').clientWidth)) requestAnimationFrame(step); else { _trip.play=null; renderTripCard(); } }; renderTripCard(); requestAnimationFrame(step); }
 let _tripShown=null;
 function renderTripCard(){
-  const wide=planOn(), el=$(wide?'wvTrip':'tripCard'); if(wide) setHTML($('tripCard'),''); /* one planner at a time */ if(!el) return; const html=tripCardHTML(); el.classList.toggle('hidden',!html); setHTML(el,html); if(!html){ _tripShown=null; return; }
-  const put=(id,h)=>{ const e=$(id); if(e) setHTML(e,h); }, m=tripMissionBase(), F=wide?[]:tripFlights(), f=F.find(x=>x.id===_trip.follow)||(!m?F[0]:null), say=(x)=>{ const e=$('tripV'); if(e){ setHTML(e,x[0]); e.style.borderColor=`var(${x[1]})`; } };
-  if(f){ const t=f.trip, to=TRIP_TO[tripTo(t)].name, el2=absDay()-f.launchAbs, s=tripShip(t,el2), row=(k,x)=>`<div><dt>${k}</dt><dd>${x}</dd></div>`, day=n=>dayToDate(f.launchAbs+n); _tripShown={t,el:el2,ok:true,live:true};
-    say([s.phase==='out'?`Flying to ${to}, day ${fI(Math.floor(s.day))} of ${t.out}.`:s.phase==='wait'?`At ${to}, day ${fI(Math.floor(s.day))} of ${t.wait}.`:`Flying home, day ${fI(Math.floor(s.day))} of ${t.back}.`,'--ok']);
-    put('tripF',row('Left Earth',day(0))+row(t.back&&!t.wait?(el2>=t.out?'Passed ':'Pass ')+to:(el2>=t.out?'Reached ':'Reach ')+to,day(t.out))+(t.wait?row((el2>=t.out+t.wait?'Left ':'Leave ')+to,day(t.out+t.wait)):'')+(t.back?row('Home',day(t.days)):'')+(f.crew?row('Aboard',`${f.crew} crew`):'')); }
-  else { const v=tripView(m); _tripShown={t:v.t,el:0,ok:!!(v.t&&v.fit.ok&&!v.late),live:false,v}; say(tripVerdict(v)); put('tripF',tripFactsHTML(v)); put('tripL',tripLimit(v));
+  const el=planOn()?$('wvTrip'):null; if(!el) return; const html=tripCardHTML(); el.classList.toggle('hidden',!html); setHTML(el,html); if(!html){ _tripShown=null; return; }
+  const put=(id,h)=>{ const e=$(id); if(e) setHTML(e,h); }, m=tripMissionBase(), say=(x)=>{ const e=$('tripV'); if(e){ setHTML(e,x[0]); e.style.borderColor=`var(${x[1]})`; } };
+  { const v=tripView(m); _tripShown={t:v.t,el:0,ok:!!(v.t&&v.fit.ok&&!v.late),v}; say(tripVerdict(v)); put('tripF',tripFactsHTML(v)); put('tripL',tripLimit(v));
     const can=v.t&&!v.late&&(v.fit.ok||v.rk.kind==='bench'), /* a trip can be chosen first and the rocket designed for it */  B=(txt,js,on,main)=>`<button class="btn${main?' primary':''}" onclick="${js}"${on?'':' disabled'}>${txt}</button>`;
     put('tripA',(v.chosen?B('Cancel this trip','cancelWindow()',true):B(v.cw?'Change to this trip':'Choose this trip','tripChoose()',!!can,true))+B(_trip.play!==null?'Stop':'Watch it','tripPlay()',!!v.t)+B('Earlier window','tripJump(-1)',!!tripNear(-1))+B('Later window','tripJump(1)',!!tripNear(1))+(v.t&&!v.fit.ok&&!v.late&&v.rk.kind==='bench'?B('Open Engineering',"setTab('bench')",true):''));
     put('tripR',v.chosen?`Chosen. ${!v.fit.ok?'Engineering now designs for this trip.':v.rk.kind==='bench'?`Order the rocket so that it can leave on ${dayToDate(v.t.abs)}.`:`${esc(v.rk.name)} leaves on ${dayToDate(v.t.abs)}.`}`:v.cw?`Now chosen: leave ${dayToDate(v.cw.abs)}, ${fI(v.cw.days)} days.`:`Asked of ${v.rk.kind==='bench'?v.rk.name:esc(v.rk.name)}.`);
     const L=$('tripLen'); if(L&&v.t){ L.max=v.list.length-1; L.value=v.i; L.disabled=v.list.length<2; } const N=$('tripN'); if(N) N.textContent=v.t?fI(v.t.days):'none'; const S=$('tripS'); if(S) S.classList.toggle('hidden',v.terms.kind==='oneway'&&v.list.length<2); const D=$('tripDay'); if(D){ D.value=_trip.d-v.from; D.setAttribute('aria-valuetext',dayToDate(_trip.d)); } }
-  tripDraw(); if(!f) tripDrawDays(m);
+  tripDraw(); tripDrawDays(m);
 }
 
 /* --- drawing --- */
@@ -81,7 +74,7 @@ function tripCanvas(id,h){ const c=$(id); if(!c||!c.getContext||!c.clientWidth) 
 const TRIP_OUTC='#f5a623', TRIP_BACKC='#5fd0dc', TRIP_WAITC='#a65f41', TRIP_FONT='"Roboto Condensed","Segoe UI",sans-serif';
 const _tripRings={};
 function tripDraw(){
-  const S=_tripShown, g=S&&tripCanvas('tripMap',w=>Math.round(clampA(w*.6,280,540))); if(!g){ if(S) tripDrawBar(S); return; } const {x,w,h,c}=g, t=S.t, to=t?tripTo(t):S.v?S.v.terms.to:'mars', W=TRIP_TO[to], wide=ORBITAL_ELEMENTS[to].a/ORBITAL_ELEMENTS.mars.a, el=S.live?S.el:_trip.play===null?0:_trip.play*(t?t.days:0), now=(t?t.abs:_trip.d)+el;
+  const S=_tripShown, g=S&&tripCanvas('tripMap',w=>Math.round(clampA(w*.6,280,540))); if(!g){ if(S) tripDrawBar(S); return; } const {x,w,h,c}=g, t=S.t, to=t?tripTo(t):S.v?S.v.terms.to:'mars', W=TRIP_TO[to], wide=ORBITAL_ELEMENTS[to].a/ORBITAL_ELEMENTS.mars.a, el=_trip.play===null?0:_trip.play*(t?t.days:0), now=(t?t.abs:_trip.d)+el;
   if(!c._ov){ c._ov=true; c.addEventListener('pointerdown',e=>c.setPointerCapture(e.pointerId)); c.addEventListener('pointermove',e=>{ if(!e.buttons) return; _tripYaw+=e.movementX*.006; _tripTilt=clampA(_tripTilt-e.movementY*.3,0,86); tripDraw(); }); }
   const rings=_tripRings[to]||(_tripRings[to]=['earth',to].map(id=>Array.from({length:181},(_,i)=>tripBodyAt(id,i/180*planetPeriodDays(id)))));
   const ct=Math.cos(_tripTilt*D2R), sn=Math.sin(_tripTilt*D2R), k=Math.min(w/2/1.95,h/2/(1.7*ct+.16))/wide, cy=Math.cos(_tripYaw), sy=Math.sin(_tripYaw), P=r=>{ const X=r[0]*cy-r[1]*sy, Y=r[0]*sy+r[1]*cy; return [w/2+X*k,h/2+8-(Y*ct+r[2]*sn)*k]; }, s=w<520?.8:1;
@@ -98,12 +91,12 @@ function tripDraw(){
   ball(e,11*s,['#d8efff','#3f8fdc','#0c2747']); ball(m,9*s,W.ball); x.font=`${Math.round(14*s+1)}px ${TRIP_FONT}`; say(e,'Earth','#a9d4ff'); say(m,W.name,W.ink);
   if(t){ let n=1; if(el<t.out) say(M1,`${n}  ${t.back&&!t.wait?'Pass':'Reach'} ${W.name}`,TRIP_OUTC); n++; if(M2){ if(el<t.out+t.wait) say(M2,`${n}  Leave ${W.name}`,TRIP_BACKC); n++; } if(E2&&el<t.days) say(E2,`${n}  Home`,TRIP_BACKC); }
   if(t&&el>0&&el<t.days){ const p=P(sh.r), n=P(tripShip(t,el+2).r), wt=sh.phase==='wait'; x.save(); x.translate(p[0],p[1]-(wt?16:0)); x.rotate(wt?0:Math.atan2(n[1]-p[1],n[0]-p[0])); x.fillStyle='#fff'; x.strokeStyle='#03070d'; x.lineWidth=2; x.beginPath(); x.moveTo(11,0); x.lineTo(-7,6); x.lineTo(-3,0); x.lineTo(-7,-6); x.closePath(); x.stroke(); x.fill(); x.restore(); }
-  x.font=`600 ${Math.round(18*s)}px ${TRIP_FONT}`; x.fillStyle='#e6f1f8'; x.fillText(dayToDate(now),14,26); x.font=`14px ${TRIP_FONT}`; x.fillStyle='#9dbdd0'; x.fillText(S.live?'today':el===0?'the day you leave':sh.phase==='out'?`flying out, day ${Math.floor(sh.day)}`:sh.phase==='wait'?`at ${W.name}, day ${Math.floor(sh.day)} of ${t.wait}`:`flying home, day ${Math.floor(sh.day)}`,14,45); x.textAlign='right'; x.fillText('drag to turn and tilt',w-12,h-10); x.textAlign='left';
+  x.font=`600 ${Math.round(18*s)}px ${TRIP_FONT}`; x.fillStyle='#e6f1f8'; x.fillText(dayToDate(now),14,26); x.font=`14px ${TRIP_FONT}`; x.fillStyle='#9dbdd0'; x.fillText(el===0?'the day you leave':sh.phase==='out'?`flying out, day ${Math.floor(sh.day)}`:sh.phase==='wait'?`at ${W.name}, day ${Math.floor(sh.day)} of ${t.wait}`:`flying home, day ${Math.floor(sh.day)}`,14,45); x.textAlign='right'; x.fillText('drag to turn and tilt',w-12,h-10); x.textAlign='left';
   tripDrawBar(S);
 }
 /* The days flying and waiting. */
 function tripDrawBar(S){
-  const t=S.t, b=tripCanvas('tripBar',52); if(!b||!t) return; const W=TRIP_TO[tripTo(t)], el=S.live?S.el:_trip.play===null?0:_trip.play*t.days, y=b.x, f=(b.w-4)/Math.max(1100,t.days); let X=2; y.font=`14px ${TRIP_FONT}`; for(const [n,d,col] of [['Out',t.out,TRIP_OUTC],['Wait at '+W.name,t.wait,TRIP_WAITC],['Home',t.back,TRIP_BACKC]]){ if(!d) continue; const W=d*f; y.fillStyle=col; y.fillRect(X,20,W-2,22); let q=`${n} ${d}`; if(y.measureText(q).width>W-10) q=String(d); if(y.measureText(q).width<W-6){ y.fillStyle=col===TRIP_WAITC?'#fff':'#04101a'; y.fillText(q,X+6,36); } X+=W; } y.fillStyle='#9dbdd0'; y.fillText(`The whole trip: ${fI(t.days)} days`,2,13); if(el>0){ y.fillStyle='#fff'; y.fillRect(2+Math.min(el,t.days)*f-1,15,3,32); }
+  const t=S.t, b=tripCanvas('tripBar',52); if(!b||!t) return; const W=TRIP_TO[tripTo(t)], el=_trip.play===null?0:_trip.play*t.days, y=b.x, f=(b.w-4)/Math.max(1100,t.days); let X=2; y.font=`14px ${TRIP_FONT}`; for(const [n,d,col] of [['Out',t.out,TRIP_OUTC],['Wait at '+W.name,t.wait,TRIP_WAITC],['Home',t.back,TRIP_BACKC]]){ if(!d) continue; const W=d*f; y.fillStyle=col; y.fillRect(X,20,W-2,22); let q=`${n} ${d}`; if(y.measureText(q).width>W-10) q=String(d); if(y.measureText(q).width<W-6){ y.fillStyle=col===TRIP_WAITC?'#fff':'#04101a'; y.fillText(q,X+6,36); } X+=W; } y.fillStyle='#9dbdd0'; y.fillText(`The whole trip: ${fI(t.days)} days`,2,13); if(el>0){ y.fillStyle='#fff'; y.fillRect(2+Math.min(el,t.days)*f-1,15,3,32); }
 }
 /* The open days, worked out a little at a time so the page never waits for them. */
 function tripDrawDays(m){
@@ -113,4 +106,4 @@ function tripDrawDays(m){
   const go=()=>{ if(run!==_tripFill||!$('tripDays')) return; const t0=performance.now(); while(d<=from+TRIP_HORIZON&&performance.now()-t0<14){ const s=d<rk.ready?0:tripDay(m,rk,key,d); if(s){ x.fillStyle=s===2?ok:open; x.fillRect(X(d)-W/2,18,W,14); } d+=TRIP_STEP; } if(d<=from+TRIP_HORIZON) setTimeout(go,0); }; go();
 }
 function dayToYear(d){ return absDayToParts(d).y; }
-if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>{ if(state&&(state.tab==='map'||planOn())) renderTripCard(); });
+if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener('resize',()=>{ if(state&&planOn()) renderTripCard(); });

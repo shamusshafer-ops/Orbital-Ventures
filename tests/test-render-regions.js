@@ -34,7 +34,6 @@ const REGION_IDS = {
     command: ['ccCenter','ccStrip','ccSummaryRight','ccRight','ccTimeline'],
     bench: ['vehicleFamilyCard','readoutCard'],
     rnd: ['techTree'],
-    map: ['mapCanvas','empireStripWrap'],
     station: ['stationCanvas','stationStats'],
   },
   modal: ['modalBody','rivalsCard'],
@@ -158,7 +157,7 @@ const activeMissionMarkup=serializeEl($('ccStrip'));
 ccMissionDeckItems=_oldMissionItems;
 check('active mission row is a named native button', /<button type="button" class="cc-deck-row"[^>]*aria-label="Open active mission: Surveyor en route\. 12d remaining\."/.test(activeMissionMarkup));
 
-['command','bench','rnd','map','station'].forEach(t=>{
+['command','bench','rnd','station'].forEach(t=>{
   gotoTab(t);
   const snap=renderTwiceAndCompare('tab '+t, t, false);
   const ids=REGION_IDS.scene[t];
@@ -180,8 +179,6 @@ renderTwiceAndCompare('after modal close', 'command', false);
 
 // ---------- idempotence holds after a long run too (catches renderers that accumulate state) ----------
 for(let i=0;i<24;i++) advanceDays(30);
-gotoTab('map');
-renderTwiceAndCompare('after 24 more months, map tab', 'map', false);
 gotoTab('station');
 renderTwiceAndCompare('after 24 more months, station tab', 'station', false);
 

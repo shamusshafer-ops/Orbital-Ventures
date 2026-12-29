@@ -22,7 +22,7 @@ const NAV_DEPTS=Object.freeze([
     pinned:()=>basicTabVisible('station')||basicTabVisible('base'), none:()=>Object.keys(state.facilities||{}).some(facilityBuilt)?'':'Nothing built yet. Crewed Orbit unlocks the first station. You can plan one now.',
     also:[['Orbital station',"setTab('station')"],['Surface base',"setTab('base')"]]},
   {id:'solar',      label:'Map',             icon:'☉', key:'m', scene:'map', open:()=>openWorld('earth'), blurb:'Everything you have, from the Cape to the planets, and the trip planner.',
-    pinned:()=>basicTabVisible('map'), also:[['Plan a trip','openPlan()'],['The old Solar System page',"setTab('map')"],['Earth and launch sites','openEarthPopout()']]},
+    pinned:()=>basicTabVisible('map'), also:[['Plan a trip','openPlan()'],['Earth and launch sites','openEarthPopout()']]},
   {id:'history',    label:'Company History', icon:'▤', key:'', scene:'history', open:()=>openHistoryRecord(), blurb:'Firsts, losses, newspapers and the long record.',
     pinned:()=>historyStarted(), none:()=>historyStarted()?'':'No history yet. Your first flight starts it.',
     also:[['Programs and ambition','openPrograms()']]},

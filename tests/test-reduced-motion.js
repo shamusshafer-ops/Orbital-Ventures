@@ -141,11 +141,6 @@ function pumpFlight(stepMs, maxFrames){
   check('cape3dTick still reads launchActive/reentryP from root.userData (untouched)',
         /root&&root\.userData\.launchActive/.test(cape3dBody) && /reentryActive/.test(cape3dBody));
 
-  const map3dBody = RENDER.slice(RENDER.indexOf('function map3dTick()'), RENDER.indexOf('function map3dTick()')+2600);
-  check('map3dTick freezes via reducedMotion()', /reducedMotion\(\)/.test(map3dBody));
-  check('map3dTick still positions bodies from d (sim day), not the ambient clock',
-        /bodyScenePos\(id,\s*d\)/.test(map3dBody));
-
   const earthBody = RENDER.slice(RENDER.indexOf('function earthLoop()'), RENDER.indexOf('function openEarthPopout()'));
   check('earthLoop freezes via reducedMotion()', /reducedMotion\(\)/.test(earthBody));
 

@@ -17,7 +17,6 @@ check('the sidebar is a labelled navigation landmark with real buttons',
 check('the sidebar becomes one scrolling row on narrow windows',
   /@media\(max-width:880px\)\{\s*\.dept-nav\{position:static;width:auto;flex-direction:row;overflow-x:auto/.test(shell));
 check('all contextual destinations expose stable accessible labels',
-  /id="mapRosterSlot"[^>]*aria-label="Solar System bodies"/.test(shell) &&
   /id="assemblyPaletteSlot"[^>]*aria-label="Assembly module palette"/.test(shell) &&
   /id="workspaceContextSlot"[^>]*aria-label="Workspace context"/.test(shell));
 check('the shell has one three-column geometry and one shared stacking breakpoint',

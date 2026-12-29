@@ -108,18 +108,10 @@ function toggleTopbar(force){
   const sb=$('topbarShow'); if(sb) sb.classList.toggle('hidden', !topbarHidden);
   syncTopbarH();
 }
-// The ops controls (row 2) are a single shared node: on the Map view they ride across the top of the
-// map card; on every other view they sit pinned in the topbar. One node relocated by reference — no
-// duplication, and the inline onclick handlers survive the move — so Advance/Menu stay available everywhere.
+// The ops controls (row 2) are a single shared node, pinned in the topbar.
 function placeOpsbar(){
   const ops=$('opsbar'); if(!ops) return;
-  if(state.tab==='map'){
-    const host=$('mapCard'); if(host && ops.parentNode!==host){ host.insertBefore(ops, host.firstChild); }
-    ops.classList.add('in-map');
-  } else {
-    const tb=$('topbar'); if(tb && ops.parentNode!==tb){ tb.appendChild(ops); } // home position: after <header>
-    ops.classList.remove('in-map');
-  }
+  const tb=$('topbar'); if(tb && ops.parentNode!==tb){ tb.appendChild(ops); } // home position: after <header>
 }
 try{ window.addEventListener('resize', syncTopbarH); }catch(e){}
 function _requestFs(){ const el=document.documentElement; const fn=el.requestFullscreen||el.webkitRequestFullscreen; if(fn){ try{ const p=fn.call(el); if(p&&p.catch)p.catch(()=>{}); }catch(e){} } }
@@ -520,76 +512,6 @@ function mulberryValue(a){
   return ((t^t>>>14)>>>0)/4294967296;
 }
 function mulberry(a){ return function(){ a=((a|0)+MULBERRY_INCREMENT)|0; return mulberryValue(a); }; }
-function ovBlob(ctx,x,y,r,rnd){ ctx.beginPath(); const n=8; for(let i=0;i<=n;i++){ const a=i/n*6.283, rr=r*(0.7+rnd()*0.5), px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr; i?ctx.lineTo(px,py):ctx.moveTo(px,py); } ctx.closePath(); ctx.fill(); }
-// per-body surface features (drawn inside the disc clip)
-function planetFeatures(ctx,cx,cy,R,b){
-  const rnd=mulberry(hashStr(b.id));
-  if(b.id==='earth'){
-    const greens=['rgba(56,116,54,0.95)','rgba(74,104,46,0.9)','rgba(96,84,48,0.7)'];
-    for(let i=0;i<9;i++){ ctx.fillStyle=greens[i%3]; ovBlob(ctx,cx+(rnd()-0.5)*R*1.6,cy+(rnd()-0.5)*R*1.6,R*(0.16+rnd()*0.30),rnd); }
-    ctx.fillStyle='rgba(150,120,70,0.5)'; for(let i=0;i<3;i++) ovBlob(ctx,cx+(rnd()-0.5)*R*1.3,cy+(rnd()-0.5)*R*1.3,R*0.16,rnd);
-    ctx.fillStyle='rgba(244,250,255,0.9)'; ctx.beginPath(); ctx.ellipse(cx,cy-R*0.93,R*0.72,R*0.27,0,0,7); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx,cy+R*0.95,R*0.72,R*0.25,0,0,7); ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.42)'; ctx.lineWidth=R*0.045; ctx.beginPath(); for(let a=0;a<6;a+=0.25){ const rr=R*0.05+a*R*0.05, x=cx+R*0.4+Math.cos(a*1.6)*rr, y=cy+R*0.3+Math.sin(a*1.6)*rr; a?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,0.34)'; for(let i=0;i<11;i++){ ctx.save(); ctx.translate(cx+(rnd()-0.5)*R*1.7,cy+(rnd()-0.5)*R*1.7); ctx.rotate(rnd()*3); ctx.beginPath(); ctx.ellipse(0,0,R*(0.14+rnd()*0.22),R*0.07,0,0,7); ctx.fill(); ctx.restore(); }
-  } else if(b.id==='mars'){
-    ctx.fillStyle='rgba(122,52,28,0.55)'; for(let i=0;i<7;i++) ovBlob(ctx,cx+(rnd()-0.5)*R*1.5,cy+(rnd()-0.5)*R*1.5,R*(0.14+rnd()*0.3),rnd);
-    ctx.fillStyle='rgba(86,38,20,0.45)'; for(let i=0;i<4;i++) ovBlob(ctx,cx+(rnd()-0.5)*R*1.3,cy+(rnd()-0.5)*R*1.3,R*0.12,rnd);
-    ctx.strokeStyle='rgba(70,30,16,0.6)'; ctx.lineWidth=R*0.05; ctx.beginPath(); ctx.moveTo(cx-R*0.5,cy+R*0.12); ctx.quadraticCurveTo(cx,cy+R*0.02,cx+R*0.55,cy+R*0.2); ctx.stroke(); // Valles Marineris
-    ctx.fillStyle='rgba(172,92,52,0.7)'; ctx.beginPath(); ctx.arc(cx-R*0.35,cy-R*0.25,R*0.12,0,7); ctx.fill(); ctx.fillStyle='rgba(60,26,14,0.55)'; ctx.beginPath(); ctx.arc(cx-R*0.35,cy-R*0.25,R*0.04,0,7); ctx.fill(); // Olympus Mons
-    for(let i=0;i<8;i++){ const x=cx+(rnd()-0.5)*R*1.6,y=cy+(rnd()-0.5)*R*1.6,cr=R*(0.03+rnd()*0.06); ctx.fillStyle='rgba(70,30,16,0.4)'; ctx.beginPath(); ctx.arc(x,y,cr,0,7); ctx.fill(); }
-    ctx.fillStyle='rgba(246,248,252,0.92)'; ctx.beginPath(); ctx.ellipse(cx,cy-R*0.93,R*0.5,R*0.22,0,0,7); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx,cy+R*0.96,R*0.4,R*0.18,0,0,7); ctx.fill();
-  } else if(b.id==='moon'||b.id==='phobos'){
-    ctx.fillStyle='rgba(64,68,76,0.5)'; for(let i=0;i<5;i++) ovBlob(ctx,cx+(rnd()-0.5)*R*1.3,cy+(rnd()-0.5)*R*1.3,R*(0.2+rnd()*0.32),rnd);
-    for(let k=0;k<2;k++){ const bx=cx+(rnd()-0.5)*R, by=cy+(rnd()-0.5)*R, br=R*(0.1+rnd()*0.05); ctx.strokeStyle='rgba(210,212,218,0.22)'; ctx.lineWidth=R*0.018; for(let a=0;a<6.28;a+=0.5){ ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx+Math.cos(a)*br*3,by+Math.sin(a)*br*3); ctx.stroke(); } ctx.fillStyle='rgba(218,220,226,0.5)'; ctx.beginPath(); ctx.arc(bx,by,br,0,7); ctx.fill(); ctx.fillStyle='rgba(40,42,46,0.5)'; ctx.beginPath(); ctx.arc(bx,by,br*0.7,0,7); ctx.fill(); } // ray craters
-    for(let i=0;i<22;i++){ const x=cx+(rnd()-0.5)*R*1.8,y=cy+(rnd()-0.5)*R*1.8,cr=R*(0.03+rnd()*0.11); ctx.fillStyle='rgba(38,40,45,0.5)'; ctx.beginPath(); ctx.arc(x,y,cr,0,7); ctx.fill(); ctx.strokeStyle='rgba(216,218,222,0.4)'; ctx.lineWidth=Math.max(0.5,cr*0.22); ctx.beginPath(); ctx.arc(x,y,cr,0,7); ctx.stroke(); }
-  } else if(b.id==='jupiter'){
-    for(let i=-7;i<=7;i++){ const yy=cy+i*R*0.13, zone=i%2===0; ctx.fillStyle=zone?'rgba(198,168,124,0.6)':'rgba(126,92,60,0.55)'; ctx.fillRect(cx-R*1.1,yy-R*0.07,R*2.2,R*0.14);
-      ctx.fillStyle=zone?'rgba(150,110,72,0.28)':'rgba(210,184,140,0.22)'; for(let j=0;j<5;j++){ ctx.beginPath(); ctx.ellipse(cx-R+(j+(i%2?0.5:0))*R*0.45, yy, R*0.16, R*0.035,0,0,7); ctx.fill(); } }
-    ctx.fillStyle='rgba(205,82,52,0.8)'; ctx.beginPath(); ctx.ellipse(cx+R*0.32,cy+R*0.28,R*0.22,R*0.12,0,0,7); ctx.fill(); ctx.strokeStyle='rgba(150,50,30,0.5)'; ctx.lineWidth=R*0.02; ctx.beginPath(); ctx.ellipse(cx+R*0.32,cy+R*0.28,R*0.22,R*0.12,0,0,7); ctx.stroke();
-    ctx.fillStyle='rgba(240,236,220,0.5)'; ctx.beginPath(); ctx.ellipse(cx-R*0.35,cy-R*0.15,R*0.1,R*0.05,0,0,7); ctx.fill();
-  } else if(b.id==='venus'){
-    for(let i=0;i<11;i++){ ctx.fillStyle=(i%2)?'rgba(238,224,166,0.42)':'rgba(196,168,112,0.42)'; ctx.save(); ctx.translate(cx,cy-R+ i*R*0.20); ctx.rotate(0.2); ctx.beginPath(); ctx.ellipse(0,0,R*0.98,R*0.1,0,0,7); ctx.fill(); ctx.restore(); }
-    ctx.strokeStyle='rgba(255,245,210,0.25)'; ctx.lineWidth=R*0.04; ctx.beginPath(); for(let a=0;a<5;a+=0.3){ const rr=a*R*0.06, x=cx-R*0.2+Math.cos(a*1.5)*rr, y=cy-R*0.2+Math.sin(a*1.5)*rr; a?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke();
-  } else {
-    ctx.fillStyle='rgba(0,0,0,0.18)'; for(let i=0;i<5;i++) ovBlob(ctx,cx+(rnd()-0.5)*R*1.3,cy+(rnd()-0.5)*R*1.3,R*(0.15+rnd()*0.25),rnd);
-  }
-}
-const RINGED={saturn:1};
-const PLANET_TEX_R=0.45, RINGED_TEX_R=0.32; // planet radius as a fraction of the texture half-size
-// baked lit direction (upper-left highlight) — used to rotate the sprite so it faces the Sun
-const BAKED_LIT_ANGLE=Math.atan2(-0.38,-0.38);
-function texGrain(ctx,cx,cy,R,b){ const rn=mulberry(hashStr(b.id+'grain')); ctx.globalAlpha=0.06; for(let i=0;i<340;i++){ ctx.fillStyle=rn()<0.5?'#000':'#fff'; ctx.fillRect(cx+(rn()-0.5)*2*R, cy+(rn()-0.5)*2*R, Math.max(1,R*0.009), Math.max(1,R*0.009)); } ctx.globalAlpha=1; }
-function ringBands(ctx,cx,cy,S){
-  const tilt=-0.22;
-  const bands=[[0.49,0.165,0.44,0.148,'rgba(206,188,150,0.6)'],[0.435,0.146,0.405,0.136,'rgba(150,128,92,0.45)'],[0.40,0.134,0.355,0.119,'rgba(216,202,166,0.55)']];
-  for(const bd of bands){ ctx.fillStyle=bd[4]; ctx.beginPath(); ctx.ellipse(cx,cy,bd[0]*S,bd[1]*S,tilt,0,7); ctx.ellipse(cx,cy,bd[2]*S,bd[3]*S,tilt,0,7); ctx.fill('evenodd'); }
-}
-// draw a detailed, lit, shaded planet sphere onto a 2D context (S×S)
-function drawPlanetTex(ctx,S,b){
-  const ringed=RINGED[b.id], R=(ringed?RINGED_TEX_R:PLANET_TEX_R)*S, cx=S/2, cy=S/2;
-  ctx.clearRect(0,0,S,S);
-  if(ringed){ ctx.save(); ctx.beginPath(); ctx.rect(0,0,S,cy); ctx.clip(); ringBands(ctx,cx,cy,S); ctx.restore(); } // far half (behind)
-  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.clip();
-  if(ringed){
-    const g=ctx.createRadialGradient(cx,cy,R*0.1,cx,cy,R*1.05); g.addColorStop(0,shade(b.color,0.4)); g.addColorStop(0.6,b.color); g.addColorStop(1,shade(b.color,-0.5));
-    ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
-    planetFeatures(ctx,cx,cy,R,b); texGrain(ctx,cx,cy,R,b);
-    const v=ctx.createRadialGradient(cx,cy,R*0.45,cx,cy,R); v.addColorStop(0,'rgba(0,0,8,0)'); v.addColorStop(1,'rgba(0,0,10,0.42)'); ctx.fillStyle=v; ctx.fillRect(0,0,S,S); // symmetric limb darkening (no fixed terminator → rings can stay upright)
-  } else {
-    const g=ctx.createRadialGradient(cx-R*0.38,cy-R*0.38,R*0.1, cx,cy,R*1.05); g.addColorStop(0,shade(b.color,0.45)); g.addColorStop(0.55,b.color); g.addColorStop(1,shade(b.color,-0.6));
-    ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
-    planetFeatures(ctx,cx,cy,R,b); texGrain(ctx,cx,cy,R,b);
-    const tg=ctx.createRadialGradient(cx-R*0.45,cy-R*0.45,R*0.15, cx+R*0.55,cy+R*0.55,R*1.5); // directional terminator (sprite is rotated so this faces the Sun)
-    tg.addColorStop(0,'rgba(0,0,10,0)'); tg.addColorStop(0.72,'rgba(0,0,10,0.22)'); tg.addColorStop(1,'rgba(0,0,12,0.78)');
-    ctx.fillStyle=tg; ctx.fillRect(0,0,S,S);
-    ctx.fillStyle='rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.ellipse(cx-R*0.4,cy-R*0.42,R*0.2,R*0.12,-0.6,0,7); ctx.fill();
-  }
-  ctx.restore();
-  const atm={earth:'120,180,255',venus:'232,212,150',mars:'210,140,100',jupiter:'220,190,150'}[b.id];
-  if(atm){ ctx.strokeStyle=`rgba(${atm},0.5)`; ctx.lineWidth=S*0.016; ctx.beginPath(); ctx.arc(cx,cy,R+S*0.011,0,7); ctx.stroke();
-    ctx.strokeStyle=`rgba(${atm},0.16)`; ctx.lineWidth=S*0.045; ctx.beginPath(); ctx.arc(cx,cy,R+S*0.028,0,7); ctx.stroke(); }
-  if(ringed){ ctx.save(); ctx.beginPath(); ctx.rect(0,cy,S,S-cy); ctx.clip(); ringBands(ctx,cx,cy,S); ctx.restore(); } // near half (in front)
-}
 
 /* ── Procedural Audio (Web Audio API) ── */
 let sfxCtx=null, sfxBus=null, sfxMaster=null, sfxEngNodes=[], sfxBufCache={};

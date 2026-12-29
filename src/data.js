@@ -2691,10 +2691,6 @@ const BODIES = [
   {id:'oort', name:'Oort Cloud', kind:'cloud', r:320, color:'#8fb3c8', truth:'schematic', sources:['oort_cloud'], note:'A hypothesized spherical reservoir of icy bodies roughly 2,000–100,000 AU from the Sun and a likely source of long-period comets. Schematic reference only; no campaign mission targets it.',
     legs:[{label:'Reference distance from the Sun', dv:0, note:'Not a flight plan or reachable campaign destination.'}]},
 ];
-// fixed display angles (radians) so bodies aren't collinear — purely cosmetic. Moons use the angle about their planet.
-const ANGLES = {mercury:2.6, venus:2.1, earth:-0.7, moon:0.9, mars:-1.6, phobos:0.3, deimos:2.6, belt:-0.2,
-  jupiter:1.3, io:0.2, europa:1.7, ganymede:3.2, callisto:4.7,
-  saturn:0.4, titan:0.6, rhea:3.5, iapetus:5.0, uranus:-2.4, titania:1.2, oberon:4.0, neptune:3.0, triton:2.3, pluto:-2.9, charon:0.8, oort:0};
 
 /* ---------- M2: crew & life support ---------- */
 const DAILY_CONSUMABLE = 0.005; // t per crew per day (~5 kg: O2 + water + food + packaging)

@@ -23,9 +23,7 @@ check('lifecycle audit accepts the free-orbit owner',auditLifecycleState().lengt
 const registry=assetRegistryGroups().find(group=>group.key==='orbit-assets');
 check('Fleet Registry uses the persistent asset collector',registry&&registry.items.some(item=>item.id===target.id&&/free/.test(item.status)));
 check('Outliner exposes the exact persistent craft without inventing an ETA',outlinerItems().some(item=>item.kind==='orbit-asset'&&item.assetId===target.id&&item.etaText==='in orbit'));
-const mapModel=mapAssetModel();
-check('Solar Map model carries the same orbit asset identity',mapModel.earth.orbitAssets.some(asset=>asset.id===target.id));
-check('3D overlay derives an orbital-craft badge from that model',map3dBodyOverlaySpec('earth',mapModel,[]).icons.some(icon=>icon.glyph==='◈'));
+check('the map shows the same craft',worldThings().some(x=>x.asset&&x.asset.id===target.id||String(x.id).includes(target.id)));
 
 const persisted=JSON.parse(JSON.stringify({v:SAVE_VERSION,ts:1,state}));
 applyLoadedSave(persisted);

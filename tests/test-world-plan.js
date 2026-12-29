@@ -19,7 +19,7 @@ worldSide('plan'); check('with no far job it says so',worldView.side==='plan'&&$
 state.year=1968; state.rep=2000; for(const m of MISSIONS) if(m.id!=='mars_orbit') state.completed[m.id]=true; for(const r of RESEARCH) state.research[r.id]=true;
 check('it says a tracking station is missing',/a tracking station/.test(worldBodyHTML('mars'))); state.trackingStations=TRACKING_STATIONS.map(q=>q.id);
 check('a job is taken from the map',worldJob('mars_orbit')===true&&state.activeMission==='mars_orbit'&&!!worldView&&worldView.side==='plan'); 
-check('the planner is on the map, and nowhere else',/tripDay/.test($('wvTrip').innerHTML)&&!/tripDay/.test($('tripCard').innerHTML)); check('without 3D it keeps its small map',/tripMap/.test($('wvTrip').innerHTML)&&!planTrip());
+check('the planner is on the map, and nowhere else',/tripDay/.test($('wvTrip').innerHTML)&&!/id="tripCard"/.test(require('fs').readFileSync('src/shell.html','utf8'))); check('without 3D it keeps its small map',/tripMap/.test($('wvTrip').innerHTML)&&!planTrip());
 Object.assign(worldView,{gl:{},trackOn:{},trackBack:{}}); worldView.flat=false; worldPick('sun'); renderTripCard(); const p=planTrip(); check('with 3D the real map takes over',!!p&&!/tripMap/.test(tripCardHTML()));
 { const L=planLines(), t0=planTime(worldView), A=L[0].pts(), E=worldHelio('earth',t0), at=id=>worldHelio(id,(p.abs+p.out)*OC_DAY), near=(a,b)=>ocLen(ocLess(a,b))/WORLD_AU;
   check('the picture is that of launch day',t0===p.abs*OC_DAY); check('there is a way out and a way back',L.length===2); check('the way out starts at the Earth',near(A[0],E)<.01,near(A[0],E)); check('and ends at Mars on the day it arrives',near(A[A.length-1],at('mars'))<.01,near(A[A.length-1],at('mars')));
@@ -28,6 +28,9 @@ Object.assign(worldView,{gl:{},trackOn:{},trackBack:{}}); worldView.flat=false; 
 { const now=ocNow(); worldPick('pad'); check('a thing on the Earth is shown as it is now',planTime(worldView)===now&&worldView.side==='here'); }
 worldSide('plan'); tripChoose(); check('the trip can be chosen there',state.committedWindow&&state.committedWindow.missionId==='mars_orbit'&&!!worldView); worldView.gl=null; worldView.flat=true;
 setTab('bench'); check('going to a page closes the map',!worldView); check('it opens at the planner from elsewhere',openPlan()===true&&worldView.side==='plan'); closeWorld(); check('closed, the picture is at the real time',planTime(worldView)===ocNow());
-check('the old page can still be reached',departmentById('solar').also.some(a=>a[1]==="setTab('map')"));
+{ const S=['render.js','world-plan.js','trip-page.js','departments.js','shell.html'].map(f=>require('fs').readFileSync('src/'+f,'utf8')).join('\n'); check('the old page is gone from the source',!/mapView|mapPopout|startMap3D|mapRoster|MapScene|renderMap\b/.test(S)&&!departmentById('solar').also.some(a=>/setTab/.test(a[1])));
+  state.tab='bench'; setTab('map'); check('anything that still leads to it opens the map, over the page that is there',!!worldView&&state.tab==='bench'&&worldView.id==='earth'); closeWorld(); selectBody('mars'); check('a world can be opened from any page',!!worldView&&worldView.id==='mars'&&worldView.side==='here'); closeWorld();
+  const old=JSON.parse(JSON.stringify({v:SAVE_VERSION,ts:1,state})); old.state.tab='map'; applyLoadedSave(old); check('a save made on the old page opens at headquarters',state.tab==='command');
+  const b=siteBuildings().find(x=>x.key==='map'); check('the building at the Cape opens the planner',b&&b.act==='openPlan()'); openEarthPopout(); check('the live globe has the tracking stations',/Deep Space Network/.test(earthPopInfoHTML())); worldJob(MISSIONS[0].id); check('a job taken there closes it',!earthPopoutOpen); }
 console.log(`${pass}/${total} checks passed`); if(pass!==total) process.exitCode=1;
 }

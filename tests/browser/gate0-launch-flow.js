@@ -66,7 +66,7 @@ async function runGate0LaunchFlow(driver,url){
     const visible=el=>!!(el.offsetWidth||el.offsetHeight||el.getClientRects().length);
     const nav=[...document.querySelectorAll('#sceneNav button.scene')].filter(visible).map(b=>({
       id:b.id,label:((b.querySelector('.cc-nav-label')||b).textContent||'').replace(/\\s+/g,' ').trim()}));
-    const viewIds=['commandView','benchView','rndView','mapView','stationView','baseView'];
+    const viewIds=['commandView','benchView','rndView','stationView','baseView'];
     const activeViews=viewIds.filter(id=>{const el=document.getElementById(id);return el&&!el.classList.contains('hidden');});
     return {count:nav.length,nav,activeViews};
   `);
