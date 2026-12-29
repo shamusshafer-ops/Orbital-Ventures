@@ -119,7 +119,7 @@ function orbWants(O,j){
 function orbBurned(O,j){ if(j.kind==='shape') j.dv=null; else if(j.kind==='close'){ if(j.leg===1) j.leg=2; else { j.to=0; j.leg=0; } } else j.did=true; j.lit=false; }
 /* Fly `sec` seconds. By hand the engine pushes where the nose points; the autopilot turns first, and goes gently for the last of it. */
 function orbFly(sec){
-  const O=_orb; if(!O) return; if(O.dock) return orbDockFly(sec); /* OV-P4d-2 */ let left=sec, n=0;
+  const O=_orb; if(!O) return; if(O.dock) return orbDockFly(sec); /* OV-P4d-2 */ if(O.walk) return walkFly(sec); /* OV-P4d-3 */ if(O.pump) pumpFly(O,sec); /* OV-X2c */ let left=sec, n=0;
   while(left>1e-9&&n++<4000){
     const j=O.plan&&O.plan.jobs[0];
     if(j){
@@ -146,4 +146,4 @@ function orbDock(){
   const O=_orb, w=orbStands(); if(!O||!w||!w.beside||!w.b.asset||O.watch) return {ok:false,why:'Come alongside first.'}; orbKeep(); let r; _orbBeside=true; try{ const c=canPlanOrbitDocking(O.id,w.b.id); r=c.ok?planOrbitDockingOperation(O.id,w.b.id):c; if(r.ok){ const id=r.operation.id; r=hardDockOrbitOperation(id); if(!r.ok) cancelOrbitOperation(id); } } finally{ _orbBeside=false; }
   if(r.ok){ const a=orbCraft(); O.watch=!orbCanFly(a); O.plan=null; O.burn=false; O.s=ocAt(a.path,O.t-a.path.t); O.say=`Docked with ${w.b.name}.`; O.target=null; } else O.say=r.why||'It could not dock.'; return r;
 }
-function orbUndock(){ const O=_orb, r=O&&undockOrbitAssets(O.id); if(r&&r.ok){ O.watch=!orbCanFly(orbCraft()); O.target=r.target.id===O.id?r.actor.id:r.target.id; const back=ocMix(O.s.p,ocUnit(O.s.v),-60); O.s={p:back,v:O.s.v.slice()}; O.moved=true; O.say='Undocked.'; orbKeep(); } else if(O) O.say=r&&r.why||''; return r; }
+function orbUndock(){ if(_orb&&_orb.pump) pumpEnd(''); const O=_orb, r=O&&undockOrbitAssets(O.id); if(r&&r.ok){ O.watch=!orbCanFly(orbCraft()); O.target=r.target.id===O.id?r.actor.id:r.target.id; const back=ocMix(O.s.p,ocUnit(O.s.v),-60); O.s={p:back,v:O.s.v.slice()}; O.moved=true; O.say='Undocked.'; orbKeep(); } else if(O) O.say=r&&r.why||''; return r; }

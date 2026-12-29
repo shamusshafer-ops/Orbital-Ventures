@@ -2098,7 +2098,7 @@ function releaseOrbitAssetReservation(targetAssetId,operationId){
   if(asset.status==='reserved') asset.status='free';
   return true;
 }
-function orbitAssetCrewAssigned(id){ return !!id&&orbitAssetList().some(asset=>asset&&asset.crewId===id); }
+function orbitAssetCrewAssigned(id){ return !!id&&orbitAssetList().some(asset=>asset&&(asset.crewId===id||(asset.guests||[]).includes(id)))||!!id&&Object.values(state.facilities||{}).some(fs=>fs&&(fs.dockedVisitors||[]).some(v=>v&&v.kept&&(v.kept.guests||[]).includes(id))); }
 const STATION_VISITOR_RENDEZVOUS_DV=350;
 function releaseStationVisitorToOrbit(facId,operationId){
   if(typeof guardOrdinaryAction==='function'&&!guardOrdinaryAction('Releasing a station visitor to orbit')) return false;
@@ -2108,7 +2108,7 @@ function releaseStationVisitorToOrbit(facId,operationId){
   const id=nextOrbitAssetId(), interfaces=visitor.actor.interfaces.map(port=>makeDockInterface(Object.assign({},port,{occupiedBy:null})));
   const record=makeOrbitAsset({id,hullId:visitor.hullId,name:visitor.kept&&visitor.kept.name||`${orbitAssetKindLabel(visitor.kind)} ${hull.serial}`,kind:visitor.kind,bodyId:'earth',path:orbFromStation(facId),
     orbit:{band:'low',inclination:28.5},vehicleSnapshot:{source:'station-visitor',missionId:visitor.missionId,ship:visitor.kept&&visitor.kept.ship||null,actor:plainRecord(visitor.actor)},interfaces,status:'free',
-    crewId:visitor.crewId,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:visitor.kept&&visitor.kept.resources||{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
+    crewId:visitor.crewId,guests:visitor.kept&&visitor.kept.guests,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:visitor.kept&&visitor.kept.resources||{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
   if(orbitAssetErrors(record).length||orbitAssetById(id)||orbitAssetList().some(asset=>asset&&asset.hullId===record.hullId)) return false;
   ops.dockedVisitors.splice(index,1);
   const berth=facilityVisitingBerths(facId).find(b=>b.id===visitor.berthId); if(berth&&berth.interface.occupiedBy===operationId) berth.interface.occupiedBy=null;
@@ -2401,7 +2401,7 @@ function transferOrbitServices(sourceAssetId,targetAssetId,transfer,requestId){
   const appended=appendOrbitOperationRecord({requestId,kind:'transfer',phase:'transferred',actor:{type:'orbit-asset',id:pair.source.id},target:{type:'orbit-asset',id:pair.target.id},
     services:[service],sourceOperationId:pair.dockOperation.id,payload,receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
-  if(service==='crew'){ pair.target.crewId=pair.source.crewId; pair.source.crewId=null; }
+  if(service==='crew'){ if(pair.source.resources.seats==null||!crewCross(pair.source,pair.target).ok){ pair.target.crewId=pair.source.crewId; pair.source.crewId=null; } }
   else if(service==='cargo'){
     const cargo=payload.cargo; pair.source.cargo[cargo.key]=round2(finiteRecordNumber(pair.source.cargo[cargo.key])-cargo.amount);
     pair.target.cargo[cargo.key]=round2(finiteRecordNumber(pair.target.cargo[cargo.key])+cargo.amount);
@@ -2443,7 +2443,7 @@ function refuelOrbitAssetFromDepot(assetId,amount,requestId){
   const asset=orbitAssetById(assetId), tons=round2(Math.max(0,finiteRecordNumber(amount)));
   if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
   if(asset.bodyId!=='earth'||asset.orbit.band!=='low') return {ok:false,why:'Depot transfers are currently available only in low Earth orbit.'};
-  if(!(asset.interfaces||[]).some(port=>port.services&&port.services.fuel)) return {ok:false,why:'The spacecraft has no propellant-transfer interface.'};
+  if(!(asset.resources.tank>0)&&!(asset.interfaces||[]).some(port=>port.services&&port.services.fuel)) return {ok:false,why:'The spacecraft has no propellant-transfer interface.'};
   if(asset.resources.tank!=null&&asset.resources.fuel+tons>asset.resources.tank+.01) return {ok:false,why:asset.resources.tank>0?`Its tank has room for ${Math.max(0,asset.resources.tank-asset.resources.fuel).toFixed(1)} t more.`:'It has no tank for propellant.'}; // OV-X1
   if(tons<=0||finiteRecordNumber(state.depot)<tons) return {ok:false,why:'The depot does not hold that propellant quantity.'};
   const appended=appendOrbitOperationRecord({requestId,kind:'refuel',phase:'refueled',actor:{type:'depot',id:'leo-propellant-depot'},target:{type:'orbit-asset',id:asset.id},
@@ -5830,7 +5830,7 @@ function settleOrbitAssetDeployment(m,ctx){
     status:'free',crewId:m.free&&ctx.crewed?ctx.crewId||null:null,cargo:{},resources:m.free?freeStores(m,ctx):{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
   if(asset.crewId&&state.assignedAstronaut===asset.crewId) state.assignedAstronaut=null; // OV-X1: they are up there
-  const aim=m.free&&freeAim(m), way=TRIP_TO[aim]&&ownAimWay(aim), by=aim==='moon'||way?moonLaunch(absDay(),state.orbitSec||0,way?()=>way:undefined):undefined; asset.path=ocFromLaunch(m,ctx,by)||(by?ocFromLaunch(m,ctx):null); if(by&&asset.path) asset.orbit.inclination=Math.round(ocFigures(asset.path).tilt*100)/100; /* OV-X2a */ clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
+  const aim=m.free&&freeAim(m), way=TRIP_TO[aim]&&ownAimWay(aim), by=freeWith(aim)?freeWithWay(aim)||undefined:aim==='moon'||way?moonLaunch(absDay(),state.orbitSec||0,way?()=>way:undefined):undefined; asset.path=ocFromLaunch(m,ctx,by)||(by?ocFromLaunch(m,ctx):null); if(by&&asset.path) asset.orbit.inclination=Math.round(ocFigures(asset.path).tilt*100)/100; /* OV-X2a */ clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
 }

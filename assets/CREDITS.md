@@ -104,3 +104,7 @@ Three.js was converted from `three.module.js` with `esbuild --bundle --format=ii
 ## Rocket parts (2026-12-25)
 
 `assets/rocket-kit.js` was modelled for this game in Blender with `tools/blender/landing/rocket_kit.py`.
+
+## The astronaut (2026-12-28)
+
+`assets/suit-kit.js` was modelled for this game in Blender with `tools/blender/landing/suit_kit.py`.

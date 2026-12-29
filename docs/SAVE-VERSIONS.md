@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v131
+
+OV-X2c and OV-P4d-3: refuelling in orbit and space walks. `free.go.fill` (t in the tanks at launch, missing when full; `prop` is what they hold), `free.aim` may be `with:` and the id of a craft whose orbit it goes up into, `guests` on an orbit asset and in a station visitor's `kept` (ids of people of another crew who came aboard), and `state.walks` {line, jet}, how many space walks there were. A walk or pumping under way is never saved.
+
 ## v130
 
 OV-X2b, a craft in orbit goes to a planet by itself. In a record of `kind:'own'`, `ctx.moon` may have `to` ('mars', 'belt', 'jupiter' or 'saturn'), `at` (when it gets there) and `last` (the last good day for a crew to start home, 0 for none);

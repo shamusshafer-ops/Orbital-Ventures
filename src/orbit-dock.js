@@ -13,16 +13,19 @@ const dockAdd=(F,v)=>ocMix(ocMix(ocTimes(F.r,v[0]),F.u,v[1]),F.f,v[2]), dockIn=(
 function dockFrame(q){ const u=ocUnit(q.p), n=ocUnit(ocCross(q.p,q.v)), f=ocCross(n,u); return {u,f,r:ocCross(f,u),n,w:ocTimes(n,ocLen(ocCross(q.p,q.v))/ocDot(q.p,q.p))}; }
 const dockBody=D=>{ const k=Math.PI/180, a=Math.sin(D.yaw*k), b=Math.cos(D.yaw*k), c=Math.sin(D.pitch*k), d=Math.cos(D.pitch*k); return {right:[b,0,-a],up:[-a*c,d,-b*c],nose:[a*d,c,b*d]}; };
 
+/* Coming close without docking, for a space walk: metres between the ports. */
+const ORB_CLOSE=9;
+function orbCloseWhy(){ const O=_orb, a=orbCraft(), w=orbStands(); return !O||!a||O.watch||!w?'Choose a craft first.':!w.beside?'Come alongside first.':a.crewId&&state.research.orbital_eva?'':'Nobody aboard can go outside.'; }
 /* Why it cannot dock with what it is after, or nothing. */
 function orbDockWhy(){
-  const O=_orb, a=orbCraft(), w=orbStands(); if(!O||!a||O.watch||!w) return 'Choose a craft to dock with first.'; if(a.bent) return 'Its docking port is bent, so it cannot dock again. It can still fly and come home.'; if(!w.beside) return 'Come alongside first.';
+  const O=_orb, a=orbCraft(), w=orbStands(); if(!O||!a||O.watch||!w) return 'Choose a craft to dock with first.'; if(a.bent) return 'Its docking port is bent, so it cannot dock. Somebody can straighten it on a space walk.'; if(!w.beside) return 'Come alongside first.';
   if(!w.b.asset){ if(a.kind!=='capsule'&&a.kind!=='pod') return 'Only a capsule or a cargo pod can dock with a station.'; return facilityOpenVisitingBerth(w.b.id.slice(5),`berth:${a.id}`)?'':`${w.b.name} has no free place. A Docking Node adds two.`; }
-  if(w.b.asset.bent) return 'The other docking port is bent.'; _orbBeside=true; try{ const c=canPlanOrbitDocking(a.id,w.b.id); return c.ok?'':c.why; } finally{ _orbBeside=false; }
+  if(w.b.asset.bent) return 'The other docking port is bent. Somebody can straighten it on a space walk.'; _orbBeside=true; try{ const c=canPlanOrbitDocking(a.id,w.b.id); return c.ok?'':c.why; } finally{ _orbBeside=false; }
 }
 /* Begin. `auto`: the autopilot flies it, by the same rules. */
-function orbDockBegin(auto){
-  const O=_orb, why=orbDockWhy(); if(why){ if(O) O.say=why; return false; } const b=ocThing(O.target), q=ocThingAt(b,O.t), F=dockFrame(q), n=dockIn(F,O.nose), k=180/Math.PI; O.plan=null; O.burn=false; O.speed=0; O.say='';
-  O.dock={id:b.id,name:b.name,them:dockSize(b),me:dockSize(orbCraft()),q,yaw:Math.atan2(n[0],n[2])*k,pitch:Math.asin(Math.max(-1,Math.min(1,n[1])))*k,push:[0,0,0],turn:[0,0],align:true,still:false,auto:!!auto,fine:false,round:false,said:''}; O.dock.was=orbDockAt(O).gap; return true;
+function orbDockBegin(auto,stop){
+  const O=_orb, why=stop?orbCloseWhy():orbDockWhy(); if(why){ if(O) O.say=why; return false; } const b=ocThing(O.target), q=ocThingAt(b,O.t), F=dockFrame(q), n=dockIn(F,O.nose), k=180/Math.PI; O.plan=null; O.burn=false; O.speed=0; O.say='';
+  O.dock={id:b.id,name:b.name,them:dockSize(b),me:dockSize(orbCraft()),q,yaw:Math.atan2(n[0],n[2])*k,pitch:Math.asin(Math.max(-1,Math.min(1,n[1])))*k,push:[0,0,0],turn:[0,0],align:true,still:false,auto:!!auto,stop:stop||0,fine:false,round:false,said:''}; O.dock.was=orbDockAt(O).gap; return true;
 }
 /* Where it is: x its middle, v its speed, off how far its port is off the middle line (right, up), gap how far the ports are apart, close how fast that shrinks, slip the speed sideways, tilt how crooked. */
 function orbDockAt(O){
@@ -42,10 +45,10 @@ function orbDockAdvice(w){
 function orbDockWish(w,D){
   const clear=Math.max(...D.them.boxes.map(b=>Math.max(Math.hypot(Math.max(-b[0],b[1]),Math.max(-b[2],b[3])))))+D.me.wide+5; if(w.gap<1.5&&(w.gap<0||w.wide>.6)||w.gap<8&&w.wide>4+w.gap) D.round=true; if(D.round&&w.gap>12) D.round=false;
   if(D.round){ const k=w.wide||1, out=w.wide>.01?[w.off[0]/k,w.off[1]/k]:[0,-1]; if(w.wide<clear&&w.gap<3) return w.gap>-D.them.nose&&w.wide<D.them.wide+D.me.wide+1?[0,0,-.4]:[out[0]*.6,out[1]*.6,0]; return [0,0,-1]; }
-  const k=Math.min(.12,.8/Math.max(1,w.wide)), near=w.wide<.12+w.gap*.12&&w.tilt<3; return [-w.off[0]*k,-w.off[1]*k,near?Math.max(.12,Math.min(1.5,w.gap*.04)):w.gap<6?-.1:0];
+  const k=Math.min(.12,.8/Math.max(1,w.wide)), near=w.wide<.12+w.gap*.12&&w.tilt<3; return [-w.off[0]*k,-w.off[1]*k,D.stop?near||w.gap>D.stop+8?clampA((w.gap-D.stop)*.05,-.3,1.5):0:near?Math.max(.12,Math.min(1.5,w.gap*.04)):w.gap<6?-.1:0];
 }
 function orbDockShift(O,w,x,v){ if(x) O.s.p=ocMix(O.s.p,dockAdd(w.F,x),1); if(v) O.s.v=ocMix(O.s.v,dockAdd(w.F,v),1); O.moved=true; }
-function orbDockHit(O,why,bend){ const D=O.dock, a=orbCraft(); D.said=why; if(!bend) return; a.bent=true; D.said=''; O.dock=null; O.say=why+' It cannot dock any more.'; log('bad',`${a.name}: ${why.charAt(0).toLowerCase()+why.slice(1)}`); orbKeep(); }
+function orbDockHit(O,why,bend){ const D=O.dock, a=orbCraft(); D.said=why; if(!bend) return; a.bent=true; D.said=''; O.dock=null; O.say=why+' It cannot dock until somebody straightens it, on a space walk.'; log('bad',`${a.name}: ${why.charAt(0).toLowerCase()+why.slice(1)}`); orbKeep(); }
 /* Fly `sec` seconds of it. */
 function orbDockFly(sec){
   const O=_orb, a=orbCraft(); let left=sec, n=0;
@@ -57,7 +60,7 @@ function orbDockFly(sec){
     O.s=ocAt(O.s,h); D.q=ocAt(D.q,h); O.t+=h; w=orbDockAt(O); O.nose=ocUnit(dockAdd(w.F,w.B.nose));
     if(D.was>0&&w.gap<=0&&w.wide<DOCK_RING){ const j=orbDockJudge(w); if(j.ok){ orbDockJoin(O); return; } orbDockShift(O,w,[0,0,w.gap-.02],[0,0,-Math.max(.03,w.close*1.4)]); w=orbDockAt(O); orbDockHit(O,j.why,j.bend); if(!O.dock) return; }
     else { const R=D.me.wide; for(const b of D.them.boxes){ const near=[0,1,2].map(i=>Math.max(b[i*2],Math.min(b[i*2+1],w.x[i]))), d=ocLess(w.x,near), L=ocLen(d); if(L>=R||L<1e-6) continue; const out=ocTimes(d,1/L), into=-ocDot(w.v,out); orbDockShift(O,w,ocTimes(out,R-L+.01),into>0?ocTimes(out,into*1.3):null); w=orbDockAt(O); if(into>.02) orbDockHit(O,`It bumped into ${D.name} at ${into.toFixed(2)} m/s${into>DOCK_BEND?' and bent its docking port':''}.`,into>DOCK_BEND); if(!O.dock) return; } }
-    D.was=w.gap; if(w.gap>OC_BESIDE||ocLen(w.x)>OC_BESIDE*1.5){ O.dock=null; O.say='You drifted too far away.'; orbKeep(); return; }
+    D.was=w.gap; if(D.stop&&D.auto&&Math.abs(w.gap-D.stop)<.6&&w.wide<1&&ocLen(w.v)<.08){ O.dock=null; O.say=`${D.name} is ${Math.round(D.stop)} m away. Now somebody can go outside.`; orbKeep(); return; } if(w.gap>OC_BESIDE||ocLen(w.x)>OC_BESIDE*1.5){ O.dock=null; O.say='You drifted too far away.'; orbKeep(); return; }
   }
 }
 /* The latches caught. */
@@ -66,7 +69,7 @@ function orbDockJoin(O){ const D=O.dock, site=D.id.startsWith('site:'); O.dock=n
 function orbBerth(fid){
   const O=_orb, a=orbCraft(), fs=facilityState(fid), def=facilityById(fid), op=`berth:${a.id}:${absDay()}:${stationOps(fs).dockedVisitors.length}`, berth=facilityOpenVisitingBerth(fid,op), h=hullById(a.hullId); if(!berth||!h){ O.say='The station has no free place.'; return {ok:false,why:O.say}; }
   const port=makeDockInterface(Object.assign({},plainRecord(a.interfaces[0]),{occupiedBy:null})), fit=dockCompatibility(port,berth.interface,{operationId:op}); if(!fit.ok){ O.say='Its port does not fit the station.'; return {ok:false,why:O.say}; } port.occupiedBy=op; berth.interface.occupiedBy=op;
-  const v=makeStationDockVisitor({id:`visitor:${op}`,operationId:op,missionId:`orbit:${a.id}`,facilityId:fid,berthId:berth.id,hullId:a.hullId,kind:a.kind,actor:{id:`orbit-asset:${a.id}`,label:a.name,interfaces:[port]},target:{id:`facility:${fid}`,label:def.name,interfaces:[plainRecord(berth.interface)]},services:fit.services,arrivedAbs:absDay(),transfer:{kind:'none',status:'none',services:fit.services,cargo:a.cargo},crewId:a.crewId,kept:{name:a.name,resources:plainRecord(a.resources),ship:plainRecord(shipOf(a))}});
+  const v=makeStationDockVisitor({id:`visitor:${op}`,operationId:op,missionId:`orbit:${a.id}`,facilityId:fid,berthId:berth.id,hullId:a.hullId,kind:a.kind,actor:{id:`orbit-asset:${a.id}`,label:a.name,interfaces:[port]},target:{id:`facility:${fid}`,label:def.name,interfaces:[plainRecord(berth.interface)]},services:fit.services,arrivedAbs:absDay(),transfer:{kind:'none',status:'none',services:fit.services,cargo:a.cargo},crewId:a.crewId,kept:{guests:(a.guests||[]).slice(),name:a.name,resources:plainRecord(a.resources),ship:plainRecord(shipOf(a))}});
   stationOps(fs).dockedVisitors.push(v); state.orbitAssets=orbitAssetList().filter(x=>x!==a); h.status='docked'; addHullEvent(h,'docked',v.missionId); state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); log('ok',`${a.name} docked with ${def.name}.`); O.berth=fid; return {ok:true,visitor:v};
 }
 /* Where a craft let go by a station floats: 60 m behind it. */
@@ -78,7 +81,7 @@ function orbDockHTML(){
   const row=(k,id)=>`<div class="shop-row"><span>${k}</span><b id="${id}"></b></div>`, pad=(L,what)=>L.map(([t,i,d,k])=>`<button type="button" class="btn ghost" data-pad="${what}" data-i="${i}" data-d="${d}" title="Hold. Key ${(DOCK_KEY[k]||k).toUpperCase()}">${t}</button>`).join('');
   return `<h3 id="orbDockName"></h3><p id="orbDockTip" class="orb-tip" role="status"></p>${row('Between the ports','orbDockGap')}${row('Closing at','orbDockClose')}${row('Off the middle','orbDockOff')}${row('Crooked by','orbDockTilt')}<h3>Jets, hold to push</h3><div class="orb-points">${pad(DOCK_PADS,'push')}</div><div class="orb-row"><button type="button" class="btn ghost" data-pad="still" title="Hold. Key Space">Hold still</button><label><input type="checkbox" id="orbDockFine" onchange="orbDockFine(this.checked)"> Fine jets</label></div><h3>Turning</h3><div class="orb-points">${pad(DOCK_TURNS,'turn')}</div><div class="orb-row">${orbBtn('Face the port','orbDockFace()','id="orbDockFace"')}${orbBtn('','orbDockLook()','id="orbDockLook"')}</div><div class="orb-row">${orbBtn('','orbDockAuto()','id="orbDockAuto"')}${orbBtn('Stop docking','orbDockStop()')}</div>`;
 }
-function orbDockStart(auto){ const V=orbView; if(!orbDockBegin(auto)){ orbShow(true); return false; } if(V){ V.port=!auto; V.auto=true; if(V.gl) V.big=false; } orbShow(true); return true; }
+function orbDockStart(auto,stop){ const V=orbView; if(!orbDockBegin(auto,stop)){ orbShow(true); return false; } if(V){ V.port=!auto; V.auto=true; if(V.gl) V.big=false; } orbShow(true); return true; }
 function orbDockStop(){ const O=_orb; if(!O||!O.dock) return; O.dock=null; O.say='You stopped docking.'; orbKeep(); orbReset(); orbShow(true); }
 function orbDockAuto(){ const D=_orb&&_orb.dock; if(!D) return; D.auto=!D.auto; D.push=[0,0,0]; D.round=false; D.align=true; if(!D.auto) _orb.speed=0; if(orbView) orbView.auto=true; orbShow(); }
 function orbDockFace(){ const D=_orb&&_orb.dock; if(D){ D.align=true; orbShow(); } }
@@ -90,7 +93,7 @@ function orbDockLoose(){ const D=_orb&&_orb.dock; if(D){ D.push=[0,0,0]; D.turn=
 function orbDockKey(k,on){ const c=k.length===1?k.toLowerCase():k; let x; if(c===' ') orbDockHand('still',0,0,on); else if(x=DOCK_PADS.find(p=>p[3]===c)) orbDockHand('push',x[1],x[2],on); else if(x=DOCK_TURNS.find(p=>p[3]===c)) orbDockHand('turn',x[1],x[2],on); else if(!on) return; else if(c==='v') orbDockLook(); else if(c==='g') orbDockFine(!_orb.dock.fine); else if(c==='1'||c==='2') orbSpeed(+c-1); }
 function orbDockInput(host){ if(!host||!host.querySelectorAll) return; for(const b of host.querySelectorAll('[data-pad]')){ const go=on=>orbDockHand(b.dataset.pad,+b.dataset.i,+b.dataset.d,on); b.addEventListener('pointerdown',e=>{ e.preventDefault(); go(true); try{ b.setPointerCapture(e.pointerId); }catch(_){} }); for(const k of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(k,()=>go(false)); } }
 function orbDockShow(V){
-  const O=_orb, D=O.dock, w=orbDockAt(O), tip=D.auto?[D.round?'The autopilot is going round to the port.':'The autopilot is flying it in.',false]:orbDockAdvice(w), side=(v,a,b)=>Math.abs(v)<.05?'':`${Math.abs(v).toFixed(v>9.95||v<-9.95?0:1)} m ${v>0?a:b}`, far=[side(w.off[0],'right','left'),side(w.off[1],'high','low')].filter(Boolean).join(', ');
+  const O=_orb, D=O.dock, w=orbDockAt(O), tip=D.auto?[D.stop&&!D.round?`Coming to ${D.stop} m from it.`:D.round?'The autopilot is going round to the port.':'The autopilot is flying it in.',false]:orbDockAdvice(w), side=(v,a,b)=>Math.abs(v)<.05?'':`${Math.abs(v).toFixed(v>9.95||v<-9.95?0:1)} m ${v>0?a:b}`, far=[side(w.off[0],'right','left'),side(w.off[1],'high','low')].filter(Boolean).join(', ');
   orbText('orbDockName',`Docking with ${D.name}`); orbText('orbDockTip',D.said||tip[0]); const e=$('orbDockTip'); if(e&&e.classList) e.classList.toggle('bad',!!D.said||tip[1]); orbText('orbDockGap',w.gap<0?'past it':`${w.gap<10?w.gap.toFixed(2):w.gap.toFixed(0)} m`); orbText('orbDockClose',`${(Math.abs(w.close)<.005?0:w.close).toFixed(2)} m/s`); orbText('orbDockOff',far||'on the middle'); orbText('orbDockTilt',w.tilt.toFixed(0)+'°');
   orbText('orbDockAuto',D.auto?'I will fly it':'Dock for me'); orbText('orbDockLook',V.port?'Look from outside':'Look from the port'); const L=$('orbDockLook'); if(L) L.hidden=!V.gl;
 }

@@ -2,14 +2,14 @@
    A ship of your own goes to low orbit and stays there. Nobody pays for it, and it counts for no mission.
    It is an ordinary launch to orbit in every sum there is: a job in state.contractOffers with `free` {go, seats, days, sent} on it, and an `orbitDeployment`
    that leaves the ship up. What rides on the rocket is the job's payload: for a crew, the capsule and supplies come on top of it (lifeSupport).
-   free.go is the engine stage that goes up with the ship, full: {eng, prop}, or null. It is dropped by nobody: in orbit it IS the ship's engine.
+   free.go is the engine stage that goes up with the ship: {eng, prop, fill}, or null. `prop` is what its tanks hold, and so how big it is; `fill` is what is in them at launch, missing when full (OV-X2c). It is dropped by nobody: in orbit it IS the ship's engine.
    What the ship has left is kept with the craft: resources {fuel, dry, ve, tank, seats, air}: tonnes, tonnes, m/s of its exhaust, tonnes it can hold, people, days of air. */
 const FREE_POD=.8, FREE_DAYS=[1,1500], FREE_PROP=[.5,250], FREE_JETS=60, FREE_OWN=500; // t of an empty ship, days of air, t of propellant, m/s of its small jets beside a stage, and of its own small engine without one
 const isFree=m=>!!(m&&m.free);
 /* The stage that rides on top, for the pictures and the cover: the transfer stage of a mission or that of your own ship. `s` is an order; without one, the bench. */
 const rideStage=(m,s)=>!m?null:m.free?m.free.go||null:m.profile&&(m.modules||[]).includes('transfer')?(s||state).transfer||null:null;
 const freeEngines=()=>Object.values(ENGINES).filter(e=>state.unlocked[e.id]&&!e.solid&&!e.lowThrust);
-const freeCost=m=>isFree(m)&&m.free.go?engCost(m.free.go.eng)+.02*m.free.go.prop:0, freeProp=m=>isFree(m)&&m.free.go?m.free.go.prop:0;
+const freeCost=m=>isFree(m)&&m.free.go?engCost(m.free.go.eng)+.02*m.free.go.prop:0, freeFill=g=>!g?0:g.fill==null?g.prop:clampA(g.fill,0,g.prop), freeProp=m=>isFree(m)?freeFill(m.free.go):0;
 const freeJobs=()=>(state.contractOffers||[]).filter(isFree);
 /* Its rocket is on order, built or flying: the ship is as it is. */
 const freeSet=m=>!!m&&(buildQueueList().some(o=>o.missionId===m.id)||hangarList().some(h=>h.missionId===m.id)||flightUnderWay(m.id)||!!(state.launchTxn&&state.launchTxn.missionId===m.id&&state.launchTxn.phase!=='done'));
@@ -19,13 +19,13 @@ const freeSeats=()=>state.research.crew_capsule?4:0;
 
 /* Keep the job in step with what is known today: a lighter tank makes a lighter stage. Not once a rocket is ordered for it. */
 function freeSync(m){
-  m=m||missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return; const f=m.free, crew=f.seats, wet=f.go?inSpaceWet(f.go):0;
+  m=m||missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return; const f=m.free, crew=f.seats, wet=f.go?inSpaceDry(f.go)+freeFill(f.go):0;
   Object.assign(m,{crew,days:crew?f.days:1,payload:Math.round(((crew?0:FREE_POD)+wet)*1000)/1000,reqResearch:crew?'crew_capsule':undefined,orbitDeployment:{kind:crew?'capsule':'pod',bodyId:'earth',orbit:{band:'low',inclination:28.5}},
     blurb:`A ship of your own, with no mission. It goes to low orbit and stays there${crew?`, with ${crew} aboard and air for ${f.days} days`:''}. Nobody pays for it.`});
 }
 /* What it should be in orbit: {total, dry, fuel, ve, dv, own}. */
 function freeFigures(m){
-  const g=m.free.go, fuel=g?g.prop:0, total=m.crew>0?lifeSupport(m,state.eclss).total:m.payload, dry=Math.max(.1,total-fuel), ve=g?ENGINES[g.eng].ispVac*G0:OC_VE, own=g?FREE_JETS:FREE_OWN; return {total,dry,fuel,ve,own,dv:own+ve*Math.log(1+fuel/dry)};
+  const g=m.free.go, fuel=freeFill(g), total=m.crew>0?lifeSupport(m,state.eclss).total:m.payload, dry=Math.max(.1,total-fuel), ve=g?ENGINES[g.eng].ispVac*G0:OC_VE, own=g?FREE_JETS:FREE_OWN; return {total,dry,fuel,ve,own,tank:g?g.prop:0,dv:own+ve*Math.log(1+fuel/dry)};
 }
 /* The places that would reach, one way and there and back. Orbits by the sums of the orbit screen, the rest by what the missions there ask. */
 let _freePlaces=null;
@@ -40,15 +40,16 @@ function freePlaces(){
 function freeReach(dv,crew,air){ return freePlaces().map(p=>{ const can=p.ways.filter(w=>w.dv<=dv), best=can[can.length-1]||null, home=crew?can.filter(w=>/home|back/.test(w.how)).pop()||null:null, b=crew&&home?home:best; return {name:p.name,near:!!p.near,best:b,lack:b?0:Math.round(p.ways[0].dv-dv),air:b&&crew&&b.days>air?b.days-air:0,stuck:!!(b&&crew&&!home)}; }); }
 
 /* --- choosing one --- */
+function freeNew(name){ state.freeSeq=(state.freeSeq||0)+1; const m={id:`fl_${state.freeSeq}`,proc:true,name:name||`Ship ${state.freeSeq}`,reqDv:9400,minRep:0,payout:0,rep:0,free:{go:null,seats:freeSeats()?1:0,days:14}}; freeSync(m); state.contractOffers=(state.contractOffers||[]).concat(m); return m; }
 function freeStart(){
-  if(!guardOrdinaryAction('Planning a launch')) return false; let m=freeJobs().find(x=>!freeSet(x)); if(!m){ state.freeSeq=(state.freeSeq||0)+1; m={id:`fl_${state.freeSeq}`,proc:true,name:`Ship ${state.freeSeq}`,reqDv:9400,minRep:0,payout:0,rep:0,free:{go:null,seats:freeSeats()?1:0,days:14}}; freeSync(m); state.contractOffers=(state.contractOffers||[]).concat(m); }
+  if(!guardOrdinaryAction('Planning a launch')) return false; const m=freeJobs().find(x=>!freeSet(x))||freeNew();
   selectMission(m.id); if(typeof hangarBuilding==='function'&&hangarBuilding()) hangarTab('load'); return m;
 }
 function freeDrop(id){ const m=missionById(id); if(!isFree(m)||freeSet(m)) return false; return cancelOrbitMission(id); }
 function freeChange(k,v){
   if(!guardOrdinaryAction('Vehicle redesign')) return false; const m=missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return false; const f=Object.assign({},m.free), n=Number(v)||0;
-  if(k==='seats'){ f.seats=clampA(Math.round(n),0,freeSeats()); if(!f.seats) state.assignedAstronaut=null; } else if(k==='days') f.days=clampA(Math.round(n),...FREE_DAYS); else if(k==='name'){ const t=String(v||'').replace(/[<>]/g,'').trim().slice(0,28); if(t) m.name=t; } else if(k==='aim') f.aim=v==='moon'||TRIP_TO[v]?v:'home';
-  else if(k==='eng') f.go=v&&freeEngines().some(e=>e.id===v)?{eng:v,prop:f.go?f.go.prop:4}:null; else if(k==='prop'&&f.go) f.go={eng:f.go.eng,prop:clampA(Math.round(n*10)/10,...FREE_PROP)};
+  if(k==='seats'){ f.seats=clampA(Math.round(n),0,freeSeats()); if(!f.seats) state.assignedAstronaut=null; } else if(k==='days') f.days=clampA(Math.round(n),...FREE_DAYS); else if(k==='name'){ const t=String(v||'').replace(/[<>]/g,'').trim().slice(0,28); if(t) m.name=t; } else if(k==='aim') f.aim=v==='moon'||TRIP_TO[v]||freeWith(v)?v:'home';
+  else if(k==='eng') f.go=v&&freeEngines().some(e=>e.id===v)?{eng:v,prop:f.go?f.go.prop:4}:null; else if(k==='prop'&&f.go) { const prop=clampA(Math.round(n*10)/10,...FREE_PROP), full=f.go.fill==null; f.go=Object.assign({eng:f.go.eng,prop},full?null:{fill:Math.min(f.go.fill,prop)}); } else if(k==='fill'&&f.go){ const fill=clampA(Math.round(n*10)/10,0,f.go.prop); f.go=Object.assign({eng:f.go.eng,prop:f.go.prop},fill<f.go.prop?{fill}:null); }
   m.free=f; freeSync(m); render(); return true;
 }
 /* Why it cannot be ordered, or ''. A capsule that would not bring its crew home stays on the ground: here there is no mission worth that. */
@@ -67,9 +68,9 @@ function freeCardHTML(){
     <div class="row"><label>Crew</label><div class="shop-tabs" style="flex:1;margin:0">${seats}</div></div>${most?'':'<p class="dim">A crew needs the Crew Capsule research.</p>'}
     ${m.crew?slide('days','Air and food',FREE_DAYS,1,f.days,'days'):''}
     <div class="row"><label for="free_eng">Engine stage</label><select id="free_eng" style="flex:1" ${off} onchange="freeChange('eng',this.value)"><option value="">None: only its own small engine</option>${engs.concat(e&&!engs.includes(e)?[e]:[]).map(x=>`<option value="${x.id}" ${f.go&&f.go.eng===x.id?'selected':''}>${esc(x.name)}, ${x.ispVac} s</option>`).join('')}</select></div>
-    ${f.go?slide('prop','Propellant',FREE_PROP,.5,f.go.prop,'t'):''}
-    ${row('The rocket must lift',`${F.total.toFixed(2)} t`)}${row('Left in orbit',`${fI(F.dv)} m/s`)}
-    <div class="row"><label>Its orbit lies</label><div class="shop-tabs" style="flex:1;margin:0">${[['home','With your other craft'],['moon','In the way of the Moon'],...Object.entries(TRIP_TO).map(([k,W])=>[k,'For '+W.name])].map(([k,t])=>`<button type="button" class="${freeAim(m)===k?'on':''}" aria-pressed="${freeAim(m)===k}" ${off} onclick="freeChange('aim','${k}')">${t}</button>`).join('')}</div></div><p class="dim">${TRIP_TO[freeAim(m)]?(T=>T?`The next good day for ${TRIP_TO[freeAim(m)].name} is about ${dayToDate(T.abs)}. It can leave cheaply around then, and waits in orbit until that day, so launch it shortly before.`:'No good day was found in the years ahead.')(ownAimTrip(freeAim(m))):freeAim(m)==='moon'?'It can leave for the Moon within hours. Meeting your other craft would cost a lot of fuel.':'It can meet your other craft. To leave for the Moon it may have to wait up to two weeks.'}</p>
+    ${f.go?slide('prop','Tank size',FREE_PROP,.5,f.go.prop,'t')+slide('fill','Filled with',[0,f.go.prop],.5,freeFill(f.go),'t'):''}
+    ${row('The rocket must lift',`${F.total.toFixed(2)} t`)}${row('Left in orbit',`${fI(F.dv)} m/s`)}${f.go&&F.fuel<F.tank-.05?row('Filled up in orbit',`${fI(F.own+F.ve*Math.log(1+F.tank/F.dry))} m/s`)+'<p class="dim">A tanker that burns the same can dock with it and fill it up.</p>':''}
+    <div class="row"><label>Its orbit lies</label><div class="shop-tabs" style="flex:1;margin:0">${[['home','With your other craft'],['moon','In the way of the Moon'],...Object.entries(TRIP_TO).map(([k,W])=>[k,'For '+W.name]),...freeWithList().map(a=>[FREE_WITH+a.id,'With '+esc(a.name)])].map(([k,t])=>`<button type="button" class="${freeAim(m)===k?'on':''}" aria-pressed="${freeAim(m)===k}" ${off} onclick="freeChange('aim','${k}')">${t}</button>`).join('')}</div></div><p class="dim">${TRIP_TO[freeAim(m)]?(T=>T?`The next good day for ${TRIP_TO[freeAim(m)].name} is about ${dayToDate(T.abs)}. It can leave cheaply around then, and waits in orbit until that day, so launch it shortly before.`:'No good day was found in the years ahead.')(ownAimTrip(freeAim(m))):freeWith(freeAim(m))?`It goes up when the pad passes under the orbit of ${esc(freeWith(freeAim(m)).name)}, so that they can meet cheaply.`:freeAim(m)==='moon'?'It can leave for the Moon within hours. Meeting your other craft would cost a lot of fuel.':'It can meet your other craft. To leave for the Moon it may have to wait up to two weeks.'}</p>
     <h3>Enough fuel for</h3>${R.map(r=>row(esc(r.name),far(r))).join('')}<p class="dim">The planets' figures are for a good date. In orbit, choose Go somewhere. So far a ship of your own can go to other orbits and to the Moon.${e&&freeBoils(f.go.eng)?` Its propellant is very cold: about ${(freeBoils(f.go.eng)*100).toFixed(1)}% boils away each month.`:''}</p>
     ${m.crew?'<p class="dim">When the air runs out, the crew comes home by itself.</p>':''}${set?'':btn('Give up this ship',`freeDrop('${m.id}')`,'ghost')}`;
 }
@@ -77,7 +78,7 @@ function renderFree(){ const c=$('freeCard'); if(!c) return; c.classList.remove(
 
 /* --- in orbit --- */
 /* What a ship takes along, for its record. */
-function freeStores(m,ctx){ const F=freeFigures(m), r=x=>Math.round(x*1000)/1000; return {rendezvousDv:F.own,fuel:r(F.fuel),power:100,dry:r(F.dry),ve:Math.round(F.ve),tank:r(F.fuel),...(m.free.go?{eng:m.free.go.eng}:null),...(m.crew>0?{seats:m.crew,air:m.free.days}:null)}; }
+function freeStores(m,ctx){ const F=freeFigures(m), r=x=>Math.round(x*1000)/1000; return {rendezvousDv:F.own,fuel:r(F.fuel),power:100,dry:r(F.dry),ve:Math.round(F.ve),tank:r(F.tank),...(m.free.go?{eng:m.free.go.eng}:null),...(m.crew>0?{seats:m.crew,air:m.free.days}:null)}; }
 /* The part of a very cold propellant that boils away in a month. */
 function freeBoils(eng){ const p=(ENGINES[eng]||{}).prop||'', cold=/LH₂/.test(p)?1:/CH₄|methal/i.test(p)?.5:0; return cold*(state.research.cryo_boiloff_control?BOILOFF_RATE_CONTROLLED:BOILOFF_RATE_BASE); }
 const airLeft=a=>a&&a.crewId&&a.resources.air!=null?a.resources.air:null;

@@ -20,14 +20,14 @@ Everything the owner ticked off is on `main`. Three steps are built, tested and 
 
 OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done and ticked off by the owner. "White on black" is the standard; there are four other colour sets.
 
-"Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. In progress: X2c, a stage that stays in orbit and is refuelled there; it matters, because a crew of two with air for Mars is nearly too heavy to launch in one piece.
+"Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. OV-X2c (refuelling in orbit from a tanker, by docking) and OV-P4d-3 (space walks) are built and not committed; the owner is to try both on `Orbital-Ventures-Space-Walks-1971.html`. The owner moved the space walks up to go with X2c, on a line first, and free flight as research in three steps. Next: X3, by hand everywhere.
 
 - **Waiting to be tried now:** OV-W4c-3b, the landing on Mars in the same world (`src/mars-land.js`). Test page on the owner's computer: `Orbital-Ventures-Mars-Landing-1986.html`. Landing by hand through its air is OV-P4e.
 - **Also waiting to be tried:** OV-X1, a launch without a mission (`src/free-flight.js`). Test page: `Orbital-Ventures-Own-Ship-1969.html`.
 - **And:** OV-X2a, go somewhere (`src/own-trip.js`). Test page: `Orbital-Ventures-Readouts-1969.html`. Not in it: a rescue for a stranded crew, and stopping in an orbit of the Earth on the way back.
 - **And:** OV-X2b, the planets (`src/own-far.js`). Test page: `Orbital-Ventures-Planets-1971.html`.
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
-- **After OV-W:** OV-P4d-3, space walks.
+- **After OV-W:** more to do outside: mend a satellite, a station, or a fault on the way to a planet.
 
 ## Open question
 
