@@ -104,7 +104,7 @@ function marsRest(w,did,s,P,job,by){
 function marsSee(rec,s,spent,had){
   const P=moonOf(rec), w=P.what, o=moonShape(s), t=s.t, here=s.b===P.to, held=here&&o.far<FAR_PULL[P.to]; let left=spent||0; const add=k=>{ if(moonDid(P,k)) return; P.ev=P.ev.filter(e=>e.k!==k); P.ev.push({k,t,dv:left>=1?Math.round(left):null,done:true}); left=0; const L=moonSay(P,k).log; if(L) log('note',L(rec.name)); };
   if(!moonDid(P,'go')&&(s.b!=='earth'||o.far>FAR_PULL.earth)) add('go'); if(w.stay&&!moonDid(P,'stop')&&held&&o.near>MARS_FLOOR) add('stop'); if(moonDid(P,'stop')&&!moonDid(P,'leave')&&!held) add('leave'); if(!w.stay&&!moonDid(P,'pass')&&here&&o.now>-60) add('pass');
-  if(left>=1){ const k=/^(fix|trim|turn|lift)$/.test(had||'')?had:'hand', e=P.ev.filter(x=>x.done).pop(); if(k==='hand'&&e&&e.k==='hand'){ e.dv+=Math.round(left); e.t=t; } else P.ev.push({k,t,dv:Math.round(left),done:true}); } P.ev.sort((a,b)=>a.t-b.t);
+  if(left>=1){ const k=/^(fix|trim|turn|lift|rise|tilt)$/.test(had||'')?had:'hand', e=P.ev.filter(x=>x.done).pop(); if(k==='hand'&&e&&e.k==='hand'){ e.dv+=Math.round(left); e.t=t; } else P.ev.push({k,t,dv:Math.round(left),done:true}); } P.ev.sort((a,b)=>a.t-b.t);
 }
 /* Where it is going if nothing more is done, in words: as moonAhead. */
 function marsAhead(P,s){

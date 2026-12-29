@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v130
+
+OV-X2b, a craft in orbit goes to a planet by itself. In a record of `kind:'own'`, `ctx.moon` may have `to` ('mars', 'belt', 'jupiter' or 'saturn'), `at` (when it gets there) and `last` (the last good day for a crew to start home, 0 for none);
+its `what` then also has `to`, `kind`, `trip` (as `trips.js`) and `air` (it brakes in the air there), and the asset's `bodyId` is that world. `free.aim` may name one of these worlds. Older saves need no change.
+
 ## v129
 
 OV-X2a, a craft in orbit goes somewhere by itself. `activeFlights` may hold records of `kind:'own'`: `craft` is the id of the orbit asset it is, and there is no `txn`.

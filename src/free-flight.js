@@ -4,7 +4,7 @@
    that leaves the ship up. What rides on the rocket is the job's payload: for a crew, the capsule and supplies come on top of it (lifeSupport).
    free.go is the engine stage that goes up with the ship, full: {eng, prop}, or null. It is dropped by nobody: in orbit it IS the ship's engine.
    What the ship has left is kept with the craft: resources {fuel, dry, ve, tank, seats, air}: tonnes, tonnes, m/s of its exhaust, tonnes it can hold, people, days of air. */
-const FREE_POD=.8, FREE_DAYS=[1,400], FREE_PROP=[.5,250], FREE_JETS=60, FREE_OWN=500; // t of an empty ship, days of air, t of propellant, m/s of its small jets beside a stage, and of its own small engine without one
+const FREE_POD=.8, FREE_DAYS=[1,1500], FREE_PROP=[.5,250], FREE_JETS=60, FREE_OWN=500; // t of an empty ship, days of air, t of propellant, m/s of its small jets beside a stage, and of its own small engine without one
 const isFree=m=>!!(m&&m.free);
 /* The stage that rides on top, for the pictures and the cover: the transfer stage of a mission or that of your own ship. `s` is an order; without one, the bench. */
 const rideStage=(m,s)=>!m?null:m.free?m.free.go||null:m.profile&&(m.modules||[]).includes('transfer')?(s||state).transfer||null:null;
@@ -47,7 +47,7 @@ function freeStart(){
 function freeDrop(id){ const m=missionById(id); if(!isFree(m)||freeSet(m)) return false; return cancelOrbitMission(id); }
 function freeChange(k,v){
   if(!guardOrdinaryAction('Vehicle redesign')) return false; const m=missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return false; const f=Object.assign({},m.free), n=Number(v)||0;
-  if(k==='seats'){ f.seats=clampA(Math.round(n),0,freeSeats()); if(!f.seats) state.assignedAstronaut=null; } else if(k==='days') f.days=clampA(Math.round(n),...FREE_DAYS); else if(k==='name'){ const t=String(v||'').replace(/[<>]/g,'').trim().slice(0,28); if(t) m.name=t; } else if(k==='aim') f.aim=v==='moon'?'moon':'home';
+  if(k==='seats'){ f.seats=clampA(Math.round(n),0,freeSeats()); if(!f.seats) state.assignedAstronaut=null; } else if(k==='days') f.days=clampA(Math.round(n),...FREE_DAYS); else if(k==='name'){ const t=String(v||'').replace(/[<>]/g,'').trim().slice(0,28); if(t) m.name=t; } else if(k==='aim') f.aim=v==='moon'||TRIP_TO[v]?v:'home';
   else if(k==='eng') f.go=v&&freeEngines().some(e=>e.id===v)?{eng:v,prop:f.go?f.go.prop:4}:null; else if(k==='prop'&&f.go) f.go={eng:f.go.eng,prop:clampA(Math.round(n*10)/10,...FREE_PROP)};
   m.free=f; freeSync(m); render(); return true;
 }
@@ -69,7 +69,7 @@ function freeCardHTML(){
     <div class="row"><label for="free_eng">Engine stage</label><select id="free_eng" style="flex:1" ${off} onchange="freeChange('eng',this.value)"><option value="">None: only its own small engine</option>${engs.concat(e&&!engs.includes(e)?[e]:[]).map(x=>`<option value="${x.id}" ${f.go&&f.go.eng===x.id?'selected':''}>${esc(x.name)}, ${x.ispVac} s</option>`).join('')}</select></div>
     ${f.go?slide('prop','Propellant',FREE_PROP,.5,f.go.prop,'t'):''}
     ${row('The rocket must lift',`${F.total.toFixed(2)} t`)}${row('Left in orbit',`${fI(F.dv)} m/s`)}
-    <div class="row"><label>Its orbit lies</label><div class="shop-tabs" style="flex:1;margin:0">${[['home','With your other craft'],['moon','In the way of the Moon']].map(([k,t])=>`<button type="button" class="${freeAim(m)===k?'on':''}" aria-pressed="${freeAim(m)===k}" ${off} onclick="freeChange('aim','${k}')">${t}</button>`).join('')}</div></div><p class="dim">${freeAim(m)==='moon'?'It can leave for the Moon within hours. Meeting your other craft would cost a lot of fuel.':'It can meet your other craft. To leave for the Moon it may have to wait up to two weeks.'}</p>
+    <div class="row"><label>Its orbit lies</label><div class="shop-tabs" style="flex:1;margin:0">${[['home','With your other craft'],['moon','In the way of the Moon'],...Object.entries(TRIP_TO).map(([k,W])=>[k,'For '+W.name])].map(([k,t])=>`<button type="button" class="${freeAim(m)===k?'on':''}" aria-pressed="${freeAim(m)===k}" ${off} onclick="freeChange('aim','${k}')">${t}</button>`).join('')}</div></div><p class="dim">${TRIP_TO[freeAim(m)]?(T=>T?`The next good day for ${TRIP_TO[freeAim(m)].name} is about ${dayToDate(T.abs)}. It can leave cheaply around then, and waits in orbit until that day, so launch it shortly before.`:'No good day was found in the years ahead.')(ownAimTrip(freeAim(m))):freeAim(m)==='moon'?'It can leave for the Moon within hours. Meeting your other craft would cost a lot of fuel.':'It can meet your other craft. To leave for the Moon it may have to wait up to two weeks.'}</p>
     <h3>Enough fuel for</h3>${R.map(r=>row(esc(r.name),far(r))).join('')}<p class="dim">The planets' figures are for a good date. In orbit, choose Go somewhere. So far a ship of your own can go to other orbits and to the Moon.${e&&freeBoils(f.go.eng)?` Its propellant is very cold: about ${(freeBoils(f.go.eng)*100).toFixed(1)}% boils away each month.`:''}</p>
     ${m.crew?'<p class="dim">When the air runs out, the crew comes home by itself.</p>':''}${set?'':btn('Give up this ship',`freeDrop('${m.id}')`,'ghost')}`;
 }

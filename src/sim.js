@@ -1035,7 +1035,7 @@ function tickMonthlyBoundary(){
     state.staff=state.staff.filter(s=>{
       if(s.morale<20){ s.lowMoraleMonths=(s.lowMoraleMonths||0)+1; }
       else{ s.lowMoraleMonths=0; }
-      if(s.lowMoraleMonths>=MORALE_QUIT_MONTHS){
+      if(s.lowMoraleMonths>=MORALE_QUIT_MONTHS&&!isCrewDeployed(s.id)){ /* nobody leaves the company from space: they do it when they are home */
         const p=personById(s.id);
         if(state.assignedAstronaut===s.id) state.assignedAstronaut=null;
         recordLeaving(s.id,'bad','quit over low morale'); log('bad',`${p?p.name:'A staff member'} quit due to low morale.`);
@@ -4854,7 +4854,7 @@ function checkPoaching(){
   if(!state.staff || !state.staff.length) return;
   const chance=POACH_CHANCE*((state.poachHeat||0)>0?POACH_HEAT_MULT:1); // E1.1: hotter right after a fatal loss
   if(campaignRandom()>chance) return;
-  const target=state.staff.slice().sort((a,b)=>(a.morale||50)-(b.morale||50))[0];
+  const target=state.staff.filter(s=>!isCrewDeployed(s.id)).sort((a,b)=>(a.morale||50)-(b.morale||50))[0]; if(!target) return;
   const p=personById(target.id); if(!p) return;
   const morale=target.morale||50;
   const rival=poachingRival();
@@ -5830,7 +5830,7 @@ function settleOrbitAssetDeployment(m,ctx){
     status:'free',crewId:m.free&&ctx.crewed?ctx.crewId||null:null,cargo:{},resources:m.free?freeStores(m,ctx):{rendezvousDv:500,fuel:0,power:100},createdAbs:absDay()});
   if(!asset) return {ok:false,reason:'asset-rejected'};
   if(asset.crewId&&state.assignedAstronaut===asset.crewId) state.assignedAstronaut=null; // OV-X1: they are up there
-  const by=m.free&&freeAim(m)==='moon'?moonLaunch(absDay(),state.orbitSec||0):undefined; asset.path=ocFromLaunch(m,ctx,by)||(by?ocFromLaunch(m,ctx):null); if(by&&asset.path) asset.orbit.inclination=Math.round(ocFigures(asset.path).tilt*100)/100; /* OV-X2a */ clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
+  const aim=m.free&&freeAim(m), way=TRIP_TO[aim]&&ownAimWay(aim), by=aim==='moon'||way?moonLaunch(absDay(),state.orbitSec||0,way?()=>way:undefined):undefined; asset.path=ocFromLaunch(m,ctx,by)||(by?ocFromLaunch(m,ctx):null); if(by&&asset.path) asset.orbit.inclination=Math.round(ocFigures(asset.path).tilt*100)/100; /* OV-X2a */ clockToLaunch(asset.path); // OV-P4d: the orbit the rocket really reached. OV-W3: at the moment it really got there
   log('ok',`${asset.name} established in ${asset.orbit.band} ${asset.bodyId} orbit as a persistent, targetable craft.`);
   return {ok:true,asset,disposition:'orbit'};
 }
@@ -9286,7 +9286,7 @@ function spawnReplacementFor(id){
 }
 // Called from the monthly tick: retires anyone past their (deterministic) retirement age.
 function tickRetirements(){
-  const retiring=(state.staff||[]).filter(s=>staffAge(s.id)>=retirementAge(s.id));
+  const retiring=(state.staff||[]).filter(s=>staffAge(s.id)>=retirementAge(s.id)&&!isCrewDeployed(s.id));
   if(!retiring.length) return;
   retiring.forEach(s=>{
     const p=personById(s.id);
