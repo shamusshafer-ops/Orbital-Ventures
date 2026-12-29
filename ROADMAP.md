@@ -95,6 +95,7 @@
   - [ ] **OV-W11 · One map.** The owner asked on 2026-12-28 whether the Solar System page is still needed. It is not. Before OV-X3.
     - [x] **W11a, everything on the world map.** *Built 2026-12-28; ticked off by the owner 2026-12-28.* `src/world-plan.js`. The sidebar's Map opens the world map. A planet's panel says who has been there, the speed needed, fuel made there and its jobs; "Plan a trip" is the trip planner, with the path on the real planets, shown on launch day and played day by day. Pluto and Charon are in their real places. The old page is still there, under All departments.
     - [x] **W11b, the old page is gone.** *Built and pushed 2026-12-28; the owner is to try it.* About 2,900 lines less: the page, its pop-out and its three drawings. What led there now opens the world map; the building at the Cape is Trip Planning. The live globe stays. Without 3D the flat map has the same list, panels and planner. An old save made on that page opens at Headquarters.
+    - [x] **The First Signal.** *Added 2026-12-28; the owner likes small touches like this and The Knock.* The Sun's panel on the world map says how far the radio of the first satellite has travelled and which star it has passed. It pays nothing, ever.
   - [ ] **OV-X3 · By hand everywhere:** Ceres, Jupiter and Saturn too.
   - [ ] **OV-X4 · The rest of the solar system.** X4a Mercury, Venus, Uranus, Neptune, Pluto. X4b the larger moons (a pull inside a pull).
   - [ ] **OV-X5 · Moon and Mars missions on the same system,** with the same cost, days and pay.

@@ -49,8 +49,19 @@ function planJobHTML(p){
 }
 /* missionPlan() and mapPlanHTML() note the launch windows they work out in the company; looking must leave no trace. */
 function planRead(read){ const was=state.windows; state.windows=Object.assign({},was); try{ return read(); } finally{ state.windows=was; } }
+/* The First Signal: the radio of the company's first satellite is still on its way out, at the speed of light. Real stars, light years.
+   It only looks at the date of that flight. It pays nothing and nothing depends on it. */
+const SIGNAL_STARS=[['Proxima Centauri',4.25],["Barnard's Star",5.96],['Sirius',8.6],['Epsilon Eridani',10.5],['Procyon',11.5],['Tau Ceti',11.9],['Altair',16.7],['Vega',25],['Pollux',33.8],['Arcturus',36.7],['Capella',42.9],['Castor',51],['Aldebaran',65],['Regulus',79],['Alkaid',104],['Achernar',139]];
+function firstSignal(){
+  const f=flightLog().find(x=>x.missionId==='first_sat'&&x.kind==='success'); if(!f) return null; const ly=Math.max(0,(absDay()-f.up)/365.25);
+  return {from:f.up,ly,passed:SIGNAL_STARS.filter(s=>s[1]<=ly).pop()||null,next:SIGNAL_STARS.find(s=>s[1]>ly)||null,back:SIGNAL_STARS.filter(s=>s[1]*2<=ly).pop()||null};
+}
+function firstSignalHTML(){
+  const s=firstSignal(); if(!s) return ''; const day=n=>absDayToParts(s.from+n*365.25).y;
+  return `<h3>The first signal</h3><p>Your first satellite went up on ${dayToDate(s.from)}. Its radio is still travelling: ${s.ly<1?'less than a light year':s.ly.toFixed(1)+' light years'} out${s.passed?`, past ${s.passed[0]}`:''}.${s.next?` It reaches ${s.next[0]} in ${day(s.next[1])}.`:''}</p>${s.back?`<p class="dim">Anybody at ${s.back[0]} has had time to answer. Nothing so far.</p>`:''}`;
+}
 function worldBodyHTML(id){
-  if(id==='sun'){ const far=missionById('oort_precursor'); return far?`<h3>Beyond the planets</h3>${planJobHTML(missionPlan(far))}`:''; }
+  if(id==='sun'){ const far=missionById('oort_precursor'); return firstSignalHTML()+(far?`<h3>Beyond the planets</h3>${planJobHTML(missionPlan(far))}`:''); }
   const b=BODIES.find(x=>x.id===id); if(!b) return ''; const P=bodyPlan(id), row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, out=[conjunctionHTML(id)], mine=bodyFirsts(id), them=rivalsAtBody(id);
   if(id!=='earth'){
     out.push('<h3>Who has been here</h3>',mine.length||them.length?(mine.length?row('You',esc(mine.join(', '))):'')+them.map(h=>row(`<i class="wv-dot" style="background:${h.rival.color}"></i>${esc(h.rival.name)}`,`${esc(h.name)}, ${h.year}`)).join(''):'<p class="dim">Nobody yet.</p>');
