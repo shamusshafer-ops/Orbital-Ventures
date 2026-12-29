@@ -2,6 +2,11 @@
 
 **Start with [PASSON.md](PASSON.md):** where the work stands and what is next. It is newer than the STATUS block below; where they differ, PASSON.md is right. Rewrite it at the end of a session.
 
+**Two-minute drill (owner's request, 2026-12-28).** At the end of a session, once the work is finished and reported, take about two minutes to make something
+of your own choice and show it to the owner: a small touch for the game, or anything else. The owner enjoys seeing what you come up with; The Knock and
+The First Signal (`firstSignal()` in `src/world-plan.js`) are the kind they called gold. Keep it small, true to real facts, with no reward attached and
+nothing in the simulation depending on it. Test it, say plainly what was not checked, and commit it only when the owner says yes.
+
 ⚠️ **Then read the STATUS block below.** It is rewritten in full each session — not appended to.
 Everything from `## History (pure append below)` onward is the permanent archive: never edit or
 reorder existing entries there, only add new ones at the end, same as `ROADMAP-HISTORY.md`.
