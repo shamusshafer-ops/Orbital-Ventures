@@ -4,7 +4,7 @@
    "Arrange" does the same for the panels that were there already. The colours are sets of names in shell.html (body[data-read]). All of it is kept on this computer, never in the save. */
 const READ_LOOKS={clear:'White on black',amber:'Amber',green:'Green',paper:'Dark on light',blue:'Blue, as before'}, READ_KEY='ov_readouts';
 const READ_TITLES={target:'Other craft',path:'Path',weight:'Weight and fuel',engine:'Engine',stages:'Stages',temp:'Temperatures',air:'Air',gravity:'Gravity',place:'Place and light',world:'The world below'};
-const READ_PANELS={launch:[['#flight3dReadout','Flight'],['#flightNav','Instruments'],['#flightHand','By hand']],orbit:[['.orb-left','The orbit'],['.orb-right','Controls'],['#orbState','Instruments'],['#orbMap','Map']],map:[['.wv-left','List'],['#wvInfo','Details'],['#wvFoot','Instruments']]};
+const READ_PANELS={launch:[['#flight3dReadout','Flight'],['#flightNav','Instruments'],['#flightHand','By hand']],orbit:[['.orb-left','The orbit'],['.orb-right','Controls'],['#orbState','Instruments'],['#orbMap','Map']],map:[['.wv-left','List'],['#wvSide','Details'],['#wvFoot','Instruments']]};
 const READ_START={launch:[-272,12],orbit:[256,62],map:[220,62]}, READ_MIN=.7, READ_MAX=2.6; // where the window begins on each screen (below zero: from the right), and its limits in size
 const readFresh=()=>({look:'clear',shut:false,size:1,at:{},open:{},out:{},hide:{},pins:[],panels:{}});
 /* What was kept, with anything broken in it left out. */

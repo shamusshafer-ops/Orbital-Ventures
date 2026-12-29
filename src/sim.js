@@ -5075,6 +5075,7 @@ const ORBITAL_ELEMENTS = {
   saturn:  { a: 9.5549, e: 0.0539, inc:2.485, node:113.72, lop:  92.43, L0:  60.89 },
   uranus:  { a:19.2184, e: 0.0473, inc:0.773, node: 74.01, lop: 170.96, L0:  64.71 },
   neptune: { a:30.1104, e: 0.0086, inc:1.770, node:131.78, lop:  44.97, L0: 178.17 },
+  pluto:   { a:39.4820, e: 0.2488, inc:17.16, node:110.30, lop: 224.07, L0: 154.71 },
 };
 // Kepler's 3rd law in game-days: T = 360 · a^1.5 (Earth a=1 → exactly one game-year).
 function planetPeriodDays(bodyId){
@@ -8719,6 +8720,7 @@ function setTab(t){
   if(typeof ordinaryActionsSuspended==='function'&&ordinaryActionsSuspended()){
     guardOrdinaryAction('Navigation'); resumeReorganizationUI(); return false;
   }
+  if(worldView) closeWorld(true); /* the world map lies over every page */
   closeLiveModal();
   if(state.tab===t) _navClosedDialog=null; /* same screen underneath: nothing to come back to */
   if(typeof onboardingMark==='function'){ if(t==='bench') onboardingMark('bench'); if(t==='commercial') onboardingMark('job'); } // #4 checklist step 1

@@ -238,7 +238,7 @@ function outlinerItems(){
     push('🛰', `Service flight: ${o.name} (${fM(o.payout)})`, Math.max(0,left), ()=>{ selectMission(o.id); }, left<=60?'var(--warn)':'var(--readout)'); items[items.length-1].job=o.id; });
   // committed launch window
   if(state.committedWindow){ const m=missionById(state.committedWindow.missionId);
-    push('☄', 'Window: '+(m?m.name:'mission'), state.committedWindow.abs-nowD, ()=>setTab('map'), 'var(--readout)'); }
+    push('☄', 'Window: '+(m?m.name:'mission'), state.committedWindow.abs-nowD, ()=>openPlan(), 'var(--readout)'); }
   // P1 1.2c: live in-flight missions — day-by-day cruise progress (% climbs, ETA counts down); the
   // outcome lands on arrival. Being outliner items, arrivals also become "next event" stop points.
   (state.activeFlights||[]).forEach(fl=>{ if(!fl||!fl.deferred||isOwn(fl)&&moonOf(fl).open) return; /* one that stays is in the list of craft */
@@ -5967,7 +5967,7 @@ function renderWindowPlanner(){
   if(!m.window){ card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
   card.innerHTML=`<h2>When to leave for Mars</h2>
-    <div class="sub" style="margin-bottom:8px">Mars comes into reach about every 26 months. These are the easiest trips. ${pageButton('Plan the trip',"setTab('map')")}</div>
+    <div class="sub" style="margin-bottom:8px">Mars comes into reach about every 26 months. These are the easiest trips. ${pageButton('Plan the trip','openPlan()')}</div>
     ${windowRowsHTML(m)}`;
 }
 
@@ -9684,7 +9684,7 @@ function bodyTexture(id, cx, cy, r){
 }
 
 function selectBody(id){
-  state.selectedBody=id;
+  state.selectedBody=id; if(worldView){ worldSide('here'); worldPick(id); worldShow(true); return; } /* the world map is open */
   if(mapPopoutOpen){ refreshMapPopout(); return; } // in the pop-out: select + refresh info; the overlay owns pan/zoom
   if(!state.mapZoom) state.mapZoom=id; // first click zooms in
   render();

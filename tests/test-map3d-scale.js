@@ -114,7 +114,7 @@ function near(a,b,tol){ return a!=null && b!=null && Math.abs(a-b)<=tol; }
   check('every tick sceneR matches its own ring radius', ticks.every(t=>t.sceneR===sceneRadiusAtAU(t.au)));
   check('no moons in the ruler (they are not ruler stops)', ticks.every(t=>!(BODIES.find(b=>b.id===t.id)||{}).around));
   check('no Oort cloud in the ruler', ticks.every(t=>t.id!=='oort'));
-  check('pluto excluded (no real orbital elements)', ticks.every(t=>t.id!=='pluto'));
+  check('pluto included, the Oort Cloud excluded (no real orbital elements)', ticks.some(t=>t.id==='pluto')&&ticks.every(t=>t.id!=='oort'));
 }
 
 // ---------- mapScaleReadoutHTML: honest content, no NaN, escapes ----------

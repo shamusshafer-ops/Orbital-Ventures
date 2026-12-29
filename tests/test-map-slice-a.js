@@ -18,8 +18,9 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   check('map2dAngle(mars) matches real heliocentric theta', map2dAngle('mars', absDay())===helioMars.theta);
   // moon (no direct ORBITAL_ELEMENTS entry) falls back to the static local angle, unchanged
   check('map2dAngle(moon) falls back to static ANGLES (moons keep local/decorative angle)', map2dAngle('moon', absDay())===(ANGLES.moon!==undefined?ANGLES.moon:0));
-  // pluto (no orbital elements at all) falls back to static
-  check('map2dAngle(pluto) falls back to static ANGLES (no orbital elements)', map2dAngle('pluto', absDay())===(ANGLES.pluto!==undefined?ANGLES.pluto:0));
+  // the Oort Cloud (no orbital elements at all) falls back to static; Pluto has had real ones since OV-W11a
+  check('map2dAngle(oort) falls back to static ANGLES (no orbital elements)', map2dAngle('oort', absDay())===(ANGLES.oort!==undefined?ANGLES.oort:0));
+  check('map2dAngle(pluto) follows its real orbit', map2dAngle('pluto', absDay())!==ANGLES.pluto);
   // unknown id doesn't throw
   check('map2dAngle on an unknown id does not throw', (()=>{ try{ map2dAngle('nonexistent_xyz', absDay()); return true; }catch(e){ return false; } })());
 }
@@ -88,7 +89,7 @@ function check(n,c){ if(c) pass++; else{ fail++; console.log('FAIL:',n); } }
   newGame('engineer');
   const truthfulIds = BODIES.filter(b=>!b.around && typeof ORBITAL_ELEMENTS!=='undefined' && !!ORBITAL_ELEMENTS[b.id]).map(b=>b.id);
   check('mercury through neptune + belt are all truthful-angle candidates', ['mercury','venus','earth','mars','belt','jupiter','saturn','uranus','neptune'].every(id=>truthfulIds.includes(id)));
-  check('pluto is NOT a truthful-angle candidate (no orbital elements — keeps decorative spin)', !truthfulIds.includes('pluto'));
+  check('pluto is a truthful-angle candidate, the Oort Cloud is not', truthfulIds.includes('pluto')&&!truthfulIds.includes('oort'));
   check('moons are NOT truthful-angle candidates (parent-relative, not top-level)', !truthfulIds.includes('moon') && !truthfulIds.includes('phobos'));
 }
 
