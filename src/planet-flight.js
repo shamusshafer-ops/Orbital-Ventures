@@ -31,7 +31,7 @@ function marsSetOut(ctx,w,tx){
   const m=ctx.m, day=absDay(), trip=Object.assign(plainRecord(w.trip),{abs:day}), U=moonLaunch(day,state.orbitSec||0,t=>ocUnit(marsWay(trip,t))), low=FM_RE+185000, park=ocFromLaunch(m,ctx,U)||Object.assign({t:U.t+600},ocPlaced(low,0,Math.sqrt(FM_MU/low),U.tilt,U.node,U.past+20));
   const P=(w.to==='mars'?marsPlan:deepPlan)(Object.assign({},w,{trip}),Object.assign({},park,{b:'earth'}),day); if(!P) return null; P.day=day; P.days=w.days; P.legs=P.legs.map(l=>Object.assign({},l));
   const o=ctx.outcome, at=(...k)=>{ for(const q of k){ const e=P.ev.find(x=>x.k===q); if(e) return e.t; } return P.home; }; if(o.kind==='strand'||o.kind==='loss') P.stop=o.subsystem==='life_support'?(at('leave','pass','stop')+P.home)/2:o.kind==='loss'?at('stop','pass'):at('leave','pass');
-  const tr=tx&&tx.spec&&tx.spec.transfer||state.transfer; moonBurns(P,ctx,tr); if(w.to==='mars'){ /* it can be flown by hand (planet-hand.js) */ moonFill(P,ctx,tr,day); P.what=plainRecord(Object.assign({},w,{trip})); P.at=at('stop','pass','give'); if(P.site) log('note',`${m.name}: it is to land at ${marsPlace(P.site).name}.`); } P.dark=U.dark; P.call=!ctx.routine&&!(delegation()&&delegation().flying===ctx.hullId); clockToLaunch(park); return P;
+  const tr=tx&&tx.spec&&tx.spec.transfer||state.transfer; moonBurns(P,ctx,tr); { /* it can be flown by hand (planet-hand.js, deep-hand.js) */ moonFill(P,ctx,tr,day); P.what=plainRecord(Object.assign({},w,{trip})); P.at=at('stop','pass','give'); if(P.site) log('note',`${m.name}: it is to land at ${marsPlace(P.site).name}.`); } P.dark=U.dark; P.call=!ctx.routine&&!(delegation()&&delegation().flying===ctx.hullId); clockToLaunch(park); return P;
 }
 
 /* --- on the map --- */

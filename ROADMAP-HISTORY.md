@@ -9577,3 +9577,11 @@ business; a broken promise cancels a kept one. A look back can be kept with the 
 again keeps the whole campaign under Past companies, where it can be taken up again. The 1990, 2060 and 2100 ceremonies show the same thing.
 
 **Not done.** The ending of The Quiet One belongs to OV-C7.6. A bankrupt company is offered its loan or reorganization as before, not a look back.
+
+## OV-X2c · Refuelling in orbit (2026-12-28)
+
+`src/refuel.js`. Two of your own craft that are docked pump propellant across while the clock runs, 1.2 t a minute, if they burn the same. A ship may now go up with its tanks part full. "Send up a tanker" plans one that burns the same, with what is missing, into the same orbit. The depot fills crewed ships too.
+
+## OV-P4d-3 · Space walks (2026-12-28 to 2026-12-30)
+
+`src/walk.js`, the astronaut made in Blender. On a line (research Orbital EVA Suits): along the hull by hand, or away from it with a gas gun, up to 25 m; the others can pull them in. Without a line: three research projects, 100 m, then 300 m and stopping by itself, then 500 m and finding its own way. Outside: straighten a bent docking port, or cross to another craft. The astronaut was made again on 2026-12-30 after the owner's reference pictures (quilted suit, gold visor, hose on the chest port); the owner is to look at it. Next here: mending satellites and stations, and faults on the way to a planet. The owner ticked both off on 2026-12-30.

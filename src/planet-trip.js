@@ -97,6 +97,10 @@ function deepGuess(a,b,ta){
 }
 /* To world b, nearest at second `at`: its pull hurries the ship, so the aim is moved until the day is right. */
 function deepHit(a,b,at,R,side){ let ta=at, H=null; for(let i=0;i<7;i++){ H=farHit(a,b,ta,R,side,deepGuess(a,b,ta)); if(!H) return null; const late=H.near-at; if(Math.abs(late)<1800) break; ta-=late; } return H; }
+/* How far out the orbit goes, so that it is at its lowest, where a burn does most, on the day it leaves: `at` when and R how low it comes in, `low` how low it stays, `air` when it slows down in the air first. */
+function deepHigh(to,at,R,low,air,leave){
+  const mu=TRIP_TO[to].gm, lapOf=(r,f)=>2*Math.PI*Math.sqrt(Math.pow((r+f)/2,3)/mu), first=f=>air?lapOf(R,f)/2:0, half=air?.5:0, W=TRIP_TO[to], far=2*W.a-W.r, N=Math.max(air?0:1,Math.round((leave-at-first(far))/lapOf(low,far)-half)); let lo=low*1.2, hi=FAR_PULL[to]*.4; for(let i=0;i<60;i++){ const f=(lo+hi)/2; if(at+first(f)+(N+half)*lapOf(low,f)<leave) lo=f; else hi=f; } return lo;
+}
 /* The same as marsPlan, for a world beyond it. */
 function deepPlan(what,park,day,soon){
   const T=what.trip, to=tripTo(T), W=TRIP_TO[to], X=DEEP_AT[to], mu=W.gm, start={t:park.t,b:'earth',p:park.p,v:park.v}, from=park.t+(soon||5400), one=what.kind==='oneway', ta=one?(day+T.out)*OC_DAY-64*3600:from+T.out*OC_DAY, tb=(day+T.days)*OC_DAY-3600, ev=[], add=(k,t,dv)=>ev.push({k,t,dv:dv==null?null:Math.round(dv)}), round=W.a<=W.r;
@@ -106,8 +110,7 @@ function deepPlan(what,park,day,soon){
   if(what.kind==='flyby'){ const all=b=>b.H.cost+b.P.B.cost; let best=null; for(const d of [0,-30,30,-60,60]){ /* passing sooner or later can be much cheaper; the day home stays */ const at=ta+d*OC_DAY, l=farLambert('earth',from,to,at), b=farLambert(to,at,'earth',tb); if(!l||!b) continue; const g=moonOn(start,what.goAt||farWhen(start,from,l.out)); let A=l.in, C=b.out, B=null; for(let i=0;i<8;i++){ const R=farSwing(A,C,mu,W.near,FAR_PULL[to]*.6), n=ocCross(A,C), H=deepHit(g,to,at,R,()=>n); if(!H) break; const s=moonOn(H.in,H.near), P=home(s,'pass',[start,H.go,H.mid,H.in],H); if(!P) break; if(!B||P.B.cost<B.P.B.cost) B={P,H}; if(P.B.cost<25) break; A=ocTimes(H.S,H.fast); C=farGone(moonShape(P.B.go)); } if(B&&(!best||all(B)<all(best))) best=B; if(best&&all(best)<T.leave+T.home+250) break; } return best&&done(best.P,best.H); }
   const air=what.air&&X.skim, R=air?X.skim:W.r, low=air?X.up:W.r, n=round&&back&&ocLen(ocCross(ocUnit(L.in),ocUnit(back.out)))>.02?(c=>ocDot(c,DEEP_POLE)<0?ocTimes(c,-1):c)(ocUnit(ocCross(L.in,back.out))):null, H=deepHit(go,to,ta,R,n?S=>ocMix(n,S,-ocDot(S,n)):east); if(!H) return null;
   const a=moonOn(H.in,H.near), legs=[start,H.go,H.mid,H.in], put=(s,far,b)=>({t:s.t,b:to,p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(mu*(2/ocLen(s.p)-2/(ocLen(s.p)+far))))}), lapOf=(r,f)=>2*Math.PI*Math.sqrt(Math.pow((r+f)/2,3)/mu);
-  /* how far out the orbit goes is settled so that it is at its lowest, where a burn does most, on the day it leaves */
-  let far=2*W.a-W.r; const first=f=>air?lapOf(R,f)/2:0, half=air?.5:0; if(back&&!round){ const N=Math.max(air?0:1,Math.round((leave-H.near-first(far))/lapOf(low,far)-half)); let lo=low*1.2, hi=FAR_PULL[to]*.4; for(let i=0;i<60;i++){ const f=(lo+hi)/2; if(H.near+first(f)+(N+half)*lapOf(low,f)<leave) lo=f; else hi=f; } far=lo; }
+  let far=2*W.a-W.r; const first=f=>air?lapOf(R,f)/2:0; if(back&&!round) far=deepHigh(to,H.near,R,low,air,leave);
   let orb=put(a,far), t=H.near; add('stop',t,air?null:ocLen(ocLess(orb.v,a.v))); legs.push(orb); if(air){ t+=first(far); const top=moonOn(orb,t); orb=put(top,low); add('lift',t,ocLen(ocLess(orb.v,top.v))); legs.push(orb); }
   if(!back){ add('give',t+7200); return done({legs,end:t+7200,low:H.low-WORLD_SIZE[to]*1000},H); }
   if(what.land){ add('down',t+(leave-t)*.2,null); add('climb',t+(leave-t)*.8,null); }
