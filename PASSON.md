@@ -2,7 +2,7 @@
 
 Where the work stands, for whoever opens this next. Rewrite it at the end of a session; do not add a second one. The work list itself is [ROADMAP.md](ROADMAP.md), and the rules for each system are in [CLAUDE.md](CLAUDE.md).
 
-**Last updated: December 28, 2026.**
+**Last updated: December 30, 2026.**
 
 ## Where we are
 
@@ -22,6 +22,7 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 
 "Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. OV-X2c (refuelling in orbit from a tanker, by docking) and OV-P4d-3 (space walks) are built and pushed (`c97b9ee`); the owner is to try both on `Orbital-Ventures-Space-Walks-1971.html`. The owner moved the space walks up to go with X2c, on a line first, and free flight as research in three steps. OV-W11a (the old Solar System page's work moved to the world map, `src/world-plan.js`) is built and on `main`, tried by the owner on `Orbital-Ventures-Map-1971.html`. OV-W11b (the old page removed, about 2,900 lines) is built; the owner is to try `Orbital-Ventures-One-Map-1971.html`. Next: X3, by hand everywhere.
 
+- **New, waiting for the owner to look at:** the second astronaut suit for space walks, made in Blender after the owner's reference. Test page on the owner's computer: `Orbital-Ventures-New-Suit-1971.html`.
 - **Waiting to be tried now:** OV-W4c-3b, the landing on Mars in the same world (`src/mars-land.js`). Test page on the owner's computer: `Orbital-Ventures-Mars-Landing-1986.html`. Landing by hand through its air is OV-P4e.
 - **Also waiting to be tried:** OV-X1, a launch without a mission (`src/free-flight.js`). Test page: `Orbital-Ventures-Own-Ship-1969.html`.
 - **And:** OV-X2a, go somewhere (`src/own-trip.js`). Test page: `Orbital-Ventures-Readouts-1969.html`. Not in it: a rescue for a stranded crew, and stopping in an orbit of the Earth on the way back.
