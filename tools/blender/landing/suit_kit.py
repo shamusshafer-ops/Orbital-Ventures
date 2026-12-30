@@ -314,6 +314,12 @@ part('bent')                                                                # a 
 for i in range(9):
     a, b = (math.radians(200+i*17), math.radians(200+(i+1)*17)); k = lambda t, j: .40+.085*math.sin(j*1.9); r0, r1 = k(a, i), k(b, i+1); rod((.05+.05*math.sin(i*2.3), r0*math.cos(a), r0*math.sin(a)), (.05+.05*math.sin((i+1)*2.3), r1*math.cos(b), r1*math.sin(b)), .022, 'silver', 8)
 for a, d, m in ((235, .20, 'silver'), (275, .13, 'amber'), (318, .24, 'silver')): t = math.radians(a); raw([(.02, .34*math.cos(t-.16), .34*math.sin(t-.16)), (.02, .34*math.cos(t+.16), .34*math.sin(t+.16)), (d*.8, .50*math.cos(t+.25), .50*math.sin(t+.25)), (d, .46*math.cos(t-.08), .46*math.sin(t-.08))], [(0, 1, 2, 3), (3, 2, 1, 0)], m)
+part('rack')                                                                # on a hull, x out of it, z along it: where a jet pack waits outside, for it is too wide for the hatch
+for s in (-1, 1):
+    rod((.085, s*.17, -.46), (.085, s*.17, .46), .020, 'silver', 12); box((.115, s*.17, 0), (.020, .05, .50), 'shade', bev=.005)
+    for z in (-.40, .40): rod((-.09, s*.20, z), (.085, s*.17, z), .017, 'silver', 10); lathe([(0, 0), (.045, 0), (.045, .012), (.020, .022), (0, .022)], (-.022, s*.19, z), (1, 0, 0), 'grey', 16)
+    box((.125, s*.235, .0), (.05, .035, .12), 'silver', bev=.006); rod((.150, s*.235, -.05), (.150, s*.235, .05), .012, 'accent', 10)
+for z in (-.40, 0, .40): rod((.085, -.17, z), (.085, .17, z), .015, 'silver', 10)
 part('tool'); rod((0, 0, -.07), (0, 0, .07), .016, 'accent', 10); box((.035, 0, .095), (.13, .05, .055), 'silver', bev=.008); lathe([(0, 0), (.018, 0), (.018, .05), (.010, .06), (.010, .10), (0, .10)], (.10, 0, .095), (1, 0, 0), 'grey', 12)
 
 

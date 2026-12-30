@@ -68,7 +68,7 @@ function shipMesh(S,kind){
     else if(id==='plate') add(new THREE.CylinderGeometry(w,w,h,40),at('grey'),0,y+h/2);
     else if(id==='posts'){ for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; add(new THREE.CylinderGeometry(.03,.03,h,8),at('silver'),Math.cos(a)*w,y+h*.5,Math.sin(a)*w); } }
     else if(id==='bottles') for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; add(shipGeo('gas'),mats,Math.cos(a)*to*.8,y,Math.sin(a)*to*.8).scale.setScalar(w); }
-    else if(id==='jets') round('work_jets',y,w,h,4,.125); else if(id==='mast') round('mast',y,w,h,1,.3); else if(id==='flap') round('flap',y,w,h,1,.5);
+    else if(id==='jets') round('work_jets',y,w,h,4,.125); else if(id==='mast') round('mast',y,w,h,1,.8); else if(id==='flap') round('flap',y,w,h,1,.5);
     else if(id==='wings'||id==='atoms'){ const K=craftKitArt(); if(K){ const m=K.mats.map(craftMake); for(let i=0;i<2;i++){ const a=i*Math.PI, o=add(landGeo(K.parts[id==='wings'?'wing_big':'rtg']),m,Math.cos(a)*w,y,Math.sin(a)*w); o.rotation.y=-a; o.scale.setScalar(h); } } }
     else if(id==='load'){ const o=craftMesh(look.load,true,craftMats(partMat(look.load.mat))); o.position.y=y; G.add(o); }
     else { const o=add(shipGeo(id),mats,0,y); o.scale.set(w,h,w); if(over) o.rotation.x=Math.PI; }

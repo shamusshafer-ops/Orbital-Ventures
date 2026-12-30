@@ -3,7 +3,7 @@
    _orb.walk is the walk under way. Places are metres from the middle of the craft: right, up (away from the Earth), forward (where its nose points). While somebody is out the craft hold still beside each other, so the hull and what is near stand fixed in those axes.
    walkHull() is the only judge of what can be touched, made from shipPlan() like the picture. walkJobs() says what there is to do out there and walkWhy() whether anybody may go out. No chance in any of it.
    On the hull the hands do the moving and cost nothing. Away from it a push costs gas. On a line nobody can be lost; with a jet pack the ship can come and fetch them (WALK_FETCH). */
-const WALK_BODY=.5, WALK_REST=.55, WALK_NEAR=1.5, WALK_HAND=.5, WALK_KICK=.35, WALK_HURT=1.5, WALK_FETCH=10, WALK_LAST=600, WALK_MEND=900; // m round the body, m from the hull when holding on, m that hands reach to do something, m/s along the hull, m/s of a push with the legs, m/s that hurts, m/s it costs the ship, s of air at which they come in, s to straighten a port
+const WALK_BODY=.5, WALK_REST=.55, WALK_NEAR=1.5, WALK_HAND=.5, WALK_KICK=.35, WALK_HURT=1.5, WALK_FETCH=10, WALK_LAST=600, WALK_MEND=900, WALK_DON=60; // m round the body, m from the hull when holding on, m that hands reach to do something, m/s along the hull, m/s of a push with the legs, m/s that hurts, m/s it costs the ship, s of air at which they come in, s to straighten a port, s to put a jet pack on or back
 /* What they go out with: m it reaches, m/s of gas, m/s² of push, s of air; `still`: it stops by itself; `flies`: it finds its own way. */
 const WALK_KIT={
   line:{name:'On a line',reach:25,gas:5,push:.06,air:14400,research:'orbital_eva'},
@@ -11,6 +11,9 @@ const WALK_KIT={
   jet_2:{name:'Large jet pack',reach:300,gas:30,push:.10,air:21600,still:true,research:'jet_pack_2'},
   jet_3:{name:'Jet pack that flies itself',reach:500,gas:45,push:.12,air:25200,still:true,flies:true,research:'jet_pack_3'}};
 const WALK_JETS=['jet_3','jet_2','jet_1'], walkJet=()=>WALK_JETS.find(k=>state.research[WALK_KIT[k].research])||null;
+
+/* A jet pack is too wide for the hatch, so it waits outside on a rack, behind the hatch on top of the service section: m its frame reaches behind the astronaut, in front of them, below and above their middle, and half its width. From the meshes in suit_kit.py. */
+const WALK_PACKS={jet_1:[.475,.345,-.165,.805,.34],jet_2:[.585,.385,-.231,.831,.41],jet_3:[.382,.177,-.115,.665,.29]}, WALK_RACK=.15;
 
 /* --- the hull --- */
 /* The round pieces and boxes of a craft, `z` along its nose. */
@@ -26,9 +29,14 @@ function walkSolids(x){
 }
 /* Where its hatch is: on the upper side of the cabin, or of the widest part near the nose. {at, n}: in its own axes, and the way out. */
 function walkDoor(x,H){ const p=H.plan, c=p&&p.parts.find(q=>/^cap_/.test(q[0])); if(!c) return {at:[0,H.wide,H.nose-1.2],n:[0,1,0]}; const C=SHIP_CAPS[+c[0].slice(4)], k=.42, lean=Math.atan2(C[0]-C[1],C[2]); return {at:[0,C[0]+(C[1]-C[0])*k,c[1]+C[2]*k],n:[0,Math.cos(lean),Math.sin(lean)]}; }
+/* Where the pack waits, or null: {at, n: on the hull and the way out, spot: where the astronaut stands to have it on their back, top: over the pack, box: what it fills}. In its own axes. */
+function walkRack(x,H){
+  const kit=walkJet(), q=x.kind==='capsule'&&H.plan&&H.plan.parts.find(p=>p[0]==='work_1'); if(!kit||!q) return null; const [back,front,lo,hi,half]=WALK_PACKS[kit], w=q[2], z=q[1]+q[3]/2, off=back+WALK_RACK, mid=(lo+hi)/2;
+  return {kit,at:[0,w,z],n:[0,1,0],spot:[0,w+off,z-mid],top:[0,w+off+front,z],box:[-half,half,w,w+off+front,z+lo-mid,z+hi-mid]};
+}
 /* Everything near, in the axes of the craft: its own, what it is docked to, and what lies alongside. */
 function walkPlace(O){
-  const a=orbCraft(), out=[], add=(x,off,flip)=>{ const H=walkSolids(x), s=flip?-1:1, D=walkDoor(x,H), turn=v=>[v[0],v[1],v[2]*s]; out.push({x,off,flip,R:H.R.map(q=>({r:q.r,a:Math.min(q.a*s,q.b*s),b:Math.max(q.a*s,q.b*s)})),B:H.B.map(b=>[b[0],b[1],b[2],b[3],Math.min(b[4]*s,b[5]*s),Math.max(b[4]*s,b[5]*s)]),nose:ocMix(off,[0,0,s],H.nose),face:[0,0,s],door:ocMix(off,turn(D.at),1),way:turn(D.n)}); };
+  const a=orbCraft(), out=[], add=(x,off,flip)=>{ const H=walkSolids(x), s=flip?-1:1, D=walkDoor(x,H), K=walkRack(x,H), turn=v=>[v[0],v[1],v[2]*s], put=v=>ocMix(off,turn(v),1), rack=K&&{kit:K.kit,n:K.n,at:put(K.at),spot:put(K.spot),top:put(K.top)}; if(K) H.B.push(K.box); out.push({x,off,flip,rack,R:H.R.map(q=>({r:q.r,a:Math.min(q.a*s,q.b*s),b:Math.max(q.a*s,q.b*s)})),B:H.B.map(b=>[b[0],b[1],b[2],b[3],Math.min(b[4]*s,b[5]*s),Math.max(b[4]*s,b[5]*s)]),nose:ocMix(off,[0,0,s],H.nose),face:[0,0,s],door:ocMix(off,turn(D.at),1),way:turn(D.n)}); };
   add(a,[0,0,0],false); const b=a.dockedTo&&orbitAssetById(a.dockedTo); if(b) add(b,[0,0,dockSize(a).nose+dockSize(b).nose],true); const T=orbStands(); if(T&&T.beside){ const F=dockFrame(O.s); add(T.b.asset||T.b,dockIn(F,ocLess(T.q.p,O.s.p)),true); } return out;
 }
 /* How far a place is from the nearest hull, less than nothing inside it. */
@@ -45,13 +53,13 @@ function walkWhy(a,how){
   if(how==='jet'){ if(!walkJet()) return 'It needs the research Jet Pack.'; if((a.resources.seats||1)<2) return 'Without a line somebody must stay inside, to come and fetch them if it goes wrong.'; if(ocLeft(a)<WALK_FETCH) return `The ship needs ${WALK_FETCH} m/s in its tanks, to be able to fetch them.`; } return '';
 }
 function walkBegin(how){
-  const O=_orb, a=orbCraft(), why=walkWhy(a,how); if(why){ if(O) O.say=why; return false; } const kit=how==='jet'?walkJet():'line', K=WALK_KIT[kit], p=personById(a.crewId); O.point='forward'; O.nose=ocFrame(O.s).forward; O.speed=0; O.say='';
-  const near=walkPlace(O), me=near[0], W=O.walk={who:a.crewId,name:p?p.name:'The astronaut',kit,near,x:ocMix(me.door,me.way,WALK_REST+.05),v:[0,0,0],yaw:0,pitch:-.35,push:[0,0,0],still:false,hold:true,keep:!!K.still,gas:K.gas,air:K.air,t:0,work:null,fly:null,pull:false,said:'',jet:null,far:0}; const T=orbStands(); W.beside=T&&T.beside?{id:T.b.id,off:dockIn(dockFrame(T.q),ocLess(O.s.p,T.q.p))}:null; W.n=walkOut(W,W.x); return true;
+  const O=_orb, a=orbCraft(), why=walkWhy(a,how); if(why){ if(O) O.say=why; return false; } const free=!walkWhy(a,'jet'), p=personById(a.crewId); O.point='forward'; O.nose=ocFrame(O.s).forward; O.speed=0; O.say='';
+  const near=walkPlace(O), me=near[0], kit=how==='jet'&&!me.rack?walkJet():'line', K=WALK_KIT[kit], W=O.walk={who:a.crewId,name:p?p.name:'The astronaut',kit,free,flew:kit!=='line',near,x:ocMix(me.door,me.way,WALK_REST+.05),v:[0,0,0],yaw:0,pitch:-.35,push:[0,0,0],still:false,hold:true,keep:!!K.still,gas:K.gas,air:K.air,t:0,work:null,fly:null,pull:false,said:'',jet:null,far:0}; const T=orbStands(); W.beside=T&&T.beside?{id:T.b.id,off:dockIn(dockFrame(T.q),ocLess(O.s.p,T.q.p))}:null; W.n=walkOut(W,W.x); if(how==='jet'&&me.rack) walkTask(walkJobs(W).find(j=>j.k==='pack')); return true;
 }
 const walkEyes=W=>{ const a=Math.sin(W.yaw), b=Math.cos(W.yaw), c=Math.sin(W.pitch), d=Math.cos(W.pitch); return {f:[a*d,c,b*d],r:[b,0,-a],u:[-a*c,d,-b*c]}; };
 /* What can be done outside: {k, name, at, n, x, secs, why}. */
 function walkJobs(W){
-  const out=[], me=W.near[0], put=(k,name,at,n,x,more)=>out.push(Object.assign({k,name,at,n,x,away:ocLen(ocLess(ocMix(at,n,WALK_REST),W.x))},more)); put('in','Go back in',me.door,me.way,me.x);
+  const out=[], me=W.near[0], put=(k,name,at,n,x,more)=>out.push(Object.assign({k,name,at,n,x,away:ocLen(ocLess(ocMix(at,n,WALK_REST),W.x))},more)); const worn=W.kit!=='line', K=me.rack; put('in',worn&&K?'Stow the pack and go in':'Go back in',me.door,me.way,me.x,worn&&K?{secs:WALK_DON,spot:K.spot}:null); if(K&&(worn||W.free)) put(worn?'stow':'pack',worn?'Put the jet pack back':'Put on the jet pack',worn?K.at:K.top,K.n,me.x,{secs:WALK_DON,spot:K.spot});
   for(const c of W.near){ if(c.x.bent) put('port',`Straighten the docking port of ${c.x.name}`,c.nose,c.face,c.x,{secs:WALK_MEND}); if(c!==me&&c.x.kind==='capsule'&&c.x.resources) put('cross',`Go aboard ${c.x.name}`,c.door,c.way,c.x,{why:walkCrossWhy(me.x,c.x)}); } return out;
 }
 const walkAt=W=>walkJobs(W).filter(j=>j.away<WALK_NEAR).sort((a,b)=>a.away-b.away)[0]||null;
@@ -69,7 +77,7 @@ function walkFly(sec){
   while(left>1e-9&&O.walk&&n++<20000){
     const W=O.walk, K=WALK_KIT[W.kit], h=Math.min(left,W.work||W.hold&&!W.push.some(Boolean)?1:.05); left-=h; O.t+=h; W.t+=h; W.air-=h; W.jet=null; if(W.beside){ const b=ocThing(W.beside.id); if(b){ const q=ocThingAt(b,O.t), F=dockFrame(q), r=dockAdd(F,W.beside.off); O.s={p:ocMix(q.p,r,1),v:ocMix(q.v,ocCross(F.w,r),1)}; O.moved=true; } else O.s=ocAt(O.s,h); } else O.s=ocAt(O.s,h); O.nose=ocFrame(O.s).forward;
     if(W.air<WALK_LAST){ walkEnd(`${W.name} came in with the last of the air.`); return; }
-    if(W.work){ W.work.left-=h; if(W.work.left<=0) walkDone(W.work.k,W.work.id); continue; }
+    if(W.work){ const to=W.work.spot&&ocLess(W.work.spot,W.x), L=to?ocLen(to):0; if(L>.01){ W.x=ocMix(W.x,to,Math.min(1,WALK_HAND*h/L)); W.far=ocLen(ocLess(W.x,W.near[0].door)); continue; } W.work.left-=h; if(W.work.left<=0) walkDone(W.work.k,W.work.id); continue; }
     const E=walkEyes(W), wish=ocMix(ocMix(ocTimes(E.r,W.push[0]),E.u,W.push[1]),E.f,W.push[2]), asked=ocLen(wish)>0, home=W.near[0];
     if(W.pull){ const to=ocLess(ocMix(home.door,home.way,WALK_REST),W.x), L=ocLen(to); if(L<.5||(W.pulled+=h)>240){ walkEnd(''); return; } W.hold=false; const dv=ocLess(ocTimes(walkSteer(W,{at:home.door,n:home.way}),.8),W.v), l=ocLen(dv); W.v=ocMix(W.v,dv,Math.min(1,.4*h/Math.max(l,1e-6))); }
     else if(W.fly){ const j=walkJobs(W).find(q=>q.k===W.fly.k&&q.x.id===W.fly.id); if(!j){ W.fly=null; continue; } if(j.away<.35){ W.fly=null; W.hold=true; W.v=[0,0,0]; W.said='There.'; } else { W.hold=false; walkGas(W,ocLess(walkSteer(W,j),W.v),h); } }
@@ -85,15 +93,21 @@ function walkFetch(why){ const O=_orb, W=O&&O.walk, a=orbCraft(); if(!W) return;
 /* Hold on to the hull, or let go with a push of the legs. */
 function walkGrab(){ const W=_orb&&_orb.walk; if(!W||W.work) return; W.fly=null; W.pull=false; W.said=''; if(W.hold){ W.hold=false; W.v=ocTimes(walkOut(W,W.x),WALK_KICK); return; } const d=walkAway(W,W.x); if(d>1.1){ W.said='Too far from the hull to hold on.'; return; } if(ocLen(W.v)>.8){ W.said='Too fast to hold on.'; return; } W.hold=true; W.v=[0,0,0]; for(let i=0;i<3;i++) W.x=ocMix(W.x,walkOut(W,W.x),WALK_REST-walkAway(W,W.x)); }
 /* Do what is within reach. */
-function walkDo(){ const O=_orb, W=O&&O.walk, j=W&&!W.work&&walkAt(W); if(!W) return false; if(!j){ W.said='There is nothing to do within reach.'; return false; } if(j.why){ W.said=j.why; return false; } if(j.k==='in'){ walkEnd(''); return true; } W.fly=null; W.pull=false; W.hold=true; W.v=[0,0,0]; W.said=''; if(!j.secs){ walkDone(j.k,j.x.id); return true; } W.work={k:j.k,id:j.x.id,name:j.name,left:j.secs,all:j.secs}; O.speed=2; return true; }
+function walkDo(){ const O=_orb, W=O&&O.walk, j=W&&!W.work&&walkAt(W); if(!W) return false; if(!j){ W.said='There is nothing to do within reach.'; return false; } if(j.why){ W.said=j.why; return false; } return walkTask(j); }
+/* Start on it, at the spot where it is done. The clock helps: faster for a long job. */
+function walkTask(j){ const O=_orb, W=O.walk; W.fly=null; W.pull=false; W.hold=true; W.v=[0,0,0]; W.said=''; if(!j.secs){ walkDone(j.k,j.x.id); return true; } W.work={k:j.k,id:j.x.id,name:j.name,left:j.secs,all:j.secs,spot:j.spot||null}; O.speed=j.spot?1:2; return true; }
+/* The pack goes on, or back on its rack. It holds air of its own, and its gas is filled up there. */
+function walkWear(kit){
+  const W=_orb.walk, me=W.near[0], was=WALK_KIT[W.kit], K=WALK_KIT[kit], on=kit!=='line'; W.kit=kit; W.gas=K.gas; W.air+=K.air-was.air; W.keep=!!K.still; if(on) W.flew=true; me.B=walkPlace(_orb)[0].B; if(on) me.B.pop(); /* its box is the last */ for(let i=0;i<3;i++) W.x=ocMix(W.x,walkOut(W,W.x),WALK_REST-walkAway(W,W.x)); W.n=walkOut(W,W.x);
+}
 function walkDone(k,id){
-  const O=_orb, W=O.walk, x=orbitAssetById(id), a=orbCraft(); W.work=null; O.speed=0; if(!x) return;
+  const O=_orb, W=O.walk, x=orbitAssetById(id), a=orbCraft(); W.work=null; O.speed=0; if(!x) return; if(k==='in'){ walkEnd(''); return; } if(k==='pack'){ walkWear(walkJet()); W.said='The pack is on, and the line is off. Space pushes off.'; return; } if(k==='stow'){ walkWear('line'); W.said='The pack is back on its rack, and the line is on.'; return; }
   if(k==='port'){ x.bent=false; W.mended=true; W.said=`The docking port of ${x.name} is straight again.`; log('ok',`${W.name} went outside and straightened the docking port of ${x.name}.`); recordEvent('walk','ok',`${W.name} straightened the bent docking port of ${x.name} in space.`,[aboutPerson(W.who)]); return; }
   if(k==='cross'){ const r=crewCross(a,x); if(!r.ok){ W.said=r.why; return; } log('ok',`${r.all?'The crew of '+a.name:r.name} crossed through space to ${x.name}.`); walkEnd(`${r.all?'The crew is':r.name+' is'} aboard ${x.name}.`); }
 }
 /* It is over: they are inside. */
 function walkEnd(say,kind){
-  const O=_orb, W=O&&O.walk; if(!W) return; O.walk=null; O.speed=0; O.say=say||`${W.name} is back inside.`; const line=W.kit==='line', S=state.walks=state.walks||{line:0,jet:0}, first=!S[line?'line':'jet']; S[line?'line':'jet']++; if(kind) log(kind,say); log('note',`${W.name} was outside for ${Math.max(1,Math.round(W.t/60))} minutes${line?', on a line':', with a jet pack'}.`);
+  const O=_orb, W=O&&O.walk; if(!W) return; O.walk=null; O.speed=0; O.say=say||`${W.name} is back inside.`; const line=!W.flew, S=state.walks=state.walks||{line:0,jet:0}, first=!S[line?'line':'jet']; S[line?'line':'jet']++; if(kind) log(kind,say); log('note',`${W.name} was outside for ${Math.max(1,Math.round(W.t/60))} minutes${line?', on a line':', with a jet pack'}.`);
   if(first) recordEvent('walk','ok',line?`${W.name} made the company’s first space walk.`:`${W.name} was the first of the company to fly free in space, with no line.`,[aboutPerson(W.who)],{first:true}); orbKeep(); if(orbView){ orbView.ways=null; if(orbReset) orbReset(); orbShow(true); }
 }
 
@@ -121,7 +135,7 @@ function walkHand(what,i,d,on){ const W=_orb&&_orb.walk; if(!W||modalOpen()&&on)
 function walkLoose(){ const W=_orb&&_orb.walk; if(W){ W.push=[0,0,0]; W.still=false; } }
 function walkKeep(on){ const W=_orb&&_orb.walk; if(W) W.keep=!!on&&!!WALK_KIT[W.kit].still; }
 /* On a line: be pulled in. With a jet pack: be fetched. */
-function walkPull(){ const W=_orb&&_orb.walk; if(!W) return; if(W.kit!=='line'){ if(walkJobs(W)[0].away<WALK_NEAR) walkEnd(''); else walkFetch(''); return; } W.work=null; W.fly=null; W.pull=!W.pull; W.pulled=0; W.said=''; }
+function walkPull(){ const W=_orb&&_orb.walk; if(!W) return; if(W.kit!=='line'){ const j=walkJobs(W)[0]; if(j.away<WALK_NEAR) walkTask(j); else walkFetch(''); return; } W.work=null; W.fly=null; W.pull=!W.pull; W.pulled=0; W.said=''; }
 function walkAuto(k,id){ const W=_orb&&_orb.walk; if(!W||!WALK_KIT[W.kit].flies) return false; W.work=null; W.pull=false; W.said=''; W.fly={k,id}; orbShow(); return true; }
 function walkLook(){ if(orbView){ orbView.visor=!orbView.visor; orbView.swing=null; orbShow(); } }
 /* The camera goes round the astronaut without turning them: `swing` is how far, [sideways, up], added to where they look. Null is from behind. */
@@ -146,7 +160,7 @@ function walkShow(V){
   const W=_orb.walk, K=WALK_KIT[W.kit], tip=walkTip(W), j=walkAt(W), hide=(id,x)=>{ const e=$(id); if(e&&e.hidden!==x) e.hidden=x; }; orbText('walkName',`${W.name}, ${W.kit==='line'?'on a line':'with a jet pack'}`); orbText('walkTip',tip[0]); { const e=$('walkTip'); if(e&&e.classList) e.classList.toggle('bad',tip[1]); }
   orbText('walkAir',orbTime(Math.max(0,W.air-WALK_LAST))); orbText('walkGasLeft',`${W.gas.toFixed(1)} of ${K.gas} m/s`); orbText('walkSpeed',`${ocLen(W.v).toFixed(2)} m/s`); orbText('walkHullAway',walkM(Math.max(0,walkAway(W,W.x)-WALK_BODY))); orbText('walkFar',`${walkM(W.far)} of ${K.reach} m`); hide('walkBar',!W.work); if(W.work){ const e=$('walkBarIn'); if(e&&e.style) e.style.width=Math.round((1-W.work.left/W.work.all)*100)+'%'; }
   orbText('walkDo',W.work?'Working':j?j.name:'Nothing within reach'); { const e=$('walkDo'); if(e) e.disabled=!j||!!W.work; } orbText('walkGrab',W.hold?'Push off':'Hold on'); orbText('walkPull',W.kit==='line'?W.pull?'Stop pulling':'Pull me in':'Come and fetch me'); orbText('walkLook',V.visor?'Look from outside':'Look through the visor'); hide('walkLook',!V.gl); orbText('walkFront',V.swing?'See from behind':'See the front'); hide('walkFront',!V.gl); hide('walkKeepRow',!K.still); { const e=$('walkKeep'); if(e&&e.checked!==W.keep) e.checked=W.keep; }
-  const go=K.flies?walkJobs(W).map(q=>orbBtn('Fly there: '+esc(q.k==='in'?'the hatch':q.k==='port'?'the port of '+q.x.name:q.x.name),`walkAuto('${q.k}','${esc(q.x.id)}')`)).join(''):''; if(V.text.walkGo!==go){ V.text.walkGo=go; const e=$('walkGo'); if(e) e.innerHTML=go; }
+  const go=K.flies?walkJobs(W).filter(q=>q.k!=='stow').map(q=>orbBtn('Fly there: '+esc(q.k==='in'?'the hatch':q.k==='port'?'the port of '+q.x.name:q.x.name),`walkAuto('${q.k}','${esc(q.x.id)}')`)).join(''):''; if(V.text.walkGo!==go){ V.text.walkGo=go; const e=$('walkGo'); if(e) e.innerHTML=go; }
 }
 /* What the panel of the craft says about going out. */
 function walkOfferHTML(a){ if(!a.crewId) return ''; const L=walkWhy(a,'line'), J=walkWhy(a,'jet'), jet=walkJet(); return `<h3>Go outside</h3>${L?`<p class="dim">${esc(L)}</p>`:`<div class="orb-row">${orbBtn('On a line',"walkStart('line')")}${J?'':orbBtn(WALK_KIT[jet].name,"walkStart('jet')")}</div>${J?`<p class="dim">Jet pack: ${esc(J.charAt(0).toLowerCase()+J.slice(1))}</p>`:''}`}`; }
@@ -202,7 +216,7 @@ function hoseLay(H,curve,side){
 }
 /* How the limbs lie: [swing forward, spread] of each, in radians. */
 function suitPose(W,now){
-  const s=Math.sin(now*.0011), c=Math.cos(now*.0008), w=W.work?Math.sin(now*.009):0; if(W.work) return {arm_l:[1.5,.15],fore_l:[.55,0],arm_r:[1.25+w*.12,.05],fore_r:[.75+w*.4,0],thigh_l:[.35,.15],shin_l:[-.7,0],thigh_r:[.25,.15],shin_r:[-.6,0],head:-.25,tool:true};
+  const s=Math.sin(now*.0011), c=Math.cos(now*.0008), w=W.work?Math.sin(now*.009):0; if(W.work&&W.work.spot) /* backing into the pack, or out of it, feet up and hands at the latches */ return {arm_l:[-.25+w*.08,.42],fore_l:[1.15,0],arm_r:[-.25-w*.08,.42],fore_r:[1.15,0],thigh_l:[1.15,.10],shin_l:[-1.05,0],thigh_r:[1.05,.10],shin_r:[-1.0,0],head:-.15}; if(W.work) return {arm_l:[1.5,.15],fore_l:[.55,0],arm_r:[1.25+w*.12,.05],fore_r:[.75+w*.4,0],thigh_l:[.35,.15],shin_l:[-.7,0],thigh_r:[.25,.15],shin_r:[-.6,0],head:-.25,tool:true};
   if(W.hold||W.pull){ const m=W.pull||W.push.some(Boolean)?Math.sin(now*.005):0; return {arm_l:[1.75+m*.35,.2],fore_l:[.55-m*.2,0],arm_r:[1.75-m*.35,.2],fore_r:[.55+m*.2,0],thigh_l:[.25+s*.06,.12],shin_l:[-.5,0],thigh_r:[.15-s*.06,.12],shin_r:[-.45,0],head:.05}; }
   if(W.kit!=='line') return {arm_l:[.18,.38],fore_l:[1.30,0],arm_r:[.18,.38],fore_r:[1.30,0],thigh_l:[.42+s*.03,.08],shin_l:[-.75,0],thigh_r:[.36-s*.03,.08],shin_r:[-.7,0],head:0};
   return {arm_l:[.55+s*.12,.45],fore_l:[.85+c*.1,0],arm_r:[1.15,.1],fore_r:[.42,0],thigh_l:[.5+c*.06,.16],shin_l:[-.85+s*.06,0],thigh_r:[.32-c*.06,.14],shin_r:[-.7,0],head:.02,gun:true};
@@ -216,11 +230,17 @@ function walkCam(V){
 }
 /* The bent port on any craft, seen from every view. */
 function bentShow(m,x){ if(!m||!x) return; let b=m.userData.bent; if(!x.bent){ if(b) b.visible=false; return; } if(!b){ if(!suitKit()||m.userData.top==null) return; b=m.userData.bent=suitPart('bent'); b.rotation.z=Math.PI/2; b.position.y=m.userData.top; m.add(b); } b.visible=true; }
+/* The rack on any ship with a crew once there are jet packs, and the pack on it unless somebody wears it. */
+function rackShow(m,x){
+  if(!m||!x) return; let r=m.userData.rack; const kit=walkJet(); if(!kit||x.kind!=='capsule'||!suitKit()||!suitKit().parts.rack){ if(r) r.visible=false; return; } if(r&&r.userData.kit!==kit){ m.remove(r); r=null; }
+  if(!r){ const K=walkRack(x,walkSolids(x)); if(!K) return; r=m.userData.rack=new THREE.Group(); const at=(o,v)=>{ o.position.set(0,v[2]-K.at[2],v[1]-K.at[1]); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(-1,0,0))); r.add(o); return o; }; at(suitPart('rack'),K.at); r.userData={kit,pack:at(suitPart(kit),K.spot)}; r.position.set(0,K.at[2],K.at[1]); m.add(r); }
+  const W=_orb&&_orb.walk; r.visible=true; r.userData.pack.visible=!(W&&W.kit!=='line'&&W.near[0].x.id===x.id);
+}
 function walkDraw(V,now){
   const W=_orb.walk, M=V.man; if(!W||!suitKit()){ if(M){ M.G.visible=M.door.visible=M.line.visible=false; for(const p of M.puffs) p.visible=false; for(const o of M.doors) o.visible=false; walkMarks(V,null); } return; }
-  const F=dockFrame(_orb.s), wall=Math.min(.1,(now-(V.manT||now))/1000); V.manT=now; let A=M; if(!A||A.kit!==W.kit){ if(A) V.near.remove(A.G,A.door,A.line,...A.puffs,...A.doors); A=V.man={kit:W.kit,G:suitMesh(W.kit),door:suitPart('hatch'),doors:[],line:hoseMesh(),puffs:[0,1].map(()=>{ const p=V.puff.clone(); p.material=p.material.clone(); p.material.opacity=.22; p.scale.set(.16,.42,.16); return p; })}; V.near.add(A.G,A.door,A.line,...A.puffs); }
+  const F=dockFrame(_orb.s), wall=Math.min(.1,(now-(V.manT||now))/1000); V.manT=now; let A=M; if(!A||A.kit!==W.kit){ const old=A; if(A) V.near.remove(A.G,A.door,A.line,...A.puffs,...A.doors); A=V.man={kit:W.kit,G:suitMesh(W.kit),door:suitPart('hatch'),doors:[],line:hoseMesh(),puffs:[0,1].map(()=>{ const p=V.puff.clone(); p.material=p.material.clone(); p.material.opacity=.22; p.scale.set(.16,.42,.16); return p; })}; if(old){ A.G.quaternion.copy(old.G.quaternion); for(const k in old.G.userData){ const o=old.G.userData[k]; if(o&&o.isGroup) A.G.userData[k].rotation.copy(o.rotation); } } V.near.add(A.G,A.door,A.line,...A.puffs); }
   const hatch=(o,c)=>{ o.position.copy(walkV(F,ocMix(c.door,c.way,.0))); o.quaternion.copy(walkBasis(F,c.way,[0,0,1])); o.scale.setScalar(.95); o.visible=true; }; hatch(A.door,W.near[0]); W.near.slice(1).filter(c=>c.x.kind==='capsule').forEach((c,i)=>{ if(!A.doors[i]){ A.doors[i]=suitPart('hatch'); V.near.add(A.doors[i]); } hatch(A.doors[i],c); });
-  const at=walkV(F,W.x), E=walkEyes(W), j=W.work&&walkAt(W), touch=W.hold||W.pull, n=W.hold?W.n||walkOut(W,W.x):null, q=touch&&n?walkBasis(F,ocTimes(n,-1),Math.abs(ocDot(E.u,n))>.9?E.f:E.u):walkBasis(F,W.pull?ocUnit(ocLess(W.near[0].door,W.x)):E.f,E.u), k=V.manAt?1-Math.exp(-wall*4):1; if(V.manAt) A.G.quaternion.slerp(q,k); else A.G.quaternion.copy(q); A.G.position.copy(at); V.manAt=true; suitMove(A.G,W,now,k); A.G.visible=!V.visor; bentShow(V.craft,orbCraft());
+  const at=walkV(F,W.x), E=walkEyes(W), j=W.work&&walkAt(W), touch=W.hold||W.pull, n=W.hold?W.n||walkOut(W,W.x):null, q=W.work&&W.work.spot?walkBasis(F,W.near[0].rack.n,[0,0,1]):touch&&n?walkBasis(F,ocTimes(n,-1),Math.abs(ocDot(E.u,n))>.9?E.f:E.u):walkBasis(F,W.pull?ocUnit(ocLess(W.near[0].door,W.x)):E.f,E.u), k=V.manAt?1-Math.exp(-wall*4):1; if(V.manAt) A.G.quaternion.slerp(q,k); else A.G.quaternion.copy(q); A.G.position.copy(at); V.manAt=true; suitMove(A.G,W,now,k); A.G.visible=!V.visor; 
   suitSky(orbV(ocUnit(_orb.s.p)).normalize(),orbLit(_orb.s.p,orbSun(_orb.t/OC_DAY)));
   A.line.visible=W.kit==='line'; if(A.line.visible){ const turn=v=>new THREE.Vector3(...v).applyQuaternion(A.G.quaternion), port=turn(WALK_PORT.at).add(at), way=turn(WALK_PORT.way), from=walkV(F,ocMix(W.near[0].door,[0,0,1],-.40)), out=walkV(F,W.near[0].way), L=from.distanceTo(port), slack=Math.max(0,Math.min(3,WALK_KIT.line.reach-L)*.35), s=now*.0004, drift=new THREE.Vector3(Math.sin(s),Math.cos(s*1.3),Math.sin(s*.7)).multiplyScalar(slack*.25), bow=port.clone().addScaledVector(way,.26).lerp(from,Math.min(.12,.12/Math.max(L,.5))).add(turn([.05,0,-.06])), mid=from.clone().lerp(bow,.5).addScaledVector(out,slack*.8).add(drift); hoseLay(A.line,new THREE.CatmullRomCurve3([from,from.clone().addScaledVector(out,.3+slack*.25),mid,bow,port.clone().addScaledVector(way,.09),port]),turn([0,0,-1])); }
   A.puffs.forEach((p,i)=>{ p.visible=!!W.jet&&!V.visor; if(!p.visible) return; const away=walkV(F,ocTimes(W.jet,-1)).normalize(), side=new THREE.Vector3(0,0,(i?1:-1)*(W.kit==='line'?.12:.30)).applyQuaternion(A.G.quaternion), root=new THREE.Vector3(W.kit==='line'?.45:-.35,.30,W.kit==='line'?.2:0).applyQuaternion(A.G.quaternion); p.position.copy(at).add(root).add(side).addScaledVector(away,.08); p.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),away); });
@@ -228,5 +248,5 @@ function walkDraw(V,now){
 }
 /* The names of what there is to do, where it is. */
 function walkMarks(V,W,F){
-  const box=$('walkMarks'); if(!box) return; const L=W?walkJobs(W):[]; while(box.children&&box.children.length<L.length){ const e=document.createElement('div'); e.className='orb-mark walk-mark'; box.appendChild(e); } if(!box.children) return; [...box.children].forEach((e,i)=>{ const j=L[i]; if(!j){ e.hidden=true; return; } const p=walkV(F,ocMix(j.at,j.n,.1)), ahead=p.clone().sub(V.cam.position).dot(new THREE.Vector3(0,0,-1).applyQuaternion(V.cam.quaternion))>0; p.project(V.cam); const on=ahead&&Math.abs(p.x)<.97&&Math.abs(p.y)<.95; e.hidden=!on; if(!on) return; e.style.left=(p.x*.5+.5)*V.w+'px'; e.style.top=(.5-p.y*.5)*V.h+'px'; const t=`${j.k==='in'?'The hatch':j.k==='port'?'Bent port':j.x.name} · ${walkM(j.away)}`; if(e.textContent!==t) e.textContent=t; });
+  const box=$('walkMarks'); if(!box) return; const L=W?walkJobs(W):[]; while(box.children&&box.children.length<L.length){ const e=document.createElement('div'); e.className='orb-mark walk-mark'; box.appendChild(e); } if(!box.children) return; [...box.children].forEach((e,i)=>{ const j=L[i]; if(!j){ e.hidden=true; return; } const p=walkV(F,ocMix(j.at,j.n,.1)), ahead=p.clone().sub(V.cam.position).dot(new THREE.Vector3(0,0,-1).applyQuaternion(V.cam.quaternion))>0; p.project(V.cam); const on=ahead&&Math.abs(p.x)<.97&&Math.abs(p.y)<.95; e.hidden=!on; if(!on) return; e.style.left=(p.x*.5+.5)*V.w+'px'; e.style.top=(.5-p.y*.5)*V.h+'px'; const t=`${j.k==='in'?'The hatch':j.k==='port'?'Bent port':j.k==='pack'?'Jet pack':j.k==='stow'?'Rack':j.x.name} · ${walkM(j.away)}`; if(e.textContent!==t) e.textContent=t; });
 }
