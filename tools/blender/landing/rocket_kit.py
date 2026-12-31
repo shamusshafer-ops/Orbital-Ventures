@@ -4,9 +4,14 @@ Every part is modelled for a stage ONE unit across (hull radius .5), from the po
 import os, sys, math
 KIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lander_kit.py')).read()
 exec(KIT[:KIT.index('# --- bases, cabins and the bell')])
+# Keep the broad silhouette, spend small bevels on mount and service details.
 def fin(root, tip, span, drop, thick, mat, z0=0, edge='black', bev=.004):
     """root and tip chords; the tip's lower corner is `drop` below the root's; the root's middle is at z0"""
     lo, hi = z0-root/2, z0+root/2; t = thick/2
+    for z in (lo+.10*root,hi-.13*root):
+        rod((.018,-1.6*t,z),(.018,1.6*t,z),.014,edge,8)
+    for sign in (-1,1):
+        rod((.026,sign*t,hi-.055),(span*.96,sign*t*.55,lo-drop+tip-.04),.006,edge,5)
     hull([(-.03, s*t, z) for s in (-1, 1) for z in (lo, hi)]+[(span, s*t*.55, z) for s in (-1, 1) for z in (lo-drop, lo-drop+tip)], mat, bev)
     hull([(-.02, s*t*2.6, z) for s in (-1, 1) for z in (lo+.02, hi-.02)]+[(.035, s*t*1.1, z) for s in (-1, 1) for z in (lo+.03, hi-.05)], edge, bev)
 def bottle(c, r, h, mat, n=28, nose=.6): # an upright tank, round at both ends
@@ -58,4 +63,41 @@ part('leg'); hull([(-.02, s*.14, z) for s in (-1, 1) for z in (-.52, -.30)]+[(-.
 part('brake'); hull([(x, s*.17, z) for x in (.0, .03) for s in (-1, 1) for z in (-.20, .20)], 'white', .01); [box((.035, y, 0), (.012, .02, .36), 'black', bev=.003) for y in (-.1, 0, .1)]; [lathe([(0, 0), (.022, 0), (.022, .07), (0, .07)], (.025, y, .205), (0, 1, 0), 'silver', 12) for y in (-.16, .09)]
 part('gauge'); [box((.004, 0, z), (.018, .12, .07), 'foil', bev=.003) for z in (-.18, 0, .18)]; rod((.012, .04, -.22), (.012, .04, .22), .007, 'black', 6); box((.02, -.02, .24), (.05, .1, .05), 'grey', bev=.008)
 part('tile'); [hull([(x, y+dy, z+dz) for x, k in ((0, .057), (.032, .052)) for dy in (-k, k) for dz in (-k, k)], 'black', .004) for y in (-.18, -.06, .06, .18) for z in (-.24, -.12, 0, .12, .24)]
+# Reuse materials already in each part so these details join existing mesh groups.
+for name,z in [('tank_small',.22),('tank_long',.66),('tank_drop',.5)]:
+    part(name)
+    box((.427,0,0),(.021,.036,z*2.2),'black',bev=0)
+    for h in (-z,z): box((.44,0,h),(.021,.076,.06),'black',bev=0)
+part('tank_ball')
+for i in range(8):
+    a=math.pi*i/4
+    box((.25+.232*math.cos(a),.232*math.sin(a),0),(.016,.043,.064),'silver',(0,0,a),0)
+part('fin_grid')
+for sign in (-1,1): rod((.08,sign*.056,0),(.16,sign*.22,0),.013,'silver',6)
+part('fin_wedge')
+for sign in (-1,1): rod((.015,sign*.055,-.36),(.43,sign*.05,-.38),.009,'black',6)
+part('canard')
+rod((.026,0,0),(.052,0,0),.047,'black',12)
+part('brace')
+for y in (-.11,.11): box((.419,y,0),(.034,.047,.092),'silver',(0,0,y*4),0)
+part('rib')
+for z in (-.45,0,.45): box((.035,0,z),(.012,.055,.044),'grey',bev=0)
+for name,x,w,z,mat in [('recorder',.119,.18,-.11,'silver'),('guide',.11,.19,.128,'black'),('camera',.11,.07,.026,'white'),('atom',.09,.21,-.12,'black'),('gas_jets',.107,.12,0,'nozzle'),('jets_smart',.075,.108,.066,'nozzle'),('gauge',.046,.07,.24,'grey'),('brake',.036,.29,-.15,'black'),('leg',.078,.14,-.33,'white'),('vernier',.15,.11,-.12,'white')]:
+    part(name)
+    for i in (-1,0,1): box((x,0,z+i*.016),(.012,w,.008),mat,bev=0)
+part('aerial')
+rod((.035,0,-.015),(.09,0,-.075),.018,'grey',8)
+part('spring')
+rod((.05,0,-.087),(.05,0,-.058),.055,'black',12)
+for name,x,axis,r,h,mat in [('spin_motor',.08,(.22,1,0),.05,.3,'grey'),('retro',.085,(.30,0,1),.055,.36,'grey'),('ullage',.085,(.16,0,-1),.06,.40,'grey')]:
+    part(name)
+    for sign in (-1,1):
+        lathe([(r,-.013),(r+.005,-.009),(r+.005,.009),(r,.013)],V((x,0,0))+V(axis).normalized()*(sign*h*.29),axis,mat,12)
+part('shroud')
+for z in (-.43,-.39): box((.211,0,z),(.014,.12,.019),'white',bev=0)
+# One chamfer suffices on fittings this small. Keep flat tile seams crisp.
+for name,objects in PARTS.items():
+    for obj in objects:
+        for mod in obj.modifiers:
+            if mod.type=='BEVEL': mod.segments=1
 exec(KIT[KIT.index('# --- export with'):].replace('lander-kit.json', 'rocket-kit.json'))

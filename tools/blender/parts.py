@@ -154,7 +154,7 @@ def pump(x, y, z, r, L, m=None, tilt=0):
 
 # ---------- render ----------
 def studio():
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = SAMPLES; cy.use_denoising = True; cy.max_bounces = 6; cy.use_adaptive_sampling = True
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = SAMPLES; cy.use_denoising = "--no-denoise" not in args; cy.max_bounces = 6; cy.use_adaptive_sampling = True
     try:
         pr = bpy.context.preferences.addons['cycles'].preferences
         for kind in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
@@ -180,7 +180,7 @@ def main():
     folder = opt('--png') or os.path.join(bpy.app.tempdir, 'parts'); os.makedirs(folder, exist_ok=True); fx = 0
     for pid, (w, h, fn) in PARTS.items():
         if only and pid not in only: continue
-        t = time.time(); OBJ.clear(); random.seed(7); fn(w/100, h/100); W, H = w+2*MARGIN, h+2*MARGIN; k = min(4.5, MAXPX/max(W, H))
+        t = time.time(); OBJ.clear(); random.seed(7); fn(w/100, h/100); part_models.fittings(pid, w/100, h/100); W, H = w+2*MARGIN, h+2*MARGIN; k = min(4.5, MAXPX/max(W, H))
         sc.render.resolution_x = round(W*k); sc.render.resolution_y = round(H*k); cam.ortho_scale = max(W, H)/100; co.location = (0, -12, h/200)
         f = os.path.join(folder, pid+'.webp'); s = sc.render.image_settings; s.file_format = 'WEBP'; s.color_mode = 'RGBA'; s.quality = 88; sc.render.filepath = f; bpy.ops.render.render(write_still=True)
         b = open(f, 'rb').read(); data[pid] = {'w': w, 'h': h, 'src': base64.b64encode(b).decode()}

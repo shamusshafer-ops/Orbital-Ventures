@@ -156,16 +156,25 @@ for y in (-.29, .29):
 part('spectro'); box((.10, 0, 0), (.2, .3, .22), 'foil', bev=.02); rod((.2, 0, 0), (.36, 0, -.06), .05, 'white'); rod((.36, 0, -.06), (.40, 0, -.075), .06, 'black'); rod((.1, .1, .1), (.1, .1, .5), .012, 'silver', 6); ball((.1, .1, .52), .03, 'white', n=8)
 # --- export with lander.py's own packer, then a picture of each ---
 exec(cut('bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); names', 'json.dump(out')); json.dump(out, open(os.path.join(OUT, 'lander-kit.json'), 'w'), separators=(',', ':')); print('TRIS', total, {k: sum(g[1] for g in v['g'])//3 for k, v in out['parts'].items()})
-R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True
+R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = "--no-denoise" not in sys.argv
 try: pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices(); [setattr(d, 'use', True) for d in pr.devices]; S.cycles.device = 'GPU'
 except Exception as e: print('CPU', e)
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.type = 'ORTHO'; R.film_transparent = True; R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'; R.resolution_x = 220; R.resolution_y = 170
 for at, e in (((.6, -.8, 1.1), 4), ((-.4, -1, .2), 1.4)): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; lo = bpy.data.objects.new('s', l); lo.rotation_euler = V(at).to_track_quat('Z', 'Y').to_euler(); C.objects.link(lo)
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .66, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
-ONLY = A[1].split(',') if len(A) > 1 else None                             # names after the folder: draw only their pictures again
+ONLY = A[1].split(',') if len(A) > 1 and not A[1].startswith('--') else None                             # names after the folder: draw only their pictures again
 for name, obs in PARTS.items():
     if ONLY and name not in ONLY: continue
-    [C.objects.unlink(o) for os_ in PARTS.values() for o in os_ if o.name in C.objects]; [C.objects.link(o) for o in obs]   # only this one stands in the scene
+    # Operator-created objects can also belong to the active child collection.
+    # Isolate by object identity across the whole scene, regardless of collection.
+    selected = set(obs)
+    for obj in S.objects:
+        if obj.type == 'MESH':
+            obj.hide_render = obj not in selected
+    bpy.context.view_layer.update()
+    visible = {obj for obj in S.objects if obj.type == 'MESH' and not obj.hide_render}
+    if visible != selected or not visible:
+        raise RuntimeError('Thumbnail isolation failed for '+name)
     P = [o.matrix_world @ V(c) for o in obs for c in o.bound_box]; lo_, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; mid_ = V([(a+b)/2 for a, b in zip(lo_, hi)]); d = V((1.1, -1.5, .75)).normalized(); cam.location = mid_+d*30; cam.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     rt, up_ = cam.rotation_euler.to_matrix() @ V((1, 0, 0)), cam.rotation_euler.to_matrix() @ V((0, 1, 0)); cd.ortho_scale = max(max(abs((p-mid_).dot(rt)) for p in P)*2.15, max(abs((p-mid_).dot(up_)) for p in P)*2.15*220/170); R.filepath = os.path.join(OUT, 'thumb-%s.png' % name); bpy.ops.render.render(write_still=True)
 print('KIT DONE')

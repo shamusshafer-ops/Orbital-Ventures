@@ -226,3 +226,36 @@ def booster_srb(w, h):
     for z in (.42, .62, .82, 1.02): lathe([(R, z-.018), (R+.008, z-.016), (R+.008, z+.016), (R, z+.018)], STEEL()); bolts(z, R+.008, 34, .006, IRON(), .010)
     torus(1.17, R, .008, STEEL()); raceway(R, 42, .24, 1.15, GREY(), .026); panel(R, -90, 90, 1.085, 1.12, BLACK(), .003); panel(R, -90, 90, .25, .27, RED(), .003)
     [ball((x, -R*.72, 1.235), .016, IRON()) for x in (-.05, 0, .05)]; [onwall(R, 0, z, (.07, .02, .035), STEEL()) for z in (.33, 1.055)]; text('ORBITAL', R, -8, .72, .135, RED(), True)
+
+# Secondary hardware for the bench. Everything here bakes into the original RGBA rectangle.
+def fittings(pid, w, h):
+    R = w/2
+    if pid.startswith('engine_'):
+        # Articulated gimbal actuators and flexible return lines, in front of the head.
+        for s in (-1, 1):
+            def point(x,z): return (s*x*R,-.53*R,z*h)
+            rod(point(.73,.92),point(.46,.61),R*.026, STEEL())
+            rod(point(.73,.92),point(.56,.73),R*.046, DARK())
+            for x,z in ((.73,.92),(.46,.61)):
+                ball(point(x,z),R*.054,ALU())
+            pipe([point(.4,.94),point(.62,.89),point(.71,.74),point(.59,.60),point(.46,.61)],R*.014,COPPER())
+        onwall(.53*R,0,.84*h,(.31*R,.04*R,.105*h),IRON())
+        text(pid[7:].split('_')[0].upper(),.58*R,0,.84*h,min(.073*R,.38*R/len(pid[7:])),WHITE())
+    elif pid.startswith('tank_') or pid.startswith('booster_') or pid=='stage_solid_scout':
+        r=R-({'booster_solid':.026,'booster_srb':.016}.get(pid,.012))
+        for z in (.31*h,.69*h):
+            onwall(r,-42,z,(.22*r,.032*r,.17*r),DARK(),.003)
+            onwall(r,-42,z,(.19*r,.042*r,.14*r),ALU(),.003)
+            for i in range(3): onwall(r,-42,z+(i-1)*.032*r,(.135*r,.05*r,.014*r),BLACK(),.001)
+        for a in (-22,-17):
+            panel(r,a,a+3,.735*h,.768*h,BLACK(),.009)
+    elif pid.startswith('adapter_') or pid=='decoupler':
+        for a in (-50,0,50):
+            onwall(R-.012,a,.105*h,(.14*R,.027,.2*h),STEEL(),.004)
+            onwall(R-.012,a,.105*h,(.08*R,.031,.096*h),RED(),.002)
+    elif pid=='probe_core':
+        for i in range(6): onwall(R,-12+i*5,h*.52,(.012,.028,h*.43),ALU(),.002)
+    elif pid=='capsule_mk1':
+        for a in (-36,36): onwall(R,a,.075,(.06,.035,.028),BLACK(),.005)
+    elif pid=='nosecone':
+        for a in (-30,30): onwall(R-.01,a,.09,(.055,.016,.055),STEEL(),.003)

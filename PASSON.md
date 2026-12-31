@@ -38,7 +38,7 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
 - **Also waiting for him:** OV-X7e step 3, the choice of the exact spot (`src/spot.js`), committed on `ov-x7e-real-ground`. Next is step 4, real maps; `planetarymaps.usgs.gov` was still refused on 2026-12-31, so he must allow it or attach the files.
-- **Also waiting for him:** OV-X7c, the landing goals (`src/goals.js`), built 2026-12-31.
+- **Also waiting for him:** OV-X7c, the landing goals (`src/goals.js`), committed 2026-12-31 on `ov-x7e-real-ground`; and Codex's rocket detail v1 (draft PR #3), all three pieces taken in on `ov-x7e-real-ground`, and he loves it, with one bug of it fixed (the tip of the escape tower). Frame rate on a real graphics card was not measured.
 - Last full run (2026-12-31, with OV-X7c): 312 of 313 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
