@@ -969,7 +969,7 @@ function tickContinuousDay(){
     if(left.fuel>0) state.depot+=tankFill(fid,perDay(left.fuel)); /* OV-C7.3: its own tank first */
     if(left.sci>0) state.science=(state.science||0)+perDay(left.sci);
   }
-  leaseDue(); supplyDay();
+  leaseDue(); supplyDay(); landersDay();
   { const ss=sciStaffMonthly(); if(ss>0) state.science=(state.science||0)+perDay(ss); } /* spine step 8: the Science Division produces science directly */
   // Gate 3 support is an expense-side daily offset, never an upfront cash
   // grant. Applying it here—before the daily insolvency check—makes its 90-day

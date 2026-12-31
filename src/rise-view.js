@@ -25,7 +25,7 @@ function riseOrder(s,t0,byHand){
   s.lift=t0; groundLanders().push(L); if(!byHand) log('note',`${s.name} is to lift off from ${groundName(s.body)} on ${ownDate(t0)}.`); return L;
 }
 /* It is off the ground: what stands there now is the lower half. */
-function riseLeft(L){ const s=groundStanding(L.rise.low); if(!s||s.gone) return; s.gone=true; s.stays=false; for(const k of ['crew','lift','up']) delete s[k]; log('note',`${L.name} has lifted off from ${groundName(L.body)}.`); }
+function riseLeft(L){ const s=groundStanding(L.rise.low); if(!s||s.gone) return; findUpTo(s,s.lift||ocNow()); s.gone=true; s.stays=false; for(const k of ['crew','lift','up']) delete s[k]; log('note',`${L.name} has lifted off from ${groundName(L.body)}.`); }
 /* Back with the ship. */
 function riseMet(L,byHand){
   const s=groundStanding(L.rise.low), rec=moonFlights().find(f=>f.id===L.rec); riseLeft(L); if(s) s.back=true; if(rec&&!L.crew&&landerFacts(L.design,1).ladder){ const P=moonOf(rec); if(!(P.soil||(P.soil=[])).includes(L.body)) P.soil.push(L.body); } state.landers=groundLanders().filter(q=>q!==L); log('ok',`${L.name} is back with ${L.ship}${L.crew?', and the crew is aboard':''}${byHand?', flown by hand':''}.`); recordEvent('flight','ok',`${L.name} came back to ${L.ship} from ${groundName(L.body)}.`,L.crew?[aboutPerson(L.crew.id)]:undefined);

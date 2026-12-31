@@ -64,10 +64,10 @@ function firstSignalHTML(){
 }
 function worldBodyHTML(id){
   if(id==='sun'){ const far=missionById('oort_precursor'); return firstSignalHTML()+(far?`<h3>Beyond the planets</h3>${planJobHTML(missionPlan(far))}`:''); }
-  const b=BODIES.find(x=>x.id===id); if(!b) return ''; const P=bodyPlan(id), row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, out=[conjunctionHTML(id)], mine=bodyFirsts(id), them=rivalsAtBody(id);
+  const b=BODIES.find(x=>x.id===id); if(!b) return ''; const P=bodyPlan(id), row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, out=[conjunctionHTML(id)], mine=bodyFirsts(id), them=rivalsAtBody(id), stand=(state.landed||[]).filter(q=>q.body===id).length; if(stand&&!mine.length) mine.push(stand===1?'a lander of your own':`${stand} landers of your own`);
   if(id!=='earth'){
     out.push('<h3>Who has been here</h3>',mine.length||them.length?(mine.length?row('You',esc(mine.join(', '))):'')+them.map(h=>row(`<i class="wv-dot" style="background:${h.rival.color}"></i>${esc(h.rival.name)}`,`${esc(h.name)}, ${h.year}`)).join(''):'<p class="dim">Nobody yet.</p>');
-    if(b.legs.length) out.push(`<details data-fold="legs"><summary>Speed needed, step by step</summary>${b.legs.map(l=>row(esc(l.label),`${fI(l.dv)} m/s`)).join('')}<p class="dim">From the ground, there and back. Each step is a burn of its own.</p></details>`);
+    out.push(findWorldHTML(id)); if(b.legs.length) out.push(`<details data-fold="legs"><summary>Speed needed, step by step</summary>${b.legs.map(l=>row(esc(l.label),`${fI(l.dv)} m/s`)).join('')}<p class="dim">From the ground, there and back. Each step is a burn of its own.</p></details>`);
     const c=nextConjunction(id); if(c&&!c.inBlackout) out.push(row('Next behind the Sun',`in ${Math.max(1,Math.round(c.daysToNext/30))} months`)); /* no radio then */
     const r=P.routes.isru; if(r) out.push(row('Fuel made there',!r.known?'needs research':r.site?r.online?`${r.tons.toFixed(1)} t ready`:`needs a working ${esc(facilityById(r.site).name)}`:'yes'));
   } else {

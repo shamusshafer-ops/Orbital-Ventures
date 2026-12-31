@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v140
+
+OV-X7f, science and records from standing landers. One in `landed` keeps `worth` (all it can still learn there, fixed at the first look), `sci` (what it sent home) and `seen` (the second up to which that was counted). `standing` holds the records: id -> {abs, name, body}.
+
 ## v139
 
 OV-X7d, heat, cold and pressure. One that stands in `landed` keeps `sec` (the second it landed) and, after a hard landing, `hurt`. How warm and how worn it is follows from those and is not stored. One from an older save has no `sec`: it keeps the end it was given, and its panel shows no wear.
