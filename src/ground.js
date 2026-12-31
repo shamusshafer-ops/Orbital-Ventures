@@ -181,14 +181,4 @@ function groundSpent(K,X){ const all=K.ve*Math.log((K.dry+K.gear+K.fuel)/(K.dry+
 /* --- how it is down there --- */
 /* Degrees C under a high Sun and in the dark, bar. Where there is thick air, the same everywhere. */
 const GROUND_HEAT={moon:[120,-170,0],mercury:[430,-180,0],venus:[465,465,92],mars:[5,-95,.006],belt:[-40,-140,0],pluto:[-223,-233,0],io:[-143,-183,0],europa:[-141,-220,0],ganymede:[-117,-190,0],callisto:[-108,-190,0],titan:[-179,-179,1.5],rhea:[-174,-220,0],iapetus:[-143,-173,0],titania:[-184,-210,0],oberon:[-184,-210,0],triton:[-235,-237,0],charon:[-220,-250,0]};
-const GROUND_HOT=130, GROUND_WARM=-20, GROUND_COOK=900, GROUND_CHILL=.012; // C a lander bears for good; C its inside must stay above; degree-hours it lasts above 50 C when it is hotter than that; kWh a day for each degree of heating
-function groundTemp(b,site,t){ const [day,night]=GROUND_HEAT[b], sun=Math.sin(groundSun(b,site,t)*Math.PI/180); return sun<=0?night:Math.max(night,(day+273)*Math.pow(sun,.25)-273); }
-/* How long it works there from second t on: {temp, bar, hours: Infinity when nothing stops it, why}. It is stepped through its days and nights: the Sun, the cold, its batteries. */
-function groundLife(b,site,t,design){
-  const B=landerStay(design||ROBOT_STOCK), P=GROUND_HEAT[b][2], own=(design||ROBOT_STOCK).parts.reduce((n,p)=>n+(/^(rtg|reactor)$/.test(p.def)?(landerPart(design||ROBOT_STOCK,p.def)||{}).gen||0:0)*p.n,0), sunny=Math.max(0,B.gen-own), far=ocLen(ocLess(worldBody('sun',t),worldBody(b,t)))/WORLD_AU, dim=(b==='venus'?.02:b==='titan'?.1:1)/(far*far), temp=groundTemp(b,site,t); let full=B.stored, hot=0, q=t; const out=(why)=>({temp,bar:P,hours:(q-t)/3600,why});
-  while(q<t+400*OC_DAY){ const dt=q-t<OC_DAY?600:q-t<20*OC_DAY?3600*3:OC_DAY/2, T=groundTemp(b,site,q), up=Math.max(0,Math.sin(groundSun(b,site,q)*Math.PI/180)); if(T>GROUND_HOT||P>10){ hot+=dt/3600*(T-50)*(1+P/92)/GROUND_COOK; if(hot>=1) return out(P>10?'the heat and the pressure':'the heat'); } const chill=Math.max(0,GROUND_WARM-T)*GROUND_CHILL; full=Math.min(B.stored,full+(own+sunny*dim*Math.min(1,up*2)-B.use-chill)*dt/OC_DAY); if(full<0) return out(chill>B.use*.3?'the cold':'its power running out'); q+=dt; }
-  return {temp,bar:P,hours:Infinity,why:''};
-}
-/* The same for a crew: their air, water and power count too. The cabin is stocked for two. */
-function groundStay(b,site,t,design,seats){ const L=groundLife(b,site,t,design); if(!seats) return L; const B=landerStay(design), h=Math.min(B.most,...Object.values(B.lasts).map(d=>d*2/Math.max(2,seats)))*24; return h<L.hours?Object.assign(L,{hours:h,why:'their supplies running out'}):L; }
-const groundLasts=h=>h===Infinity?'years':h<3?`${Math.round(h*60)} minutes`:h<48?`${Math.round(h)} hours`:h<24*90?`${fI(Math.round(h/24))} days`:`${fI(Math.round(h/24/30))} months`;
+/* How long a lander bears it: endure.js. */

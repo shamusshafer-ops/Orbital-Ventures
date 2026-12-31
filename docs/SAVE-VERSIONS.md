@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v139
+
+OV-X7d, heat, cold and pressure. One that stands in `landed` keeps `sec` (the second it landed) and, after a hard landing, `hurt`. How warm and how worn it is follows from those and is not stored. One from an older save has no `sec`: it keeps the end it was given, and its panel shows no wear.
+
 ## v138
 
 OV-X7e, step 4. Nothing new is stored. The Moon, Mars and Mercury have their measured heights, so a lander that stands there is put on the ground as it is now when a save is loaded (`groundSettle`).

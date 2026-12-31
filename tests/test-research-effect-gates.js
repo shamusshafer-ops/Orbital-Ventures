@@ -21,7 +21,7 @@ function check(name, cond){ if(cond){ pass++; } else { fail++; console.log('FAIL
   check('every allowlisted id is a RESEARCH node that still exists and is still empty', stale.length===0);
   if(stale.length) console.log('   stale allowlist entries (node missing, or no longer empty):', stale.join(', '));
 
-  check('the allowlist currently documents exactly 17 nodes (the 2026-08-04 audit count, and the three jet packs)', allowIds.length===17);
+  check('the allowlist currently documents exactly 20 nodes (the 2026-08-04 audit count, the three jet packs, and the three projects of OV-X7d)', allowIds.length===20);
 }
 
 // ---------- every reason string is real, not a rubber-stamp ----------

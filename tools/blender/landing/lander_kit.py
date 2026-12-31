@@ -154,6 +154,32 @@ part('minirover'); box((.06, 0, 0), (.1, .7, .5), 'silver', bev=.01); box((.2, 0
 for y in (-.29, .29):
     for z in (-.17, .02, .21): lathe([(0, -.045), (.075, -.045), (.075, .045), (0, .045)], (.22, y, z), (0, 1, 0), 'black', 14)
 part('spectro'); box((.10, 0, 0), (.2, .3, .22), 'foil', bev=.02); rod((.2, 0, 0), (.36, 0, -.06), .05, 'white'); rod((.36, 0, -.06), (.40, 0, -.075), .06, 'black'); rod((.1, .1, .1), (.1, .1, .5), .012, 'silver', 6); ball((.1, .1, .52), .03, 'white', n=8)
+# --- against heat, cold and pressure (OV-X7d) ---
+part('foil_wrap'); random.seed(5)                                         # a quilt of crinkled foil, tied down at the seams
+N_ = 9; gx = [[(.045+random.uniform(-.014, .014)*(0 < i < N_ and 0 < j < N_)+.022*math.sin(math.pi*((i*3/N_) % 1))*math.sin(math.pi*((j*2/N_) % 1)), -.33+.66*i/N_, -.28+.56*j/N_) for j in range(N_+1)] for i in range(N_+1)]
+raw([q_ for r_ in gx for q_ in r_], [(i*(N_+1)+j, (i+1)*(N_+1)+j, (i+1)*(N_+1)+j+1, i*(N_+1)+j+1) for i in range(N_) for j in range(N_)], 'foil'); box((.02, 0, 0), (.04, .66, .56), 'foil', bev=.01)
+for y in (-.33, -.11, .11, .33): rod((.05, y, -.28), (.05, y, .28), .008, 'silver', 6)
+for y in (-.22, 0, .22):
+    for z in (-.14, .14): lathe([(0, .012), (.018, .008), (.022, 0)], (.055, y, z), (1, 0, 0), 'silver', 10)
+part('packing'); hull([(x, s*(.34-x*.3), z*(.29-x*.3)) for x in (0, .15) for s in (-1, 1) for z in (-1, 1)], 'white', .02); box((.155, 0, 0), (.012, .5, .4), 'grey', bev=.004)
+for y in (-.2, 0, .2): box((.165, y, 0), (.012, .15, .34), 'silver', bev=.004)
+for y in (-.24, .24):
+    for z in (-.19, .19): rod((.15, y, z), (.175, y, z), .016, 'black', 8)
+part('pellets'); box((.02, 0, 0), (.04, .26, .26), 'grey', bev=.01)
+for y in (-.065, .065):
+    for z in (-.065, .065): lathe([(0, .085), (.03, .08), (.042, .06), (.042, 0), (.05, 0)], (.04, y, z), (1, 0, 0), 'amber', 16); lathe([(.043, .02), (.047, .03), (.043, .04)], (.04, y, z), (1, 0, 0), 'silver', 16)
+part('radiator'); box((.17, 0, 0), (.02, .66, .54), 'white', bev=.006); [box((.186, -.27+.09*i, 0), (.016, .012, .52), 'silver', bev=0) for i in range(7)]
+for z in (-.19, .19): rod((.15, -.31, z), (.15, .31, z), .014, 'silver', 8); [rod((0, y, z), (.16, y, z), .016, 'grey', 8) for y in (-.22, .22)]
+rod((.15, .31, -.19), (.15, .31, .19), .014, 'silver', 8)
+part('salt_block'); box((.12, 0, 0), (.24, .36, .34), 'silver', bev=.035); [box((.245, y, 0), (.018, .02, .26), 'grey', bev=0) for y in (-.12, -.06, 0, .06, .12)]; lathe([(0, .04), (.03, .04), (.03, 0), (.045, 0)], (.12, 0, .17), (0, 0, 1), 'black', 12)
+for s in (-1, 1): box((.03, s*.19, 0), (.06, .04, .24), 'grey', bev=.008)
+part('deep_shell'); ball((.48, 0, 0), .46, 'silver', n=32); lathe([(.462, -.04), (.50, -.035), (.50, .035), (.462, .04)], (.48, 0, 0), (0, 0, 1), 'silver', 36)
+for i in range(16): a_ = math.radians(22.5*i); rod((.48+.482*math.cos(a_), .482*math.sin(a_), -.055), (.48+.482*math.cos(a_), .482*math.sin(a_), .055), .013, 'black', 6)
+lathe([(.10, -.01), (.14, .0), (.14, .035), (.10, .045)], (.83, 0, .29), (.77, 0, .64), 'grey', 24); lathe([(0, .02), (.10, .02)], (.83, 0, .29), (.77, 0, .64), 'glass', 24)
+for s in (-1, 1): rod((0, s*.34, -.3), (.36, s*.3, -.27), .035, 'grey'); rod((0, s*.34, .3), (.36, s*.3, .27), .035, 'grey')
+part('cooler'); box((.06, 0, -.19), (.12, .44, .14), 'grey', bev=.015); lathe([(0, -.20), (.12, -.19), (.14, -.15), (.14, .05), (.12, .09), (.07, .10), (.07, .2), (0, .21)], (.2, -.06, .02), (0, 0, 1), 'silver', 26)
+for i in range(6): lathe([(.14, -.006), (.185, -.006), (.185, .006), (.14, .006)], (.2, -.06, -.12+i*.032), (0, 0, 1), 'nozzle', 26)
+rod((.2, .06, .1), (.2, .18, .1), .018, 'foil', 8); rod((.2, .18, .1), (.2, .18, -.14), .018, 'foil', 8); rod((.2, .18, -.14), (.05, .18, -.19), .018, 'foil', 8); lathe([(0, 0), (.04, 0), (.045, .02), (.045, .06), (0, .07)], (.2, -.06, .23), (0, 0, 1), 'black', 16)
 # --- export with lander.py's own packer, then a picture of each ---
 exec(cut('bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); names', 'json.dump(out')); json.dump(out, open(os.path.join(OUT, 'lander-kit.json'), 'w'), separators=(',', ':')); print('TRIS', total, {k: sum(g[1] for g in v['g'])//3 for k, v in out['parts'].items()})
 R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = "--no-denoise" not in sys.argv
