@@ -128,12 +128,12 @@ function groundDip(b,K,S,far){
 }
 /* From an orbit (orb(t): where the ship is) to a place: {site, burns, cost: {turn, drop, brake}, all, left, start, land, W, out, miss} or {site, bad}. */
 function groundPlan(b,K,ship,now,site,wait){
-  if(!groundRough(b)) return groundPlan_(b,K,ship,now,site,wait,0); const high=groundHigh(b,site); let O=null; for(const over of [0,250,800]){ O=groundPlan_(b,K,ship,now,site,wait,high+over); if(O.bad||!groundHills(O)) break; } return O; /* hills in the way: stop higher up, and come down from there */
+  if(!groundRough(b)) return groundPlan_(b,K,ship,now,site,wait,0); const high=groundHigh(b,site); let O=null; for(const over of [0,250,800,1700]){ O=groundPlan_(b,K,ship,now,site,wait,high+over); if(O.bad||!groundHills(O)) break; } return O; /* hills in the way: stop higher up, and come down from there */
 }
 const groundHills=W=>!!W.out&&W.out.grade==='crash'&&!W.dry&&/into the ground|too fast/.test(W.out.why||'');
 /* For one that comes down wherever it is: how high the ground will be there. It is written down in `from`, and the way that belongs to it comes back. */
 function groundBase(b,K,from,burns){
-  if(!groundRough(b)) return groundFly(b,K,from,burns); let W=null; for(const over of [0,250,800]){ from.base=over; for(let i=0;i<4;i++){ W=groundFly(b,K,from,burns); if(!W.out||!W.out.at||!groundHills(W)) return W; const base=groundHigh(b,W.out.at)+over; if(Math.abs(base-from.base)<5) break; from.base=base; } } return W; /* another height is another place, so the first that works is good */
+  if(!groundRough(b)) return groundFly(b,K,from,burns); let W=null; for(const over of [0,250,800,1700]){ from.base=over; for(let i=0;i<4;i++){ W=groundFly(b,K,from,burns); if(!W.out||!W.out.at||!groundHills(W)) return W; const base=groundHigh(b,W.out.at)+over; if(Math.abs(base-from.base)<5) break; from.base=base; } } return W; /* another height is another place, so the first that works is good */
 }
 function groundPlan_(b,K,ship,now,site,wait,base){
   const s0=ship(now), orb=t=>moonOn({t:now,b,p:s0.p,v:s0.v},t); /* on its own it keeps the orbit it left the ship in */

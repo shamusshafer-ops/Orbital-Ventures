@@ -98,10 +98,6 @@ function marsLanderInfo(x,t){
 }
 
 /* --- the picture --- */
-/* As the ground of the Moon, with its own photograph (10 km to a dot), few and worn craters, and wind-blown sand. */
-const MARS_GROUND=MOON_GROUND.replace('vec3 ground(vec2 uv){',`float soft_(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); float s=0.; for(int k=0;k<8;k++){ vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1)); vec3 w=mix(1.-f,f,o); s+=w.x*w.y*w.z*h3(mod(i+o,1024.)).x; } return s-.5; }
-vec3 ground(vec2 uv){`).replace('(i<2?.5:.8)*dents(','(i<2?.10:i>7?.80:.22)*dents(').replace('n=normalize(n-.42*',`{ float q=9.; for(int i=0;i<9;i++){ float k=smoothstep(.5,.12,w/q); if(k>0.) tone+=k*(i>4?.26:.16)*soft_(vP/q+float(i)*3.7); q*=.31; } }
- n=normalize(n-.42*`).replace('log2(w/2.7','log2(w/10.4').replace('return c*(','c*=vec3(1.14,1.02,.86); return c*(');
 /* Its thin, dusty air: a pale edge from outside, a sky the colour of sand from below. */
 function marsSky(){
   const o=new THREE.Mesh(new THREE.SphereGeometry(MARS_R/1000+60,160,96),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,uniforms:{uSun:{value:new THREE.Vector3(1,0,0)},uMid:{value:new THREE.Vector3()},uK:{value:1}},vertexShader:'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
