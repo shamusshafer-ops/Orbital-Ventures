@@ -102,9 +102,10 @@ function ownOrder(id,way,more){
 /* --- what happens to it --- */
 /* Each day: a crew that stays goes home while it still can. True when the clock should stop. */
 function ownDay(){
+  if(goalDay()) return true;
   for(const rec of moonFlights().filter(isOwn)){ const P=moonOf(rec); if(!P.open||!P.own.airEnd||P.live||moonHolds(rec)||P.short||!moonDid(P,'stop')) continue; if(farOf(P)){ if(ownFarDay(rec)) return true; continue; } if(P.own.airEnd-ocNow()>OWN_LAST*OC_DAY) continue; if(P.fuel>=700&&ownOrder(rec.id,'back',0)){ ownTell(rec,'The crew starts for home',`The air is running low, so ${esc(rec.name)} goes home while it still can.`); return true; } if(!P.told){ P.told=true; ownTell(rec,'The air is running out',`${esc(rec.name)} has air for ${Math.max(0,Math.floor((P.own.airEnd-ocNow())/OC_DAY))} more days, and no way home.`); return true; } } return false;
 }
-function ownTell(rec,title,text,gone){ try{ stopTimeAuto(); }catch(e){} log(gone==='bad'?'bad':'note',`${rec.name}: ${title.charAt(0).toLowerCase()+title.slice(1)}. ${String(text).replace(/<[^>]*>/g,'')}`); if(!animEnabled||modalOpen()) return; showModal(`<h2>${esc(rec.name)}: ${title.charAt(0).toLowerCase()+title.slice(1)}</h2><p>${text}</p><div class="orb-row">${gone?'':`<button class="btn launch" type="button" data-first onclick="moonGoTo('${esc(rec.id)}')">Go to it</button>`}<button class="btn ghost" type="button" onclick="hideModal()">${gone?'Close':'Later'}</button></div>`); }
+function ownTell(rec,title,text,gone,page){ try{ stopTimeAuto(); }catch(e){} log(gone==='bad'?'bad':'note',`${rec.name}: ${title.charAt(0).toLowerCase()+title.slice(1)}. ${String(text).replace(/<[^>]*>/g,'')}`); if(!animEnabled||modalOpen()) return; if(page) return page(); /* a goal was reached: its page says it better */ showModal(`<h2>${esc(rec.name)}: ${title.charAt(0).toLowerCase()+title.slice(1)}</h2><p>${text}</p><div class="orb-row">${gone?'':`<button class="btn launch" type="button" data-first onclick="moonGoTo('${esc(rec.id)}')">Go to it</button>`}<button class="btn ghost" type="button" onclick="hideModal()">${gone?'Close':'Later'}</button></div>`); }
 /* Its moment has come: home, a fault, or the end. Called by pumpFlightArrivals. */
 function ownReaches(rec){
   const P=moonOf(rec), now=ocNow(), o=rec.ctx.outcome||{}, stop=P.stop!=null&&P.stop<=now&&P.stop<=P.home; if(!ownCraft(rec)){ completeFlight(rec); return; } ownKeep(rec); if(stop&&P.bad&&!P.short&&o.certain!=='flown') return ownFault(rec); if(!stop) return ownHome(rec);
@@ -119,8 +120,8 @@ function ownFault(rec){
 /* Down through the air of the Earth. */
 function ownHome(rec){
   if(moonOf(rec).what.hit) return wayHit(rec);
-  const a=ownCraft(rec), P=moonOf(rec), from=farName(P), doom=ownDoom(a,farOf(P)&&P.what.trip.back?P.what.trip:null), shield=ownShield(a); if(doom) return ownLost(rec,doom.story,'return'); ownPutDown(rec); completeFlight(rec); a.bodyId='earth'; a.path=null; const name=a.name, crew=a.crewId; returnOrbitAsset(a.id);
-  recordEvent('flight',shield?'ok':'note',shield?`${name} came home from ${from}.`:`${name} came back from ${from} and burned up in the air.`,[aboutPerson(crew)]); ownTell(rec,shield?'It is home':'It has burned up',shield?`${esc(name)} came down on ${dayToDate(absDay())}${crew?', and the crew is well':''}.`:`${esc(name)} came back into the air without a heat shield, as was known.`,'ok');
+  const a=ownCraft(rec), P=moonOf(rec), from=farName(P), doom=ownDoom(a,farOf(P)&&P.what.trip.back?P.what.trip:null), shield=ownShield(a); if(doom) return ownLost(rec,doom.story,'return'); const goal=shield?goalCheck(rec,true):null, dose=goalDose(P.to); ownPutDown(rec); completeFlight(rec); a.bodyId='earth'; a.path=null; const name=a.name, crew=a.crewId; if(dose&&(moonDid(P,'stop')||moonDid(P,'pass'))) a.resources.deep=dose; returnOrbitAsset(a.id);
+  recordEvent('flight',shield?'ok':'note',shield?`${name} came home from ${from}.`:`${name} came back from ${from} and burned up in the air.`,[aboutPerson(crew)]); ownTell(rec,shield?'It is home':'It has burned up',shield?`${esc(name)} came down on ${dayToDate(absDay())}${crew?', and the crew is well':''}.`:`${esc(name)} came back into the air without a heat shield, as was known.`,'ok',goal);
 }
 /* The map lets go of it. */
 function ownPutDown(rec){ if(worldView&&(moonHolds(rec)||worldView.id==='flight:'+rec.id)) closeWorld(true); }

@@ -8254,6 +8254,25 @@ function completePersistedLaunchPresentation(tx){
 }
 // applies the (possibly anomaly-modified) outcome: money/rep/science, logs, family heritage,
 // the ops ledger, and the flight animation. `ops` carries the in-flight decision's effect.
+/* OV-X6: something is done for the first time, by a mission or by a ship of your own (goals.js). The one writer of state.completed. Returns the page that celebrates it. */
+function firstReached(m,payout,rep,pendingCelebration){
+  state.completed[m.id]=true;
+  (state.firstDates=state.firstDates||{})[m.id]=absMonth(); // chronicle: when each first happened
+  fulfillSpecialIfMatch(m.id); // special contract bonus on a matching first
+  fulfillMandateIfMatch(m.id); // mandate bonus if this was the mandated mission, in time
+  creditFeats(m); // CE1(b): beating a rival to its goal blunts that rival's momentum
+  state.history=state.history||{}; state.history[m.id]=state.year; // #18: record the year for the Home timeline
+  if(m.pgm && state.pgmRoyalty<4.5){ state.pgmRoyalty=4.5; log('ok','Platinum-group royalties established — the Belt claim now pays +$4.5M/mo in standing income.'); }
+  if(m.id==='first_sat' && !state.won){ state.won=true; pendingCelebration=victory; }
+  // KSP-style milestone fanfare for every OTHER first (epoch victories keep their own modals)
+  if(!pendingCelebration){ const _pm=payout,_pr=rep; pendingCelebration=()=>showMilestoneModal(m,_pm,_pr); }
+  if(m.id==='endurance' && !state.wonM2){ state.wonM2=true; pendingCelebration=victoryM2; }
+  if(m.id==='luna_orbit' && !state.wonM3a){ state.wonM3a=true; pendingCelebration=victoryM3a; }
+  if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=()=>victoryM3aii(m); }
+  if(m.id==='mars_orbit' && !state.wonM3b){ state.wonM3b=true; pendingCelebration=()=>victoryM3b(m); }
+  checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
+  return pendingCelebration;
+}
 function finalizeLaunch(ctx, ops){
   ops=ops||{};
   const tx=state.launchTxn&&state.launchTxn.missionId===ctx.m.id&&(!ctx.transactionId||state.launchTxn.id===ctx.transactionId)?state.launchTxn:null;
@@ -8263,6 +8282,7 @@ function finalizeLaunch(ctx, ops){
   }
   if(tx&&tx.applied.outcome) return false;
   let {m,v,sim,windowQuality,flightExpense,routine,crewed,outcome}=ctx;
+  if(!routine&&!m.proc&&state.completed[m.id]) routine=ctx.routine=true; // OV-X6: a ship of your own was there first, and a goal pays once
   if(ops.outcomeOverride && ops.outcomeOverride!==outcome.kind)
     outcome=Object.assign({},outcome,{kind:ops.outcomeOverride, story:(ops.story||ops.log||outcome.story)});
   { const o=capsuleReturns(ctx,m,outcome,ops,true); if(o!==outcome) ctx.outcome=outcome=o; } // OV-P4b: a capsule that cannot leave orbit
@@ -8364,21 +8384,7 @@ function finalizeLaunch(ctx, ops){
       if(isru && state.research[isru.research] && (!isru.site||ctx.localFuel) && !state.wonM3bii && !pendingCelebration){ state.wonM3bii=true; pendingCelebration=()=>victoryM3bii('isru'); }
     }
     if(!routine && !m.proc){ // E1.3: a procedural contract is neither an authored "first" nor a routine reflight — no firsts/milestone tracking, see below
-      state.completed[m.id]=true;
-      (state.firstDates=state.firstDates||{})[m.id]=absMonth(); // chronicle: when each first happened
-      fulfillSpecialIfMatch(m.id); // special contract bonus on a matching first
-      fulfillMandateIfMatch(m.id); // mandate bonus if this was the mandated mission, in time
-      creditFeats(m); // CE1(b): beating a rival to its goal blunts that rival's momentum
-      state.history=state.history||{}; state.history[m.id]=state.year; // #18: record the year for the Home timeline
-      if(m.pgm && state.pgmRoyalty<4.5){ state.pgmRoyalty=4.5; log('ok','Platinum-group royalties established — the Belt claim now pays +$4.5M/mo in standing income.'); }
-      if(m.id==='first_sat' && !state.won){ state.won=true; pendingCelebration=victory; }
-      // KSP-style milestone fanfare for every OTHER first (epoch victories keep their own modals)
-      if(!pendingCelebration){ const _pm=payout,_pr=rep; pendingCelebration=()=>showMilestoneModal(m,_pm,_pr); }
-      if(m.id==='endurance' && !state.wonM2){ state.wonM2=true; pendingCelebration=victoryM2; }
-      if(m.id==='luna_orbit' && !state.wonM3a){ state.wonM3a=true; pendingCelebration=victoryM3a; }
-      if(m.id==='luna_landing' && !state.wonM3aii){ state.wonM3aii=true; pendingCelebration=()=>victoryM3aii(m); }
-      if(m.id==='mars_orbit' && !state.wonM3b){ state.wonM3b=true; pendingCelebration=()=>victoryM3b(m); }
-      checkPrograms(); // program bonuses + ambition capstone + next-objective nudge
+      pendingCelebration=firstReached(m,payout,rep,pendingCelebration);
     }
     if(m.proc) state.contractOffers=(state.contractOffers||[]).filter(o=>o.id!==m.id); // E1.3: one-shot — consumed on success, not reflown
     if(m.proc&&!m.free) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives

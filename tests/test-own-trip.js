@@ -24,10 +24,10 @@ check('no way home by the menu',!returnOrbitAsset(a.id).ok&&!relocateOrbitAsset(
 run(a,20,()=>moonDid(P,'go')); check('it has left',moonDid(P,'go')); check('the tanks and the plan agree',Math.abs(ocLeft(a)-P.fuel)<.5&&a.resources.rendezvousDv===60,[ocLeft(a),P.fuel,a.resources]); check('the clock did not run off',a.resources.air>40);
 { const keep=JSON.parse(JSON.stringify(state.activeFlights)); state.activeFlights=keep; rehydrateFlights(); check('it lives through a save',state.activeFlights.length===1&&ownTrip(a)); r={ok:true,rec:state.activeFlights[0]}; P=moonOf(r.rec); }
 run(a,20,()=>moonDid(P,'stop')); { const s=moonLegAt(P,ocNow()); check('it goes round the Moon',s.b==='moon'&&moonShape(s).far<MOON_R+4e5); } const days=run(a,30); check('and is home',!orbitAssetById(a.id)&&!r.rec.over&&!ownTrip(a)&&!isCrewDeployed(who)&&!!staffRecord(who),days); check('and it is written down',said(/it is home/)&&astronautFlights(who).length===1&&(state.annals||[]).some(e=>/came home from the Moon/.test(e.msg)));
-check('nobody pays for it',state.rep===rep0&&state.money<=money&&!state.completed.luna_orbit); check('all is in order',sound()===null,sound());
+check('it is the first round the Moon, and is paid as that (OV-X6)',state.rep>rep0&&state.money>money&&state.completed.luna_orbit===true); const rep1=state.rep; check('all is in order',sound()===null,sound());
 
 /* round and home; a pod burns up */
-a=ship({crew:false}); check('it says that it burns up',/burns up/.test(ownOffer(a,'round',{}).warn)); r=go(a,'round',{soon:true}); check('leaving soon',r.ok,r.why); run(a,40); check('it burned up, and that is no loss',!orbitAssetById(a.id)&&said(/burned up/)&&state.rep===rep0,[state.rep,rep0]);
+a=ship({crew:false}); check('it says that it burns up',/burns up/.test(ownOffer(a,'round',{}).warn)); r=go(a,'round',{soon:true}); check('leaving soon',r.ok,r.why); run(a,40); check('it burned up, and that is no loss',!orbitAssetById(a.id)&&said(/burned up/)&&state.rep===rep1&&!state.completed.luna_flyby,[state.rep,rep1]);
 
 /* staying, and coming home when the air runs low */
 setUp(); a=ship({air:60}); r=go(a,'stay'); P=moonOf(r.rec); run(a,30,()=>moonDid(P,'stop')); check('it stays',P.open===true&&moonNext(r.rec)===null&&P.home-ocNow()>1e9); check('it is not among the arrivals',!outlinerItems().some(i=>/en route/.test(i.label))); { const c=ownChoices(r.rec,2); check('it may stay or come home',c.map(x=>x.way).join()==='stay,back'&&!c[1].bad&&c[1].home>ocNow()+5*OC_DAY,c.map(x=>x.bad)); }

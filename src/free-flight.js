@@ -4,7 +4,7 @@
    that leaves the ship up. What rides on the rocket is the job's payload: for a crew, the capsule and supplies come on top of it (lifeSupport).
    free.go is the engine stage that goes up with the ship: {eng, prop, fill}, or null. `prop` is what its tanks hold, and so how big it is; `fill` is what is in them at launch, missing when full (OV-X2c). It is dropped by nobody: in orbit it IS the ship's engine.
    What the ship has left is kept with the craft: resources {fuel, dry, ve, tank, seats, air}: tonnes, tonnes, m/s of its exhaust, tonnes it can hold, people, days of air. */
-const FREE_POD=.8, FREE_DAYS=[1,1500], FREE_PROP=[.5,250], FREE_JETS=60, FREE_OWN=500; // t of an empty ship, days of air, t of propellant, m/s of its small jets beside a stage, and of its own small engine without one
+const FREE_POD=.8, FREE_DAYS=[1,4000], FREE_PROP=[.5,250], FREE_JETS=60, FREE_OWN=500; // t of an empty ship, days of air, t of propellant, m/s of its small jets beside a stage, and of its own small engine without one
 const isFree=m=>!!(m&&m.free);
 /* The stage that rides on top, for the pictures and the cover: the transfer stage of a mission or that of your own ship. `s` is an order; without one, the bench. */
 const rideStage=(m,s)=>!m?null:m.free?m.free.go||null:m.profile&&(m.modules||[]).includes('transfer')?(s||state).transfer||null:null;
@@ -91,4 +91,4 @@ function freeDay(){
   }
 }
 /* A crew that comes home from its own ship: the days it was up count, as after any flight. */
-function freeHome(a){ const R=a.resources; if(!a.crewId||R.air==null) return; applyCrewDose({id:R.deep?'luna_orbit':'crew_orbit',crew:R.seats||1,days:R.spent||0},a.crewId); logAstronautFlight(a.crewId,a.name,'success'); }
+function freeHome(a){ const R=a.resources; if(!a.crewId||R.air==null) return; const as=typeof R.deep==='string'&&MISSIONS.find(x=>x.id===R.deep); applyCrewDose(as?Object.assign({},as,{crew:R.seats||1,days:R.spent||0}):{id:R.deep?'luna_orbit':'crew_orbit',crew:R.seats||1,days:R.spent||0},a.crewId); logAstronautFlight(a.crewId,a.name,'success'); }
