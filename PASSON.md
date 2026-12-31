@@ -22,7 +22,13 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 
 "Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. OV-X2c (refuelling in orbit from a tanker, by docking) and OV-P4d-3 (space walks) are ticked off by the owner (2026-12-30). The owner moved the space walks up to go with X2c, on a line first, and free flight as research in three steps. OV-W11a (the old Solar System page's work moved to the world map, `src/world-plan.js`) is built and on `main`, tried by the owner on `Orbital-Ventures-Map-1971.html`. OV-W11b (the old page removed, about 2,900 lines) is built; the owner is to try `Orbital-Ventures-One-Map-1971.html`. X3 (by hand to Ceres, Jupiter and Saturn) is ticked off (2026-12-30). X4a (Mercury, Venus, Uranus, Neptune, Pluto) is ticked off (2026-12-30). X4b and the planner are built.
 
-- **Newest, waiting for the owner to try (2026-12-31):** landing anywhere (OV-X7a, `src/ground.js`, `src/ground-view.js`). A ship of your own carries a robot lander (hangar, Payload, *Lander*); in orbit round a solid world its panel has *Land the lander*. Then up again (OV-X7b, `src/rise.js`, `src/rise-view.js`, branch `ov-x7b-up-again`): *A lander for the crew*, or a robot with an upper half; once down, its panel has *Lift off*. Then real ground (OV-X7e, `src/relief.js`, `src/touch.js`, branch `ov-x7e-real-ground`): the Moon is committed; the other sixteen worlds are built the same way. Next: step 3 (how rough each place is, in the list) and the real maps, then X7c, the landing goals. The owner wants heat and cold answered on the bench and in research later (X7d).
+- **Newest, on `main` since 2026-12-31, for the owner to play:**
+  - landing anywhere (OV-X7a, `src/ground.js`, `src/ground-view.js`): a ship of your own carries a lander (hangar, Payload, *Lander*); in orbit round a solid world its panel has *Land the lander*;
+  - up again (OV-X7b, `src/rise.js`, `src/rise-view.js`): *A lander for the crew*, or a robot with an upper half; once down, its panel has *Lift off*;
+  - real ground on all seventeen worlds (OV-X7e, `src/relief.js`, `src/touch.js`) and the choice of the exact spot (`src/spot.js`);
+  - landing goals (OV-X7c, `src/goals.js`);
+  - Codex's rocket detail v1 (draft PR #3, left unmerged as its notes ask), with the tip of the escape tower fixed. The owner loves it. Frame rate on a real graphics card was not measured, and Firefox not tried here.
+- **Next:** OV-X7e step 4, real maps. `planetarymaps.usgs.gov` was still refused on 2026-12-31, so the owner must allow it or attach the files. Then OV-X7d, heat and cold on the bench and in research, which he wants to shape himself.
 - **New, waiting for the owner to try:** missions on the same system (OV-X5, `src/job-trip.js`). Test page: `Orbital-Ventures-Missions-1971.html`. And goals, first group (OV-X6, `src/goals.js`): test page `Orbital-Ventures-Goals-1971.html`.
 - **Also waiting:** the trip planner (OV-X9, `src/planner.js`), slingshots (OV-X8a, `src/ways.js`) and the larger moons (OV-X4b, `src/moonlets.js`). Test page: `Orbital-Ventures-Trip-Planner-1971.html`.
 - **Waiting for the owner to look at:** the jet pack on its rack outside the ship: `Orbital-Ventures-New-Suit-1971.html`.
@@ -37,8 +43,6 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- **Also waiting for him:** OV-X7e step 3, the choice of the exact spot (`src/spot.js`), committed on `ov-x7e-real-ground`. Next is step 4, real maps; `planetarymaps.usgs.gov` was still refused on 2026-12-31, so he must allow it or attach the files.
-- **Also waiting for him:** OV-X7c, the landing goals (`src/goals.js`), committed 2026-12-31 on `ov-x7e-real-ground`; and Codex's rocket detail v1 (draft PR #3), all three pieces taken in on `ov-x7e-real-ground`, and he loves it, with one bug of it fixed (the tip of the escape tower). Frame rate on a real graphics card was not measured.
 - Last full run (2026-12-31, with OV-X7c): 312 of 313 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.

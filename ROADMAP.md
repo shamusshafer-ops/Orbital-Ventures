@@ -284,5 +284,6 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-31 | Owner: commit and push X7a, then X7b | X7a is on the branch `ov-x7a-land-anywhere`; X7b is built. The whole crew goes down together, and a crew is refused a place it could not come back from |
 | 2026-12-31 | Owner: real ground on the worlds before the landing goals, with real maps where there are any, and landers that tilt and roll on it | OV-X7e, on the roadmap before X7c; the Moon first, so that he can feel it before the rest |
 | 2026-12-31 | Owner: take in the graphics update Codex left on GitHub (draft PR #3, rocket detail v1) | All three pieces, artwork, live drawing and Blender sources, on a branch of its own on top of OV-X7e |
+| 2026-12-31 | Owner: "that looks really good", everything to `main` | OV-X7a, b, c, OV-X7e steps 1 to 3 and Codex's rocket detail v1 are on `main` |
 | 2026-12-27 | Owner starts OV-W4c, flies the Mars trip and ticks it off | OV-W4c is split in three; OV-W4c-1 is done, OV-W4c-2 (beyond Mars) is next |
 | 2026-12-27 | Owner keeps The Quiet One and The Knock, and wants OV-W4b next | OV-C6.5 and OV-C6.7 are ticked; OV-C6.6, OV-C6.8 and OV-C7.6 are open. OV-W4b-1 is built |
