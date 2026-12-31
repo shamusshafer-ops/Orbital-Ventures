@@ -47,40 +47,47 @@ function groundCraft(f){
   return {dry:Math.round(dry*1000),fuel:Math.round(prop*1000),gear:Math.round(gear*1000),ve:e.isp*G0,thrust:e.thrust*1000,turn:Math.max(2,Math.min(...B.turn)),blind:B.blind,cost:e.cost+.02*f.prop+Math.max(0,landerKit(d,'cost'))+(f.gear?.8:0)+(x?x.cost+.02*f.up.prop+(crew?2.5:.4):0),...(x?{up:{dry:Math.round(top*1000),fuel:Math.round(f.up.prop*1000),gear:0,ve:x.isp*G0,thrust:x.thrust*1000,turn:Math.max(4,Math.min(...B.turn)),blind:0,beta:f.gear?2500:160}}:null)}; /* the slim cover for worlds with air is in the weight */
 }
 const groundMass=(K,S)=>K.dry+S.fuel+(S.gear?K.gear:0), groundDv=(K,S)=>K.ve*Math.log(groundMass(K,S)/(K.dry+(S.gear?K.gear:0)));
-const groundCopy=S=>Object.assign({},S,{p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice()});
+const groundCopy=S=>Object.assign({},S,{p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice()},S.body?{body:JSON.parse(JSON.stringify(S.body))}:null);
 
 /* --- one step --- */
 /* u: {nose: where to point, thr: 0 to 1}. S: {t, p, v, nose, fuel, gear: the shield is on, chute: 0 none, 1 open, thr, over: how it ended}. */
 function groundMove(b,K,S,u,h){
-  if(S.over) return S; const R=groundR(b), mu=moonMu(b), A=groundAir(b), most=K.turn*Math.PI/180*h, c=clampA(ocDot(S.nose,u.nose),-1,1), left=Math.acos(c);
+  if(S.over) return S; if(S.body) return touchMove(b,K,S,u,h); const R=groundR(b), mu=moonMu(b), A=groundAir(b), most=K.turn*Math.PI/180*h, c=clampA(ocDot(S.nose,u.nose),-1,1), left=Math.acos(c);
   if(left<=most+1e-6) S.nose=u.nose.slice(); else { let side=ocMix(u.nose,S.nose,-c); if(ocLen(side)<1e-6) side=ocCross(S.nose,Math.abs(S.nose[2])<.9?[0,0,1]:[1,0,0]); S.nose=ocUnit(ocMix(ocTimes(S.nose,Math.cos(most)),ocUnit(side),Math.sin(most))); }
   let thr=u.thr>0?clampA(u.thr,GROUND_FLOOR,1):0, burn=thr*K.thrust/K.ve*h; if(burn>S.fuel){ thr*=burn>0?S.fuel/burn:0; burn=S.fuel; } const m=groundMass(K,S)-burn/2, p=ocMix(S.p,S.v,h/2), r=ocLen(p); let a=ocTimes(p,-mu/(r*r*r));
   if(thr) a=ocMix(a,S.nose,thr*K.thrust/m);
   if(A&&r-R<A[1]*16){ const w=ocLess(S.v,groundWind(b,p)), v=ocLen(w), rho=A[0]*Math.exp(-Math.max(0,r-R)/A[1]), beta=S.chute?9:S.gear?100:K.beta||160, d=rho*v/2/beta; S.heat=v*v*v*Math.sqrt(rho); if(!S.gear&&S.heat>GROUND_BURNS) return Object.assign(S,{over:{grade:'burned'}}); if(S.chute&&rho*v*v/2>GROUND_TEAR){ S.chute=0; S.torn=true; } a=ocMix(a,w,-(1-Math.exp(-d*h))/h); }
-  S.v=ocMix(S.v,a,h); S.p=ocMix(p,S.v,h/2); S.fuel=Math.max(0,S.fuel-burn); S.thr=thr; S.t+=h; const high=ocLen(S.p)-R; if(high<=0) groundTouch(b,K,S); return S;
+  S.v=ocMix(S.v,a,h); S.p=ocMix(p,S.v,h/2); S.fuel=Math.max(0,S.fuel-burn); S.thr=thr; S.t+=h; const high=ocLen(S.p)-R; if(high<=(groundRough(b)?RELIEF_TOP:0)){ if(S.top&&(ocDot(ocLess(S.v,groundWind(b,S.p)),S.p)>0||groundOver(b,S.p,S.t)>0)) return S; if(touchNow(b,K,S)) groundTouch(b,K,S); } return S;
 }
-/* The feet meet the ground. */
+/* Something of it meets the ground. Too fast, and that is the end of it. If not, touch.js has it from here until it lies still. `top` is an upper half, which has no legs. `wait`: only where it comes down is asked, not how. */
 function groundTouch(b,K,S){
-  const up=ocUnit(S.p), w=ocLess(S.v,groundWind(b,S.p)), down=Math.max(0,-ocDot(w,up)), side=ocLen(ocMix(w,up,-ocDot(w,up))), tilt=Math.acos(clampA(ocDot(S.nose,up),-1,1))*180/Math.PI, x=landerTouch(landerFacts(K.design||ROBOT_STOCK,groundMass(K,S)/1000),null,'plain',down,side,tilt); if(down>12||side>12) x.why='it came down too fast';
-  S.p=ocTimes(up,groundR(b)); S.v=groundWind(b,S.p); S.thr=0; S.over={grade:x.grade,why:x.why||(x.grade==='soft'?'':down>3?'it came down too fast':side>1.5?'it was still moving sideways':'it was tilted too far'),v:Math.round(down*100)/100,h:Math.round(side*100)/100,tilt:Math.round(tilt*10)/10,at:groundUnder(b,S.p,S.t)};
+  const up=ocUnit(S.p), w=ocLess(S.v,groundWind(b,S.p)), down=Math.max(0,-ocDot(w,up)), side=ocLen(ocMix(w,up,-ocDot(w,up))), at=groundUnder(b,S.p,S.t); if(down<TOUCH_FAST&&side<TOUCH_FAST&&!S.top&&!S.wait){ touchBegin(b,K,S); return; }
+  const high=groundHigh(b,at); S.p=ocTimes(up,groundR(b)+high); S.v=groundWind(b,S.p); S.thr=0; S.over={grade:down<TOUCH_FAST&&side<TOUCH_FAST?'soft':'crash',why:S.fuel>0&&side>200?'it flew into the ground':'it came down too fast',v:Math.round(down*100)/100,h:Math.round(side*100)/100,tilt:Math.round(Math.acos(clampA(ocDot(S.nose,up),-1,1))*1800/Math.PI)/10,at,high:Math.round(high*100)/100};
 }
 
 /* --- the autopilot --- */
 /* Braking straight against its motion at throttle k from S: how high it stands still. */
 function groundStops(b,K,S,k){
   const R=groundR(b), mu=moonMu(b), r0=ocLen(S.p), up=ocTimes(S.p,1/r0), wind=groundWind(b,S.p), w=ocLess(S.v,wind), extra=ocLen(ocMix(S.v,up,-ocDot(S.v,up)))-ocLen(ocMix(w,up,-ocDot(w,up))); let h=r0-R, v=ocLen(w), dip=v>.01?Math.asin(clampA(-ocDot(w,up)/v,-1,1)):Math.PI/2, m=groundMass(K,S), T=k*K.thrust, n=0;
-  while(v>2&&n++<900){ const a=T/m, dt=Math.max(.04,Math.min(6,v/a/45)), r=R+h, x=v*Math.cos(dip)+extra, g=mu/(r*r)-x*x/r, was=v; v+=(g*Math.sin(dip)-a)*dt; dip+=g/Math.max(1,was)*Math.cos(dip)*dt; if(dip>Math.PI/2) dip=Math.PI/2; h-=(was+Math.max(0,v))/2*Math.sin(dip)*dt; m-=T/K.ve*dt; if(h<-R*.02-2e4||m<K.dry*.5) return -1e6; if(a<g&&dip>1.5&&v>was) return -1e6; } return h;
+  while(v>2&&n++<900){ const a=T/m, dt=Math.max(.04,Math.min(6,v/a/45)), r=R+h, x=v*Math.cos(dip)+extra, g=mu/(r*r)-x*x/r, was=v; v+=(g*Math.sin(dip)-a)*dt; dip+=g/Math.max(1,was)*Math.cos(dip)*dt; if(dip>Math.PI/2) dip=Math.PI/2; h-=(was+Math.max(0,v))/2*Math.sin(dip)*dt; m-=T/K.ve*dt; if(h<-R*.02-2e4||m<K.dry*.5) return -1e6; if(a<g&&dip>1.5&&v>was) return -1e6; } return h-(S.base||0); /* over the ground it is to land on */
 }
 /* The throttle that makes it stand still `GROUND_STOP` up, or 2 when full is not enough. */
 function groundNeeds(b,K,S,was){ if(was>.1&&was<.97){ /* it changes slowly: look near the last answer first */ let lo=was*.97, hi=was*1.03; if(groundStops(b,K,S,hi)>GROUND_STOP&&groundStops(b,K,S,lo)<=GROUND_STOP){ for(let i=0;i<6;i++){ const m=(lo+hi)/2; if(groundStops(b,K,S,m)>GROUND_STOP) hi=m; else lo=m; } return hi; } }
   if(groundStops(b,K,S,1)<GROUND_STOP) return 2; let lo=GROUND_FLOOR*.5, hi=1; if(groundStops(b,K,S,lo)>GROUND_STOP) return 0; for(let i=0;i<11;i++){ const m=(lo+hi)/2; if(groundStops(b,K,S,m)>GROUND_STOP) hi=m; else lo=m; } return hi; }
 /* A burn in space that is not finished: {t, dv, left}. */
+/* The last 200 m. It looks for the most level spot near by, goes over to it, and comes down slower the lower it is. */
+const GROUND_SEEK=70;
+function groundFinal(b,K,S,A,{up,w,a,g}){
+  if(S.gear||S.chute){ S.gear=false; S.chute=0; } const over=groundOver(b,S.p,S.t); if(!A.pad&&groundRough(b)){ const s=groundUnder(b,S.p,S.t), q=groundLevel(b,s,Math.min(GROUND_SEEK,Math.max(8,over*.7)),2*touchShape(K,S).reach); A.pad={lat:q.lat,lon:q.lon,high:groundHigh(b,q)}; }
+  let go=[0,0,0], far=0, high=over+K.blind; if(A.pad){ high=Math.min(over,ocLen(S.p)-groundR(b)-A.pad.high)+K.blind; const p=ocLess(ocTimes(groundDir(b,A.pad,S.t),ocLen(S.p)),S.p), d=ocMix(p,up,-ocDot(p,up)); far=ocLen(d); if(far>.2&&high>5) go=ocTimes(d,Math.min(6,Math.sqrt(.5*far),far*.22)/far); }
+  const room=far>5?Math.max(.01,high-14-Math.min(20,far*.4)):high, vd=high<2?.7:far>5&&room<1?0:Math.min(Math.sqrt(.7*Math.max(.1,a-g)*room),.12*room+.6)+(far>5?0:.4), fall=-ocDot(w,up), side=ocLess(ocMix(w,up,fall),go), want=ocMix(ocTimes(up,g+clampA((fall-vd)*1.2,-g*.9,a)),side,-.7), lean=high<12?.06:.45, x=ocLen(ocMix(want,up,-ocDot(want,up))), y=Math.max(.05,ocDot(want,up)), k=x>y*lean?y*lean/x:1, nose=ocUnit(ocMix(ocTimes(up,y),ocMix(want,up,-ocDot(want,up)),k)), thr=y/Math.max(.5,ocDot(S.nose,up))/a; return {nose,thr:thr>=GROUND_FLOOR?Math.min(1,thr):fall>vd||ocLen(side)>.8&&fall>-.5?GROUND_FLOOR:0,say:'final'};
+}
 /* What it orders now. A: its memory {burns, lit, need, at}. */
 function groundPilot(b,K,S,A){
-  const R=groundR(b), up=ocUnit(S.p), high=ocLen(S.p)-R+K.blind, w=ocLess(S.v,groundWind(b,S.p)), v=ocLen(w), back=v>.5?ocTimes(w,-1/v):up, a=K.thrust/groundMass(K,S), air=groundAir(b), g=moonMu(b)/Math.pow(ocLen(S.p),2);
+  const R=groundR(b), up=ocUnit(S.p), high=ocLen(S.p)-R-(S.base||0)+K.blind, w=ocLess(S.v,groundWind(b,S.p)), v=ocLen(w), back=v>.5?ocTimes(w,-1/v):up, a=K.thrust/groundMass(K,S), air=groundAir(b), g=moonMu(b)/Math.pow(ocLen(S.p),2);
   const B=A.burns[0]; if(B){ const left=B.left==null?B.dv:B.left, n=ocLen(left), dir=ocUnit(left), aimed=ocDot(S.nose,dir)>.9995; if(n<.02||B.lit&&ocDot(left,B.dv)<=0){ A.burns.shift(); return {nose:back,thr:0,say:'coast'}; } if(S.t<B.t-n/a/2) return {nose:S.t>B.t-n/a/2-90?dir:back,thr:0,say:'coast'}; if(!aimed) return {nose:dir,thr:0,say:'burn'}; B.lit=true; return {nose:dir,thr:Math.min(1,Math.max(GROUND_FLOOR,n/a/.5)),say:'burn',burn:B}; }
-  if(!A.final&&(A.lit||S.chute||!air)&&high<GROUND_STOP*1.6&&(v<3.5||high<25||air&&v<14)) A.final=true;
-  if(A.final){ if(S.gear||S.chute){ S.gear=false; S.chute=0; } const vd=high<2?.7:Math.min(Math.sqrt(.7*Math.max(.1,a-g)*high),.12*high+.6)+.4, fall=-ocDot(w,up), side=ocMix(w,up,fall), want=ocMix(ocTimes(up,g+clampA((fall-vd)*1.2,-g*.9,a)),side,-.7), lean=high<12?.06:.45, x=ocLen(ocMix(want,up,-ocDot(want,up))), y=Math.max(.05,ocDot(want,up)), k=x>y*lean?y*lean/x:1, nose=ocUnit(ocMix(ocTimes(up,y),ocMix(want,up,-ocDot(want,up)),k)), thr=y/Math.max(.5,ocDot(S.nose,up))/a; return {nose,thr:thr>=GROUND_FLOOR?Math.min(1,thr):fall>vd||ocLen(side)>.8&&fall>-.5?GROUND_FLOOR:0,say:'final'}; }
+  if(!A.final&&(A.lit||S.chute||!air)&&high<GROUND_STOP*1.6&&(v<3.5||high<25||air&&v<14)) A.final=true; if(S.body) return {nose:S.body.t<4?up:S.nose,thr:0,say:'touch'}; /* contact: engine off */
+  if(A.final) return groundFinal(b,K,S,A,{up,w,a,g});
   if(air&&!A.lit&&!S.chute&&!S.torn&&S.gear&&v<450&&high<air[1]*1.1&&Math.sqrt(2*100*g/air[0])>40){ S.chute=1; S.open=S.t; }
   if(A.at==null||S.t-A.at>=(A.lit?clampA(v/a/70,.5,6):1)||A.need==null){ A.at=S.t; const seen=K.blind?Object.assign({},S,{p:ocTimes(up,ocLen(S.p)+K.blind)}):S; A.need=!A.lit&&(high>groundR(b)*.6||high>3*v*v/a+600||air&&(a<g*1.1||!S.chute&&v>250&&(S.gear||S.heat>GROUND_BURNS*.2)))?0:!A.lit&&!air&&ocDot(S.v,up)<=0&&groundStops(b,K,seen,GROUND_LIT-.001)>GROUND_STOP?.25:groundNeeds(b,K,seen,A.lit?A.need:0); } /* .25: not yet, and that is all it has to know */
   if(!A.lit&&A.need>=(air&&S.chute?.55:GROUND_LIT)&&!(S.chute&&A.need>GROUND_LIT)&&high<groundR(b)*.6) { /* too fast for the engine alone: it stays under its parachute */ A.lit=true; A.since=S.t; if(S.gear){ S.gear=false; S.chute=0; } }
@@ -89,26 +96,28 @@ function groundPilot(b,K,S,A){
 }
 const groundDone=(B,S,u,K)=>{ if(B&&u.burn===B&&S.thr) B.left=ocMix(B.left||B.dv,S.nose,-S.thr*K.thrust/groundMass(K,S)*S.h); };
 /* How long the next step may be. */
-function groundPace(b,S,thr){ const R=groundR(b), h=ocLen(S.p)-R, v=ocLen(ocLess(S.v,groundWind(b,S.p))), air=groundAir(b); return h<60?.05:air&&!thr&&v<150&&h>2500?2:h<2000?Math.min(.2,Math.max(.05,h/Math.max(20,v)/8)):thr?.25:air&&h<air[1]*16?.5:1; }
+function groundPace(b,S,thr){ if(S.body) return .05; const R=groundR(b), z=ocLen(S.p)-R, h=groundRough(b)&&z<RELIEF_TOP*2?Math.max(0,groundOver(b,S.p,S.t)):z, v=ocLen(ocLess(S.v,groundWind(b,S.p))), air=groundAir(b); return h<60?.05:air&&!thr&&v<150&&h>2500?2:h<2000?Math.min(.2,Math.max(.05,h/Math.max(20,v)/8)):thr?.25:air&&h<air[1]*16?.5:1; }
 /* Nothing to do for a while: free flight, all at once. Seconds it may skip. */
 function groundIdle(b,K,S,A){
-  const R=groundR(b), air=groundAir(b), a=K.thrust/groundMass(K,S), v=ocLen(S.v), B=A.burns[0], floor=R+(air?air[1]*16:0), s={t:S.t,b,p:S.p,v:S.v}, o=moonShape(s); let on=B?B.t-ocLen(B.dv)/a/2-120-S.t:1e9; if(o.near<floor){ if(ocLen(S.p)<=floor) return 0; let q=o.since(floor,-1)-o.now; if(q<0) q=Number.isFinite(o.lap)?q+o.lap:Infinity; on=Math.min(on,q); } else if(!B&&(air||o.near>R*1.12)) return Infinity;
-  if(!B&&!air){ /* the nearer to the braking, the shorter the look away */ const high=ocLen(S.p)-R; if(high<GROUND_STOP*4) return 0; const far=high>3*v*v/a+600, less=k=>groundStops(b,K,S,k)>GROUND_STOP; on=Math.min(on,far?120:!less(.82)?0:!less(.7)?3:!less(.5)?12:!less(.3)?45:120,Math.max(0,high-400)/Math.max(1,v)*.5); }
+  const R=groundR(b), air=groundAir(b), a=K.thrust/groundMass(K,S), v=ocLen(S.v), B=A.burns[0], floor=R+(air?air[1]*16:groundRough(b)?RELIEF_TOP:0), s={t:S.t,b,p:S.p,v:S.v}, o=moonShape(s); let on=B?B.t-ocLen(B.dv)/a/2-120-S.t:1e9; if(o.near<floor){ if(ocLen(S.p)<=floor) return 0; let q=o.since(floor,-1)-o.now; if(q<0) q=Number.isFinite(o.lap)?q+o.lap:Infinity; on=Math.min(on,q); } else if(!B&&(air||o.near>R*1.12)) return Infinity;
+  if(!B&&!air){ /* the nearer to the braking, the shorter the look away */ const high=ocLen(S.p)-R-(S.base||0); if(high<GROUND_STOP*4||groundRough(b)&&ocLen(S.p)-R<RELIEF_TOP) return 0; const far=high>3*v*v/a+600, less=k=>groundStops(b,K,S,k)>GROUND_STOP; on=Math.min(on,far?120:!less(.82)?0:!less(.7)?3:!less(.5)?12:!less(.3)?45:120,Math.max(0,high-400)/Math.max(1,v)*.5); }
   return on;
 }
 /* The whole way from S on with these burns: {pts: samples, end, out, fuel, why}. Free flight between two samples is worked out when asked. */
 function groundFly(b,K,from,burns,quick){
-  const S=groundCopy(from), A={burns:(burns||[]).map(q=>({t:q.t,dv:q.dv.slice()})),lit:false,past:0,vr:0}, pts=[], put=(say,free)=>pts.push({t:S.t,p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice(),thr:S.thr||0,fuel:S.fuel,gear:!!S.gear,chute:S.chute?S.t-(S.open||S.t)+.01:0,heat:S.heat||0,say,free}); let n=0, last=-1; const end=from.t+120*OC_DAY;
+  const S=groundCopy(from), A={burns:(burns||[]).map(q=>({t:q.t,dv:q.dv.slice()})),lit:false,past:0,vr:0}, pts=[], put=(say,free)=>pts.push({t:S.t,p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice(),thr:S.thr||0,fuel:S.fuel,gear:!!S.gear,chute:S.chute?S.t-(S.open||S.t)+.01:0,heat:S.heat||0,say,free,...(S.way?{way:S.way.slice()}:null)}); let n=0, last=-1; const end=from.t+120*OC_DAY;
   while(!S.over&&n++<90000&&S.t<end){
     if(!A.burns.length&&!A.lit){ const vr=ocDot(S.v,S.p); if(vr>0&&A.vr<0&&++A.past>(groundAir(b)?6:1)) return {pts,end:S.t,out:null,why:'orbit',S}; A.vr=vr; } /* past its low point twice: it is not coming down */
     const idle=A.lit||A.final?0:groundIdle(b,K,S,A); if(idle===Infinity) return {pts,end:S.t,out:null,why:'orbit',S}; if(idle>2){ S.thr=0; S.heat=0; put('fall',true); const q=moonOn({t:S.t,b,p:S.p,v:S.v},S.t+idle); S.t+=idle; S.p=q.p; S.v=q.v; { const w=ocLess(S.v,groundWind(b,S.p)); S.nose=ocTimes(ocUnit(w),-1); } last=-1; continue; }
     const u=groundPilot(b,K,S,A), h=groundPace(b,S,u.thr); if(!quick&&(last<0||S.t-last>=(ocLen(S.p)-groundR(b)<300?.1:.5))){ put(u.say); last=S.t; } S.h=h; groundMove(b,K,S,u,h); groundDone(u.burn,S,u,K); if(A.lit&&A.start==null) A.start=S.t; if(S.fuel<=0&&A.dry==null) A.dry=S.t; }
-  put('ground'); return {pts,end:S.t,out:S.over||{grade:'crash',why:'it never came down',at:groundUnder(b,S.p,S.t)},S,brake:A.start,dry:A.dry!=null};
+  put('ground'); return {pts,end:S.t,out:S.over||{grade:'crash',why:'it never came down',at:groundUnder(b,S.p,S.t),high:ocLen(S.p)-groundR(b)},S,brake:A.start,dry:A.dry!=null};
 }
+/* Standing at a place, high m over the ball, leaning as it does. */
+function groundStood(b,at,high,rest,t){ const p=ocTimes(groundDir(b,at,t),groundR(b)+(high||0)); return Object.assign({t,p,v:groundWind(b,p)},groundRest(b,at,rest,t)); }
 /* Where it is on that way at second t. */
 function groundAt_(W,b,t){
-  const P=W.pts; if(t>=W.end&&W.out&&W.out.grade!=='met') { const q=P[P.length-1]; return Object.assign({},q,{p:ocTimes(groundDir(b,W.out.at||groundUnder(b,q.p,q.t),t),groundR(b)),say:'ground'}); } let lo=0, hi=P.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(P[m].t<=t) lo=m; else hi=m; } const A=P[lo], B=P[hi]; if(A.say==='ground'){ const u=groundDir(b,groundUnder(b,A.p,A.t),t); return Object.assign({},A,{t,p:ocTimes(u,groundR(b)),v:groundWind(b,ocTimes(u,groundR(b))),nose:u}); } if(A.free||t>B.t||hi===lo){ const q=moonOn({t:A.t,b,p:A.p,v:A.v},Math.max(t,A.t)), x=B.t-t; return Object.assign({},A,{t,p:q.p,v:q.v,nose:x<60&&B!==A?ocUnit(ocMix(ocTimes(ocUnit(ocLess(q.v,groundWind(b,q.p))),-1),B.nose,1e-6)):ocTimes(ocUnit(q.v),-1),thr:0,say:'fall'}); }
-  const f=clampA((t-A.t)/Math.max(1e-6,B.t-A.t),0,1), mix=k=>ocMix(ocTimes(A[k],1-f),B[k],f); return Object.assign({},A,{t,p:mix('p'),v:mix('v'),nose:ocUnit(mix('nose')),fuel:A.fuel+(B.fuel-A.fuel)*f,heat:A.heat+(B.heat-A.heat)*f});
+  const P=W.pts; if(t>=W.end&&W.out&&W.out.grade!=='met') { const q=P[P.length-1]; return Object.assign({},q,groundStood(b,W.out.at||groundUnder(b,q.p,q.t),W.out.high,W.out.rest,t),{say:'ground'}); } let lo=0, hi=P.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(P[m].t<=t) lo=m; else hi=m; } const A=P[lo], B=P[hi]; if(A.say==='ground'){ return Object.assign({},A,groundStood(b,groundUnder(b,A.p,A.t),ocLen(A.p)-groundR(b),A.rest,t)); } if(A.free||t>B.t||hi===lo){ const q=moonOn({t:A.t,b,p:A.p,v:A.v},Math.max(t,A.t)), x=B.t-t; return Object.assign({},A,{t,p:q.p,v:q.v,nose:x<60&&B!==A?ocUnit(ocMix(ocTimes(ocUnit(ocLess(q.v,groundWind(b,q.p))),-1),B.nose,1e-6)):ocTimes(ocUnit(q.v),-1),thr:0,say:'fall'}); }
+  const f=clampA((t-A.t)/Math.max(1e-6,B.t-A.t),0,1), mix=k=>ocMix(ocTimes(A[k],1-f),B[k],f); return Object.assign({},A,{t,p:mix('p'),v:mix('v'),nose:ocUnit(mix('nose')),...(B.way?{way:A.way?ocUnit(mix('way')):B.way}:null),fuel:A.fuel+(B.fuel-A.fuel)*f,heat:A.heat+(B.heat-A.heat)*f});
 }
 
 /* --- to a place that was chosen --- */
@@ -119,8 +128,16 @@ function groundDip(b,K,S,far){
 }
 /* From an orbit (orb(t): where the ship is) to a place: {site, burns, cost: {turn, drop, brake}, all, left, start, land, W, out, miss} or {site, bad}. */
 function groundPlan(b,K,ship,now,site,wait){
+  if(!groundRough(b)) return groundPlan_(b,K,ship,now,site,wait,0); const high=groundHigh(b,site); let O=null; for(const over of [0,250,800]){ O=groundPlan_(b,K,ship,now,site,wait,high+over); if(O.bad||!groundHills(O)) break; } return O; /* hills in the way: stop higher up, and come down from there */
+}
+const groundHills=W=>!!W.out&&W.out.grade==='crash'&&!W.dry&&/into the ground|too fast/.test(W.out.why||'');
+/* For one that comes down wherever it is: how high the ground will be there. It is written down in `from`, and the way that belongs to it comes back. */
+function groundBase(b,K,from,burns){
+  if(!groundRough(b)) return groundFly(b,K,from,burns); let W=null; for(const over of [0,250,800]){ from.base=over; for(let i=0;i<4;i++){ W=groundFly(b,K,from,burns); if(!W.out||!W.out.at||!groundHills(W)) return W; const base=groundHigh(b,W.out.at)+over; if(Math.abs(base-from.base)<5) break; from.base=base; } } return W; /* another height is another place, so the first that works is good */
+}
+function groundPlan_(b,K,ship,now,site,wait,base){
   const s0=ship(now), orb=t=>moonOn({t:now,b,p:s0.p,v:s0.v},t); /* on its own it keeps the orbit it left the ship in */
-  const R=groundR(b), craft=t=>{ const s=orb(t); return {t,p:s.p,v:s.v,nose:ocTimes(ocUnit(s.v),-1),fuel:K.fuel,gear:K.gear>0,chute:0}; }, o=moonShape(Object.assign({b},orb(now))), bad=x=>({site,bad:x}); if(!Number.isFinite(o.lap)) return bad('The ship is not in orbit.');
+  const R=groundR(b), craft=t=>{ const s=orb(t); return {t,p:s.p,v:s.v,nose:ocTimes(ocUnit(s.v),-1),fuel:K.fuel,gear:K.gear>0,chute:0,base}; }, o=moonShape(Object.assign({b},orb(now))), bad=x=>({site,bad:x}); if(!Number.isFinite(o.lap)) return bad('The ship is not in orbit.');
   const thick=groundAir(b)&&Math.sqrt(200*groundG(b)/groundAir(b)[0])<12; /* the air alone slows it to a walk */
   if(K.thrust/groundMass(K,craft(now))<groundG(b)*(thick?.4:1.15)) return bad('The engine is too weak to hold it up there.'); const first=now+900, turn=2*Math.PI/Math.abs(groundSpin(b)), span=Math.min(turn*1.05,(wait||GROUND_WAIT)*OC_DAY), dip=groundDip(b,K,craft(now),o.far); if(!dip) return bad('The engine is too weak to stop it from this orbit.');
   const drop=s=>{ const x=moonTo(Object.assign({b},s),dip); return x&&{dv:ocLess(x.s.v,s.v),cost:x.cost}; };
@@ -131,7 +148,7 @@ function groundPlan(b,K,ship,now,site,wait){
   /* when the place comes nearest to the plane of the orbit, soon and cheaply */
   const cross=t=>{ const s=orb(t), n=ocUnit(ocCross(s.p,s.v)); return Math.asin(clampA(ocDot(n,groundDir(b,site,t)),-1,1)); }, v0=ocLen(orb(now).v), step=Math.max(o.lap/8,span/400), cand=[]; let was=cross(first+lead); for(let t=first+lead;t<first+lead+span;t+=step){ const c=cross(t), near=t===first+lead||(c>0)!==(was>0)||Math.abs(c)<.01; cand.push({t,c,w:Math.abs(c)*v0+(t-now)/OC_DAY*3+(near?0:.01)}); was=c; } cand.sort((x,y)=>x.w-y.w); const dear=2*v0*Math.sin(Math.abs(cand[0].c)/2); if(dear>1500) return bad(`Its orbit would have to be turned over that place, for about ${fI(Math.round(dear/10)*10)} m/s. From an orbit nearer to it that costs little.`);
   let best=null, tries=0, dry=false; const used=[]; for(const c of cand){ if(tries>=3) break; if(used.some(t=>Math.abs(t-c.t)<o.lap*.9)) continue; used.push(c.t); tries++; const x=groundAimAt(b,K,orb,trial,site,c.t,lead,o,first); if(x&&x.dry&&!x.W) dry=true; else if(x&&(!best||x.all+(x.start-now)/OC_DAY*3<best.all+(best.start-now)/OC_DAY*3)) best=x; }
-  if(!best) return bad(dry?'The lander has too little fuel for that.':'No way down to that place was found from this orbit.'); best.left=best.W.S.fuel>0?K.ve*Math.log((K.dry+best.W.S.fuel)/K.dry):0; best.have=best.left+best.all; best.cost={turn:best.turn,drop:best.drop,brake:Math.max(0,best.spent-best.turn-best.drop)}; return Object.assign(best,{site});
+  if(!best) return bad(dry?'The lander has too little fuel for that.':'No way down to that place was found from this orbit.'); best.left=best.W.S.fuel>0?K.ve*Math.log((K.dry+best.W.S.fuel)/K.dry):0; best.have=best.left+best.all; best.cost={turn:best.turn,drop:best.drop,brake:Math.max(0,best.spent-best.turn-best.drop)}; return Object.assign(best,{site,base:craft(now).base});
 }
 /* From a long orbit it only ever comes down near the low point. So it first makes its laps a little longer or shorter, until the place has turned under it; then it tilts its path far out, where that is cheap, and goes down from the top. */
 function groundLong(b,K,orb,craft,now,site,dip,o){
@@ -143,7 +160,7 @@ function groundLong(b,K,orb,craft,now,site,dip,o){
   /* where a tilt moves the low point most for its price */
   const c0=Math.asin(clampA(ocDot(n,D(T.W.end+pick.m*pick.lap-o.lap)),-1,1)); let far=null; for(let f=-.49;f<.47;f+=.02){ const q=moonOn({t:t0,b,p:orb(t0).p,v:ocTimes(orb(t0).v,lapV(pick.lap)/top)},t0+f*pick.lap), k=ocDot(ocCross(ocUnit(q.p),n),E), y=Math.sin(c0)/k, a=Math.abs(y)<.92?Math.asin(y):null, w=a==null?0:ocLen(ocCross(q.p,q.v))/ocLen(q.p)*2*Math.abs(Math.sin(a/2))+(Math.abs(k)<.1?1e4:0); if(a!=null&&(!far||w<far.w)) far={w,f,k,a}; } if(!far) return bad('That place lies too far from the path of the ship.'); let lap=pick.lap, tilt={a:-far.a,t:(l,m)=>t0+(m-1+far.f)*l}, best=null;
   for(let i=0;i<9;i++){ const X=fly(lap,pick.m,Math.abs(tilt.a)>1e-6?tilt:null); if(!X) break; const d=D(X.W.end), e=ocUnit(X.W.S.p), miss=Math.acos(clampA(ocDot(e,d),-1,1))*groundR(b), spent=X.turn+X.drop+groundSpent(K,X); if(!best||miss<best.miss) best={burns:X.burns,W:X.W,turn:X.turn,drop:X.drop,spent,all:spent,start:X.burns[0].t,land:X.W.end,out:X.W.out,miss,dry:X.W.dry}; if(miss<150) break; lap+=clampA(ang(flat(d,X.n),flat(e,X.n),X.n)/rate/pick.m,-o.lap*.1,o.lap*.1); const a=Math.asin(clampA(ocDot(X.n,d),-1,1))-Math.asin(clampA(ocDot(X.n,e),-1,1)); tilt.a+=clampA(-a/far.k/Math.max(.3,Math.cos(tilt.a)),-.25,.25); }
-  if(!best||best.miss>2e4) return bad('No way down to that place was found from this orbit.'); best.left=best.W.S.fuel>0?K.ve*Math.log((K.dry+best.W.S.fuel)/K.dry):0; best.have=best.left+best.all; best.cost={turn:best.turn,drop:best.drop,brake:Math.max(0,best.spent-best.turn-best.drop)}; return Object.assign(best,{site});
+  if(!best||best.miss>2e4) return bad('No way down to that place was found from this orbit.'); best.left=best.W.S.fuel>0?K.ve*Math.log((K.dry+best.W.S.fuel)/K.dry):0; best.have=best.left+best.all; best.cost={turn:best.turn,drop:best.drop,brake:Math.max(0,best.spent-best.turn-best.drop)}; return Object.assign(best,{site,base:craft(now).base});
 }
 function groundAimAt(b,K,orb,trial,site,near,lead,o,first){
   const D=t=>groundDir(b,site,t), ang=(u,w,n)=>Math.atan2(ocDot(ocCross(u,w),n),ocDot(u,w)); let tb=near-lead, best=null;

@@ -9,7 +9,7 @@ const groundStanding=id=>(state.landed||[]).find(s=>s.id===id)||null;
 /* When it can lift off: the soonest, and the one that asks least. */
 function riseChoices(s){
   if(!s.up||s.gone) return {bad:'It cannot fly again.'}; const ship=groundShip(s), rec=moonFlights().find(f=>f.id===s.rec), P=rec&&moonOf(rec), now=ocNow(); if(!ship||!P) return {bad:'Its ship is not in orbit here any more.'};
-  const till=Math.min(now+10*OC_DAY,s.until||Infinity,P.own&&P.own.airEnd||Infinity); return till<now+900?{bad:'There is no time left for it.'}:riseOffers(s.body,s.up,s.at,ship,now+600,till);
+  const till=Math.min(now+10*OC_DAY,s.until||Infinity,P.own&&P.own.airEnd||Infinity); return till<now+900?{bad:'There is no time left for it.'}:riseOffers(s.body,s.up,Object.assign({rest:s.rest},s.at),ship,now+600,till);
 }
 let _risePick=null;
 function showRise(id){
@@ -21,7 +21,7 @@ function riseGo(id,i){
 }
 /* The upper half is a lander of its own from here on; it stands until its time. */
 function riseOrder(s,t0,byHand){
-  const now=ocNow(), u=groundDir(s.body,s.at,now), p=ocTimes(u,groundR(s.body)), L={id:s.id+'u',ground:true,bot:!s.crew,rec:s.rec,crew:s.crew||null,body:s.body,name:s.name,ship:s.ship,design:s.design,k:Object.assign({},s.up,{design:s.design}),born:now-900,site0:s.at,from:{t:now,p,v:groundWind(s.body,p),nose:u,fuel:s.up.fuel,gear:false,chute:0},burns:[],site:null,rise:{t0,low:s.id},until:s.crew?s.until:null,rev:0};
+  const now=ocNow(), u=groundDir(s.body,s.at,now), p=ocTimes(u,groundR(s.body)+(s.high||0)), L={id:s.id+'u',ground:true,bot:!s.crew,rec:s.rec,crew:s.crew||null,body:s.body,name:s.name,ship:s.ship,design:s.design,k:Object.assign({},s.up,{design:s.design}),born:now-900,site0:s.at,from:{t:now,p,v:groundWind(s.body,p),nose:u,fuel:s.up.fuel,gear:false,chute:0,top:true,ground0:s.high||0,...(s.rest?{rest:s.rest}:null)},burns:[],site:null,rise:{t0,low:s.id},until:s.crew?s.until:null,rev:0};
   s.lift=t0; groundLanders().push(L); if(!byHand) log('note',`${s.name} is to lift off from ${groundName(s.body)} on ${ownDate(t0)}.`); return L;
 }
 /* It is off the ground: what stands there now is the lower half. */

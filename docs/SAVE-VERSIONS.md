@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v137
+
+OV-X7e, real ground. One that stands in `landed` keeps `high` (metres over the smooth ball), `rest` (its front and its top as east, north, up), `tilt` and `slid`. `from` of a lander under way may hold `base` (the height of the ground it is to land on), `body` (it is touching down at this moment, touch.js), `way`, and for an upper half `top`, `ground0` and `rest`. The hills themselves are worked out from where they are and never saved. Older landers have none of these and stand upright on the smooth ball.
+
 ## v136
 
 OV-X7b, up again. `free.land` and `resources.lander` may hold `up` {eng, prop}, an upper half with its own engine, and `seats`, a crew. A lander in `landers` keeps `rec` (its ship's flight), `crew` {id, seats}, `until` (when their supplies end) and, on the way up, `rise` {t0, low}. One that stands in `landed` keeps `rec`, `crew`, `up` (what its upper half can do), `lift` (when it is to go), then `gone` and `back`. `ctx.moon.walked` lists where the crew of a flight has stood. Older saves need no change.
