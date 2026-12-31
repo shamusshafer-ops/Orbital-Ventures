@@ -108,3 +108,11 @@ Three.js was converted from `three.module.js` with `esbuild --bundle --format=ii
 ## The astronaut (2026-12-28)
 
 `assets/suit-kit.js` was modelled for this game in Blender with `tools/blender/landing/suit_kit.py`. The second suit (2026-12-30) follows reference pictures supplied by the owner; no picture is used in the game.
+
+## Measured ground: `ground-map-moon.js`, `ground-map-mars.js`, `ground-map-mercury.js`
+
+Made with `tools/maps/` on 2026-12-31 from three height maps of the USGS Astrogeology Science Center, all in the public domain, from `https://planetarymaps.usgs.gov/mosaic/`:
+
+- Moon: LRO LOLA global LDEM, 118 m (`Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif`), NASA / GSFC / MIT
+- Mars: MGS MOLA DEM, 463 m (`Mars_MGS_MOLA_DEM_mosaic_global_463m.tif`), NASA / JPL / GSFC
+- Mercury: MESSENGER global DEM, 665 m (`Mercury_Messenger_USGS_DEM_Global_665m_v2.tif`), NASA / JHUAPL / Carnegie Institution of Washington / USGS

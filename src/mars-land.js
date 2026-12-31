@@ -84,7 +84,7 @@ function marsTouched(rec){ const P=moonOf(rec); if(!P.site||P.kept) return; P.ke
 function marsLandThings(add,now){
   const here=[]; for(const rec of moonFlights()){ const P=moonOf(rec); if(P.to!=='mars'||!P.site||P.live) continue; const down=P.ev.find(e=>e.k==='down'); if(down&&!down.done&&!P.lost) add({id:'place:'+rec.id,name:marsPlace(P.site).name,group:'far',kind:'spot',body:'mars',place:P.site,at:t=>ocMix(ocTimes(marsSpot(P.site,t),MARS_R),worldBody('mars',t),1)});
     const L=marsLander(P,now); if(L){ if(/^(ground|air|chute|brake)$/.test(L.phase)) here.push(P.id); add({id:'lander:'+rec.id,name:'Lander',group:'way',kind:'lander',body:'mars',rec,lander:P,at:t=>{ const q=marsLander(P,t); return q?ocMix(q.p,worldBody('mars',t),1):moonPlace(P,t); }}); } }
-  for(const [i,s] of (state.marsSites||[]).entries()) if(!here.includes(s.id)) add({id:'landed:mars'+i,name:`${marsPlace(s.site).name} lander`,group:'far',kind:'lander',body:'mars',landed:s,at:t=>ocMix(ocTimes(marsSpot(s.site,t),MARS_R),worldBody('mars',t),1)});
+  for(const [i,s] of (state.marsSites||[]).entries()) if(!here.includes(s.id)) add({id:'landed:mars'+i,name:`${marsPlace(s.site).name} lander`,group:'far',kind:'lander',body:'mars',landed:s,at:t=>{ const u=marsSpot(s.site,t); return ocMix(ocTimes(u,MARS_R+mapStand('mars',u,t)),worldBody('mars',t),1); }});
 }
 /* What is still to come for the lander: [what it is called, second]. */
 const marsStops=W=>[['braking in the upper air',W.F.low],['into the air',W.F.te],['the parachute',W.chute],['the touchdown',W.land],['lift off',W.up],['back to the ship',W.end]].filter(s=>Number.isFinite(s[1]));
