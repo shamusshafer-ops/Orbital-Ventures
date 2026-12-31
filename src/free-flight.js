@@ -20,7 +20,7 @@ const freeSeats=()=>state.research.crew_capsule?4:0;
 /* Keep the job in step with what is known today: a lighter tank makes a lighter stage. Not once a rocket is ordered for it. */
 function freeSync(m){
   m=m||missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return; const f=m.free, crew=f.seats, wet=(f.go?inSpaceDry(f.go)+freeFill(f.go):0)+groundFreight(f.land);
-  Object.assign(m,{crew,days:crew?f.days:1,payload:Math.round(((crew?0:FREE_POD)+wet)*1000)/1000,reqResearch:crew?'crew_capsule':undefined,orbitDeployment:{kind:crew?'capsule':'pod',bodyId:'earth',orbit:{band:'low',inclination:28.5}},
+  Object.assign(m,{crew,days:crew?f.days:1,payload:Math.round(((crew?0:FREE_POD+(goalSoilCap(f)?SOIL_CAP:0))+wet)*1000)/1000,reqResearch:crew?'crew_capsule':undefined,orbitDeployment:{kind:crew?'capsule':'pod',bodyId:'earth',orbit:{band:'low',inclination:28.5}},
     blurb:`A ship of your own, with no mission. It goes to low orbit and stays there${crew?`, with ${crew} aboard and air for ${f.days} days`:''}. Nobody pays for it.`});
 }
 /* What it should be in orbit: {total, dry, fuel, ve, dv, own}. */

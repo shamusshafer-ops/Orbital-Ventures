@@ -28,7 +28,7 @@ function riseOrder(s,t0,byHand){
 function riseLeft(L){ const s=groundStanding(L.rise.low); if(!s||s.gone) return; s.gone=true; s.stays=false; for(const k of ['crew','lift','up']) delete s[k]; log('note',`${L.name} has lifted off from ${groundName(L.body)}.`); }
 /* Back with the ship. */
 function riseMet(L,byHand){
-  const s=groundStanding(L.rise.low), rec=moonFlights().find(f=>f.id===L.rec); riseLeft(L); if(s) s.back=true; state.landers=groundLanders().filter(q=>q!==L); log('ok',`${L.name} is back with ${L.ship}${L.crew?', and the crew is aboard':''}${byHand?', flown by hand':''}.`); recordEvent('flight','ok',`${L.name} came back to ${L.ship} from ${groundName(L.body)}.`,L.crew?[aboutPerson(L.crew.id)]:undefined);
+  const s=groundStanding(L.rise.low), rec=moonFlights().find(f=>f.id===L.rec); riseLeft(L); if(s) s.back=true; if(rec&&!L.crew&&landerFacts(L.design,1).ladder){ const P=moonOf(rec); if(!(P.soil||(P.soil=[])).includes(L.body)) P.soil.push(L.body); } state.landers=groundLanders().filter(q=>q!==L); log('ok',`${L.name} is back with ${L.ship}${L.crew?', and the crew is aboard':''}${byHand?', flown by hand':''}.`); recordEvent('flight','ok',`${L.name} came back to ${L.ship} from ${groundName(L.body)}.`,L.crew?[aboutPerson(L.crew.id)]:undefined);
   if(worldView){ const V=worldView, here=V.id==='lander:'+L.id; V.skip=0; V.rate=Math.min(V.rate,1); worldList(true); if(here){ if(rec) worldPick('flight:'+rec.id); announceAction(`Back with the ship${L.crew?'. The crew is aboard':''}.`); } }
 }
 /* Each look at a crew on the ground. They do not wait for their last hour: with nothing ordered they lift off by themselves while they still can. */

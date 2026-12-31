@@ -751,7 +751,7 @@ function resolveSampleDecision(choice){
     state.science=round2((state.science||0)+s.sciAmount);
     log('ok',`${s.mName}: sample banked for research — +${s.sciAmount} ⚛.`);
   }
-  _pendingSampleDecision=null; hideModal();
+  _pendingSampleDecision=null; hideModal(); if(goalNext()) return;
   if(typeof completeAdministrativeArrivalForeground==='function'&&completeAdministrativeArrivalForeground()) return;
   if(state.money<0) gameOver(); else render();
 }
@@ -9828,11 +9828,11 @@ function victoryM3a(){
     '🌙','luna_orbit','A crew reaches lunar orbit and comes home again.');
 }
 function victoryM3aii(m=missionWithArch('luna_landing')){
-  const lander=(m.modules||[]).includes('lander');
+  const lander=(m.modules||[]).includes('lander'), crew=`${['','One','Two','Three','Four'][m.crew]||m.crew} crew`;
   showVictory('Boots on the Moon.', lander
-    ? 'Two crew rode the descent stage down, walked on another world and lifted off in the ascent stage to meet the transfer stage waiting in orbit. The descent stage is still standing where they landed.'
+    ? `${crew} rode the descent stage down, walked on another world and lifted off in the ascent stage to meet the transfer stage waiting in orbit. The descent stage is still standing where they landed.`
     : 'Two crew rode the transfer stage down to the surface, walked on another world and flew the same stage back up and home, with no separate lander.',
-    '🌙','luna_landing',lander?'Two crew walk on another world and fly the ascent stage home.':'Two crew walk on another world and fly the same ship home.');
+    '🌙','luna_landing',lander?`${crew} walk on another world and fly the ascent stage home.`:'Two crew walk on another world and fly the same ship home.');
 }
 function victoryM3b(m=missionWithArch('mars_orbit')){
   showVictory('Mars, and back.',

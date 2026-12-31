@@ -23,7 +23,7 @@ Two things still apply:
 
 ## v137
 
-OV-X7e, real ground. One that stands in `landed` keeps `high` (metres over the smooth ball), `rest` (its front and its top as east, north, up), `tilt` and `slid`. `from` of a lander under way may hold `base` (the height of the ground it is to land on), `body` (it is touching down at this moment, touch.js), `way`, and for an upper half `top`, `ground0` and `rest`. The hills themselves are worked out from where they are and never saved. Older landers have none of these and stand upright on the smooth ball. Step 3 adds, also in `from` and all optional: `pad` {lat, lon}, the spot the player chose, and `lit` and `last`, how far its landing had got.
+OV-X7e, real ground. One that stands in `landed` keeps `high` (metres over the smooth ball), `rest` (its front and its top as east, north, up), `tilt` and `slid`. `from` of a lander under way may hold `base` (the height of the ground it is to land on), `body` (it is touching down at this moment, touch.js), `way`, and for an upper half `top`, `ground0` and `rest`. The hills themselves are worked out from where they are and never saved. Older landers have none of these and stand upright on the smooth ball. OV-X7c adds, optional: `ctx.moon.walked[].feet` and `ctx.moon.soil`. Step 3 adds, also in `from` and all optional: `pad` {lat, lon}, the spot the player chose, and `lit` and `last`, how far its landing had got.
 
 ## v136
 
