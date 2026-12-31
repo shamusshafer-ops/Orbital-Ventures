@@ -1,0 +1,261 @@
+diff --git a/tools/blender/landing/fairing_kit.py b/tools/blender/landing/fairing_kit.py
+index f0bd823..633f069 100644
+--- a/tools/blender/landing/fairing_kit.py
++++ b/tools/blender/landing/fairing_kit.py
+@@ -9,7 +9,7 @@ for n, c, r, m in (('paint', (.80, .80, .77), .5, .1), ('trim', (.10, .11, .12),
+     a = bpy.data.materials.new(n); a.use_nodes = True; b = a.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = c+(1,); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = m; M[n] = a; MATS.append((n, c, r, m))
+ R_ = math.radians; Z = (0, 0, 1); T = .97                                 # T: how far in the inner skin lies
+ def at(r, a, z): return (r*math.cos(R_(a)), r*math.sin(R_(a)), z)
+-def half(prof, m, n=40, a0=-90, a1=90, flip=False): # turned about z, but only from a0 to a1
++def half(prof, m, n=30, a0=-90, a1=90, flip=False): # turned about z, but only from a0 to a1
+     vs = [at(r, a0+(a1-a0)*i/n, h) for r, h in prof for i in range(n+1)]; w = n+1; fs = [(j*w+i, j*w+i+1, (j+1)*w+i+1, (j+1)*w+i) for j in range(len(prof)-1) for i in range(n)]
+     if flip: fs = [f[::-1] for f in fs]
+     o = raw(vs, fs, m); [setattr(p, 'use_smooth', True) for p in o.data.polygons]; return o
+@@ -31,9 +31,16 @@ for a in (-62, -22, 22, 62): half([(1.001, .055), (1.006, .057), (1.006, .078),
+ for a in (-84, 84):
+     for z in (.1, .3, .5, .7, .9): box(at(1.006, a, z), (.02, .05, .02), 'silver', (0, 0, R_(a)), .003)                 # the latches
+
++# Curved payload access doors, hinges and lower vent slots
++for a in (-44,44):
++    for r,w,h,m in [(1.004,10,.108,'trim'),(1.009,9,.10,'paint')]:
++        half([(r,.48-h),(r,.48+h)],m,8,a-w,a+w)
++    for z in (.41,.55): box(at(1.016,a-9,z),(.016,.055,.026),'silver',(0,0,R_(a-9)),0)
++    for z in (.218,.235,.252): half([(1.005,z),(1.005,z+.009)],'trim',5,a-6,a+6)
+ def nose(name, f, tip):
+-    part(name); q = [i/18 for i in range(18)]+[.975, 1]; P = [(max(f(t), .0), t) for t in q]; I = [(max(f(t)-.03, 0), t*.985) for t in q]
++    part(name); q = [i/15 for i in range(15)]+[.975, 1]; P = [(max(f(t), .0), t) for t in q]; I = [(max(f(t)-.03, 0), t*.985) for t in q]
+     half(P, 'paint'); half(I, 'inside', flip=True); edge([p for p in P if p[0] > .05]); half([(f(tip)*1.004, tip), (f(tip)*1.006, tip+.004)]+[(f(t)*1.006+.001, t) for t in [tip+(1-tip)*k/6 for k in range(1, 7)]], 'trim')
++    half([(f(z)+.004,z) for z in (.035,.046)],'silver')
+     for z in (.02, .2, .4, .6): hoop(f(z)-.03, z)
+ nose('nose_ogive_1', lambda t: math.cos(t*math.pi/2)**.72 if t < 1 else 0, .88)
+ nose('nose_cone_1', lambda t: (1-t)*.97+.03*math.sqrt(max(0, 1-t)), .90)
+@@ -42,10 +49,12 @@ nose('nose_blunt_1', lambda t: math.cos(t*math.pi/2)**.5 if t < 1 else 0, .93)
+ part('tail_1')                                                             # a wide cover over a narrow rocket: the ring they meet on
+ lathe([(.90, 0), (1.004, 0), (1.012, .2), (1.012, .8), (1.004, 1), (.90, 1), (.90, 0)], (0, 0, 0), Z, 'silver', 72)
+ for i in range(36): box(at(1.014, 10*i, .5), (.01, .012, .5), 'grey', (0, 0, R_(10*i)), 0)
++for a in range(0,360,60): box(at(1.015,a,.5),(.022,.08,.65),'grey',(0,0,R_(a)),0)
+ part('seat_1')                                                             # what the cargo stands on: a cone, its ribs and the clamp round the top
+ lathe([(1, 0), (1, .06), (.60, .86), (.60, 1), (.55, 1), (.55, .86), (.94, .04), (.94, 0), (1, 0)], (0, 0, 0), Z, 'grey', 56); lathe([(.60, .90), (.635, .905), (.635, .985), (.60, .99)], (0, 0, 0), Z, 'silver', 56)
+ for i in range(16): rod(at(.985, 22.5*i, .08), at(.612, 22.5*i, .85), .012, 'silver', 6)
+ for a in (0, 120, 240): box(at(.655, a, .945), (.05, .12, .10), 'black', (0, 0, R_(a)), .008)
++for a in (60,180,300): box(at(.632,a,.94),(.045,.16,.08),'silver',(0,0,R_(a)),0)
+ for os_ in PARTS.values():                                              # all in one collection, so that each can be drawn alone
+     for o in os_: [c.objects.unlink(o) for c in list(o.users_collection)]; C.objects.link(o)
+ exec(KIT[KIT.index('# --- export with'):].replace('lander-kit.json', 'fairing-kit.json'))
+diff --git a/tools/blender/landing/lander_kit.py b/tools/blender/landing/lander_kit.py
+index cf19a12..5c99194 100644
+--- a/tools/blender/landing/lander_kit.py
++++ b/tools/blender/landing/lander_kit.py
+@@ -156,16 +156,25 @@ for y in (-.29, .29):
+ part('spectro'); box((.10, 0, 0), (.2, .3, .22), 'foil', bev=.02); rod((.2, 0, 0), (.36, 0, -.06), .05, 'white'); rod((.36, 0, -.06), (.40, 0, -.075), .06, 'black'); rod((.1, .1, .1), (.1, .1, .5), .012, 'silver', 6); ball((.1, .1, .52), .03, 'white', n=8)
+ # --- export with lander.py's own packer, then a picture of each ---
+ exec(cut('bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); names', 'json.dump(out')); json.dump(out, open(os.path.join(OUT, 'lander-kit.json'), 'w'), separators=(',', ':')); print('TRIS', total, {k: sum(g[1] for g in v['g'])//3 for k, v in out['parts'].items()})
+-R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True
++R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = "--no-denoise" not in sys.argv
+ try: pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices(); [setattr(d, 'use', True) for d in pr.devices]; S.cycles.device = 'GPU'
+ except Exception as e: print('CPU', e)
+ cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); C.objects.link(cam); S.camera = cam; cd.type = 'ORTHO'; R.film_transparent = True; R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'; R.resolution_x = 220; R.resolution_y = 170
+ for at, e in (((.6, -.8, 1.1), 4), ((-.4, -1, .2), 1.4)): l = bpy.data.lights.new('s', 'SUN'); l.energy = e; lo = bpy.data.objects.new('s', l); lo.rotation_euler = V(at).to_track_quat('Z', 'Y').to_euler(); C.objects.link(lo)
+ w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .6, .66, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+-ONLY = A[1].split(',') if len(A) > 1 else None                             # names after the folder: draw only their pictures again
++ONLY = A[1].split(',') if len(A) > 1 and not A[1].startswith('--') else None                             # names after the folder: draw only their pictures again
+ for name, obs in PARTS.items():
+     if ONLY and name not in ONLY: continue
+-    [C.objects.unlink(o) for os_ in PARTS.values() for o in os_ if o.name in C.objects]; [C.objects.link(o) for o in obs]   # only this one stands in the scene
++    # Operator-created objects can also belong to the active child collection.
++    # Isolate by object identity across the whole scene, regardless of collection.
++    selected = set(obs)
++    for obj in S.objects:
++        if obj.type == 'MESH':
++            obj.hide_render = obj not in selected
++    bpy.context.view_layer.update()
++    visible = {obj for obj in S.objects if obj.type == 'MESH' and not obj.hide_render}
++    if visible != selected or not visible:
++        raise RuntimeError('Thumbnail isolation failed for '+name)
+     P = [o.matrix_world @ V(c) for o in obs for c in o.bound_box]; lo_, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; mid_ = V([(a+b)/2 for a, b in zip(lo_, hi)]); d = V((1.1, -1.5, .75)).normalized(); cam.location = mid_+d*30; cam.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+     rt, up_ = cam.rotation_euler.to_matrix() @ V((1, 0, 0)), cam.rotation_euler.to_matrix() @ V((0, 1, 0)); cd.ortho_scale = max(max(abs((p-mid_).dot(rt)) for p in P)*2.15, max(abs((p-mid_).dot(up_)) for p in P)*2.15*220/170); R.filepath = os.path.join(OUT, 'thumb-%s.png' % name); bpy.ops.render.render(write_still=True)
+ print('KIT DONE')
+diff --git a/tools/blender/landing/rocket_kit.py b/tools/blender/landing/rocket_kit.py
+index e95d682..df6f27d 100644
+--- a/tools/blender/landing/rocket_kit.py
++++ b/tools/blender/landing/rocket_kit.py
+@@ -4,9 +4,14 @@ Every part is modelled for a stage ONE unit across (hull radius .5), from the po
+ import os, sys, math
+ KIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lander_kit.py')).read()
+ exec(KIT[:KIT.index('# --- bases, cabins and the bell')])
++# Keep the broad silhouette, spend small bevels on mount and service details.
+ def fin(root, tip, span, drop, thick, mat, z0=0, edge='black', bev=.004):
+     """root and tip chords; the tip's lower corner is `drop` below the root's; the root's middle is at z0"""
+     lo, hi = z0-root/2, z0+root/2; t = thick/2
++    for z in (lo+.10*root,hi-.13*root):
++        rod((.018,-1.6*t,z),(.018,1.6*t,z),.014,edge,8)
++    for sign in (-1,1):
++        rod((.026,sign*t,hi-.055),(span*.96,sign*t*.55,lo-drop+tip-.04),.006,edge,5)
+     hull([(-.03, s*t, z) for s in (-1, 1) for z in (lo, hi)]+[(span, s*t*.55, z) for s in (-1, 1) for z in (lo-drop, lo-drop+tip)], mat, bev)
+     hull([(-.02, s*t*2.6, z) for s in (-1, 1) for z in (lo+.02, hi-.02)]+[(.035, s*t*1.1, z) for s in (-1, 1) for z in (lo+.03, hi-.05)], edge, bev)
+ def bottle(c, r, h, mat, n=28, nose=.6): # an upright tank, round at both ends
+@@ -58,4 +63,41 @@ part('leg'); hull([(-.02, s*.14, z) for s in (-1, 1) for z in (-.52, -.30)]+[(-.
+ part('brake'); hull([(x, s*.17, z) for x in (.0, .03) for s in (-1, 1) for z in (-.20, .20)], 'white', .01); [box((.035, y, 0), (.012, .02, .36), 'black', bev=.003) for y in (-.1, 0, .1)]; [lathe([(0, 0), (.022, 0), (.022, .07), (0, .07)], (.025, y, .205), (0, 1, 0), 'silver', 12) for y in (-.16, .09)]
+ part('gauge'); [box((.004, 0, z), (.018, .12, .07), 'foil', bev=.003) for z in (-.18, 0, .18)]; rod((.012, .04, -.22), (.012, .04, .22), .007, 'black', 6); box((.02, -.02, .24), (.05, .1, .05), 'grey', bev=.008)
+ part('tile'); [hull([(x, y+dy, z+dz) for x, k in ((0, .057), (.032, .052)) for dy in (-k, k) for dz in (-k, k)], 'black', .004) for y in (-.18, -.06, .06, .18) for z in (-.24, -.12, 0, .12, .24)]
++# Reuse materials already in each part so these details join existing mesh groups.
++for name,z in [('tank_small',.22),('tank_long',.66),('tank_drop',.5)]:
++    part(name)
++    box((.427,0,0),(.021,.036,z*2.2),'black',bev=0)
++    for h in (-z,z): box((.44,0,h),(.021,.076,.06),'black',bev=0)
++part('tank_ball')
++for i in range(8):
++    a=math.pi*i/4
++    box((.25+.232*math.cos(a),.232*math.sin(a),0),(.016,.043,.064),'silver',(0,0,a),0)
++part('fin_grid')
++for sign in (-1,1): rod((.08,sign*.056,0),(.16,sign*.22,0),.013,'silver',6)
++part('fin_wedge')
++for sign in (-1,1): rod((.015,sign*.055,-.36),(.43,sign*.05,-.38),.009,'black',6)
++part('canard')
++rod((.026,0,0),(.052,0,0),.047,'black',12)
++part('brace')
++for y in (-.11,.11): box((.419,y,0),(.034,.047,.092),'silver',(0,0,y*4),0)
++part('rib')
++for z in (-.45,0,.45): box((.035,0,z),(.012,.055,.044),'grey',bev=0)
++for name,x,w,z,mat in [('recorder',.119,.18,-.11,'silver'),('guide',.11,.19,.128,'black'),('camera',.11,.07,.026,'white'),('atom',.09,.21,-.12,'black'),('gas_jets',.107,.12,0,'nozzle'),('jets_smart',.075,.108,.066,'nozzle'),('gauge',.046,.07,.24,'grey'),('brake',.036,.29,-.15,'black'),('leg',.078,.14,-.33,'white'),('vernier',.15,.11,-.12,'white')]:
++    part(name)
++    for i in (-1,0,1): box((x,0,z+i*.016),(.012,w,.008),mat,bev=0)
++part('aerial')
++rod((.035,0,-.015),(.09,0,-.075),.018,'grey',8)
++part('spring')
++rod((.05,0,-.087),(.05,0,-.058),.055,'black',12)
++for name,x,axis,r,h,mat in [('spin_motor',.08,(.22,1,0),.05,.3,'grey'),('retro',.085,(.30,0,1),.055,.36,'grey'),('ullage',.085,(.16,0,-1),.06,.40,'grey')]:
++    part(name)
++    for sign in (-1,1):
++        lathe([(r,-.013),(r+.005,-.009),(r+.005,.009),(r,.013)],V((x,0,0))+V(axis).normalized()*(sign*h*.29),axis,mat,12)
++part('shroud')
++for z in (-.43,-.39): box((.211,0,z),(.014,.12,.019),'white',bev=0)
++# One chamfer suffices on fittings this small. Keep flat tile seams crisp.
++for name,objects in PARTS.items():
++    for obj in objects:
++        for mod in obj.modifiers:
++            if mod.type=='BEVEL': mod.segments=1
+ exec(KIT[KIT.index('# --- export with'):].replace('lander-kit.json', 'rocket-kit.json'))
+diff --git a/tools/blender/part_models.py b/tools/blender/part_models.py
+index 8ac7b3f..a499324 100644
+--- a/tools/blender/part_models.py
++++ b/tools/blender/part_models.py
+@@ -226,3 +226,36 @@ def booster_srb(w, h):
+     for z in (.42, .62, .82, 1.02): lathe([(R, z-.018), (R+.008, z-.016), (R+.008, z+.016), (R, z+.018)], STEEL()); bolts(z, R+.008, 34, .006, IRON(), .010)
+     torus(1.17, R, .008, STEEL()); raceway(R, 42, .24, 1.15, GREY(), .026); panel(R, -90, 90, 1.085, 1.12, BLACK(), .003); panel(R, -90, 90, .25, .27, RED(), .003)
+     [ball((x, -R*.72, 1.235), .016, IRON()) for x in (-.05, 0, .05)]; [onwall(R, 0, z, (.07, .02, .035), STEEL()) for z in (.33, 1.055)]; text('ORBITAL', R, -8, .72, .135, RED(), True)
++
++# Secondary hardware for the bench. Everything here bakes into the original RGBA rectangle.
++def fittings(pid, w, h):
++    R = w/2
++    if pid.startswith('engine_'):
++        # Articulated gimbal actuators and flexible return lines, in front of the head.
++        for s in (-1, 1):
++            def point(x,z): return (s*x*R,-.53*R,z*h)
++            rod(point(.73,.92),point(.46,.61),R*.026, STEEL())
++            rod(point(.73,.92),point(.56,.73),R*.046, DARK())
++            for x,z in ((.73,.92),(.46,.61)):
++                ball(point(x,z),R*.054,ALU())
++            pipe([point(.4,.94),point(.62,.89),point(.71,.74),point(.59,.60),point(.46,.61)],R*.014,COPPER())
++        onwall(.53*R,0,.84*h,(.31*R,.04*R,.105*h),IRON())
++        text(pid[7:].split('_')[0].upper(),.58*R,0,.84*h,min(.073*R,.38*R/len(pid[7:])),WHITE())
++    elif pid.startswith('tank_') or pid.startswith('booster_') or pid=='stage_solid_scout':
++        r=R-({'booster_solid':.026,'booster_srb':.016}.get(pid,.012))
++        for z in (.31*h,.69*h):
++            onwall(r,-42,z,(.22*r,.032*r,.17*r),DARK(),.003)
++            onwall(r,-42,z,(.19*r,.042*r,.14*r),ALU(),.003)
++            for i in range(3): onwall(r,-42,z+(i-1)*.032*r,(.135*r,.05*r,.014*r),BLACK(),.001)
++        for a in (-22,-17):
++            panel(r,a,a+3,.735*h,.768*h,BLACK(),.009)
++    elif pid.startswith('adapter_') or pid=='decoupler':
++        for a in (-50,0,50):
++            onwall(R-.012,a,.105*h,(.14*R,.027,.2*h),STEEL(),.004)
++            onwall(R-.012,a,.105*h,(.08*R,.031,.096*h),RED(),.002)
++    elif pid=='probe_core':
++        for i in range(6): onwall(R,-12+i*5,h*.52,(.012,.028,h*.43),ALU(),.002)
++    elif pid=='capsule_mk1':
++        for a in (-36,36): onwall(R,a,.075,(.06,.035,.028),BLACK(),.005)
++    elif pid=='nosecone':
++        for a in (-30,30): onwall(R-.01,a,.09,(.055,.016,.055),STEEL(),.003)
+diff --git a/tools/blender/parts.py b/tools/blender/parts.py
+index 94660b7..4ff54c2 100644
+--- a/tools/blender/parts.py
++++ b/tools/blender/parts.py
+@@ -154,7 +154,7 @@ def pump(x, y, z, r, L, m=None, tilt=0):
+
+ # ---------- render ----------
+ def studio():
+-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = SAMPLES; cy.use_denoising = True; cy.max_bounces = 6; cy.use_adaptive_sampling = True
++    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.samples = SAMPLES; cy.use_denoising = "--no-denoise" not in args; cy.max_bounces = 6; cy.use_adaptive_sampling = True
+     try:
+         pr = bpy.context.preferences.addons['cycles'].preferences
+         for kind in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI'):
+@@ -180,7 +180,7 @@ def main():
+     folder = opt('--png') or os.path.join(bpy.app.tempdir, 'parts'); os.makedirs(folder, exist_ok=True); fx = 0
+     for pid, (w, h, fn) in PARTS.items():
+         if only and pid not in only: continue
+-        t = time.time(); OBJ.clear(); random.seed(7); fn(w/100, h/100); W, H = w+2*MARGIN, h+2*MARGIN; k = min(4.5, MAXPX/max(W, H))
++        t = time.time(); OBJ.clear(); random.seed(7); fn(w/100, h/100); part_models.fittings(pid, w/100, h/100); W, H = w+2*MARGIN, h+2*MARGIN; k = min(4.5, MAXPX/max(W, H))
+         sc.render.resolution_x = round(W*k); sc.render.resolution_y = round(H*k); cam.ortho_scale = max(W, H)/100; co.location = (0, -12, h/200)
+         f = os.path.join(folder, pid+'.webp'); s = sc.render.image_settings; s.file_format = 'WEBP'; s.color_mode = 'RGBA'; s.quality = 88; sc.render.filepath = f; bpy.ops.render.render(write_still=True)
+         b = open(f, 'rb').read(); data[pid] = {'w': w, 'h': h, 'src': base64.b64encode(b).decode()}
+diff --git a/tools/rocket-budget.js b/tools/rocket-budget.js
+new file mode 100644
+index 0000000..bbee536
+--- /dev/null
++++ b/tools/rocket-budget.js
+@@ -0,0 +1,54 @@
++// Run after node build.js from the project root. Uses the same harness as test-vehicle-mesh.
++// Supply a directory of previous hangar-parts.js, rocket-kit.js and fairing-kit.js for comparison.
++const fs=require('fs'), path=require('path'), read=p=>fs.readFileSync(p,'utf8');
++const prev=process.argv[2], dir=prev||'assets', art=prev?read(path.join(prev,'hangar-parts.js')):read('src/hangar-parts.js');
++const game=read('build/game.js').replace(read('src/hangar-parts.js').trim(),()=>art);
++if(!game.includes(art.trim())) throw Error('Rebuild first');
++new Function('require','process','dir',read('tests/harness.js')+'\n'+game+'\n;('+budget.toString()+')()')(require,process,dir);
++function budget(){
++  const fs=require('fs'), read=p=>fs.readFileSync(p,'utf8');
++  globalThis.THREE=new Function(read('vendor/three.min.js')+';return __OV_THREE__;')();
++  cape3dHullTexture=()=>null; cape3dCorrugationTexture=()=>null;
++  for(const k of ['rocket','fairing','release','lander','craft']){
++    const base=['rocket','fairing'].includes(k)?dir:'assets';
++    new Function('window','atob',read(base+'/'+k+'-kit.js'))(window,globalThis.atob);
++  }
++  newGame('engineer'); hideModal();
++  const stage=(eng,prop,count=1)=>({eng,prop,count,dia:1}), pair=[stage('kerolox_mk1',30,2),stage('hydrolox_up',8)];
++  const examples={
++    Scout:{stages:[stage('a4',2)]},
++    Crew:{stages:pair,crewed:true,tower:true},
++    Cargo:{stages:pair,boosters:{count:2,eng:'solid_castor',solid:true,prop:9}},
++    Heavy:{stages:[stage('f1_class',900,5),stage('hydrolox_up',110,3),stage('hydrolox_rl10',16)],boosters:{count:4,eng:'solid_srb',solid:true,prop:100}},
++    Outfitted:{stages:[stage('methalox',140,4)],outside:{parts:['fin_grid','leg','tank_drop','camera'].map((def,i)=>({def,uid:'p'+i,st:0,a:45*i,n:4,k:.6,y:[.9,.12,.48,.75][i]}))}},
++    Cluster:{stages:[stage('methalox',170,8)],fairing:'none'}
++  };
++  function measure(name,g){
++    let triangles=0, batches=0, bytes=0; const seen=new Set();
++    g.updateMatrixWorld(true);
++    g.traverseVisible(o=>{
++      if(!o.isMesh) return;
++      const v=o.geometry;
++      triangles+=(v.index||v.attributes.position).count/3;
++      batches+=Array.isArray(o.material)?v.groups.length:1;
++      if(!seen.has(v)){
++        seen.add(v);
++        for(const a of [...Object.values(v.attributes),v.index]) if(a) bytes+=a.array.byteLength;
++      }
++      if(!o.matrixWorld.elements.every(Number.isFinite)||!v.attributes.position.array.every(Number.isFinite)) throw Error(name+' invalid geometry');
++    });
++    console.log(name,JSON.stringify({triangles,batches,bytes}));
++    if(process.env.OV_MESH_DIR) fs.writeFileSync(process.env.OV_MESH_DIR+'/'+name+'.json',JSON.stringify(g.toJSON()));
++  }
++  for(const [name,spec] of Object.entries(examples)){
++    const v=cape3dFlightVehicleSpec(spec),layout=vehicleLayout(v);
++    measure(name,cape3dVehicleMesh(v));
++    if(!spec.outside) measure(name+'Hall',hangarRocketGroup(layout,hangarRocketPaint(v.livery)));
++  }
++  for(const [name,t] of Object.entries({
++    Engine:{kind:'engine',eng:'f1_class',count:1,r1:1.32,bell:1,h:3.58,mount:.48},
++    Pod:{kind:'capsule',cr:1,neck:.32,cone:1.75,r1:1},
++    Tank:{kind:'tank',style:'white',D:2,h:4.2},
++    Motor:{kind:'booster',n:1,D:1.1,h:6,off:0}
++  })) measure(name,hangarRocketGroup({items:[{...t,y:0}]},hangarRocketPaint(defaultLivery())));
++}

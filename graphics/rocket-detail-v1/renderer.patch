@@ -1,0 +1,120 @@
+diff --git a/src/hangar-parts.js b/src/hangar-parts.js
+index 4db3215..bf94669 100644
+--- a/src/hangar-parts.js
++++ b/src/hangar-parts.js
+@@ -54,25 +54,100 @@ function hangarRocketPaint(paint){
+     hull(style,r,h){ const tx=cape3dHullTexture(style,label,h/(Math.PI*2*r),liv.tank), k=style+(tx?tx.uuid:''), bare=tx&&style!=='solid'&&HULL_BARE[liv.tank]; return hull[k]||(hull[k]=bare?new THREE.MeshStandardMaterial({color:0xffffff,map:tx,roughness:bare.rough,metalness:bare.metal}):new THREE.MeshStandardMaterial({color:style==='steel'?0xd9e0e4:style==='titan'?0xe6e9e2:liv.body,map:tx,roughness:style==='steel'?.34:.5,metalness:style==='steel'?.3:.12})); },
+     corr(r){ const n=Math.max(12,Math.round(r*14)); if(corr[n]) return corr[n]; const t=cape3dCorrugationTexture(), x=m(0xdfe5e8,.5,.2); if(t){ x.map=t.clone(); x.map.repeat.set(n,1); x.map.needsUpdate=true; } return corr[n]=x; }};
+ }
+-function hangarOgive(b,mat,r,h,y,x,z){ const pts=[]; for(let i=0;i<=16;i++){ const q=i/16; pts.push(new THREE.Vector2(Math.max(.001,r*Math.cos(q*Math.PI/2)**.72),q*h)); } b.add(new THREE.LatheGeometry(pts,32),mat,x||0,y,z||0); }
+-function hangarBellAt(b,P,x,y,z,r){ const g=cape3dBellGeometry(r); g.scale(1,r*.31,1); b.add(g,P.bell,x,y+r*1.55,z); const t=new THREE.TorusGeometry(r*.62,r*.07,6,18); t.rotateX(Math.PI/2); b.add(t,P.detail,x,y+r*1.9,z); }
++function hangarOgive(b,mat,r,h,y,x,z,steps=12,sides=28){ const pts=[]; for(let i=0;i<=steps;i++){ const q=i/steps; pts.push(new THREE.Vector2(Math.max(.001,r*Math.cos(q*Math.PI/2)**.72),q*h)); } b.add(new THREE.LatheGeometry(pts,sides),mat,x||0,y,z||0); }
++// Surface rings need only their outside wall. The underlying part closes the ends.
++function rocketBand(b,m,x,y,z,r,h,top=r,n=32){
++  b.add(new THREE.CylinderGeometry(top,r,h,n,1,true),m,x,y,z);
++}
++function rocketLines(b,P,x,y,z,r,h,solid=false){
++  const metal=solid?P.dark:P.detail;
++  // An enclosed cable run with retaining saddles, plus a separate feed line on liquid stages.
++  const a=.56, dx=Math.sin(a)*r, dz=Math.cos(a)*r;
++  b.box(.115*r,h*.81,.08*r,metal,x+dx*1.02,y+h*.5,z+dz*1.02,a);
++  for(const q of [.13,.36,.62,.87]) b.box(.162*r,Math.min(h*.037,r*.085),.092*r,metal,x+dx*1.04,y+h*q,z+dz*1.04,a);
++  if(solid){
++    for(const q of [.23,.51,.78]) rocketBand(b,metal,x,y+h*q,z,r*1.014,Math.min(h*.016,.085*r));
++  }else{
++    const X=x-r*.84,Z=z+r*.68;
++    b.cyl(.065*r,.62*h,metal,X,y+.48*h,Z,10);
++    for(const q of [.17,.48,.79]) b.box(.21*r,.054*r,.157*r,metal,X+.04*r,y+h*q,Z-.034*r,-.89);
++    for(const q of [.19,.77]) b.cyl(.087*r,.07*r,metal,X,y+h*q,Z,10);
++  }
++}
++function hangarBellAt(b,P,x,y,z,r,id='solid'){
++  const solid=id==='solid', vac=/hydrolox|vac|hyper/.test(id), early=id==='a4', heavy=id==='f1_class';
++  const H=solid?1.82:vac?2.38:early?1.55:1.98, throat=solid?.38:vac?.17:early?.46:.29;
++  const radius=q=>throat+(1-throat)*Math.pow(1-q,early?.86:vac?.49:.64);
++  const path=[new THREE.Vector2(.96*r,0)];
++  for(const q of [0,.22,.49,.73,.9,.98,1]) path.push(new THREE.Vector2(radius(q)*r,H*r*q));
++  path.push(new THREE.Vector2((throat+.09)*r,(H+.14)*r));
++  b.add(new THREE.LatheGeometry(path,solid?16:20),P.bell,x,y,z);
++  const collar=(q,w,d)=>rocketBand(b,P.detail,x,y+H*q*r,z,r*(radius(q-w)+d),2*w*H*r,r*(radius(q+w)+d),solid?16:20);
++  collar(.02,.019,.022);
++  if(solid) return;
++  collar(heavy?.405:vac?.28:.56,heavy?.055:.027,heavy?.086:.038);
++  collar(.81,.023,.045);
++  const chamber=throat+.11;
++  b.cyl(chamber*r,(3.12-H)*r,P.dark,x,y+(H+3.12)*r/2,z,14);
++  rocketBand(b,P.detail,x,y+(H+.18)*r,z,(chamber+.055)*r,.11*r,undefined,14);
++  // Off-axis turbomachinery, return duct and inclined thrust links. All share three batches.
++  const pump=heavy?.24:vac?.135:.17;
++  for(const s of [-1,1]){
++    const u=s*.565, v=s===1?.29:-.26, size=s===1?pump:.126;
++    b.cyl(size*r,.56*r,P.detail,x+u*r,y+2.66*r,z+v*r,9);
++    rocketBand(b,P.dark,x+u*r,y+2.76*r,z+v*r,(size+.03)*r,.095*r,undefined,9);
++    hangarStrut(b,P.detail,x+u*r,y+2.91*r,z+v*r,x,y+3.03*r,z,.112*r);
++    hangarStrut(b,P.detail,x+s*.73*r,y+3.1*r,z-.33*r,x+s*chamber*r,y+(H+.16)*r,z,.09*r);
++    const q=heavy?.405:vac?.28:.56;
++    hangarStrut(b,P.detail,x+u*r,y+2.42*r,z+v*r,x+s*.81*radius(q)*r,y+H*q*r,z+Math.sign(v)*.59*radius(q)*r,heavy&&s===1?.175*r:.072*r);
++  }
++}
++function rocketJoint(b,P,t){
++  const h=t.h, at=q=>t.r0+(t.r1-t.r0)*q, r=at(.878);
++  rocketBand(b,P.accent,0,h*.944,0,at(.904)*1.022,h*.08,at(.984)*1.022);
++  rocketBand(b,P.accent,0,h*.13,0,at(.04)*1.022,h*.18,at(.22)*1.022);
++  for(let i=0;i<8;i++){
++    const a=i*Math.PI/4;
++    b.box(.098*r,.23*h,.075*r,P.accent,Math.sin(a)*r*1.012,h*.872,Math.cos(a)*r*1.012,a);
++  }
++}
+ const HANGAR_PART_DRAW={
+   tank(b,P,t){ const r=t.D/2, h=t.h-(t.shoulder||0), hull=P.hull(t.style,r,h), skirt=Math.min(h*.16,r*.5); b.cyl(r,h,hull,0,h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,h+t.shoulder/2,0,40,t.r1);
+-    if(t.style!=='steel'){ b.cyl(r*1.012,skirt,P.corr(r),0,skirt/2,0,40); b.cyl(r*1.012,skirt*.55,P.corr(r),0,h-skirt*.28,0,40); } b.cyl(r*1.014,Math.max(.12,h*.035),P.accent,0,h*.83,0,40);
+-    for(const a of [.6,2.9]){ const big=a<1; b.box(r*(big?.16:.1),h*.74,r*(big?.2:.1),P.detail,Math.cos(a)*r*1.03,h*.47,Math.sin(a)*r*1.03,-a); } },
+-  solid(b,P,t){ const r=t.D/2, y=t.bell*2, h=t.h-y-(t.shoulder||0); hangarBellAt(b,P,0,0,0,t.bell); b.cyl(r*.7,y*.5,P.dark,0,y*.8,0,28,r); b.cyl(r,h,P.hull('solid',r,h),0,y+h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,y+h+t.shoulder/2,0,40,t.r1); b.cyl(r*1.012,h*.04,P.accent,0,y+h*.86,0,40); },
+-  engine(b,P,t){ const r=t.r1, n=t.count, top=t.h-t.mount, mid=n>=5&&n%2===1, ring=mid?n-1:n, orbit=n===1?0:r*.94-t.bell; b.cyl(r*(n===1?.62:.95),t.mount,P.dark,0,top+t.mount/2,0,32,r*.99); const at=(x,z)=>{ hangarBellAt(b,P,x,0,z,t.bell); b.cyl(t.bell*.3,t.bell*.7,P.dark,x,top-t.bell*.2,z,12); b.cyl(t.bell*.08,t.bell*1.3,P.detail,x+t.bell*.42,top-t.bell*.5,z,6); };
++    if(t.style!=='steel'){ rocketBand(b,P.corr(r),0,skirt/2,0,r*1.012,skirt); rocketBand(b,P.corr(r),0,h-skirt*.28,0,r*1.012,skirt*.55); } rocketBand(b,P.accent,0,h*.83,0,r*1.014,Math.max(.12,h*.035));
++    rocketLines(b,P,0,0,0,r,h); },
++  solid(b,P,t){ const r=t.D/2, y=t.bell*2, h=t.h-y-(t.shoulder||0); hangarBellAt(b,P,0,0,0,t.bell); b.cyl(r*.7,y*.5,P.dark,0,y*.8,0,28,r); b.cyl(r,h,P.hull('solid',r,h),0,y+h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,y+h+t.shoulder/2,0,40,t.r1); rocketLines(b,P,0,y,0,r,h,true); rocketBand(b,P.accent,0,y+h*.86,0,r*1.012,h*.04); },
++  engine(b,P,t){ const r=t.r1, n=t.count, top=t.h-t.mount, mid=n>=5&&n%2===1, ring=mid?n-1:n, orbit=n===1?0:r*.94-t.bell; b.cyl(r*(n===1?.62:.95),t.mount,P.dark,0,top+t.mount/2,0,32,r*.99); const at=(x,z)=>hangarBellAt(b,P,x,0,z,t.bell,t.eng);
+     if(mid) at(0,0); for(let i=0;i<ring;i++){ const a=i*Math.PI*2/ring+(mid?Math.PI/4:0); at(Math.cos(a)*orbit,Math.sin(a)*orbit); } if(t.tail) b.cyl(Math.max(t.bell*1.06,r*.62),t.h*.72,P.dark,0,t.h*.64,0,32,r); },
+-  ring(b,P,t){ b.cyl(t.r0*1.005,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1*1.005); b.cyl(Math.max(t.r0,t.r1)*1.02,.12,P.accent,0,.1,0,40,Math.max(t.r0,t.r1)*1.02);
++  ring(b,P,t){ rocketJoint(b,P,t); b.cyl(t.r0*1.005,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1*1.005);
+     if(t.cage){ const n=Math.max(8,Math.round(t.r1*7))&~1, T=Math.max(.05,t.r1*.035), r=t.r1*.98; for(let k=0;k<n;k++){ const a=k*Math.PI*2/n, e=(k+(k%2?-1:1))*Math.PI*2/n; hangarStrut(b,P.detail,Math.cos(a)*r,t.h,Math.sin(a)*r,Math.cos(e)*r,t.h+t.cage,Math.sin(e)*r,T); } } },
+-  adapter(b,P,t){ b.cyl(t.r0,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1); b.cyl(t.r0*1.01,.1,P.accent,0,.08,0,40); },
+-  nose(b,P,t){ b.cyl(t.r0,t.r0*.3,P.accent,0,t.r0*.15,0,40); hangarOgive(b,P.nose,t.r0,t.h-t.r0*.3,t.r0*.3); },
+-  payload(b,P,t){ let y=0; if(t.transfer){ const T=t.transfer, r=T.D/2; if(!t.adapter) b.cyl(t.r0,t.join,P.corr(r),0,t.join/2,0,40,r); b.cyl(r,T.L,P.hull('cryo',r,T.L),0,t.join+T.L/2,0,40); y=t.join+T.L; } return y; },
+-  core(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const r=t.r1; b.cyl(r,t.band,P.gold,0,y+t.band/2,0,40); for(let i=0;i<6;i++){ const a=i*Math.PI/3+.3; b.box(r*.3,t.band*.6,r*.12,P.dark,Math.cos(a)*r,y+t.band/2,Math.sin(a)*r,Math.PI/2-a); } y+=t.band; if(t.fairing&&!coverKitArt()){ if(t.cover){ const c=t.cover, u=coverTail(c,r); if(u) b.cyl(r,u,P.nose,0,y+u/2,0,40,c.r); if(c.l>.01) b.cyl(c.r,c.l,P.nose,0,y+u+c.l/2,0,40); hangarOgive(b,P.nose,c.r,c.n,y+u+c.l); } else { b.cyl(r*1.02,r*1.8,P.nose,0,y+r*.9,0,40); b.cyl(r*1.03,.1,P.accent,0,y+r*1.7,0,40); b.box(r*2.05,r*1.7,.04,P.detail,0,y+r*.9,0); hangarOgive(b,P.nose,r*1.02,r*3.4,y+r*1.8); } } },
+-  capsule(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const c=t.cr; b.cyl(t.r1,t.neck,P.corr(t.r1),0,y+t.neck/2,0,40,c); y+=t.neck; b.cyl(c*1.01,.1,P.dark,0,y+.05,0,40); b.cyl(c,t.cone,P.nose,0,y+t.cone/2,0,40,c*.36); for(const a of [-.5,.5,2.6,3.7]){ const g=new THREE.BoxGeometry(c*.26,c*.2,.06); b.add(g,P.glass,Math.sin(a)*c*.72,y+t.cone*.46,Math.cos(a)*c*.72,a,-.35); }
+-    y+=t.cone; b.cyl(c*.36,c*.22,P.detail,0,y+c*.11,0,24); if(t.tower&&!t.apart) HANGAR_PART_DRAW.tower(b,P,t,y); },
+-  tower(b,P,t,y){ const c=t.cr, h=c*1.3, q0=c*.33, q1=c*.12; for(let k=0;k<4;k++){ const a=k*Math.PI/2+.78, e=a+Math.PI/2; hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(a)*q1,y+h,Math.sin(a)*q1,c*.045); hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(e)*q1*1.5,y+h*.62,Math.sin(e)*q1*1.5,c*.03); } b.cyl(c*.15,c*1.3,P.nose,0,y+h+c*.65,0,16); hangarOgive(b,P.accent,c*.15,c*.5,y+h+c*1.3); },
+-  booster(b,P,t){ for(let k=t.only||0;k<(t.only==null?t.n:t.only+1);k++){ const a=k*Math.PI*2/t.n, x=Math.cos(a)*t.off, z=Math.sin(a)*t.off, r=t.D/2, bell=r*.62, y=bell*2, h=t.h-y-t.D*.9; hangarBellAt(b,P,x,0,z,bell); b.cyl(r*.75,y*.4,P.dark,x,y*.85,z,24,r); b.cyl(r,h,P.hull('solid',r,h),x,y+h/2,z,32); b.cyl(r*1.02,h*.04,P.accent,x,y+h*.9,z,32); hangarOgive(b,P.nose,r,t.D*.9,y+h,x,z); if(t.off) for(const q of [.12,.85]) hangarStrut(b,P.dark,Math.cos(a)*(t.off-r*1.5),y+h*q,Math.sin(a)*(t.off-r*1.5),x,y+h*q,z,r*.16); } },
++  adapter(b,P,t){ rocketJoint(b,P,t); b.cyl(t.r0,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1); },
++  nose(b,P,t){ rocketBand(b,P.accent,0,t.r0*.54,0,t.r0*1.009,t.r0*.042); b.cyl(t.r0,t.r0*.3,P.accent,0,t.r0*.15,0,40); hangarOgive(b,P.nose,t.r0,t.h-t.r0*.3,t.r0*.3); },
++  payload(b,P,t){ let y=0; if(t.transfer){ const T=t.transfer, r=T.D/2; if(!t.adapter) b.cyl(t.r0,t.join,P.corr(r),0,t.join/2,0,40,r); rocketLines(b,P,0,t.join,0,r,T.L); b.cyl(r,T.L,P.hull('cryo',r,T.L),0,t.join+T.L/2,0,40); y=t.join+T.L; } return y; },
++  core(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const r=t.r1; b.cyl(r,t.band,P.gold,0,y+t.band/2,0,40); for(let i=0;i<6;i++){ const a=i*Math.PI/3+.3; b.box(r*.3,t.band*.6,r*.12,P.dark,Math.cos(a)*r,y+t.band/2,Math.sin(a)*r,Math.PI/2-a); } for(const q of [.08,.92]) rocketBand(b,P.dark,0,y+t.band*q,0,r*1.025,t.band*.09);
++    for(let i=0;i<6;i++){
++      const a=i*Math.PI/3+.3;
++      for(const q of [-.13,.13]) b.box(.235*r,.075*t.band,.035*r,P.gold,Math.cos(a)*r*1.06,y+t.band*(.5+q),Math.sin(a)*r*1.06,Math.PI/2-a);
++    }
++    y+=t.band; if(t.fairing&&!coverKitArt()){ if(t.cover){ const c=t.cover, u=coverTail(c,r); if(u) b.cyl(r,u,P.nose,0,y+u/2,0,40,c.r); if(c.l>.01) b.cyl(c.r,c.l,P.nose,0,y+u+c.l/2,0,40); hangarOgive(b,P.nose,c.r,c.n,y+u+c.l); } else { b.cyl(r*1.02,r*1.8,P.nose,0,y+r*.9,0,40); b.cyl(r*1.03,.1,P.accent,0,y+r*1.7,0,40); b.box(r*2.05,r*1.7,.04,P.detail,0,y+r*.9,0); hangarOgive(b,P.nose,r*1.02,r*3.4,y+r*1.8); } } },
++  capsule(b,P,t){ let y=HANGAR_PART_DRAW.payload(b,P,t); const c=t.cr; b.cyl(t.r1,t.neck,P.corr(t.r1),0,y+t.neck/2,0,40,c); y+=t.neck; rocketBand(b,P.dark,0,y+.05,0,c*1.01,.1,.98*c); b.cyl(c,t.cone,P.nose,0,y+t.cone/2,0,40,c*.36); const plate=(a,q,w,h,d,m)=>{
++      const r=c*(1-.64*q+d);
++      b.add(new THREE.BoxGeometry(c*w,c*h,.028*c),m,Math.sin(a)*r,y+t.cone*q,Math.cos(a)*r,a,-.351);
++    };
++    plate(0,.392,.58,.86,.008,P.dark); plate(0,.392,.52,.8,.023,P.detail);
++    plate(0,.45,.26,.24,.044,P.glass); plate(0,.26,.22,.05,.044,P.dark);
++    for(const a of [-.68,.68,2.6,3.68]){
++      plate(a,.54,.335,.27,.009,P.detail); plate(a,.54,.28,.22,.027,P.dark); plate(a,.54,.225,.173,.044,P.glass);
++    }
++    rocketBand(b,P.dark,0,y+c*.168,0,.963*c,.052*c,.945*c);
++    rocketBand(b,P.detail,0,y+c*1.54,0,.463*c,.065*c,.436*c);
++    y+=t.cone; b.cyl(c*.36,c*.22,P.detail,0,y+c*.11,0,20); if(t.tower&&!t.apart) HANGAR_PART_DRAW.tower(b,P,t,y); },
++  tower(b,P,t,y){ const c=t.cr, h=c*1.3, q0=c*.33, q1=c*.12; for(let k=0;k<4;k++){ const a=k*Math.PI/2+.78, e=a+Math.PI/2; hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(a)*q1,y+h,Math.sin(a)*q1,c*.045); hangarStrut(b,P.accent,Math.cos(a)*q0,y+c*.2,Math.sin(a)*q0,Math.cos(e)*q1*1.5,y+h*.62,Math.sin(e)*q1*1.5,c*.03); } for(let i=0;i<4;i++){
++      const a=i*Math.PI/2;
++      b.add(new THREE.CylinderGeometry(c*.045,c*.088,c*.31,10),P.accent,c*.224*Math.sin(a),y+h+.105*c,c*.224*Math.cos(a),a,-.72);
++    }
++    rocketBand(b,P.accent,0,y+h+.35*c,0,.16*c,.09*c,.16*c,16);
++    b.cyl(c*.15,c*1.3,P.nose,0,y+h+c*.65,0,16); hangarOgive(b,P.accent,c*.15,c*.5,y+h+c*1.3,7,16); },
++  booster(b,P,t){ for(let k=t.only||0;k<(t.only==null?t.n:t.only+1);k++){ const a=k*Math.PI*2/t.n, x=Math.cos(a)*t.off, z=Math.sin(a)*t.off, r=t.D/2, bell=r*.62, y=bell*2, h=t.h-y-t.D*.9; hangarBellAt(b,P,x,0,z,bell); b.cyl(r*.75,y*.4,P.dark,x,y*.85,z,24,r); b.cyl(r,h,P.hull('solid',r,h),x,y+h/2,z,32); rocketLines(b,P,x,y,z,r,h,true); rocketBand(b,P.accent,x,y+h*.9,z,r*1.02,h*.04); hangarOgive(b,P.nose,r,t.D*.9,y+h,x,z); if(t.off) for(const q of [.12,.85]) hangarStrut(b,P.dark,Math.cos(a)*(t.off-r*1.5),y+h*q,Math.sin(a)*(t.off-r*1.5),x,y+h*q,z,r*.16); } },
+ };
+ /* The cover, and what is under it: with the Nose page open, one half is off so that you can see in. */
+ function hangarCover(g,t,P){
