@@ -8394,13 +8394,13 @@ function finalizeLaunch(ctx, ops){
     autoAdvanceMission();
   }else if(outcome.kind==='partial'){
     // reached space but off-target — salvage some value, but the objective is not complete
-    let payout=(routine?m.payout*reflightPayoutFrac(m):m.payout)*windowQuality*diff().payoutMult*econPayoutMult()*PARTIAL_PAYOUT_MULT*opsPayoutMult*doctrineMult('payout'); // CE3(a): doctrine payout factor; step 2
+    let payout=(routine?m.payout*reflightPayoutFrac(m):m.payout)*windowQuality*diff().payoutMult*econPayoutMult()*PARTIAL_PAYOUT_MULT*opsPayoutMult*doctrineMult('payout')*(outcome.quit?0:1); // OV-X5: nothing for a flight called back. CE3(a): doctrine payout factor; step 2
     if(routine) recordReflight(m);
     state.money+=payout; bookCash(payout,'payout',`${m.name}, partial`,ctx.hullId); flightRevenue=payout;
-    const rep=Math.max(0,Math.round((routine?2:m.rep)*0.25)+opsRep);
+    const rep=outcome.quit?0:Math.max(0,Math.round((routine?2:m.rep)*0.25)+opsRep);
     state.rep+=rep;
-    addSupport(supportDelta('partial'), 'partial'); // #8: a salvaged flight still reads as progress
-    log('note',`${m.name}: PARTIAL SUCCESS — ${outcome.story} Salvaged value +${fM(payout)}, +${rep} rep, but the objective is not complete.`, null, phaseDetail);
+    if(!outcome.quit) addSupport(supportDelta('partial'), 'partial'); // #8: a salvaged flight still reads as progress
+    if(outcome.quit) log('note',`${m.name}: ${outcome.story} Nothing is paid.`,null,phaseDetail); else log('note',`${m.name}: PARTIAL SUCCESS — ${outcome.story} Salvaged value +${fM(payout)}, +${rep} rep, but the objective is not complete.`, null, phaseDetail);
   }else if(outcome.kind==='scrub'){
     // A controlled abort is only crew-safe when the persisted launch snapshot
     // actually contains the capability needed at that phase. The live-call UI

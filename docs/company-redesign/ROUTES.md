@@ -82,8 +82,9 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openDrawing` | A saved design, on the bench | Engineering |
 | `openRevisionCompare` | One product's page, at its design comparison | Engineering |
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
-| `showGo` | Where a craft in orbit should go: places, cost, dates | Operations |
+| `showGo` | Opens the trip planner on the world map with that craft | Operations |
 | `showOwnPlan` | Another plan for a craft on a trip of its own | Operations |
+| `showJobPlan` | Another plan for a mission on its way: call it back | Operations |
 | `openWorld` | The world map (OV-W2): everything the company has, where it really is, from the Cape to the planets, on one clock. A craft is flown from it, and closing that comes back to it | Headquarters: the Tracking building, the World map button; Solar System |
 | `openPlan` | The world map at its trip planner (OV-W11) | Map, Up Next, the research page |
 | `openOrbit` | Flies or watches one craft in orbit round the Earth, from its own orders page or the registry (OV-P4d) | Operations |

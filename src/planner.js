@@ -7,8 +7,8 @@ const _plans=new Map(), _plnFast=new Map();
 const PLAN_NEW={id:'new',kind:'capsule',name:'A ship not built yet',plan:true,bodyId:'earth',crewId:null,orbit:{band:'low',inclination:28.5},resources:{fuel:1e9,rendezvousDv:0,dry:5,ve:3100,tank:0,eng:null}};
 const PLAN_KM=[['mercury','venus','mars'],['belt'],['jupiter','saturn','uranus','neptune','pluto']], plnFar=to=>to!=='moon'&&to!=='earth', plnWorld=to=>MOONLETS[to]?moonletHome(to):to;
 /* Who is asked. */
-const plnShips=()=>orbitAssetList().filter(a=>!ownWhy(a)), plnJobs=()=>MISSIONS.filter(m=>tripKind(m)&&(m.id===state.activeMission||state.rep>=m.minRep&&missionTechMet(m)));
-function plnWho(){ const m=tripMissionBase(); if(_pln.who==='job'&&!m) _pln.who=null; if(_pln.who&&_pln.who!=='job'&&_pln.who!=='new'&&!plnShips().some(a=>a.id===_pln.who)) _pln.who=null; if(!_pln.who) _pln.who=m?'job':(plnShips()[0]||{id:'new'}).id; return _pln.who; }
+const plnShips=()=>orbitAssetList().filter(a=>!ownWhy(a)), plnJobs=()=>(m=>MISSIONS.concat(m&&!MISSIONS.some(x=>x.id===m.id)?m:[]))(jobInHand()).filter(m=>jobGoes(m)&&(m.id===state.activeMission||state.rep>=m.minRep&&missionTechMet(m)));
+function plnWho(){ const m=jobInHand(); if(_pln.who==='job'&&!m) _pln.who=null; if(_pln.who&&_pln.who!=='job'&&_pln.who!=='new'&&!plnShips().some(a=>a.id===_pln.who)) _pln.who=null; if(!_pln.who) _pln.who=m?'job':(plnShips()[0]||{id:'new'}).id; return _pln.who; }
 const plnShip=()=>{ const k=plnWho(); return k==='job'?null:k==='new'?PLAN_NEW:orbitAssetById(k); };
 /* What can be done at a world. */
 function plnWays(a,to){
@@ -83,9 +83,9 @@ function plnPick(k){ if(k.startsWith('job:')){ const id=k.slice(4); _pln.who='jo
 const plnOpts=(L,cur)=>L.map(([id,t])=>`<option value="${esc(id)}"${id===cur?' selected':''}>${esc(t)}</option>`).join(''), plnField=(id,label,opts,js,off)=>`<label class="pln-pick" for="${id}"><span>${label}</span><select id="${id}"${off?' disabled':''} onchange="${js}">${opts}</select></label>`;
 function plnPlaces(cur){ const one=k=>[k,TRIP_TO[k].name], rows=ks=>ks.flatMap(k=>[one(k)].concat(moonletsOf(k).map(m=>[m,'– '+moonletName(m)]))); return `<optgroup label="Near home">${plnOpts([['earth','Another orbit of the Earth'],['moon','The Moon']],cur)}</optgroup>`+[['The inner planets',PLAN_KM[0]],['The belt',PLAN_KM[1]],['The outer worlds and their moons',PLAN_KM[2]]].map(([t,k])=>`<optgroup label="${t}">${plnOpts(rows(k),cur)}</optgroup>`).join(''); }
 function plannerHTML(){
-  const who=plnWho(), jobs=plnJobs(), ships=plnShips(), m=tripMissionBase(), G=_pln, a=plnShip(), grp=(t,L)=>L.length?`<optgroup label="${t}">${plnOpts(L,who==='job'?'job:'+(m&&m.id):who)}</optgroup>`:'';
+  const who=plnWho(), jobs=plnJobs(), ships=plnShips(), m=jobInHand(), G=_pln, a=plnShip(), grp=(t,L)=>L.length?`<optgroup label="${t}">${plnOpts(L,who==='job'?'job:'+(m&&m.id):who)}</optgroup>`:'';
   const top=plnField('plnWho','Ship or job',grp('Ships in orbit',ships.map(x=>[x.id,x.name]))+grp('Jobs',jobs.map(x=>['job:'+x.id,x.name]))+grp('Only planning',[['new',PLAN_NEW.name]]),'plnPick(this.value)');
-  if(!a){ const k=tripKind(m), to=tripWorld(m); return top+plnField('plnTo','Fly to',plnOpts([[to,TRIP_TO[to].name]],to),'',true)+plnField('plnWay','What happens there',plnOpts([['x',{round:'Into orbit or down, and home',flyby:'Fly past and come home',oneway:'One way'}[k]]],'x'),'',true)+'<p class="dim">The job says where it goes. The day and the length of the trip are yours.</p>'; }
+  if(!a){ const k=tripKind(m), to=k?tripWorld(m):'moon', w=k?null:moonTrip(m); return top+plnField('plnTo','Fly to',plnOpts([[to,k?TRIP_TO[to].name:'The Moon']],to),'',true)+plnField('plnWay','What happens there',plnOpts([['x',JOB_WAYS(w||{land:m.profile.some(l=>l.by==='descent')&&k==='round',stay:k==='round',home:k!=='oneway'})]],'x'),'',true)+'<p class="dim">The job says where it goes and what it does there.'+(k?' The day and the length of the trip are yours.':'')+'</p>'; }
   plnFix(a); let h=top+plnField('plnTo','Fly to',plnPlaces(G.to),'plnSet({to:this.value})')+plnField('plnWay',G.to==='earth'?'New orbit':'What happens there',plnOpts(plnWays(a,G.to),G.way),'plnSet({way:this.value})');
   if(G.way==='sling') h+=plnField('plnNext','Then on to',plnOpts(plnNexts(G.to).map(b=>[b,TRIP_TO[b].name]),G.next),'plnSet({next:this.value})')+plnField('plnThen','And there',plnOpts([['past','Fly past and on'],['stay','Into orbit, to stay'],['hit','Straight into it']],G.then),'plnSet({then:this.value})');
   if(G.to==='earth') return h; const V=_plnNow||{}; if(G.to==='moon'){ if(!a.plan) h+=plnField('plnWin','Leave',plnOpts([['0','When it is cheapest'],['1','As soon as the fuel allows']],G.soon?'1':'0'),"plnSet({soon:this.value==='1'},true)"); } else if(V.dates&&V.dates.length) h+=plnField('plnWin','Leave about',V.dates.map((t,i)=>`<option value="${i}"${i===G.win?' selected':''}>${dayToDate(t.abs)}, ${fI(t.need)} m/s</option>`).join(''),'plnSet({win:+this.value},true)');
@@ -131,12 +131,12 @@ function plnThere(P,O){
 
 /* --- on the map --- */
 /* The offer whose path is on the map, or null. */
-const plnShown=()=>planDrawn()&&_pln.who!=='job'&&_plnNow&&_plnNow.O&&_plnNow.O.P||null;
+const plnShown=()=>planDrawn()&&(plnWho()==='job'?_trip.play==null&&jobPath():_plnNow&&_plnNow.O&&_plnNow.O.P)||null;
 const PLN_LOOKS=[['whole','The whole way'],['leave','Leaving'],['there','Arriving']];
 function plnMoments(P){ const go=P.ev.find(e=>e.k==='go')||P.ev[0], hit=P.ev.find(e=>e.k==='hit'), end=P.open||hit?(hit||P.ev[P.ev.length-1]).t+(hit?0:P.ev.some(e=>e.k==='pass')&&P.open?60*OC_DAY:0):P.home, there=P.what.way==='sling'?P.swing:(P.ev.find(e=>/^(stop|pass|hit)$/.test(e.k))||{t:P.at}).t; return {first:P.ev[0].t,go:go.t,there,end}; }
 /* The camera for one part of the trip. */
 function plnLook(k){
-  const V=worldView, P=plnShown(); _pln.look=k; if(!V||!V.gl||V.flat) return; if(!P){ if(plnWho()!=='job') worldPick(plnFar(_pln.to)?'sun':'earth'); return; } const far=!!farOf(P)||P.what.way==='sling', b=P.to||'moon', at=(id,km)=>{ if(V.id!==id) worldPick(id); V.want=km; V.side='plan'; };
+  const V=worldView, P=plnShown(); _pln.look=k; if(!V||!V.gl||V.flat) return; if(!P){ if(plnWho()!=='job'||tripMissionBase()) worldPick(plnWho()==='job'?'sun':plnFar(_pln.to)?'sun':'earth'); return; } const far=!!farOf(P)||P.what.way==='sling', b=P.to||'moon', at=(id,km)=>{ if(V.id!==id) worldPick(id); V.want=km; V.side='plan'; };
   if(k==='leave') at('earth',P.ev[0].k==='rise'?9e5:6e4); else if(k==='there'){ const s=moonLegAt(P,plnMoments(P).there+60), o=moonShape(s), R=Math.min(Number.isFinite(o.far)?o.far:o.near*6,FAR_PULL[b]||MOON_PULL)/1000; at(b==='moon'?'moon':b,Math.max(farBall(b)/1000*4,R*3)); } else if(far){ const ids=[P.to].concat(P.what.next?P.what.next.to:[]); at('sun',Math.max(1.3,...ids.map(i=>ORBITAL_ELEMENTS[i].a))*WORLD_AU/1000*3.4); V.pitch=1.05; } else { at('earth',1.25e6); V.pitch=1.05; }
 }
 function plnTime(P){ const M=plnMoments(P); if(_pln.play!=null){ return _pln.look==='leave'?M.first-600+(M.go+2*OC_DAY-M.first)*_pln.play:_pln.look==='there'?M.there+(_pln.play-.4)*(farOf(P)?40:1.5)*OC_DAY:M.go+(M.end-M.go)*_pln.play; } return _pln.look==='there'?M.there:_pln.look==='leave'?M.first:M.go; }
@@ -152,11 +152,11 @@ function plnMarks(P,t){
   if(_pln.play!=null) out.push({id:'plan:ship',name:'The ship',group:'plan',kind:'plan',color:'#ffffff',at:q=>{ const s=moonLegAt(P,Math.min(q,P.home)); return s.b==='earth'?s.p:ocMix(worldBody(s.b,q),s.p,1); }}); return out;
 }
 function plnWhen(P,t){ return `${dayToDate(Math.floor(t/OC_DAY))}: ${_pln.play!=null?`day ${fI(Math.max(0,Math.floor((t-plnMoments(P).go)/OC_DAY)))} of the trip`:_pln.look==='there'?'as it arrives':_pln.look==='leave'?'as it leaves':'the day it leaves the Earth'}`; }
-function plnPlay(){ if(_pln.play!=null){ _pln.play=null; _plnRun++; worldShow(true); return; } if(!plnShown()) return; const me=++_plnRun, t0=performance.now(); _pln.play=0; worldView.sideKey=null; worldShow(true); const step=t=>{ if(me!==_plnRun||!worldView) return; _pln.play=Math.min(1,Math.max(0,t-t0)/14000); if(_pln.play<1) requestAnimationFrame(step); else { _pln.play=null; worldView.sideKey=null; worldShow(true); } }; requestAnimationFrame(step); }
+function plnPlay(){ if(_pln.play!=null){ _pln.play=null; _plnRun++; worldShow(true); return; } if(plnWho()==='job') jobPath(true); if(!plnShown()) return; const me=++_plnRun, t0=performance.now(); _pln.play=0; worldView.sideKey=null; worldShow(true); const step=t=>{ if(me!==_plnRun||!worldView) return; _pln.play=Math.min(1,Math.max(0,t-t0)/14000); if(_pln.play<1) requestAnimationFrame(step); else { _pln.play=null; worldView.sideKey=null; worldShow(true); } }; requestAnimationFrame(step); }
 
 /* --- all of it --- */
 function renderPlanner(V){
-  const job=plnWho()==='job', a=plnShip(); _plnNow=job?null:plnMake(a); const drawn=!!V.gl&&!V.flat; setHTML($('wvForm'),plannerHTML()); setHTML($('wvTune'),job?'':plnTuneHTML(_plnNow)); setHTML($('wvFacts'),job?'':plnFactsHTML(_plnNow)); setHTML($('wvLooks'),job||!drawn||!_plnNow.O||!_plnNow.O.P?'':`<div class="shop-tabs" role="group" aria-label="What the map shows">${PLN_LOOKS.map(([k,t])=>`<button type="button" class="${_pln.look===k?'on':''}" aria-pressed="${_pln.look===k}" onclick="plnSet({look:'${k}'})">${t}</button>`).join('')}</div>`);
+  const job=plnWho()==='job', a=plnShip(); _plnNow=job?null:plnMake(a); const drawn=!!V.gl&&!V.flat; setHTML($('wvForm'),plannerHTML()); setHTML($('wvTune'),job?'':plnTuneHTML(_plnNow)); setHTML($('wvFacts'),job?'':plnFactsHTML(_plnNow)); setHTML($('wvLooks'),!drawn||!plnShown()?'':`<div class="shop-tabs" role="group" aria-label="What the map shows">${PLN_LOOKS.map(([k,t])=>`<button type="button" class="${_pln.look===k?'on':''}" aria-pressed="${_pln.look===k}" onclick="plnSet({look:'${k}'})">${t}</button>`).join('')}</div>`);
 }
 /* Go: the plan on the screen, as it stands. */
 function plnGo(){ const V=_plnNow, a=V&&V.a; if(!a||a.plan||!V.O||!V.O.args) return false; const r=ownGo(a.id,_pln.way,V.O.args); if(!r.ok){ announceAction(r.why); if(worldView){ worldView.sideKey=null; worldShow(true); } return false; } _pln.who=null; _plnNow=null; _plans.clear(); if(!moonGoTo(r.rec.id)) render(); return true; }

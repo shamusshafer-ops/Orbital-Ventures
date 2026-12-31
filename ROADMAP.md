@@ -100,7 +100,7 @@
   - [ ] **OV-X4 · The rest of the solar system.**
     - [x] **X4a, Mercury, Venus, Uranus, Neptune, Pluto.** *Built 2026-12-30; ticked off by the owner 2026-12-30.* `src/trips.js`, `src/planet-trip.js`.
     - [ ] **X4b, the larger moons** (a pull inside a pull). *Built 2026-12-30; the owner is to try it.* `src/moonlets.js`. Io, Europa, Ganymede, Callisto, Titan, Rhea, Iapetus, Titania, Oberon, Triton and Charon: into orbit to stay, into orbit and home, or straight in; by the autopilot or by hand.
-  - [ ] **OV-X5 · Moon and Mars missions on the same system,** with the same cost, days and pay.
+  - [ ] **OV-X5 · Moon and Mars missions on the same system,** with the same cost, days and pay. *Built 2026-12-30; the owner is to try it.* `src/job-trip.js`. One way to set out for missions and ships of your own. Moon jobs are in the trip planner, and every job shows the path it will really fly. A mission on its way has "Another plan": it can be called back before its job is done, and then nothing is paid. 486 launches between 1962 and 2010 were compared with the old code: all the same.
   - [ ] **OV-X6 · Missions become goals** that check what a craft did. In small groups, deep space first; customer deliveries stay contracts. A goal pays once.
   - [ ] **OV-X7 · Landings from a table:** gravity, air, ground, places.
   - [ ] **OV-X8 · Planned slingshots.** X8b chains, only if the search for dates stays quick.

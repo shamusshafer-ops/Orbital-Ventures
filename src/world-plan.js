@@ -77,15 +77,15 @@ function worldBodyHTML(id){
 }
 /* The way for the job in hand. A trip has its figures in the planner, so only what else there is to do is said here. */
 function planRouteHTML(){
-  if(plnWho()!=='job') return ''; const m=tripMissionBase(); if(!m) return mapPlanHTML(); const hull=hangarFor(m)[0], dark=needsTrackingNetwork(m)&&!trackingStationCount();
+  if(plnWho()!=='job') return ''; const m=jobInHand(); if(!m) return mapPlanHTML(); const hull=hangarFor(m)[0], dark=needsTrackingNetwork(m)&&!trackingStationCount();
   return `${dark?'<p>This flight needs a tracking station first.</p>':''}<div class="page-actions">${hull?pageButton('Go to Operations',`goToHull('${hull.hullId}')`,true):''}${dark?pageButton('Build tracking',"selectBody('earth')"):''}${m.profile?pageButton('Change the route','openRoutePlan()'):''}</div>`;
 }
 /* When there is no such job yet. */
-const planOthersHTML=()=>plnJobs().length?'':'<p class="dim">Jobs that go to another planet can be planned here too. None is open to you yet.</p>';
+const planOthersHTML=()=>plnJobs().length?'':'<p class="dim">Jobs that go to the Moon or a planet can be planned here too. None is open to you yet.</p>';
 /* Called with the rest of the panel, several times a second: works only when something changed. */
 function worldSideShow(V,all){
   const plan=V.side==='plan', box=$('wvSide'); if(!box) return; const cw=state.committedWindow, key=[V.side,V.id,V.flat,!!V.gl,absDay(),state.activeMission,cw&&cw.abs+'/'+(cw.trip?cw.trip.days:''),state.money,(state.activeFlights||[]).length,orbitAssetList().map(a=>a.id+a.status+Math.round(ocLeft(a))+(a.path?a.path.t:'')).join()].join('|'), when=$('wvWhen');
   if(when){ const s=planWhen(V,planTime(V)); if(V.text.when!==s){ V.text.when=s; when.textContent=s; when.hidden=!s; } } if(V.sideKey===key&&!all) return; V.sideKey=key;
   box.classList.toggle('planning',plan); $('wvInfo').hidden=$('wvMore').hidden=plan; $('wvPlan').hidden=!plan; for(const [e,on] of [[$('wvTabHere'),!plan],[$('wvTabPlan'),plan]]) if(e){ e.classList.toggle('on',on); e.setAttribute('aria-pressed',String(on)); }
-  if(plan){ renderPlanner(V); setHTML($('wvRoute'),planRead(planRouteHTML)); renderTripCard(); setHTML($('wvOthers'),planOthersHTML()); } else setHTML($('wvMore'),V.at&&V.at.group==='sky'?planRead(()=>worldBodyHTML(V.id)):'');
+  if(plan){ renderPlanner(V); setHTML($('wvRoute'),planRead(planRouteHTML)); renderTripCard(); setHTML($('wvJob'),plnWho()==='job'?jobHTML(jobInHand()):''); setHTML($('wvOthers'),planOthersHTML()); } else setHTML($('wvMore'),V.at&&V.at.group==='sky'?planRead(()=>worldBodyHTML(V.id)):'');
 }

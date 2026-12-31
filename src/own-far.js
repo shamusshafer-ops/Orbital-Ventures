@@ -25,7 +25,7 @@ function ownClimb(s,W,D){
 }
 /* The whole trip from an orbit of the Earth, or null. `w` is what P.what is to be. */
 function ownFarPlan(w,s){
-  const T=w.trip; let D=Math.max(T.abs*OC_DAY,s.t+900), C=null; for(let i=0;i<3;i++){ const L=farLambert('earth',D,w.to,D+T.out*OC_DAY); C=L&&ownClimb(s,L.out,D); if(!C) return null; if(Math.abs(C.go-D)<OC_DAY) break; D=C.go; /* it cannot be there by that day */ } const day=Math.floor(C.go/OC_DAY+.1) /* just before midnight still counts as the day itself */, last=C.legs[C.legs.length-1], what=Object.assign({},w,{trip:Object.assign({},T,{abs:day})}), P=(w.way==='sling'?slingPlan:w.to==='mars'?marsPlan:deepPlan)(Object.assign({goAt:C.go},what),last,day,C.go-last.t); if(!P) return null;
+  const T=w.trip; let D=Math.max(T.abs*OC_DAY,s.t+900), C=null; for(let i=0;i<3;i++){ const L=farLambert('earth',D,w.to,D+T.out*OC_DAY); C=L&&ownClimb(s,L.out,D); if(!C) return null; if(Math.abs(C.go-D)<OC_DAY) break; D=C.go; /* it cannot be there by that day */ } const day=Math.floor(C.go/OC_DAY+.1) /* just before midnight still counts as the day itself */, last=C.legs[C.legs.length-1], what=Object.assign({},w,{trip:Object.assign({},T,{abs:day})}), P=tripFly(Object.assign({goAt:C.go},what),last,day,C.go-last.t); if(!P) return null;
   P.legs=C.legs.concat(P.legs.slice(1)); P.ev=C.ev.concat(P.ev); P.day=day; P.what=what; P.at=P.ends||P.ev.find(e=>/^(stop|pass|hit)$/.test(e.k)).t; if(w.way==='sling'){ P.swing=P.ev.find(e=>e.k==='pass').t; delete P.ends; } return ownOpen(P,what,s.t);
 }
 
@@ -58,7 +58,7 @@ function ownFarRest(w,did,s,P,job){
   if(did.go&&w.way==='sling'&&job) return slingRest(w,did,s,P); if(did.go&&!w.moon&&/^(past|hit)$/.test(w.way)&&job) return wayRest(w,did,s,P);
   if(!did.go&&held){ if(!job||w.way==='drop') return P.own.can||w.way==='drop'?moonBack(s,1800,by):null; const R=ownFarPlan(w,s); if(!R) return null; P.day=R.day; P.at=R.at; w.trip=R.what.trip; return {legs:R.legs.slice(1),ev:R.ev,home:R.home,open:R.open,cost:moonNeed(R.ev)}; }
   if(did.stop&&!w.home&&(w.moon?did.moor&&s.b===w.moon:s.b===w.to)) return job?{legs:[],ev:[],home:s.t+OWN_STAYS,open:true,cost:0}:null;
-  const at=!!MOONLETS[s.b]||s.b===w.to&&o.far<FAR_PULL[w.to]; if(w.way==='drop'||!job){ if(!P.own.can&&w.way!=='drop'||at&&!w.trip.back) return null; if(!at) return marsBack(s,(P.day+w.trip.days)*OC_DAY-3600,by,0,w.to); } const R=farRest(w,did,s,P,job,by); return job?ownOpen(R,w,s.t):R;
+  const at=!!MOONLETS[s.b]||s.b===w.to&&o.far<FAR_PULL[w.to]; if(w.way==='drop'||!job){ if(!P.own.can&&w.way!=='drop'||at&&!w.trip.back) return null; if(!at) return w.way==='drop'&&tripTurnBack(s,P.fuel,by)||marsBack(s,(P.day+w.trip.days)*OC_DAY-3600,by,0,w.to); } const R=farRest(w,did,s,P,job,by); return job?ownOpen(R,w,s.t):R;
 }
 
 /* --- what it is told --- */
