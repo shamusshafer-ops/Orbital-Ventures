@@ -1,5 +1,5 @@
 /* ---------- OV-W4c: a flight to another planet and the company ----------
-   It is kept just as a Moon flight is (moon-flight.js): ctx.moon is its trip, with `to`: 'mars', 'belt' (Ceres), 'jupiter' or 'saturn'. It is out there for the days of its trip, its moments are noted and called on their day, and its result comes with its end.
+   It is kept just as a Moon flight is (moon-flight.js): ctx.moon is its trip, with `to`: 'mars', or another key of TRIP_TO ('belt' is Ceres). It is out there for the days of its trip, its moments are noted and called on their day, and its result comes with its end.
    Here is only what is different so far out: what a job does there, how it sets out, and the words and lines on the map. */
 const MARS_SAYS={
   rise:{name:'Climb into a high loop',ask:'It is time to go. First it climbs into a high loop round the Earth, so that it can leave the right way.',log:n=>`${n} has climbed into a high loop round the Earth.`},
@@ -16,13 +16,13 @@ const MARS_SAYS={
 const farOf=P=>P&&P.to&&P.to!=='moon'?TRIP_TO[P.to]:null; // the world of a trip to another planet, or null for the Moon
 const farName=P=>(farOf(P)||{name:'the Moon'}).name;
 /* The same words for the worlds beyond Mars, with what is not the same there. */
-const FAR_SAYS={}; for(const to of ['belt','jupiter','saturn']){ const n=TRIP_TO[to].name, at=s=>s.replace(/Mars/g,n), S=FAR_SAYS[to]={}; for(const k in MARS_SAYS){ const m=MARS_SAYS[k]; S[k]={name:at(m.name)}; if(m.ask) S[k].ask=at(m.ask); if(m.log) S[k].log=x=>at(m.log('\u0001')).replace('\u0001',()=>x); } S.go.ask=`It is time to leave the Earth. The way to ${n} takes ${to==='saturn'?'years':'one year or more'}.`; S.leave.ask=`It leaves ${n} today. The planets will not stand like this again for more than a year.`; }
+const FAR_SAYS={}; for(const to in TRIP_TO) if(to!=='mars'){ const n=TRIP_TO[to].name, at=s=>s.replace(/Mars/g,n), S=FAR_SAYS[to]={}; for(const k in MARS_SAYS){ const m=MARS_SAYS[k]; S[k]={name:at(m.name)}; if(m.ask) S[k].ask=at(m.ask); if(m.log) S[k].log=x=>at(m.log('\u0001')).replace('\u0001',()=>x); } S.go.ask=`It is time to leave the Earth. The way to ${n} takes ${TRIP_TO[to].out[0]>=2500?'many years':to==='saturn'?'years':TRIP_TO[to].out[0]<100?'some months':'one year or more'}.`; S.leave.ask=`It leaves ${n} today. The planets will not stand like this again for ${to==='mercury'?'months':to==='mars'||to==='venus'?'more than a year':'about a year'}.`; }
 FAR_SAYS.saturn.down.log=n=>`${n}: the lander is on the ground on Titan.`; FAR_SAYS.saturn.climb.log=n=>`${n}: the lander is back from Titan and has joined the ship.`; FAR_SAYS.saturn.down.name='Lander goes down to Titan'; FAR_SAYS.saturn.climb.name='Lander comes back from Titan';
 const moonSay=(P,k)=>farOf(P)&&(P.to==='mars'?MARS_SAYS:FAR_SAYS[P.to])[k]||MOON_SAYS[k];
 /* What a job does at its planet, or null for any other job. Its days are those of its trip (trips.js). */
 function marsTrip(m){
   const kind=tripKind(m), to=tripWorld(m); if(!kind) return null; const f=m.trip?m:withTrip(m), trip=f.trip; if(!trip) return null; const has=n=>m.profile.some(l=>l.name===n), stay=has(TRIP_TO[to].stop);
-  return {to,kind,trip,stay,land:stay&&m.profile.some(l=>l.by==='descent')&&kind==='round',home:!!trip.back,air:stay&&!!state.research.aerocapture&&to!=='belt',days:trip.days};
+  return {to,kind,trip,stay,land:stay&&m.profile.some(l=>l.by==='descent')&&kind==='round',home:!!trip.back,air:stay&&!!state.research.aerocapture&&farAir(to),days:trip.days};
 }
 const farTrip=m=>moonTrip(m)||marsTrip(m);
 const farBurns=P=>{ const W=farOf(P); return {go:W.go,stop:W.stop,lift:W.stop,turn:W.stop,fix:W.stop,trim:'Trans-Earth Injection',pass:'Swing past '+W.name,leave:'Trans-Earth Injection'}; };

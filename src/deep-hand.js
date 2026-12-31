@@ -1,8 +1,8 @@
-/* ---------- OV-X3: by hand beyond Mars ----------
-   Ceres, Jupiter and Saturn can be flown as Mars can (planet-hand.js, with the controls of moon-hand.js). Here is the rest of such a trip worked out from wherever the craft is: deepRest() is to these worlds what marsRest() is to Mars.
+/* ---------- OV-X3, OV-X4a: by hand to every world but Mars ----------
+   The others can be flown as Mars can (planet-hand.js, with the controls of moon-hand.js). Here is the rest of such a trip worked out from wherever the craft is: deepRest() is to these worlds what marsRest() is to Mars.
    What is different so far out: a giant hurries a ship for weeks before it arrives, so the aim is moved until the day is right (deepFix); its moons turn the orbit there for the way home (deepLeave in planet-trip.js); and Ceres hardly pulls at all. No random numbers. */
 const DEEP_SKIM=4e5, DEEP_ROOM=[.8,1.3], DEEP_FIX_DAYS=[0,-15,15,40,80], DEEP_FIX_LAST=5*OC_DAY; // m that a dive into the air may be off; how much lower or higher than planned is good enough to stop from; days sooner or later it may get there; how long before the pull takes hold a small error is set right
-const deepGood=(w,low)=>{ const X=DEEP_AT[w.to], r=TRIP_TO[w.to].r; return w.air&&X.skim?Math.abs(low-X.skim)<DEEP_SKIM:low>r*DEEP_ROOM[0]&&low<r*DEEP_ROOM[1]; };
+const deepGood=(w,low)=>{ const X=DEEP_AT[w.to], r=TRIP_TO[w.to].r; return w.air&&X.skim?Math.abs(low-X.skim)<(X.slack||DEEP_SKIM):low>r*DEEP_ROOM[0]&&low<r*DEEP_ROOM[1]; };
 /* Round the Sun: the push that passes the world of the trip at R, nearest at second `at`. As farFix. */
 function deepFix(s,to,tf,at,R,side){
   const Q=farSun(s,to); if(!Q) return null; const t=Math.max(tf,Q.s.t+(Q.s===s?0:OC_DAY)); if(at-t<2*OC_DAY) return null; const a=moonOn(Q.s,t); let ta=at, H=null, v=null;
@@ -15,7 +15,7 @@ function deepFixes(s,to,days,R,side){
 }
 /* Into orbit from place `a`, the lowest of the way in: braking with the engine, or in the air and up out of it again. `leave`: the second it should be low again to go home, or null. {legs, ev, orb, t} */
 function deepIn(w,a,leave){
-  const W=TRIP_TO[w.to], X=DEEP_AT[w.to], mu=W.gm, air=w.air&&X.skim, r=ocLen(a.p), low=air?X.up:r, flat=W.a<=W.r, put=(s,far)=>({t:s.t,b:w.to,p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(mu*(2/ocLen(s.p)-2/(ocLen(s.p)+far))))}); let far=flat?r:2*W.a-W.r; if(leave&&!flat) far=deepHigh(w.to,a.t,r,low,air,leave);
+  const W=TRIP_TO[w.to], X=DEEP_AT[w.to], mu=W.gm, air=w.air&&X.skim, r=ocLen(a.p), low=air?X.up:r, flat=W.a<=W.r, put=(s,far)=>({t:s.t,b:w.to,p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(mu*(2/ocLen(s.p)-2/(ocLen(s.p)+far))))}); let far=flat?(air?W.r:r):2*W.a-W.r; if(leave&&!flat) far=deepHigh(w.to,a.t,r,low,air,leave);
   let orb=put(a,far); const legs=[orb], ev=[{k:'stop',t:a.t,dv:air?null:ocLen(ocLess(orb.v,a.v))}]; if(air){ const top=moonOn(orb,a.t+moonShape(orb).lap/2); orb=put(top,low); ev.push({k:'lift',t:top.t,dv:ocLen(ocLess(orb.v,top.v))}); legs.push(orb); } return {legs,ev,orb,t:orb.t};
 }
 /* It went past its lowest place without slowing down, and is still near: into an orbit from here. */

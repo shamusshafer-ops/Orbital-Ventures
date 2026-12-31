@@ -9585,3 +9585,11 @@ again keeps the whole campaign under Past companies, where it can be taken up ag
 ## OV-P4d-3 · Space walks (2026-12-28 to 2026-12-30)
 
 `src/walk.js`, the astronaut made in Blender. On a line (research Orbital EVA Suits): along the hull by hand, or away from it with a gas gun, up to 25 m; the others can pull them in. Without a line: three research projects, 100 m, then 300 m and stopping by itself, then 500 m and finding its own way. Outside: straighten a bent docking port, or cross to another craft. The astronaut was made again on 2026-12-30 after the owner's reference pictures (quilted suit, gold visor, hose on the chest port); the owner is to look at it. Next here: mending satellites and stations, and faults on the way to a planet. The owner ticked both off on 2026-12-30.
+
+## OV-X3 · By hand beyond Mars (2026-12-30)
+
+`src/deep-hand.js`. Every burn of a mission or of a ship of your own can be flown there, with the controls of the Moon and Mars; the rest is worked out again from wherever the craft is. New too: turning back on the way to Ceres, Jupiter or Saturn. Not in it: landing on Titan by hand (OV-P4e). Commit `bb30055`; tests `test-deep-hand.js`, `test-deep-hand-more.js`. The owner ticked it off on 2026-12-30.
+
+## OV-X4a · Mercury, Venus, Uranus, Neptune, Pluto (2026-12-30)
+
+A ship of your own can go there, stay, come home and turn back, by autopilot or by hand; past Venus and home too. Venus and back asks about 8,000 m/s after orbit, and its air can do the braking. Mercury asks over 20,000: slingshots (X8) are the real way there. Uranus takes about ten years, Neptune fourteen, Pluto nearly forty, so no crew's air lasts. Found and mended: after flying the high loop by hand the plan forgot the cheap turn at the top, and asked for up to 2,700 m/s too much; that was so for every planet. *Simplified:* moons turn the orbit at Uranus and Neptune for the way home, which is generous. No missions go there yet. Tests `test-planets-inner.js`, `test-planets-ice.js`, `test-planets-pluto.js`. The owner ticked it off on 2026-12-30.

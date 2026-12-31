@@ -22,7 +22,7 @@ const rdC=k=>{ const c=Math.round(k-273.15); return (c<0?'−':'')+rdN(Math.abs(
 /* --- how hot --- */
 /* Every figure is what a surface settles at if things stay as they are: thin skin soon, thick metal later. */
 const RD_SB=5.670374e-8, RD_PAINT=[.3,.85], RD_TIP=.3, RD_SIDE=10, RD_SUN=1361, RD_AU=1.495978707e11; // white paint: sunlight taken in, heat given off; m, how round the tip is; m, how far back along the side
-const RD_GLOW={earth:[239,.3],moon:[0,.12],mars:[125,.25],belt:[60,.09],jupiter:[13.6,.5],saturn:[4.6,.34]}; // W/m² of warmth a world gives off, and how much sunlight it throws back. The Moon has no air to spread it: worked out below
+const RD_GLOW={earth:[239,.3],moon:[0,.12],mars:[125,.25],belt:[60,.09],jupiter:[13.6,.5],saturn:[4.6,.34],mercury:[2116,.07],venus:[160,.76],uranus:[.7,.3],neptune:[.7,.29],pluto:[.07,.6]}; // W/m² of warmth a world gives off, and how much sunlight it throws back. The Moon and Mercury have no air to spread it: worked out below
 /* A skin that takes heat from the rushing air and glows it away. h: W for each m² and degree; hot: what the air would heat it to at most. */
 function readSkin(h,hot,air){ let lo=Math.min(air,hot), hi=Math.max(air,hot); for(let i=0;i<50;i++){ const T=(lo+hi)/2; if(h*(hot-T)>RD_PAINT[1]*RD_SB*(T**4-air**4)) lo=T; else hi=T; } return (lo+hi)/2; }
 /* The tip (Sutton and Graves) and the side (a flat plate with rough flow) in the air at a height in km, at a speed in m/s. Null where the air is too thin to say. */
@@ -32,7 +32,7 @@ function readHot(km,v){
 }
 /* In space: the side in the sun, the side to the world below, and a ship that turns slowly and warms evenly. sun: W/m²; day: how high the Sun stands over the ground below, -1 to 1; near: how much of the view that world fills. */
 function readCold(b,sun,lit,day,near){
-  const [take,give]=RD_PAINT, w=RD_GLOW[b]||[0,0], warm=b==='moon'?Math.max(5,(1-w[1])*sun*Math.max(0,day)):w[0], back=w[1]*sun*Math.max(0,day), heat=q=>Math.pow(Math.max(.01,q)/(give*RD_SB),.25), below=near*(give*warm+take*back); return {sunny:lit>.01?heat(take*sun*lit+below/2):null,below:heat(below),even:heat(take*sun*lit/4+below/2)};
+  const [take,give]=RD_PAINT, w=RD_GLOW[b]||[0,0], warm=b==='moon'||b==='mercury'?Math.max(5,(1-w[1])*sun*Math.max(0,day)):w[0], back=w[1]*sun*Math.max(0,day), heat=q=>Math.pow(Math.max(.01,q)/(give*RD_SB),.25), below=near*(give*warm+take*back); return {sunny:lit>.01?heat(take*sun*lit+below/2):null,below:heat(below),even:heat(take*sun*lit/4+below/2)};
 }
 
 /* --- the sections --- */
@@ -87,7 +87,7 @@ function readSpace(S,x,V){
     out.push(readGravity(mu,r,R,name,kg,S.ground||x.kind==='lander'?null:S.speed)); let u=null; if(b==='earth') u=worldUnder(S.p,t); else if(b==='moon'||b==='mars'){ const A=b==='moon'?moonAxes(t):marsAxes(t), n=ocUnit(S.p); u={lat:Math.asin(clampA(ocDot(n,A[2]),-1,1))*D,lon:Math.atan2(ocDot(n,A[1]),ocDot(n,A[0]))*D}; }
     out.push(readSec('place',u?`${Math.abs(u.lat).toFixed(0)}° ${u.lat<0?'S':'N'}, ${Math.abs(u.lon).toFixed(0)}° ${u.lon<0?'W':'E'}`:lit>.5?'in the sun':'in the shadow',[u?['Over',`${Math.abs(u.lat).toFixed(2)}° ${u.lat<0?'S':'N'}, ${Math.abs(u.lon).toFixed(2)}° ${u.lon<0?'W':'E'}`]:null,['On the ground there',day>.1?'day':day>-.1?'twilight':'night'],['The Sun stands',rdN(Math.abs(Math.asin(clampA(day,-1,1))*D))+'° '+(day<0?'below':'up')+' there'],['Here',lit>.99?'in the sun':lit>.01?'at the edge of the shadow':'in the shadow'],['Most of the light it can lose',r>R?rdN(2*Math.asin(Math.min(1,R/r))/(2*Math.PI)*100)+'% of a round lap':'half'],['To the Sun',rdKm(sunAway)],b==='earth'?null:['To the Earth',rdKm(ocLen(at)-FM_RE)],b==='earth'?null:['A radio call takes',orbTime(ocLen(at)/299792458)]]));
   } else out.push(readGravity(mu,r,R,name,kg,null));
-  out.push(readSec('world',name,[['Across',rdN(R*2/1000)+' km'],[b==='sun'||b==='jupiter'||b==='saturn'?'Gravity at its edge':'Gravity on the ground',rdG(mu/(R*R))],['To leave it from there',speedText(Math.sqrt(2*mu/R))],['Air',{earth:'101.3 kPa at the sea',mars:'about 0.6 kPa',moon:'none',belt:'none'}[b]||'no ground under it']])); return out;
+  out.push(readSec('world',name,[['Across',rdN(R*2/1000)+' km'],[/^(sun|jupiter|saturn|uranus|neptune)$/.test(b)?'Gravity at its edge':'Gravity on the ground',rdG(mu/(R*R))],['To leave it from there',speedText(Math.sqrt(2*mu/R))],['Air',{earth:'101.3 kPa at the sea',mars:'about 0.6 kPa',moon:'none',belt:'none',mercury:'none',venus:'about 9,300 kPa',pluto:'about 1 Pa'}[b]||'no ground under it']])); return out;
 }
 /* Which flight screen is up, or ''. */
 const readScreen=()=>worldView?'map':orbView&&_orb?'orbit':animState&&animState.presentation3d&&flight3dOwnsFrame()?'launch':'';
