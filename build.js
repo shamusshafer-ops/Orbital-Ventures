@@ -29,7 +29,7 @@ const MODULES = [
 const MAP3D_TEXTURE_FILES = {
   sun:'texture-sun.jpg', mercury:'texture-mercury.jpg', venus:'texture-venus.jpg', earth:'texture-earth-daymap.jpg',
   moon:'texture-moon.jpg', mars:'texture-mars.jpg', jupiter:'texture-jupiter.jpg', saturn:'texture-saturn.jpg',
-  uranus:'texture-uranus.jpg', neptune:'texture-neptune.jpg',
+  uranus:'texture-uranus.jpg', neptune:'texture-neptune.jpg', pluto:'texture-pluto.jpg', charon:'texture-charon.jpg',
   // Flight Earth set (cinematic launch): 4K day / night lights / clouds downscaled from the 8K Solar System Scope
   // maps, plus the 2K ocean mask (its specular map). The 2K `earth` skin above stays for the Solar Map and Low preset.
   earth_day8k:'texture-earth-day-8k.jpg', earth_night:'texture-earth-lights.jpg', earth_clouds:'texture-earth-clouds-4k.jpg', earth_water:'texture-earth-water-8k.png',
@@ -79,7 +79,7 @@ function createBuildArtifacts(root = ROOT) {
   const after = shell.slice(afterIdx);
   // Blender art: plain scripts, so they load from file:// and are inlined in the release. In order: the launch site, the bench part
   // pictures, the Moon landing's cockpit and ground, and the parts of the lander, rocket-outside, satellite and station workshops.
-  const kits = ['cape-models.js', 'part-art.js', 'landing-art.js', 'lander-kit.js', 'rocket-kit.js', 'craft-kit.js', 'station-kit.js', 'ship-kit.js', 'fairing-kit.js', 'release-kit.js', 'mars-kit.js', 'suit-kit.js', 'ground-map-moon.js', 'ground-map-mars.js', 'ground-map-mercury.js', ...Array.from({length:10}, (_, k) => `earth-ground-${k}.js`)].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
+  const kits = ['cape-models.js', 'part-art.js', 'landing-art.js', 'lander-kit.js', 'rocket-kit.js', 'craft-kit.js', 'station-kit.js', 'ship-kit.js', 'fairing-kit.js', 'release-kit.js', 'mars-kit.js', 'suit-kit.js', 'ground-map-moon.js', 'ground-map-mars.js', 'ground-map-mercury.js', 'ground-map-venus.js', 'ground-map-pluto.js', 'ground-map-charon.js', ...Array.from({length:10}, (_, k) => `earth-ground-${k}.js`)].filter((f) => fs.existsSync(path.join(root, 'assets', f)));
   const kitScript = Buffer.concat(kits.flatMap((f) => [Buffer.from('<script>'), read(path.join(root, 'assets', f)), Buffer.from('</script>\n')]));
   const textureScript = embeddedTextureScript(root);
   const scriptBlock = Buffer.concat([Buffer.from('<script>\n'), body, Buffer.from('</script>\n')]);

@@ -28,7 +28,7 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
   - real ground on all seventeen worlds (OV-X7e, `src/relief.js`, `src/touch.js`) and the choice of the exact spot (`src/spot.js`);
   - landing goals (OV-X7c, `src/goals.js`);
   - Codex's rocket detail v1 (draft PR #3, left unmerged as its notes ask), with the tip of the escape tower fixed. The owner loves it. Frame rate on a real graphics card was not measured, and Firefox not tried here.
-- **On `main` since 2026-12-31 ("looks great"):** OV-X7e step 4, the measured ground of the Moon, Mars and Mercury (`src/maps.js`). Venus, Pluto, Charon and Io could follow from the same site. **Next:** OV-X7d, heat and cold on the bench and in research, which he wants to shape himself.
+- **On `main` since 2026-12-31 ("looks great"):** OV-X7e step 4, the measured ground of the Moon, Mars and Mercury (`src/maps.js`). Step 4b, Venus, Pluto and Charon, is on `main` too (2026-12-31), for the owner to try (test page `Orbital-Ventures-Real-Ground-1971.html`). Io has no height map there. **Next:** OV-X7d, heat and cold on the bench and in research, which he wants to shape himself.
 - **New, waiting for the owner to try:** missions on the same system (OV-X5, `src/job-trip.js`). Test page: `Orbital-Ventures-Missions-1971.html`. And goals, first group (OV-X6, `src/goals.js`): test page `Orbital-Ventures-Goals-1971.html`.
 - **Also waiting:** the trip planner (OV-X9, `src/planner.js`), slingshots (OV-X8a, `src/ways.js`) and the larger moons (OV-X4b, `src/moonlets.js`). Test page: `Orbital-Ventures-Trip-Planner-1971.html`.
 - **Waiting for the owner to look at:** the jet pack on its rack outside the ship: `Orbital-Ventures-New-Suit-1971.html`.
@@ -43,7 +43,7 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2026-12-31, with OV-X7e step 4): 313 of 314 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
+- Last full run (2026-12-31, with OV-X7e step 4b): 313 of 314 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.

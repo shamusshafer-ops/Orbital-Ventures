@@ -116,3 +116,11 @@ Made with `tools/maps/` on 2026-12-31 from three height maps of the USGS Astroge
 - Moon: LRO LOLA global LDEM, 118 m (`Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014.tif`), NASA / GSFC / MIT
 - Mars: MGS MOLA DEM, 463 m (`Mars_MGS_MOLA_DEM_mosaic_global_463m.tif`), NASA / JPL / GSFC
 - Mercury: MESSENGER global DEM, 665 m (`Mercury_Messenger_USGS_DEM_Global_665m_v2.tif`), NASA / JHUAPL / Carnegie Institution of Washington / USGS
+
+## Measured in part: `ground-map-venus.js`, `ground-map-pluto.js`, `ground-map-charon.js`, `texture-pluto.jpg`, `texture-charon.jpg`
+
+Made with `tools/maps/fill.py` and `pack.js` on 2026-12-31 from maps of the USGS Astrogeology Science Center, in the public domain, from the same place:
+
+- Venus: Magellan global topography, 4,641 m (`Venus_Magellan_Topography_Global_4641m_v02.tif`), NASA / JPL / MIT
+- Pluto and Charon: New Horizons LORRI and MVIC heights and mosaics, 300 m (`Pluto_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif`, `Pluto_NewHorizons_Global_Mosaic_300m_Jul2017_8bit.tif`, and the same for Charon), NASA / JHUAPL / SwRI / LPI
+- Changes: made smaller, holes filled, invented hills where nothing was measured; the pictures are black and white in the source and were tinted after the published colour pictures

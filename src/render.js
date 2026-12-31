@@ -7589,7 +7589,7 @@ const MAP3D_PLANET_SKIN_VARIANT='photographic'; // packaged locally: no external
 const MAP3D_TEXTURE_ASSET={
   sun:'assets/texture-sun.jpg', mercury:'assets/texture-mercury.jpg', venus:'assets/texture-venus.jpg',
   earth:'assets/texture-earth-daymap.jpg', moon:'assets/texture-moon.jpg', mars:'assets/texture-mars.jpg',
-  jupiter:'assets/texture-jupiter.jpg', saturn:'assets/texture-saturn.jpg', uranus:'assets/texture-uranus.jpg', neptune:'assets/texture-neptune.jpg',
+  jupiter:'assets/texture-jupiter.jpg', saturn:'assets/texture-saturn.jpg', uranus:'assets/texture-uranus.jpg', neptune:'assets/texture-neptune.jpg', pluto:'assets/texture-pluto.jpg', charon:'assets/texture-charon.jpg',
   earth_day8k:'assets/texture-earth-day-8k.jpg', earth_night:'assets/texture-earth-lights.jpg', earth_clouds:'assets/texture-earth-clouds-4k.jpg', earth_water:'assets/texture-earth-water-8k.png',
 };
 const map3dPhotoTextureCache={};

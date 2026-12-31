@@ -6,9 +6,14 @@ function pack(d,w,h,step){
   for(let y=0;y<h;y++){ let W=y?up[1]:0, NW=W; for(let x=0;x<w;x++){ const T=y?up[x+1]:W, dg=Math.abs(W-NW)+Math.abs(T-NW), c=dg<8?dg:dg<64?8+(dg>>3):15, p=!y?W:NW>=Math.max(W,T)?Math.min(W,T):NW<=Math.min(W,T)?Math.max(W,T):W+T-NW, v=Math.round(d[y*w+x]/step), e=v-p, q=e<0?-2*e-1:2*e; let k=0; while(k<20&&N[c]*(1<<k)<A[c]) k++;
     const a=q>>k; if(a>=16){ put(65535,16); put(q,20); } else { put((1<<a+1)-2,a+1); if(k) put(q&(1<<k)-1,k); } A[c]+=q; if(++N[c]>64){ A[c]/=2; N[c]/=2; } row[x+1]=v; NW=T; W=v; } [up,row]=[row,up]; } put(0,7); return out.subarray(0,at).toString('base64');
 }
-const STEP={moon:[8,2],mars:[8,3],mercury:[8,3]}, read=f=>{ const b=fs.readFileSync(path.join(dir,f)); return new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)); };
-for(const b of (process.argv[3]||'moon,mars,mercury').split(',')){
+/* A world measured in part: where <world>.w8 says so, the hills that relief.js invents and that this map would otherwise take away are put into the map itself. So the game needs no second kind of ground there. */
+function invent(b,J,D){
+  const f=path.join(dir,b+'.w8'); if(!fs.existsSync(f)) return D; const W=fs.readFileSync(f), {RELIEF,reliefAt,size}=new Function(fs.readFileSync(path.join(root,'src','relief.js'),'utf8').replace(/const RELIEF_GLSL=[^]*$/,'')+';const WORLD_SIZE='+fs.readFileSync(path.join(root,'src','world.js'),'utf8').match(/const WORLD_SIZE=(\{[^}]*\})/)[1]+', mapOf=()=>null; return {RELIEF,reliefAt,size:WORLD_SIZE};')(), R=size[b], km=2*Math.PI*R/J.w; RELIEF[b]=RELIEF[b].map(l=>l[0]>km*2?l:Object.assign(l.slice(),{1:0})); let n=0;
+  for(let y=0;y<J.h;y++){ const la=(.5-(y+.5)/J.h)*Math.PI, c=Math.cos(la)*R, s=Math.sin(la)*R; for(let x=0;x<J.w;x++){ const w=W[y*J.w+x]; if(!w) continue; const lo=((x+.5)/J.w-.5)*2*Math.PI; D[y*J.w+x]+=Math.round(w/255*reliefAt(b,c*Math.cos(lo),s,-c*Math.sin(lo))); n++; } } console.log(b,'invented in',(100*n/D.length).toFixed(1)+'% of the dots'); return D;
+}
+const STEP={moon:[8,2],mars:[8,3],mercury:[8,3],venus:[10,10],pluto:[8,3],charon:[6,3]}, read=f=>{ const b=fs.readFileSync(path.join(dir,f)); return new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)); };
+for(const b of (process.argv[3]||'moon,mars,mercury,venus,pluto,charon').split(',')){
   const J=JSON.parse(fs.readFileSync(path.join(dir,b+'.json'))), [S,F]=STEP[b], one=(d,w,h,s,n)=>{ const z=pack(d,w,h,s), t=Date.now(), r=mapUnpack(z,w,h,s); let worst=0; for(let i=0;i<d.length;i++) worst=Math.max(worst,Math.abs(r[i]-d[i])); console.log(b,n,(z.length/1e6).toFixed(2)+' MB,',(z.length*6/d.length).toFixed(2)+' bits a dot, off by',worst,'m at most, read in',Date.now()-t,'ms'); if(worst>s) throw Error('it does not read back'); return z; };
-  const Z={w:J.w,h:J.h,k:J.k,step:S,d:one(read(b+'.i2'),J.w,J.h,S,'all'),tiles:J.tiles.map(T=>{ const d=read(`${b}-${T.id}.i2`); let high=-1e9; for(const v of d) high=Math.max(high,v); return Object.assign({},T,{high,step:F,d:one(d,T.w,T.h,F,T.id)}); })};
+  const Z={w:J.w,h:J.h,k:J.k,step:S,d:one(invent(b,J,read(b+'.i2')),J.w,J.h,S,'all'),tiles:J.tiles.map(T=>{ const d=read(`${b}-${T.id}.i2`); let high=-1e9; for(const v of d) high=Math.max(high,v); return Object.assign({},T,{high,step:F,d:one(d,T.w,T.h,F,T.id)}); })};
   fs.writeFileSync(path.join(root,'assets',`ground-map-${b}.js`),`/* made by tools/maps, from USGS data in the public domain */ (window.__OV_GROUND_MAPS__=window.__OV_GROUND_MAPS__||{}).${b}=${JSON.stringify(Z)};\n`);
 }

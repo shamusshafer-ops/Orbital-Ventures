@@ -1,6 +1,6 @@
 /* ---------- OV-X7e, step 4: measured ground ----------
-   The real heights of the Moon, Mars and Mercury, as laser altimeters and stereo pictures from orbit measured them (LOLA, MOLA, MESSENGER; USGS, public domain). tools/maps/ makes assets/ground-map-<world>.js from the files of the USGS.
-   A world has one map all over, a dot every two to four km, and sharper tiles round its named places, whose dots lie on the same grid 16, 8 or 4 times as fine. What is smaller than a dot still comes from relief.js.
+   The real heights of the Moon, Mars and Mercury, of Venus, and of the halves of Pluto and Charon that were seen, as lasers, radar and stereo pictures measured them (LOLA, MOLA, MESSENGER, Magellan, New Horizons; USGS, public domain). Where nobody has looked, the map itself holds invented hills (tools/maps/fill.py and pack.js). tools/maps/ makes assets/ground-map-<world>.js from the files of the USGS.
+   A world has one map all over, a dot every two to four km, and sharper tiles round its named places, whose dots lie on the same grid 2 to 16 times as fine and which must not lie over one another. What is smaller than a dot still comes from relief.js.
    Between the dots runs a smooth curve through nine of them. The sum is written twice, as in relief.js: mapAt() for the flight and MAP_GLSL for the picture. Change both or neither.
    Without the file of a world its ground is the invented one, everywhere: ask mapOf(b). Nothing is saved, no random numbers. */
 const MAP_FAR=300000, _maps={}; // m: how far the ground under the eye reaches on a world with a map
@@ -24,7 +24,7 @@ function mapOf(b){
 const _mapReads={}; function mapWarm(list,was){
   const Z=window.__OV_GROUND_MAPS__||{}, b=list.find(q=>Z[q]&&_maps[q]===undefined); if(!b) return; const z=Z[b], r=_mapReads[b]||(_mapReads[b]=mapReader(z.d,z.w,z.h,z.step)), t=performance.now(), slice=was?clampA((t-was)*.2,7,150):7; /* on a slow machine, in larger pieces */ let done=false; while(!done&&performance.now()-t<slice) done=r.go(8); if(done) mapOf(b); const now=performance.now(); setTimeout(()=>mapWarm(list,now),done?200:12);
 }
-if(typeof window!=='undefined'&&window.addEventListener&&typeof performance!=='undefined') window.addEventListener('load',()=>setTimeout(()=>mapWarm(['moon','mars','mercury']),2500));
+if(typeof window!=='undefined'&&window.addEventListener&&typeof performance!=='undefined') window.addEventListener('load',()=>setTimeout(()=>mapWarm(['moon','mars','mercury','venus','pluto','charon']),2500));
 const mapTile=T=>T.d||(T.d=mapUnpack(T.z,T.w,T.h,T.step));
 /* The curve through the nine dots round (u, v). x runs round the world; past a pole it goes on down the other side. */
 function mapCurve(d,w,h,u,v,ball){
