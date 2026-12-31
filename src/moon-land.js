@@ -49,7 +49,7 @@ function moonLanderWay(P){
   if(up){ const Q=plan(up.t,moonUpArc,MOON_RISE), u=Q.at(Q.arc), s={p:ocTimes(u,MOON_R+MOON_RISE),v:ocTimes(ocCross(Q.m,u),Q.E.v)}, t=up.t+MOON_CLIMB; W.rise={Q,s,t,end:t+Q.E.half}; W.rise.off=ocLess(leg(W.rise.end).p,worldCoast(s.p,s.v,Q.E.half,MOON_MU).p); W.end=W.rise.end; } else W.end=Infinity; _moonWayDown.set(P,W); return W;
 }
 /* Metres from the Moon's middle, and what it is doing: 'down' falling, 'brake', 'ground', 'climb', 'meet'. Null while it is part of the ship. */
-function moonLander(P,t){ if(farOf(P)) return marsLander(P,t);
+function moonLander(P,t){ if(P.ground===true){ const q=groundPose(P,t); return q&&q.L; } if(farOf(P)) return marsLander(P,t);
   const W=moonLanderWay(P); if(!W||t<W.part||t>=W.end) return null; const ease=x=>{ x=clampA(x,0,1); return x*x*(3-2*x); };
   if(t<W.down.t){ const D=W.down, s=worldCoast(D.s.p,D.s.v,t-D.t,MOON_MU); const q=ocMix(s.p,D.off,1-ease((t-W.part)/(D.t-W.part))), at=t-W.part<PART_JOIN&&moonLegAt(P,t).p, g=at&&P.release?partGap(P,t,ocLess(q,at)):null; return {phase:'down',p:g?ocMix(at,g,1):q}; }
   if(t<=W.land){ const D=W.down, Q=D.Q, x=t-D.t, G=MOON_GATE; return {phase:'brake',p:ocTimes(Q.at(moonEase(-Q.arc*MOON_R,-G[0],Q.E.v,G[2],MOON_BRAKE,x)/MOON_R),MOON_R+moonEase(MOON_DIP,G[1],0,G[3],MOON_BRAKE,x))}; }
@@ -57,7 +57,7 @@ function moonLander(P,t){ if(farOf(P)) return marsLander(P,t);
   if(t<R.t) return {phase:'climb',p:ocTimes(Q.at(moonEase(0,Q.arc*MOON_R,0,Q.E.v,MOON_CLIMB,x)/MOON_R),MOON_R+moonEase(0,MOON_RISE,0,0,MOON_CLIMB,x))}; const s=worldCoast(R.s.p,R.s.v,t-R.t,MOON_MU); return {phase:'meet',p:ocMix(s.p,R.off,ease((t-R.t)/(R.end-R.t)))};
 }
 /* Which way its top points, and whether its engine burns. The engine holds it up and slows it, so its push says how it leans. */
-function moonLanderPose(P,t){ if(farOf(P)) return marsLanderPose(P,t);
+function moonLanderPose(P,t){ if(P.ground===true) return groundPose(P,t); if(farOf(P)) return marsLanderPose(P,t);
   const L=moonLander(P,t); if(!L) return null; const up=ocUnit(L.p); if(L.phase==='ground') return {L,up,nose:up,fire:false}; const at=x=>(moonLander(P,x)||L).p, W=moonLanderWay(P), fire=L.phase==='brake'||L.phase==='climb', lo=L.phase==='brake'?W.down.t:W.up, hi=L.phase==='brake'?W.land:W.rise&&W.rise.t, m=fire?clampA(t,lo+2,hi-2):t, a=at(m-2), b=at(m), c=at(m+2), v=ocTimes(ocLess(c,a),1/4);
   if(!fire){ const f=ocUnit(v), q=L.phase==='down'&&P.release?partPose(P,t,moonLegAt(P,t).v):null; if(q) return {L,up,v,fire:q.fire,nose:q.top,spin:q.spin,fold:q.fold,puff:q.puff,way:q.way}; return {L,up,v,fire,nose:L.phase==='down'?ocTimes(f,-1):f}; } const acc=ocTimes(ocMix(ocMix(a,c,1),b,-2),1/4), r=ocLen(b), push=ocUnit(ocMix(acc,b,MOON_MU/(r*r*r))), k=L.phase==='brake'?clampA((W.land-t)/30,0,1):1; return {L,up,v,fire,nose:ocUnit(ocMix(ocTimes(push,k),up,1-k))}; // upright when the landing screen begins
 }
@@ -69,19 +69,19 @@ function moonTouched(ctx,ops){
 }
 
 /* --- on the map --- */
-function moonLandThings(add,now){ marsLandThings(add,now); /* OV-W4c-3b */
+function moonLandThings(add,now){ groundThings(add,now); marsLandThings(add,now); /* OV-W4c-3b */
   const here=[]; for(const rec of moonFlights()){ const P=moonOf(rec); if(!P.place||P.live) continue; const land=P.ev.find(e=>e.k==='land'); if(land&&!land.done&&!P.lost) add({id:'place:'+rec.id,name:landPlace(P.place).name,group:'far',kind:'spot',body:'moon',place:P.place,spot:P.spot,at:t=>ocMix(ocTimes(moonSpot(P.place,t,P.spot),MOON_R),worldMoon(t),1)});
     const L=moonLander(P,now); if(L){ if(L.phase==='ground') here.push(P.id); add({id:'lander:'+rec.id,name:'Lander',group:'way',kind:'lander',body:'moon',rec,lander:P,at:t=>{ const q=moonLander(P,t); return q?ocMix(q.p,worldMoon(t),1):moonPlace(P,t); }}); } }
   for(const [i,s] of (state.moonSites||[]).entries()) if(!here.includes(s.id)) add({id:'landed:'+i,name:`${landPlace(s.place).name} lander`,group:'far',kind:'lander',body:'moon',landed:s,at:t=>ocMix(ocTimes(moonSpot(s.place,t,s.spot),MOON_R),worldMoon(t),1)});
 }
-function moonLanderInfo(x,t){ if(x.body==='mars') return marsLanderInfo(x,t);
+function moonLanderInfo(x,t){ if(x.ground) return groundInfo(x,t); if(x.body==='mars') return marsLanderInfo(x,t);
   const row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, act=(l,js,main)=>`<button class="btn ${main?'launch':'ghost'}" type="button" onclick="${js}">${l}</button>`; if(x.landed){ const s=x.landed; return row('Flight',esc(s.name))+row('At',landPlace(s.place).name)+row('Landed',dayToDate(s.abs))+(s.crew?row('Crew',s.crew):'')+`<p>${s.stays?'It still stands where it came down.':'The lower half still stands where it came down.'}</p>`; }
   const P=x.lander, W=moonLanderWay(P), q=moonLanderPose(P,t); if(!q) return ''; const id=esc(x.rec.id), v=q.v||[0,0,0], up=ocDot(v,q.up), side=ocLen(ocMix(v,q.up,-up)), say={down:'Falling toward the Moon',brake:'Engine on, slowing down',ground:'On the ground',climb:'Lifting off',meet:'On its way to the ship'}[q.L.phase], ship=moonPlace(P,t);
   return `<p class="moon-now">${say}</p>`+row('Place',landPlace(W.place).name)+(q.L.phase==='ground'?row('Lifts off','in '+orbTime(W.up-t)):row('Height',worldFar(ocLen(q.L.p)-MOON_R))+row('Speed across',speedText(side))+row(up<0?'Speed down':'Speed up',speedText(Math.abs(up))))+(t<W.down.t?row('Engine on','in '+orbTime(W.down.t-t)):'')+(t<W.land?row('Last kilometre','in '+orbTime(W.land-t)):'')+row('To the ship',worldFar(ocLen(ocLess(ship,ocMix(q.L.p,worldMoon(t),1)))))
    +`<div class="orb-row">${t<W.land?act(t<W.down.t-60?'Go on to: engine on':'Go on to the landing','moonDownSkip()',true):''}${act('Back to the ship',`worldPick('flight:${id}')`)}</div>`;
 }
 /* On to just before the engine lights, or to the last few seconds before the landing is yours. */
-function moonDownSkip(){ const V=worldView, P=V&&V.at&&V.at.lander; if(!P) return false; if(farOf(P)) return marsDownSkip(V,P); const W=moonLanderWay(P), t=ocNow(); V.skip=t<W.down.t-60?W.down.t-15:Math.max(t+.5,W.land-20); V.rate=1; worldShow(); return true; }
+function moonDownSkip(){ const V=worldView, P=V&&V.at&&V.at.lander; if(!P) return false; if(P.ground===true) return groundSkip(); if(farOf(P)) return marsDownSkip(V,P); const W=moonLanderWay(P), t=ocNow(); V.skip=t<W.down.t-60?W.down.t-15:Math.max(t+.5,W.land-20); V.rate=1; worldShow(); return true; }
 function moonFollow(id){ worldList(true); worldPick('lander:'+id); const V=worldView; if(V&&V.id==='lander:'+id){ V.want=.045; worldShow(true); return true; } return false; }
 
 /* --- the ground from close by ---
@@ -91,12 +91,12 @@ vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); retu
 vec3 dents(vec3 p,float s,inout float tone){ vec3 q=p/s, b=floor(q-.5), g=vec3(0.); for(int i=0;i<8;i++){ vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1)), h=h3(mod(c,1024.)), o=c+.3+.4*h; float r=.13+.32*h.x*h.y, d=length(q-o)/r; if(d<1.5){ vec3 u=(q-o)/max(d*r,1e-4); float k=.35+.65*h.z; g+=u*k*(d<1.?1.25*d*smoothstep(1.02,.82,d):0.)-u*k*.75*smoothstep(.9,1.05,d)*smoothstep(1.5,1.05,d); tone+=k*.05*smoothstep(1.5,1.,d)*smoothstep(.7,1.,d); } } return g; }
 vec3 ground(vec2 uv){ float w=length(dFdx(vP))+length(dFdy(vP)); vec3 n=normalize(vP), g=vec3(0.); float tone=0., s=24.; for(int i=0;i<13;i++){ float k=smoothstep(.30,.07,w/s); if(k>0.) g+=k*(i<2?.5:.8)*dents(vP+float(i)*7.31,s,tone); s*=.47; } n=normalize(n-.42*(g-n*dot(g,n)));
  vec3 c=mix(uTint,textureLod(uMap,uv,max(0.,log2(w/2.7+1e-6))).rgb,uOn)*(1.+tone); float d=dot(normalize(uRot*n),uSun), flat_=dot(normalize(uRot*vP),uSun); return c*(max(d,0.)*smoothstep(-.03,.03,flat_)*1.25*uGain+.012); }`;
-function moonBall(V,m,id){ const R_=id==='mars'?MARS_R:MOON_R, G=id==='mars'?MARS_GROUND:MOON_GROUND; // in place of the plain picture used for the other worlds
+function moonBall(V,m,id){ const R_=farBall(id||'moon'), G=id==='mars'?MARS_GROUND:!id||id==='moon'?MOON_GROUND:groundPaint(id); // in place of the plain picture used for the other worlds
   const u=Object.assign(m.material.uniforms,{uRot:{value:new THREE.Matrix3()},uGain:{value:1}}); m.material.dispose(); m.geometry=new THREE.SphereGeometry(1,384,240); m.material=new THREE.ShaderMaterial({uniforms:u,vertexShader:`varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position*${(R_/1000).toFixed(1)}; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,fragmentShader:'varying vec2 vUv;\n'+G+'\nvoid main(){ gl_FragColor=vec4(ground(vUv),1.);\n#include <colorspace_fragment>\n}'});
   const N=72, R=96, P=[], I=[]; for(let j=0;j<=N;j++){ const r=j?6*Math.pow(90000/6,(j-1)/(N-1)):0; for(let i=0;i<=R;i++){ const a=i/R*2*Math.PI, x=r*Math.cos(a), z=r*Math.sin(a); P.push(x,-r*r/(R_+Math.sqrt(R_*R_-r*r)),z); if(j<N&&i<R){ const k=j*(R+1)+i; I.push(k,k+1,k+R+1,k+1,k+R+2,k+R+1); } } } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I);
   const q=Object.assign({},u,{uO:{value:new THREE.Vector3()},uM:{value:new THREE.Matrix3()}}), p=(V.floors=V.floors||{})[id||'moon']=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:q,vertexShader:'uniform vec3 uO; uniform mat3 uM; varying vec3 vP; void main(){ vP=uO+uM*position*.001; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:G+'\nvoid main(){ vec3 n=normalize(vP); gl_FragColor=vec4(ground(vec2(.5+atan(-n.z,n.x)/6.2831853,.5+asin(n.y)/3.14159265)),1.);\n#include <colorspace_fragment>\n}'})); p.frustumCulled=false; p.visible=false; V.near.add(p);
 }
-function moonTurn(m,t,axes){ const [X,Y,Z]=axes||moonAxes(t); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(orbV(X),orbV(Z),orbV(ocTimes(Y,-1)))); m.material.uniforms.uRot.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(m.quaternion)); }
+function moonTurn(m,t,axes){ const [X,Y,Z]=axes||moonAxes(t); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(orbV(X),orbV(Z),orbV(ocTimes(Y,-1)))); if(m.material.uniforms.uRot) m.material.uniforms.uRot.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(m.quaternion)); }
 /* The patch under the eye. True when it is low enough to need one. */
 function moonFloorAt(V,t,rel){ let any=false; for(const id in V.floors||{}) if(groundAt(V,t,rel,id)) any=true; return any; }
 function groundAt(V,t,rel,id){

@@ -1,6 +1,6 @@
 # Orbital Ventures · Roadmap
 
-**The only work list for this project.** Start at the first unchecked item and work down. Updated December 27, 2026.
+**The only work list for this project.** Start at the first unchecked item and work down. Updated December 31, 2026.
 
 [Design document](docs/company-redesign/README.md) (what the game should be) · [Route inventory](docs/company-redesign/ROUTES.md) · [Finished work](ROADMAP-HISTORY.md) · [Retired plans](docs/archive/README.md)
 
@@ -102,7 +102,11 @@
     - [ ] **X4b, the larger moons** (a pull inside a pull). *Built 2026-12-30; the owner is to try it.* `src/moonlets.js`. Io, Europa, Ganymede, Callisto, Titan, Rhea, Iapetus, Titania, Oberon, Triton and Charon: into orbit to stay, into orbit and home, or straight in; by the autopilot or by hand.
   - [ ] **OV-X5 · Moon and Mars missions on the same system,** with the same cost, days and pay. *Built 2026-12-30; the owner is to try it.* `src/job-trip.js`. One way to set out for missions and ships of your own. Moon jobs are in the trip planner, and every job shows the path it will really fly. A mission on its way has "Another plan": it can be called back before its job is done, and then nothing is paid. 486 launches between 1962 and 2010 were compared with the old code: all the same.
   - [ ] **OV-X6 · Missions become goals** that check what a craft did. In small groups, deep space first; customer deliveries stay contracts. A goal pays once. *First group built 2026-12-30; the owner is to try it.* `src/goals.js`. Nine jobs so far, the ones that fly past or go round the Moon, Mars, Ceres, Jupiter and Saturn: any ship of yours that does it is paid as the mission is, once. The pay of all 84 missions was compared with the old code: the same. Still to come: landings (they need OV-X7), sample return and astrobiology, and the jobs near the Earth.
-  - [ ] **OV-X7 · Landings from a table:** gravity, air, ground, places.
+  - [ ] **OV-X7 · Land anywhere.** The owner's order (2026-12-31): come down wherever the player manages to, on any solid world, seen from outside; an autopilot with places to choose from and what each costs; the Moon's inside view stays as it is for now, and inside views elsewhere come later.
+    - [ ] **X7a, robot landers.** *Built 2026-12-31; the owner is to try it.* `src/ground.js` (the model), `src/ground-view.js` (the screen). A ship of your own can carry a robot lander from the workshop, with its own engine, fuel, and a heat shield and parachute. In orbit round any of 17 solid worlds, "Land the lander" lists places (or any latitude and longitude) with the fuel to turn the orbit, to drop and to brake, the time, the light, the temperature and how long it will last. Or it is flown by hand, to anywhere. Real pull, turning, and air (Venus, Mars, Titan). Heat, cold and pressure end a lander sooner or later. *Estimates:* how long a lander bears heat and cold, the light engine, the share of weight of the shield and parachute. *Not in it:* lifting off again, crews, pay (the landing goals), slopes and hills under the feet, wind, the very thin air of Io, Triton and Pluto.
+    - [ ] **X7b, up again.** Lift off, meet the ship, and with it landers with a crew.
+    - [ ] **X7c, the landing goals** of OV-X6.
+    - [ ] **X7d, made for heat and cold.** On the bench and tied to research (the owner's wish, 2026-12-31; to be worked out).
   - [ ] **OV-X8 · Planned slingshots.** X8b chains, only if the search for dates stays quick.
     - [ ] **X8a, one flyby.** *Built 2026-12-30; the owner is to try it.* `src/ways.js`: past a world and on, a slingshot on to another world, and straight in. The burn as it passes is at most 1,800 m/s.
   - [ ] **OV-X9 · One trip planner.** The owner's request (2026-12-30): one form of drop-downs in place of the separate menus. *Built 2026-12-30; the owner is to try it.* `src/planner.js`. Ship or job, where to, what happens there, speed; fine tuning of orbit heights, passing distance, days and dates; time, fuel, air and odds; the whole path on the map. The menu "Where should it go?" is gone.
@@ -271,5 +275,6 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-26 | Owner, after flying the Moon trip: later, another pass over the Earth's surface; the craft on screen should be the one designed throughout; a status display and the nav ball in space; the lander should be seen coming out of the fairing; fairings that what is built must fit in | Noted as OV-W5 to OV-W7. Their order against OV-W4b is not decided |
 | 2026-12-28 | Owner: no separate Solar System page; the world map does its work. No switch for bigger planets | OV-W11, before OV-X3 |
 | 2026-12-28 | Owner: refuelling with docking and space walks together, astronauts made in Blender; first on a line, free flight as research that can be improved | OV-X2c and OV-P4d-3 are built, before OV-X3 |
+| 2026-12-31 | Owner: land wherever the player comes down, on any world, seen from outside and by hand or autopilot with a choice of places and their costs; keep the Moon's inside view; heat, cold and pressure count, and their answer on the bench and in research comes later | OV-X7 is split in four; X7a is built |
 | 2026-12-27 | Owner starts OV-W4c, flies the Mars trip and ticks it off | OV-W4c is split in three; OV-W4c-1 is done, OV-W4c-2 (beyond Mars) is next |
 | 2026-12-27 | Owner keeps The Quiet One and The Knock, and wants OV-W4b next | OV-C6.5 and OV-C6.7 are ticked; OV-C6.6, OV-C6.8 and OV-C7.6 are open. OV-W4b-1 is built |

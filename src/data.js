@@ -393,7 +393,7 @@ function makeOrbitAsset(x){
     status:ORBIT_ASSET_STATUSES.includes(x.status)?x.status:'free',dockedTo:x.dockedTo==null?null:String(x.dockedTo),
     dockOperation:x.dockOperation?makeDockOperation(x.dockOperation):null,
     reservation:x.reservation?makeOrbitAssetReservation(x.reservation):null,crewId:x.crewId==null?null:String(x.crewId),
-    cargo:plainRecord(x.cargo||{}),resources:{rendezvousDv:finiteRecordNumber(resources.rendezvousDv),fuel:finiteRecordNumber(resources.fuel),power:finiteRecordNumber(resources.power),...Object.fromEntries(['dry','ve','tank','eng','seats','air','spent','deep'].filter(k=>resources[k]!=null).map(k=>[k,resources[k]]))}, // OV-X1: what a ship of your own took along
+    cargo:plainRecord(x.cargo||{}),resources:{rendezvousDv:finiteRecordNumber(resources.rendezvousDv),fuel:finiteRecordNumber(resources.fuel),power:finiteRecordNumber(resources.power),...Object.fromEntries(['dry','ve','tank','eng','seats','air','spent','deep'].filter(k=>resources[k]!=null).map(k=>[k,resources[k]])),...(resources.lander&&resources.lander.f?{lander:plainRecord(resources.lander)}:null)}, // OV-X7a: and the lander it carries. OV-X1: what a ship of your own took along
     // #116-A: health is 1.0 at deployment and decays for satellites (see satelliteDegradeDay in
     // sim.js). Present on every kind so the record shape stays uniform and save/validation logic
     // doesn't need a per-kind branch; only satellites currently decay it.

@@ -83,7 +83,7 @@ const landerRobot=d=>!!(d&&LANDER_CABINS[d.cabin].for==='robot'), landerStockOf=
 const landerFlown=m=>!!(m&&(m.id==='luna_landing'||m.id==='sample_return')&&(m.modules||[]).includes('lander')); // the missions a design flies on
 /* The design a flight takes. A crew flight with none takes the stock lander and the old rules (null); a robot always has one. */
 const landerOf=(m,design)=>{ if(!landerFlown(m)) return null; const bot=m.id==='sample_return', d=design===undefined?bot?state.robot:state.lander:design; return d&&landerRobot(d)===bot?d:bot?ROBOT_STOCK:null; };
-const landerMission=bot=>missionWithArch(bot?'sample_return':'luna_landing');
+const landerMission=bot=>{ if(!(bot&&landerShop&&landerShop.own)) return missionWithArch(bot?'sample_return':'luna_landing'); /* for a ship with no mission: judged as the sample return flies it, whatever way that is set to go */ const A=state.architectures, was=A&&A.sample_return; try{ (state.architectures=A||{}).sample_return='lander'; return missionWithArch('sample_return'); }finally{ if(!A) delete state.architectures; else if(was===undefined) delete A.sample_return; else A.sample_return=was; } };
 const landerOpen=d=>!d.research||!!state.research[d.research];
 
 /* --- where things are --- */
@@ -172,7 +172,7 @@ function landerHazardMult(sub,m){
 function landerBenchEnv(design){
   const bot=landerRobot(design), slot=bot?'robot':'lander', was=state[slot], plan=state.activeMission; try{
     state[slot]=design?landerCopy(design):null; state.activeMission=bot?'sample_return':'luna_landing'; const m=asFlown(landerMission(bot)), sim=simulateMission(m), short=sim.legs.filter(l=>!l.pass).map(l=>({name:l.name,has:Math.round(l.cap),needs:Math.round(l.dv)})), legs=sim.legs.map(l=>Object.assign({},l,{pass:true,cap:Math.max(l.cap,l.dv)}));
-    const env=landingEnvFrom({m,sim:Object.assign({},sim,{legs})},{}); if(!env) return null; env.short=short; if(design&&!env.build) env.build=Object.assign(landerFacts(design,env.m0-env.prop),{design:landerCopy(design)}); return env;
+    const env=landingEnvFrom({m,sim:Object.assign({},sim,{legs})},{}); if(!env) return null; env.short=landerShop&&landerShop.own?[]:short; if(design&&!env.build) env.build=Object.assign(landerFacts(design,env.m0-env.prop),{design:landerCopy(design)}); return env;
   }finally{ state[slot]=was; state.activeMission=plan; }
 }
 /* The least fuel that still brings this lander down and back up, with 8% to spare. */

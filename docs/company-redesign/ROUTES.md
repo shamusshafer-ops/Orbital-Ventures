@@ -84,6 +84,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showOrbitAssetOperations` | Orders for a craft in orbit | Operations |
 | `showGo` | Opens the trip planner on the world map with that craft | Operations |
 | `showOwnPlan` | Another plan for a craft on a trip of its own | Operations |
+| `showGround` | Where its lander can come down, what each place costs, and letting it go (OV-X7a) | Operations, on the world map |
 | `showJobPlan` | Another plan for a mission on its way: call it back | Operations |
 | `openWorld` | The world map (OV-W2): everything the company has, where it really is, from the Cape to the planets, on one clock. A craft is flown from it, and closing that comes back to it | Headquarters: the Tracking building, the World map button; Solar System |
 | `openPlan` | The world map at its trip planner (OV-W11) | Map, Up Next, the research page |
@@ -223,6 +224,7 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 | Key | Does today | In the new shell |
 |---|---|---|
+| `Control` | Nothing before OV-X7a | **New.** Less throttle while a lander is flown by hand on the world map; Shift gives more |
 | `1`–`9`, `m` | Jump to a scene (1–6 before OV-C2.2) | **Changed.** Opens a department; the number is fixed, pinned or not |
 | `b` | Nothing before OV-C2.2 | **New.** Back |
 | `Tab` | Next scene before OV-C2.2 | **Changed.** Moves keyboard focus, as on any page |

@@ -22,7 +22,7 @@ function releaseHTML(m){
 }
 
 /* For the film and the pad: your robot lander, or null. */
-const robotRides=(m,o)=>{ m=asFlown(m); return m&&!(m.crew>0)&&releaseUsed(m)?{design:(o?landerOf(m,o.robot||null):landerOf(m))||null,rel:releaseOf(m,o&&o.parts)}:null; }; /* o: an order; nothing for the bench */
+const robotRides=(m,o)=>{ m=asFlown(m); if(m&&m.free&&m.free.land) return m.crew>0?null:{design:m.free.land.design,rel:'springs'}; /* OV-X7a */ return m&&!(m.crew>0)&&releaseUsed(m)?{design:(o?landerOf(m,o.robot||null):landerOf(m))||null,rel:releaseOf(m,o&&o.parts)}:null; }; /* o: an order; nothing for the bench */
 
 /* --- when and where --- */
 /* Seconds of the pull-out, from the moment the ship lets go: clear of it, turned round, docked, pulls, out, turned back. */

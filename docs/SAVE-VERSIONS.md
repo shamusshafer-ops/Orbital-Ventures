@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v135
+
+OV-X7a, a lander of your own. `free.land` and a craft's `resources.lander` hold what a ship carries. `landers` are the ones on their way: {id, body, k, from, burns, site}; the way down is worked out from `from`, never stored. `landed` are the ones that stand: {body, at, grade, until, why, over}. `landSeq` numbers them. Older saves need no change.
+
 ## v131
 
 OV-X2c and OV-P4d-3: refuelling in orbit and space walks. `free.go.fill` (t in the tanks at launch, missing when full; `prop` is what they hold), `free.aim` may be `with:` and the id of a craft whose orbit it goes up into, `guests` on an orbit asset and in a station visitor's `kept` (ids of people of another crew who came aboard), and `state.walks` {line, jet}, how many space walks there were. A walk or pumping under way is never saved.

@@ -2,7 +2,7 @@
 
 Where the work stands, for whoever opens this next. Rewrite it at the end of a session; do not add a second one. The work list itself is [ROADMAP.md](ROADMAP.md), and the rules for each system are in [CLAUDE.md](CLAUDE.md).
 
-**Last updated: December 30, 2026.**
+**Last updated: December 31, 2026.**
 
 ## Where we are
 
@@ -20,9 +20,10 @@ Everything the owner ticked off is on `main`. Three steps are built, tested and 
 
 OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done and ticked off by the owner. "White on black" is the standard; there are four other colour sets.
 
-"Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. OV-X2c (refuelling in orbit from a tanker, by docking) and OV-P4d-3 (space walks) are ticked off by the owner (2026-12-30). The owner moved the space walks up to go with X2c, on a line first, and free flight as research in three steps. OV-W11a (the old Solar System page's work moved to the world map, `src/world-plan.js`) is built and on `main`, tried by the owner on `Orbital-Ventures-Map-1971.html`. OV-W11b (the old page removed, about 2,900 lines) is built; the owner is to try `Orbital-Ventures-One-Map-1971.html`. X3 (by hand to Ceres, Jupiter and Saturn) is ticked off (2026-12-30). X4a (Mercury, Venus, Uranus, Neptune, Pluto) is ticked off (2026-12-30); next is X4b, the larger moons, and then one trip planner for all of it.
+"Go anywhere", OV-X in the roadmap: craft first, missions second. OV-X2a (any craft in orbit can go to the Moon) is built and on `main`. OV-X2b (the planets) is built and on `main`, and waits for the owner. OV-X2c (refuelling in orbit from a tanker, by docking) and OV-P4d-3 (space walks) are ticked off by the owner (2026-12-30). The owner moved the space walks up to go with X2c, on a line first, and free flight as research in three steps. OV-W11a (the old Solar System page's work moved to the world map, `src/world-plan.js`) is built and on `main`, tried by the owner on `Orbital-Ventures-Map-1971.html`. OV-W11b (the old page removed, about 2,900 lines) is built; the owner is to try `Orbital-Ventures-One-Map-1971.html`. X3 (by hand to Ceres, Jupiter and Saturn) is ticked off (2026-12-30). X4a (Mercury, Venus, Uranus, Neptune, Pluto) is ticked off (2026-12-30). X4b and the planner are built.
 
-- **New, waiting for the owner to try:** missions on the same system (OV-X5, `src/job-trip.js`). Test page: `Orbital-Ventures-Missions-1971.html`. And goals, first group (OV-X6, `src/goals.js`): test page `Orbital-Ventures-Goals-1971.html`. Next: the rest of OV-X6, or OV-X7 (landings), which the landing goals need.
+- **Newest, waiting for the owner to try (2026-12-31):** landing anywhere (OV-X7a, `src/ground.js`, `src/ground-view.js`). A ship of your own carries a robot lander (hangar, Payload, *Lander*); in orbit round a solid world its panel has *Land the lander*. Next: X7b, up again and crews. The owner wants heat and cold answered on the bench and in research later (X7d).
+- **New, waiting for the owner to try:** missions on the same system (OV-X5, `src/job-trip.js`). Test page: `Orbital-Ventures-Missions-1971.html`. And goals, first group (OV-X6, `src/goals.js`): test page `Orbital-Ventures-Goals-1971.html`.
 - **Also waiting:** the trip planner (OV-X9, `src/planner.js`), slingshots (OV-X8a, `src/ways.js`) and the larger moons (OV-X4b, `src/moonlets.js`). Test page: `Orbital-Ventures-Trip-Planner-1971.html`.
 - **Waiting for the owner to look at:** the jet pack on its rack outside the ship: `Orbital-Ventures-New-Suit-1971.html`.
 - **Waiting to be tried now:** OV-W4c-3b, the landing on Mars in the same world (`src/mars-land.js`). Test page on the owner's computer: `Orbital-Ventures-Mars-Landing-1986.html`. Landing by hand through its air is OV-P4e.
@@ -32,15 +33,11 @@ OV-UI1 (readouts to move, enlarge and choose from, `src/readouts.js`) is done an
 - **Built, waiting for the owner's word:** OV-W1 (engineering tabs), OV-W5b (fairings), OV-P4b (capsule), OV-P4d-1 and OV-P4d-2 (flying and docking in orbit), and the OV-B items marked "the owner is to try it".
 - **After OV-W:** more to do outside: mend a satellite, a station, or a fault on the way to a planet.
 
-## Open question
-
-The owner's rocket exploded when the upper stage lit. Only the picture of the explosion was fixed; why it exploded was not looked into.
-
 ## Build and test
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2026-12-28, with OV-X2b): 294 of 295 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
+- Last full run (2026-12-31, with OV-X7a): 308 of 309 suites passed, 0 unexpected; `test-progress-unify.js` is always skipped.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.
 

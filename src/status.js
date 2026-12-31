@@ -7,7 +7,7 @@ const stateHas=x=>!!x&&!x.landed&&!x.craft&&x.group!=='far'&&(x.kind==='lander'?
 /* A direction as the ball wants it: degrees up from level, and from north. */
 function stateWay(d,u,pole){ let east=ocCross(pole,u); east=ocLen(east)<1e-6?[1,0,0]:ocUnit(east); const north=ocCross(u,east); return {pitch:Math.asin(clampA(ocDot(d,u),-1,1))*180/Math.PI,heading:(Math.atan2(ocDot(d,east),ocDot(d,north))*180/Math.PI+360)%360}; }
 /* How much of the Sun reaches it: p in metres from the Earth, b the world it goes round. */
-const stateLit=(p,b,t)=>{ const sun=ocUnit(worldBody('sun',t)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]||MOONLETS[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
+const stateLit=(p,b,t)=>{ const sun=ocUnit(ocLess(worldBody('sun',t),p)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]||MOONLETS[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
 /* Seconds until light turns to shadow or back, or null when neither comes soon. Kept until it has passed. */
 function stateShade(S,x,key){
   const lit=q=>stateLit(x.at(q),S.b,q)>.5, now=lit(S.t), was=stateShade.kept; if(was&&was.key===key&&was.now===now&&S.t>=was.from&&S.t<(was.at||was.from+600)) return {lit:now,at:was.at}; let at=null;
@@ -16,7 +16,7 @@ function stateShade(S,x,key){
 /* Where it is, how it moves and which way it points, seen from the world it goes round. V: the map it is on, for what the player's hands do. */
 function craftState(V,x,t){
   if(!stateHas(x)) return null; const W=x.way, P=W&&W.moon, H=V&&V.hand&&V.hand.rec===x.rec?V.hand:null, S={t,b:'earth',fire:false,guide:null}; let L=null;
-  if(x.kind==='lander'){ const q=moonLanderPose(x.lander,t); if(!q) return null; Object.assign(S,{b:x.body,say:{skim:'Braking in the upper air',air:'Braking in the air',chute:'Under the parachute'}[q.L.phase],p:q.L.p,v:q.v||[0,0,0],nose:q.nose,fire:!!q.fire,ground:q.L.phase==='ground'}); }
+  if(x.kind==='lander'){ const q=moonLanderPose(x.lander,t); if(!q) return null; Object.assign(S,{b:x.body,say:{skim:'Braking in the upper air',air:'Braking in the air',chute:'Under the parachute',fall:x.ground?'Falling free':undefined}[q.L.phase],p:q.L.p,v:q.v||[0,0,0],nose:q.nose,fire:!!q.fire,ground:q.L.phase==='ground'}); }
   else if(P){ L=H?H.s:moonLegAt(P,Math.min(t,P.home)); Object.assign(S,{b:L.b,p:L.p,v:L.v,nose:worldNose(V,x,t),fire:H?H.on:!!moonBurning(P,t)}); const e=moonGoal(P), l=e&&moonGoalLeg(P,e); if(H) S.guide=moonAimAt(H); else if(l&&Math.abs(e.t-t)<3600){ const d=ocLess(l.v,moonBefore(P,l).v); if(ocLen(d)>.01) S.guide=ocUnit(d); } }
   else if(W&&W.sun) Object.assign(S,{b:'sun',p:W.helio(t),v:worldSpeed(W.helio,t,30),nose:worldNose(V,x,t)});
   else if(x.path){ const s=ocAt(x.path,t-x.path.t); Object.assign(S,{p:s.p,v:s.v,nose:worldNose(V,x,t)}); } else Object.assign(S,{p:x.at(t),v:worldSpeed(x.at,t,.5),nose:worldNose(V,x,t)});
@@ -34,7 +34,7 @@ function stateDoes(S){
 /* The rows beside the ball: [name, words, how full 0 to 1, how much of that the plan needs, bad]. */
 function stateFacts(S,x,V){
   const out=[['Now',stateDoes(S)]], t=S.t, W=x.way, P=x.kind!=='lander'&&W&&W.moon, a=x.asset, ms=n=>fI(Math.round(n))+' m/s', where=S.b==='sun'?null:x.at(t);
-  if(P&&P.fuel!=null){ const need=P.live?0:moonNeed(P.ev), full=Math.max(1,P.fuel+(P.live?P.used||0:0)+P.ev.reduce((n,e)=>n+(e.done?e.dv||0:0),0)); out.push(['Tanks',`${ms(P.fuel)}${need?`, the plan needs ${fI(Math.round(need))}`:''}`,P.fuel/full,need/full,need>P.fuel+.5||P.fuel<1]); }
+  if(x.ground&&x.lander) out.push(...groundFacts(x,t)); else if(P&&P.fuel!=null){ const need=P.live?0:moonNeed(P.ev), full=Math.max(1,P.fuel+(P.live?P.used||0:0)+P.ev.reduce((n,e)=>n+(e.done?e.dv||0:0),0)); out.push(['Tanks',`${ms(P.fuel)}${need?`, the plan needs ${fI(Math.round(need))}`:''}`,P.fuel/full,need/full,need>P.fuel+.5||P.fuel<1]); }
   else if(a) out.push(a.kind==='satellite'?['Tanks','no engine']:['Tanks',ms(ocLeft(a)),null,null,ocLeft(a)<1]);
   if(airLeft(a)!=null) out.push(['Air',`${fI(airLeft(a))} days`,null,null,airLeft(a)<4]);
   if(P&&P.own){ if(P.own.airEnd){ const left=Math.max(0,(P.own.airEnd-t)/OC_DAY); out.push(['Air and food',`${left.toFixed(left<3?1:0)} days${P.live||P.short||P.open?'':`, home in ${Math.max(0,(P.home-t)/OC_DAY).toFixed(1)}`}`,null,null,left<4||!P.open&&!P.live&&P.home>P.own.airEnd]); } } else if(P&&P.fuel!=null&&x.rec.crew){ const w=farTrip(x.rec.ctx.m), all=(P.days||w.days)+(farOf(P)?MARS_LATE:MOON_LATE), left=P.day*1+all-t/OC_DAY; out.push(['Air and food',`${Math.max(0,left).toFixed(left<3?1:0)} days${P.live||P.short?'':`, home in ${Math.max(0,(P.home-t)/OC_DAY).toFixed(1)}`}`,clampA(left/all,0,1),P.live||P.short?null:clampA((P.home-t)/OC_DAY/all,0,1),left<1||!P.live&&!P.short&&(P.home-t)/OC_DAY>left]); }
