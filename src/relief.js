@@ -79,7 +79,7 @@ function groundLevel(b,s,far,w){
 
 /* --- the same for the picture --- */
 /* PATCH is the piece of ground under the eye. It works from its own middle, with the cell that lies there and how far into it (uB, uF; for lines also uU), because a graphics card counts too coarsely to tell a stride in 1,737 km. */
-const RELIEF_GLSL=`uniform sampler2D uMap; uniform float uOn, uGain, uDot, uOver; uniform vec3 uTint,uSun,uBase,uStain,uPale; uniform mat3 uRot; uniform vec4 uL[16], uD[16]; uniform float uS[16]; uniform vec3 uFace, uHalf; varying vec3 vP;
+const RELIEF_GLSL=`uniform sampler2D uMap; uniform float uOn, uGain, uDot, uOver, uWarn; uniform vec3 uTint,uSun,uBase,uStain,uPale; uniform mat3 uRot; uniform vec4 uL[16], uD[16]; uniform float uS[16]; uniform vec3 uFace, uHalf; varying vec3 vP;
 #ifdef PATCH
 uniform vec3 uB[16], uF[16]; uniform vec2 uU[16]; varying vec3 vL;
 #endif
@@ -125,12 +125,12 @@ vec3 ground(vec2 uv){ float w=length(dFdx(vP))+length(dFdy(vP)), tone=0., stain=
 #else
  vec3 g=relief(vP,w,n,tone,stain).xyz;
 #endif
- stain+=face(n); n=normalize(n-(g-n*dot(g,n)));
- vec3 c=mix(mix(uTint,textureLod(uMap,uv,max(0.,log2(w/uDot+1e-6))).rgb,uOn),uBase,uOver); c=(stain>0.?mix(c,uStain,min(stain,.92)):mix(c,uPale,min(-stain,.92)))*(1.+tone); float d=dot(normalize(uRot*n),uSun), flat_=dot(normalize(uRot*vP),uSun); return c*(max(d,0.)*smoothstep(-.03,.03,flat_)*1.25*uGain+.012); }
+ stain+=face(n); float lean=length(g-n*dot(g,n)); n=normalize(n-(g-n*dot(g,n)));
+ vec3 c=mix(mix(uTint,textureLod(uMap,uv,max(0.,log2(w/uDot+1e-6))).rgb,uOn),uBase,uOver); c=(stain>0.?mix(c,uStain,min(stain,.92)):mix(c,uPale,min(-stain,.92)))*(1.+tone); float d=dot(normalize(uRot*n),uSun), flat_=dot(normalize(uRot*vP),uSun); c*=max(d,0.)*smoothstep(-.03,.03,flat_)*1.25*uGain+.012; if(uWarn>0.){ vec3 k=lean<uWarn*.6?vec3(.10,.55,.26):lean<uWarn?vec3(.85,.62,.10):vec3(.80,.10,.07); c=mix(c,k*(.18+1.3*dot(c,vec3(.3,.5,.2))),.5); } return c; }
 #endif`;
 /* The whole world as a ball, in place of the plain picture of it, and the patch with it. */
 function reliefBall(V,m,id){
-  const u=Object.assign(m.material.uniforms,{uRot:{value:new THREE.Matrix3()},uGain:{value:1},...reliefPaints(id)}); m.material.dispose(); m.geometry=new THREE.SphereGeometry(1,384,240); m.material=new THREE.ShaderMaterial({uniforms:u,vertexShader:`varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position*${(groundR(id)/1000).toFixed(1)}; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,fragmentShader:'varying vec2 vUv;\n'+RELIEF_GLSL+'\nvoid main(){ gl_FragColor=vec4(ground(vUv),1.);\n#include <colorspace_fragment>\n}'}); const p=(V.floors=V.floors||{})[id]=reliefPatch(id,u); p.frustumCulled=false; p.visible=false; V.near.add(p);
+  const u=Object.assign(m.material.uniforms,{uRot:{value:new THREE.Matrix3()},uGain:{value:1},uWarn:{value:0},...reliefPaints(id)}); m.material.dispose(); m.geometry=new THREE.SphereGeometry(1,384,240); m.material=new THREE.ShaderMaterial({uniforms:u,vertexShader:`varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position*${(groundR(id)/1000).toFixed(1)}; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,fragmentShader:'varying vec2 vUv;\n'+RELIEF_GLSL+'\nvoid main(){ gl_FragColor=vec4(ground(vUv),1.);\n#include <colorspace_fragment>\n}'}); const p=(V.floors=V.floors||{})[id]=reliefPatch(id,u); p.frustumCulled=false; p.visible=false; V.near.add(p);
 }
 /* Keeps the eye out of the hills: where it looks from, at least so far over the ground. */
 function reliefEye(b,E,t){ if(!b||!RELIEF[b]) return E; const M=worldBody(b,t), p=ocLess(E.at,M), r=ocLen(p)-groundR(b); if(r>RELIEF_TOP) return E; const low=Math.max(1.3,ocLen(ocLess(E.at,E.c))*.05)-groundOver(b,p,t); if(low<=0) return E; const at=ocMix(E.at,ocUnit(p),low); return Object.assign(E,{at,eye:ocUnit(ocLess(at,E.c))}); }
@@ -139,7 +139,7 @@ function reliefPaints(b){ const L=RELIEF[b], P=RELIEF_PAINT[b], col=a=>({value:n
 const RELIEF_RINGS=[170,128,.25,90000];
 function reliefPatch(b,u){
   const [N,M,near,far]=RELIEF_RINGS, R=groundR(b), P=[], I=[]; for(let j=0;j<=N;j++){ const r=j?near*Math.pow(far/near,(j-1)/(N-1)):0; for(let i=0;i<=M;i++){ const a=i/M*2*Math.PI; P.push(r*Math.cos(a),-r*r/(R+Math.sqrt(R*R-r*r)),r*Math.sin(a)); if(j<N&&i<M){ const k=j*(M+1)+i; I.push(k,k+1,k+M+1,k+1,k+M+2,k+M+1); } } } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); const none=()=>Array.from({length:16},()=>new THREE.Vector3());
-  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},u,{uO:{value:new THREE.Vector3()},uM:{value:new THREE.Matrix3()},uB:{value:none()},uF:{value:none()},uU:{value:Array.from({length:16},()=>new THREE.Vector2())},uUp:{value:1},uPad:{value:0}}),
+  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},u,{uO:{value:new THREE.Vector3()},uM:{value:new THREE.Matrix3()},uB:{value:none()},uF:{value:none()},uU:{value:Array.from({length:16},()=>new THREE.Vector2())},uUp:{value:1},uPad:{value:0},uWarn:{value:0}}),
     vertexShader:'#define PATCH\n#define VERTEX\nuniform vec3 uO; uniform mat3 uM; uniform float uUp,uPad;\n'+RELIEF_GLSL+`\nvoid main(){ float r=length(position.xz), tone=0., stain=0.; vL=uM*position*.001; vP=uO+vL; float h=relief(vL,r*.0000${Math.round(2*Math.PI/M*1e5)}+1e-6,normalize(vP),tone,stain).w*1000.; h*=uUp*(1.-smoothstep(55000.,85000.,r)); if(uPad>0.) h*=smoothstep(uPad,uPad*8.,r); gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y+h,position.z,1.); }`,
     fragmentShader:'#define PATCH\n'+RELIEF_GLSL+'\nvoid main(){ vec3 n=normalize(vP); gl_FragColor=vec4(ground(vec2(.5+atan(-n.z,n.x)/6.2831853,.5+asin(n.y)/3.14159265)),1.);\n#include <colorspace_fragment>\n}'})); o.userData.relief=b; return o;
 }

@@ -78,7 +78,7 @@ function groundNeeds(b,K,S,was){ if(was>.1&&was<.97){ /* it changes slowly: look
 /* The last 200 m. It looks for the most level spot near by, goes over to it, and comes down slower the lower it is. */
 const GROUND_SEEK=70;
 function groundFinal(b,K,S,A,{up,w,a,g}){
-  if(S.gear||S.chute){ S.gear=false; S.chute=0; } const over=groundOver(b,S.p,S.t); if(!A.pad&&groundRough(b)){ const s=groundUnder(b,S.p,S.t), q=groundLevel(b,s,Math.min(GROUND_SEEK,Math.max(8,over*.7)),2*touchShape(K,S).reach); A.pad={lat:q.lat,lon:q.lon,high:groundHigh(b,q)}; }
+  if(S.gear||S.chute){ S.gear=false; S.chute=0; } const over=groundOver(b,S.p,S.t); if(!A.pad&&S.pad) A.pad={lat:S.pad.lat,lon:S.pad.lon,high:groundHigh(b,S.pad)}; /* the spot was chosen (spot.js) */ if(!A.pad&&groundRough(b)){ const s=groundUnder(b,S.p,S.t), q=groundLevel(b,s,Math.min(GROUND_SEEK,Math.max(8,over*.7)),2*touchShape(K,S).reach); A.pad={lat:q.lat,lon:q.lon,high:groundHigh(b,q)}; }
   let go=[0,0,0], far=0, high=over+K.blind; if(A.pad){ high=Math.min(over,ocLen(S.p)-groundR(b)-A.pad.high)+K.blind; const p=ocLess(ocTimes(groundDir(b,A.pad,S.t),ocLen(S.p)),S.p), d=ocMix(p,up,-ocDot(p,up)); far=ocLen(d); if(far>.2&&high>5) go=ocTimes(d,Math.min(6,Math.sqrt(.5*far),far*.22)/far); }
   const room=far>5?Math.max(.01,high-14-Math.min(20,far*.4)):high, vd=high<2?.7:far>5&&room<1?0:Math.min(Math.sqrt(.7*Math.max(.1,a-g)*room),.12*room+.6)+(far>5?0:.4), fall=-ocDot(w,up), side=ocLess(ocMix(w,up,fall),go), want=ocMix(ocTimes(up,g+clampA((fall-vd)*1.2,-g*.9,a)),side,-.7), lean=high<12?.06:.45, x=ocLen(ocMix(want,up,-ocDot(want,up))), y=Math.max(.05,ocDot(want,up)), k=x>y*lean?y*lean/x:1, nose=ocUnit(ocMix(ocTimes(up,y),ocMix(want,up,-ocDot(want,up)),k)), thr=y/Math.max(.5,ocDot(S.nose,up))/a; return {nose,thr:thr>=GROUND_FLOOR?Math.min(1,thr):fall>vd||ocLen(side)>.8&&fall>-.5?GROUND_FLOOR:0,say:'final'};
 }
@@ -105,7 +105,7 @@ function groundIdle(b,K,S,A){
 }
 /* The whole way from S on with these burns: {pts: samples, end, out, fuel, why}. Free flight between two samples is worked out when asked. */
 function groundFly(b,K,from,burns,quick){
-  const S=groundCopy(from), A={burns:(burns||[]).map(q=>({t:q.t,dv:q.dv.slice()})),lit:false,past:0,vr:0}, pts=[], put=(say,free)=>pts.push({t:S.t,p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice(),thr:S.thr||0,fuel:S.fuel,gear:!!S.gear,chute:S.chute?S.t-(S.open||S.t)+.01:0,heat:S.heat||0,say,free,...(S.way?{way:S.way.slice()}:null)}); let n=0, last=-1; const end=from.t+120*OC_DAY;
+  const S=groundCopy(from), A={burns:(burns||[]).map(q=>({t:q.t,dv:q.dv.slice()})),lit:!!S.lit,final:!!S.last,past:0,vr:0}, pts=[], put=(say,free)=>pts.push({t:S.t,p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice(),thr:S.thr||0,fuel:S.fuel,gear:!!S.gear,chute:S.chute?S.t-(S.open||S.t)+.01:0,heat:S.heat||0,say,free,...(S.way?{way:S.way.slice()}:null)}); let n=0, last=-1; const end=from.t+120*OC_DAY;
   while(!S.over&&n++<90000&&S.t<end){
     if(!A.burns.length&&!A.lit){ const vr=ocDot(S.v,S.p); if(vr>0&&A.vr<0&&++A.past>(groundAir(b)?6:1)) return {pts,end:S.t,out:null,why:'orbit',S}; A.vr=vr; } /* past its low point twice: it is not coming down */
     const idle=A.lit||A.final?0:groundIdle(b,K,S,A); if(idle===Infinity) return {pts,end:S.t,out:null,why:'orbit',S}; if(idle>2){ S.thr=0; S.heat=0; put('fall',true); const q=moonOn({t:S.t,b,p:S.p,v:S.v},S.t+idle); S.t+=idle; S.p=q.p; S.v=q.v; { const w=ocLess(S.v,groundWind(b,S.p)); S.nose=ocTimes(ocUnit(w),-1); } last=-1; continue; }

@@ -225,6 +225,8 @@ Launch policy is a standing order as well as a setting. It belongs in Operations
 
 | Key | Does today | In the new shell |
 |---|---|---|
+| `p` | Nothing before OV-X7e | **New.** On the world map, with a lander on its way down: click on the ground to choose where it stands |
+| `g` | Nothing before OV-X7e | **New.** On the world map, with a lander: paints the ground by how steep it is |
 | `Control` | Nothing before OV-X7a | **New.** Less throttle while a lander is flown by hand on the world map; Shift gives more |
 | `1`–`9`, `m` | Jump to a scene (1–6 before OV-C2.2) | **Changed.** Opens a department; the number is fixed, pinned or not |
 | `b` | Nothing before OV-C2.2 | **New.** Back |
