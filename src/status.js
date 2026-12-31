@@ -7,7 +7,7 @@ const stateHas=x=>!!x&&!x.landed&&!x.craft&&x.group!=='far'&&(x.kind==='lander'?
 /* A direction as the ball wants it: degrees up from level, and from north. */
 function stateWay(d,u,pole){ let east=ocCross(pole,u); east=ocLen(east)<1e-6?[1,0,0]:ocUnit(east); const north=ocCross(u,east); return {pitch:Math.asin(clampA(ocDot(d,u),-1,1))*180/Math.PI,heading:(Math.atan2(ocDot(d,east),ocDot(d,north))*180/Math.PI+360)%360}; }
 /* How much of the Sun reaches it: p in metres from the Earth, b the world it goes round. */
-const stateLit=(p,b,t)=>{ const sun=ocUnit(worldBody('sun',t)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
+const stateLit=(p,b,t)=>{ const sun=ocUnit(worldBody('sun',t)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]||MOONLETS[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
 /* Seconds until light turns to shadow or back, or null when neither comes soon. Kept until it has passed. */
 function stateShade(S,x,key){
   const lit=q=>stateLit(x.at(q),S.b,q)>.5, now=lit(S.t), was=stateShade.kept; if(was&&was.key===key&&was.now===now&&S.t>=was.from&&S.t<(was.at||was.from+600)) return {lit:now,at:was.at}; let at=null;

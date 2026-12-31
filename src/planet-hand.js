@@ -2,19 +2,22 @@
    The controls are those of a Moon flight (moon-hand.js). Here is what they need to know about Mars: where the craft goes if nothing more is done, and the rest of the trip worked out from wherever it is: round the Earth, round the Sun, at Mars or on the way back.
    `w` is the job as it set out (P.what, from marsTrip). Paths come from farHit and marsSettle in planet-trip.js, so a trip flown by hand and one by the autopilot obey the same sums. No random numbers. */
 const MARS_LATE=40, MARS_FLOOR=MARS_R+30000, MARS_OK=[150000,1500000], MARS_AIR_OK=[36000,60000], MARS_IN_OK=[FM_RE+27000,FM_RE+57000], MARS_FIX_LAST=12*OC_DAY, MARS_IN_MOST=11500, MARS_DAY_WORTH=[25,4], MARS_KEEP=150, MARS_FUSS=25; // days of air and food past the plan's own; where it is lost; heights over Mars good enough to stop from, or to brake in the air; how low a way home may come in; when a small error is set right; m/s far out that a capsule can still come home with; m/s that being home a day sooner is worth, when the tanks can pay and when they cannot; m/s it likes to keep; what a change of the orbit round Mars must save to be asked for
-const wayFly=(P,s,end)=>farOf(P)?farFly(s,end,P.to):moonFly(s,end);
+const wayFly=(P,s,end)=>farOf(P)?farFly(s,end,P.to,farMoon(P)):moonFly(s,end);
 const waySwap=(s,b)=>s.b===b?s:(s.b==='earth'||s.b==='moon')&&(b==='earth'||b==='moon')?moonSwap(s,b):farSwap(s,b);
 const wayFloor=b=>b==='sun'?0:b==='moon'?MOON_R:b==='earth'?MOON_AIR:farBall(b)+30000;
 /* The pull of one world or another. */
 function waySide(P,s){
-  if(!farOf(P)) return moonSide(s); if(s.b!=='sun') return ocLen(s.p)>FAR_PULL[s.b]+2000?farSwap(s,'sun'):s; for(const b of [P.to,'earth']) if(ocLen(ocLess(s.p,worldHelio(b,s.t)))<FAR_PULL[b]-2000) return farSwap(s,b); return s;
+  if(!farOf(P)) return moonSide(s); { const m=farMoon(P); if(MOONLETS[s.b]) return ocLen(s.p)>FAR_PULL[s.b]*1.0005?moonletSwap(s,moonletHome(s.b)):s; if(m&&s.b===P.to&&ocLen(ocLess(s.p,moonletAt(m,s.t).p))<FAR_PULL[m]*.9995) return moonletSwap(s,m); } if(s.b!=='sun') return ocLen(s.p)>FAR_PULL[s.b]+2000?farSwap(s,'sun'):s; for(const b of [P.to,'earth']) if(ocLen(ocLess(s.p,worldHelio(b,s.t)))<FAR_PULL[b]-2000) return farSwap(s,b); return s;
 }
+/* The moon that pulls at it: the one it goes to. */
+const farMoon=P=>P&&P.what&&P.what.moon||null;
 /* Fly on until second `end`, from world to world, or until it meets the ground or the air. As moonFly. */
-function farFly(s,end,to){
-  const legs=[s]; for(let guard=0;guard<6;guard++){
+function farFly(s,end,to,moon){
+  const legs=[s]; for(let guard=0;guard<8;guard++){
+    if(moon&&s.b===to){ const q=moonShape(s), M=moonletMeets(s,moon,Math.min(end,s.t+(q.far>FAR_PULL[to]?q.since(FAR_PULL[to],1)-q.now:Math.min(end-s.t,Math.max(q.lap*2,40*OC_DAY))))); if(M){ s=M.in; legs.push(s); continue; } }
     if(s.b==='sun'){ const all=[to,'earth'].map(b=>{ let x=s; if(ocLen(ocLess(s.p,worldHelio(b,s.t)))<FAR_PULL[b]+2e6){ x=moonOn(s,s.t+OC_DAY); if(ocLen(ocLess(x.p,worldHelio(b,x.t)))<FAR_PULL[b]) return null; } return farIn(x,b,end); }).filter(x=>x&&x.t<end).sort((a,b)=>a.t-b.t); if(!all.length) return {legs,why:'time'}; s=all[0]; legs.push(s); continue; }
     const o=moonShape(s), floor=wayFloor(s.b); let hit=o.near<floor?o.since(floor,-1)-o.now:Infinity; if(hit<=0) hit=Number.isFinite(o.lap)?hit+o.lap:Infinity; const out=o.far>FAR_PULL[s.b]?o.since(FAR_PULL[s.b],1)-o.now:Infinity, dt=Math.min(hit,out); if(!(s.t+dt<end)) return {legs,why:'time'};
-    s=moonOn(s,s.t+dt); if(dt===hit) return {legs,why:s.b==='earth'?'air':'ground',at:s}; s=farSwap(s,'sun'); legs.push(s);
+    s=moonOn(s,s.t+dt); if(dt===hit) return {legs,why:s.b==='earth'?'air':'ground',at:s}; s=farSwap(s,MOONLETS[s.b]?moonletHome(s.b):'sun'); legs.push(s);
   } return {legs,why:'time'};
 }
 /* What its path does at world b if nothing is done: {legs, in, near, low, S, fast, n, cost: 0}, or null when it never gets there. */
@@ -89,28 +92,30 @@ function marsRest(w,did,s,P,job,by){
     if(!w.home){ const good=x=>x.low>MARS_R+100000&&x.low<MARS_R+2e7, x=N&&good(N)?N:s.b==='mars'?farNudge(s,MARS_LOW):farFixes(s,'mars','mars',days,MARS_LOW,farEast(MARS_POLE)); return x&&pack(x.legs,x.ev.concat({k:'give',t:x.near,dv:null}),x.near); }
     const swing=x=>{ if(!x||x.low<MARS_R+100000) return null; const H=marsGoHome(moonOn(x.in,x.near),tb); return H&&pack(x.legs.concat(H.legs),x.ev.concat({k:'pass',t:x.near,dv:H.cost}),H.home); }, all=[swing(N)]; const ta=N?N.near:at, back=farLambert('mars',ta,'earth',tb), I=N?ocTimes(N.S,N.fast):(farLambert('earth',day*OC_DAY,'mars',ta)||{}).in;
     if(back&&I&&(!all[0]||all[0].cost>25)){ const R=farSwing(I,back.out), n=ocCross(I,back.out); all.push(swing(s.b==='mars'?farNudge(s,R):farFixes(s,'mars','mars',days,R,()=>n))); } return all.filter(Boolean).sort((a,b)=>a.cost-b.cost)[0]||null; }
-  const good=x=>{ const h=x.low-MARS_R, q=w.air?MARS_AIR_OK:MARS_OK; return h>=q[0]&&h<=q[1]; }, R=w.air?MARS_AIR:MARS_LOW; let x=null, make=null, seeds=MARS_LAPS;
+  const good=x=>{ const h=x.low-MARS_R, q=w.air?MARS_AIR_OK:mine?[mine-MARS_R-3e5,mine-MARS_R+3e5]:MARS_OK; return h>=q[0]&&h<=q[1]; }, mine=w.home?null:w.low, R=w.air?MARS_AIR:mine||MARS_LOW; let x=null, make=null, seeds=MARS_LAPS;
   if(past){ const a=moonOn(s,s.t+240), low=clampA(o.near,MARS_LOW,ocLen(a.p)); make=k=>{ const y=marsRound(a,k,low); return y&&{legs:[y.orb],ev:[['stop',a.t,y.cost]],orb:y.orb,t:a.t}; }; }
   else{
     if(N&&good(N)) x=N; else if(s.b==='mars') x=farNudge(s,R);
     else { let n=farEast(MARS_POLE); if(w.home){ const ta=N?N.near:at, leave=tb-T.back*OC_DAY, back=farLambert('mars',leave,'earth',tb), I=N?ocTimes(N.S,N.fast):(farLambert('earth',day*OC_DAY,'mars',ta)||{}).in, C=back&&I&&farChoose(ocUnit(I),ocLen(I),ta,back.out,leave,R,w.air); if(C) n=S=>ocMix(C.n,S,-ocDot(S,C.n)); } x=farFixes(s,'mars','mars',days,R,n); }
     if(!x) return null; const a=moonOn(x.in,x.near);
-    make=k=>{ const y=marsRound(a,k,ocLen(a.p)); if(!y) return null; if(!w.air) return {legs:[y.orb],ev:[['stop',a.t,y.cost]],orb:y.orb,t:a.t}; const low=Object.assign({},y.orb,{turn:null}), top=moonOn(low,a.t+moonShape(low).lap/2), v=ocTimes(ocUnit(top.v),Math.sqrt(MARS_MU*(2/ocLen(top.p)-2/(ocLen(top.p)+MARS_LOW)))), orb={t:top.t,b:'mars',p:top.p,v}; orb.turn=farDrift(orb.p,orb.v); return {legs:[low,orb],ev:[['stop',a.t,null],['lift',top.t,ocLen(ocLess(v,top.v))]],orb,t:top.t}; };
+    make=k=>{ const y=marsRound(a,k,ocLen(a.p)); if(!y) return null; if(!w.air) return {legs:[y.orb],ev:[['stop',a.t,y.cost]],orb:y.orb,t:a.t}; const low=Object.assign({},y.orb,{turn:null}), top=moonOn(low,a.t+moonShape(low).lap/2), v=ocTimes(ocUnit(top.v),Math.sqrt(MARS_MU*(2/ocLen(top.p)-2/(ocLen(top.p)+(mine||MARS_LOW))))), orb={t:top.t,b:'mars',p:top.p,v}; orb.turn=farDrift(orb.p,orb.v); return {legs:[low,orb],ev:[['stop',a.t,null],['lift',top.t,ocLen(ocLess(v,top.v))]],orb,t:top.t}; };
   }
-  const A={legs:x?x.legs:[],ev:x?x.ev:[]}; if(!w.home){ const y=make(1); return y&&pack(A.legs.concat(y.legs),A.ev.concat(y.ev.map(e=>({k:e[0],t:e[1],dv:e[2]})),{k:'give',t:y.t+7200,dv:null}),y.t+7200); }
+  const A={legs:x?x.legs:[],ev:x?x.ev:[]}; if(!w.home){ const y=make(w.far?marsLap(mine||MARS_LOW,w.far):1); return y&&pack(A.legs.concat(y.legs),A.ev.concat(y.ev.map(e=>({k:e[0],t:e[1],dv:e[2]})),{k:'give',t:y.t+7200,dv:null}),y.t+7200); }
   return join(A,lander(marsLeave(make,seeds,T,tb,x?x.near:s.t,by,P.fuel-(x?x.cost:0)),A));
 }
 /* What it is now, as things that happened: as moonSee. `had`: the burn that was being flown. */
 function marsSee(rec,s,spent,had){
-  const P=moonOf(rec), w=P.what, o=moonShape(s), t=s.t, here=s.b===P.to, held=here&&o.far<FAR_PULL[P.to]; let left=spent||0; const add=k=>{ if(moonDid(P,k)) return; P.ev=P.ev.filter(e=>e.k!==k); P.ev.push({k,t,dv:left>=1?Math.round(left):null,done:true}); left=0; const L=moonSay(P,k).log; if(L) log('note',L(rec.name)); };
-  if(!moonDid(P,'go')&&(s.b!=='earth'||o.far>FAR_PULL.earth)) add('go'); if(w.stay&&!moonDid(P,'stop')&&held&&o.near>wayFloor(P.to)) add('stop'); if(moonDid(P,'stop')&&!moonDid(P,'leave')&&!held) add('leave'); if(!w.stay&&!moonDid(P,'pass')&&here&&o.now>-60) add('pass');
-  if(left>=1){ const k=/^(fix|trim|turn|lift|rise|tilt)$/.test(had||'')?had:'hand', e=P.ev.filter(x=>x.done).pop(); if(k==='hand'&&e&&e.k==='hand'){ e.dv+=Math.round(left); e.t=t; } else P.ev.push({k,t,dv:Math.round(left),done:true}); } P.ev.sort((a,b)=>a.t-b.t);
+  const P=moonOf(rec), w=P.what, o=moonShape(s), t=s.t, here=s.b===P.to, moon=!!MOONLETS[s.b], held=(here||moon)&&(moon||o.far<FAR_PULL[P.to]); let left=spent||0; const add=k=>{ if(moonDid(P,k)) return; P.ev=P.ev.filter(e=>e.k!==k); P.ev.push({k,t,dv:left>=1?Math.round(left):null,done:true}); left=0; const L=moonSay(P,k).log; if(L) log('note',L(rec.name)); };
+  if(!moonDid(P,'go')&&(s.b!=='earth'||o.far>FAR_PULL.earth)) add('go'); if(w.stay&&!moonDid(P,'stop')&&held&&o.near>wayFloor(s.b)) add('stop'); if(w.moon&&s.b===w.moon&&!moonDid(P,'moor')&&o.far<FAR_PULL[s.b]&&o.near>wayFloor(s.b)) add('moor'); if(moonDid(P,'moor')&&!moonDid(P,'away')&&(!moon||o.far>=FAR_PULL[s.b])) add('away'); if(moonDid(P,'stop')&&!moonDid(P,'leave')&&!held) add('leave'); if(!w.stay&&!w.hit&&!moonDid(P,'pass')&&here&&o.now>-60){ add('pass'); wayOn(rec); }
+  if(left>=1){ const k=/^(fix|trim|turn|lift|rise|tilt|cross)$/.test(had||'')?had:'hand', e=P.ev.filter(x=>x.done).pop(); if(k==='hand'&&e&&e.k==='hand'){ e.dv+=Math.round(left); e.t=t; } else P.ev.push({k,t,dv:Math.round(left),done:true}); } P.ev.sort((a,b)=>a.t-b.t);
 }
 /* Where it is going if nothing more is done, in words: as moonAhead. */
 function marsAhead(P,s){
-  const km=m=>worldFar(Math.max(0,m)), n=farName(P), o=moonShape(s), F=farFly(s,s.t+(P.to==='mars'?700:Math.max(4500,TRIP_TO[P.to].out[1]*1.3))*OC_DAY,P.to), i=F.legs.findIndex((l,j)=>j&&l.b!=='sun'), l=F.legs[i];
+  const km=m=>worldFar(Math.max(0,m)), n=farName(P), o=moonShape(s), F=farFly(s,s.t+(P.to==='mars'?700:Math.max(4500,TRIP_TO[P.to].out[1]*1.3))*OC_DAY,P.to,farMoon(P)), i=F.legs.findIndex((l,j)=>j&&l.b!=='sun'), l=F.legs[i];
+  { /* near a moon, or on the way to one */ const m=MOONLETS[s.b]?s:F.legs[1]&&MOONLETS[F.legs[1].b]&&s.b===P.to?F.legs[1]:null; if(m){ const q=moonShape(m), R=farBall(m.b), nm=STATE_OF[m.b]; if(q.near<wayFloor(m.b)&&(q.now<0||q.far<FAR_PULL[m.b])) return {text:'Hits '+nm,bad:true}; if(q.far<FAR_PULL[m.b]) return {text:`Round ${nm}: lowest ${km(q.near-R)}, highest ${km(q.far-R)}`}; if(q.now<0) return {text:`Passes ${nm} ${km(q.near-R)} up`}; return {text:`Leaves ${nm} for ${n}`}; } }
   const deep=l=>{ const h=moonShape(l).near; return h<FM_RE+20000?{text:'Comes home far too steep',bad:true}:h<=FM_RE+62000?{text:'Comes home at the right depth'}:h<MOON_AIR?{text:'Comes home too shallow',bad:true}:{text:`Misses the Earth by ${km(h-FM_RE)}`,bad:true}; }, there=l=>{ const h=moonShape(l).near-farBall(P.to); return h<30000?{text:'Hits '+n,bad:true}:{text:`Passes ${n} ${km(h)} up`}; };
   if(s.b===P.to){ if(o.far<FAR_PULL[P.to]) return o.near<wayFloor(P.to)?{text:'Hits '+n,bad:true}:{text:`Round ${n}: lowest ${km(o.near-farBall(P.to))}, highest ${km(o.far-farBall(P.to))}`}; if(o.now<0) return there(s); return l&&l.b==='earth'?deep(l):{text:`Leaves ${n} and goes round the Sun`}; }
+  if(P.what.hit){ const x=there(l&&l.b===P.to?l:s.b===P.to?s:null||s); if(l&&l.b===P.to&&/^Hits/.test(x.text)) return {text:x.text+', as planned'}; }
   if(s.b==='earth'){ if(o.far<FAR_PULL.earth) return o.near<MOON_AIR?{text:'Falls back to the Earth',bad:true}:{text:`Highest point ${km(o.far-FM_RE)}, still held by the Earth`}; if(o.now<0) return deep(s); }
   return l?l.b==='earth'?deep(l):there(l):{text:moonDid(P,'leave')||moonDid(P,'pass')||P.lost?'Goes round the Sun and misses the Earth':`Goes round the Sun and misses ${n}`,bad:s.b==='sun'};
 }

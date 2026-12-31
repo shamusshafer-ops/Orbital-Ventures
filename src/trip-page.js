@@ -44,9 +44,9 @@ function tripFactsHTML(v){ const t=v.t, to=TRIP_TO[v.terms.to].name, row=(k,x)=>
   return row('Leave Earth',dayToDate(t.abs))+(v.terms.kind==='flyby'?row('Pass '+to,dayToDate(t.abs+t.out)):row('Reach '+to,dayToDate(t.abs+t.out)))+(t.wait?row('Leave '+to,dayToDate(t.abs+t.out+t.wait)):'')+(t.back?row('Home',dayToDate(t.abs+t.days)):'')
     +row('Burns after orbit',`${fI(t.need)} m/s`)+(v.m.crew?row(`Food, water and air for ${v.m.crew}`,`${v.food.toFixed(1)} t`):''); }
 function tripCardHTML(){
-  const m=tripMissionBase(); if(!m) return '';
+  const m=plnWho()==='job'&&tripMissionBase(); if(!m) return '';
   const map=(planDrawn()?'':'<canvas id="tripMap" class="trip-map" role="img" aria-label="The Sun, Earth, the world it goes to and the ship’s path. Drag to turn it."></canvas>')+'<canvas id="tripBar" role="img" aria-label="Days flying and waiting"></canvas>';
-  return `<h3>Plan the trip: ${esc(m.name)}</h3><div class="trip-grid"><div>${map}<label class="trip-lab" for="tripDay">Launch day</label><canvas id="tripDays" role="img" aria-label="Which days are open"></canvas><input id="tripDay" type="range" min="0" max="${TRIP_HORIZON}" step="${TRIP_STEP}" oninput="tripSet({d:tripStart()+ +this.value,i:null})">
+  return `<div class="trip-grid"><div>${map}<label class="trip-lab" for="tripDay">Launch day</label><canvas id="tripDays" role="img" aria-label="Which days are open"></canvas><input id="tripDay" type="range" min="0" max="${TRIP_HORIZON}" step="${TRIP_STEP}" oninput="tripSet({d:tripStart()+ +this.value,i:null})">
       <p class="trip-key"><span><i style="background:var(--ok)"></i>this rocket can go</span><span><i style="background:var(--warn)"></i>open, for a stronger rocket</span></p>
       <div id="tripS"><label class="trip-lab" for="tripLen">Days away: <b id="tripN"></b></label><input id="tripLen" type="range" min="0" step="1" oninput="tripSet({i:+this.value})"><p class="trip-ends"><span>Less fuel</span><span>Home sooner</span></p></div></div>
     <div><p class="cmp-verdict" id="tripV" role="status"></p><div class="page-actions" id="tripA"></div><dl class="job-facts" id="tripF"></dl>

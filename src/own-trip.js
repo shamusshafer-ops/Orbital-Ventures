@@ -17,15 +17,16 @@ function ownLeaves(s,out){
 }
 /* The whole trip from an orbit of the Earth, or null. o: {stayFor: days there, most: m/s it may cost to leave; with it, the first moment that is cheap enough}. */
 function ownPlan(way,s,o){
-  const W=OWN_WAYS[way], D=ownLeaves(s,W.stay?MOON_OUT:2.65*OC_DAY); if(!D) return null; const near=D.list.filter(x=>x.cost<=Math.max(D.best.cost+25,o.most||0)), tries=[near[0],D.best].filter((x,i,l)=>x&&l.indexOf(x)===i);
-  for(const x of tries){ const day=Math.floor(x.t/OC_DAY), what={own:true,way,stay:W.stay,home:W.home,land:false,stayFor:o.stayFor||0,days:x.t/OC_DAY-day+(W.stay?2.9+(W.home?(o.stayFor||0)+3.6:0):6.2)}, P=moonPlan(what,s,day,x.t-s.t); if(P) return Object.assign(ownOpen(P,what,s.t),{what,day}); } return null;
+  const W=OWN_WAYS[way], D=ownLeaves(s,o.fly?o.fly*OC_DAY:W.stay?MOON_OUT:2.65*OC_DAY); if(!D) return null; const near=D.list.filter(x=>x.cost<=Math.max(D.best.cost+25,o.most||0)), tries=[near[0],D.best].filter((x,i,l)=>x&&l.indexOf(x)===i);
+  for(const x of tries){ const day=Math.floor(x.t/OC_DAY), what={own:true,way,stay:W.stay,home:W.home,land:false,stayFor:o.stayFor||0,days:x.t/OC_DAY-day+(W.stay?(o.fly||2.9)+(W.home?(o.stayFor||0)+3.6:0):6.2)}, P=(way==='hit'&&(what.hit=true),Object.assign(what,o.low?{low:o.low}:null,o.pass?{pass:o.pass}:null,o.fly?{fly:o.fly}:null),moonPlan(what,s,day,x.t-s.t)); if(P) return Object.assign(ownOpen(P,what,s.t),{what,day}); } return null;
 }
 /* Without a way home there is no end: it stays. */
-function ownOpen(R,w,t){ if(R&&!w.home){ R.ev=R.ev.filter(e=>e.k!=='give'); R.home=t+OWN_STAYS; R.open=true; } return R; }
+function ownOpen(R,w,t){ if(R&&!w.home&&!w.hit&&w.way!=='past'&&w.way!=='sling'){ R.ev=R.ev.filter(e=>e.k!=='give'); R.home=t+OWN_STAYS; R.open=true; } return R; }
 /* The rest of the trip from anywhere, for moonAgain. */
 function ownRest(w,did,s,P,job){
   if(w.to) return ownFarRest(w,did,s,P,job); /* own-far.js */
-  if(!job) return P.own.can?moonRest(Object.assign({},w,{home:true}),did,s,P.day,false):null; if(!did.go&&s.b==='earth'&&Number.isFinite(moonShape(s).lap)&&moonShape(s).far<2.5e8){ const R=ownPlan(w.way,s,{stayFor:w.stayFor}); if(!R) return null; w.days=R.day-P.day+R.what.days; return {legs:R.legs.slice(1),ev:R.ev,home:R.home,open:R.open,cost:moonNeed(R.ev)}; }
+  if(did.go&&/^(past|hit)$/.test(w.way)&&job) return wayMoonRest(w,did,s);
+  if(!job) return P.own.can?moonRest(Object.assign({},w,{home:true}),did,s,P.day,false):null; if(!did.go&&s.b==='earth'&&Number.isFinite(moonShape(s).lap)&&moonShape(s).far<2.5e8){ const R=ownPlan(w.way,s,{stayFor:w.stayFor,low:w.low,pass:w.pass,fly:w.fly}); if(!R) return null; w.days=R.day-P.day+R.what.days; return {legs:R.legs.slice(1),ev:R.ev,home:R.home,open:R.open,cost:moonNeed(R.ev)}; }
   return ownOpen(moonRest(w,did,s,P.day,true),w,s.t);
 }
 
@@ -61,20 +62,21 @@ function ownWhy(a){
 }
 /* One way to the Moon, worked out for this craft: {way, P, need, left, arrives, home, bad: it cannot go, warn: it can, but}. */
 function ownOffer(a,way,o){
-  const W=OWN_WAYS[way], s=ownOrbit(a), fuel=ocLeft(a), P=ownPlan(way,s,{stayFor:o.stayFor,most:o.soon?fuel-OWN_SPARE-(W.stay?880:20)-(way==='back'?920:0):0}), out={way,name:W.name,P}; if(!P) return Object.assign(out,{bad:'No way there was found from this orbit.'});
-  const need=moonNeed(P.ev), left=ownSpend(a,P.ev,s.t), air=airLeft(a), there=P.ev.find(e=>e.k==='stop'||e.k==='pass'), crew=!!a.crewId, doom=W.home&&crew?ownDoom(a):null; Object.assign(out,{need,left,go:P.ev[0].t,arrives:there.t,home:P.open?null:P.home,days:((P.open?there.t:P.home)-s.t)/OC_DAY,doom});
+  const W=OWN_WAYS[way], s=o.from||ownOrbit(a), fuel=ocLeft(a), P=ownPlan(way,s,{stayFor:o.stayFor,low:o.low,pass:o.pass,fly:o.fly,most:o.soon?fuel-OWN_SPARE-(W.stay?880:20)-(way==='back'?920:0):0}), out={way,name:W.name,P}; if(!P) return Object.assign(out,{bad:'No way there was found from this orbit.'});
+  const need=moonNeed(P.ev), left=ownSpend(a,P.ev,s.t), air=airLeft(a), there=P.ev.find(e=>/^(stop|pass|hit)$/.test(e.k)), crew=!!a.crewId, doom=W.home&&crew?ownDoom(a):null; Object.assign(out,{need,left,go:P.ev[0].t,arrives:there.t,home:P.open||P.what.hit?null:P.home,hit:P.what.hit,days:((P.open?there.t:P.home)-s.t)/OC_DAY,doom});
   if(left<OWN_SPARE) out.bad=`${fI(Math.ceil(OWN_SPARE-left))} m/s short.`; else if(doom) out.bad=`The crew would not get home. ${doom.text}`; else if(air!=null&&(out.home||there.t)-s.t>air*OC_DAY) out.bad=`Air for ${fI(Math.ceil(((out.home||there.t)-s.t)/OC_DAY-air))} more days is needed.`;
-  if(!out.bad&&P.open){ const later=left>=OWN_HOME&&ownShield(a), rest=air!=null?air-out.days:Infinity; if(crew) out.warn=ownDoom(a)?`One way: ${ownDoom(a).text}`:!later?'One way: it will not have the fuel to come home. The crew lives until the air runs out.':rest<5?'One way: there will not be enough air left for the way home.':null; if(!out.warn&&later) out.note=crew?`It can come home later. The crew must start back with about ${OWN_LAST} days of air left, and does so by itself.`:'It can come home later.'; if(!crew&&!later) out.note='One way: it stays there for good.'; }
-  if(!out.bad&&!P.open&&!ownShield(a)) out.warn='It has no heat shield, and burns up in the air when it comes back.'; return out;
+  if(way==='hit'&&crew&&!out.bad) out.bad='Nobody may be aboard for that.'; if(!out.bad&&way==='past') out[crew?'warn':'note']=crew?'One way: it does not come back.':'It does not come back.';
+  if(!out.bad&&P.open&&way!=='past'){ const later=left>=OWN_HOME&&ownShield(a), rest=air!=null?air-out.days:Infinity; if(crew) out.warn=ownDoom(a)?`One way: ${ownDoom(a).text}`:!later?'One way: it will not have the fuel to come home. The crew lives until the air runs out.':rest<5?'One way: there will not be enough air left for the way home.':null; if(!out.warn&&later) out.note=crew?`It can come home later. The crew must start back with about ${OWN_LAST} days of air left, and does so by itself.`:'It can come home later.'; if(!crew&&!later) out.note='One way: it stays there for good.'; }
+  if(!out.bad&&!P.open&&!P.what.hit&&!ownShield(a)) out.warn='It has no heat shield, and burns up in the air when it comes back.'; return out;
 }
 /* Go. */
 function ownGo(id,way,o){
   if(!guardOrdinaryAction('A trip')) return {ok:false,why:'Ordinary actions are suspended.'}; if(typeof orbKeep==='function'&&_orb&&_orb.id===id) orbKeep(); const a=orbitAssetById(id), why=ownWhy(a); if(why||!OWN_WAYS[way]) return {ok:false,why:why||'There is no such way.'};
-  const to=o&&o.to||'moon', O=o&&o.trip?ownFarOffer(a,to,way,o.trip):ownOffer(a,way,o||{}); if(O.bad) return {ok:false,why:O.bad}; if(orbView||_orb&&_orb.id===id) closeOrbit(true); const now=ocNow(), R=a.resources, crew=a.crewId?R.seats||1:0, P=Object.assign({},O.P), m=ownJob(a,P.what), E=R.eng&&ENGINES[R.eng];
+  const to=o&&o.to||'moon', O=o&&o.trip?ownFarOffer(a,to,way,o.trip,o.moon,o):ownOffer(a,way,o||{}); if(O.bad) return {ok:false,why:O.bad}; if(orbView||_orb&&_orb.id===id) closeOrbit(true); const now=ocNow(), R=a.resources, crew=a.crewId?R.seats||1:0, P=Object.assign({},O.P), m=ownJob(a,P.what), E=R.eng&&ENGINES[R.eng];
   const rec={id:'flt'+(++_flightSeq),kind:'own',craft:a.id,mission:m.id,name:a.name,launchAbs:absDay(),arriveAbs:0,phase:'cruise',deferred:true,ship:shipOf(a)||null,crew,marginSnapshot:null,ctx:{m,crewed:crew>0,crewId:null,hullId:null,outcome:{kind:'success'},sim:null,moon:P}};
   Object.assign(P,{id:rec.id,own:{can:ownShield(a),dry:ocDry(a),ve:ocVe(a),airEnd:R.air!=null&&crew?now+R.air*OC_DAY:null},fuel:ocLeft(a),spare:0,over:0,live:false,tr:E?{eng:R.eng,count:1}:null,given:{kind:'success'},bad:null,stopAt:null,days:P.what.days,call:true}); P.spare=Math.max(0,P.fuel-moonNeed(P.ev)); R.deep=1;
   state.activeFlights=state.activeFlights||[]; state.activeFlights.push(rec); a.bodyId=to; moonBurns(P,rec.ctx,P.tr); ownDraw(rec,OWN_WAYS[way].legs,O.days);
-  log('note',`${a.name} is to go to ${farName(P)}${P.open?' and stay there':P.what.stay?' and come back':', past it and home'}. It leaves on ${ownDate(O.go)}.`); return {ok:true,rec};
+  log('note',`${a.name} is to go to ${P.what.moon?moonletName(P.what.moon):farName(P)}${way==='sling'?` and swing past it to ${TRIP_TO[P.what.next.to].name}`:way==='past'?', past it and on':way==='hit'?' and fly into it':P.open?' and stay there':P.what.stay?' and come back':', past it and home'}. It leaves on ${ownDate(O.go)}.`); return {ok:true,rec};
 }
 /* Before it has left: back to what it was, a craft in orbit. */
 const ownMayStop=rec=>{ const P=moonOf(rec), s=moonLegAt(P,ocNow()), F=s.b==='earth'&&!moonDid(P,'go')&&ocFigures(s); return !!F&&F.apo<OC_FAR&&!P.live; };
@@ -87,14 +89,14 @@ function ownCancel(id){
 /* What it can still do from where it is: [{way, name, R, need, left, home, bad, now: it is the plan already}]. more: days it is to stay from now. */
 function ownChoices(rec,more){
   if(farOf(moonOf(rec))) return ownFarChoices(rec);
-  const P=moonOf(rec), did=moonState(P), a=ownCraft(rec), t=ocNow(), s=moonLegAt(P,t), there=did.stop, list=did.leave||did.pass?[]:there?['stay','back']:['round','stay','back']; ownKeep(rec);
+  const P=moonOf(rec), did=moonState(P), a=ownCraft(rec), t=ocNow(), s=moonLegAt(P,t), there=did.stop, list=did.leave||did.pass||P.what.hit&&s.b==='moon'?[]:there?['stay','back']:['round','stay','back']; ownKeep(rec);
   return list.map(way=>{ const W=OWN_WAYS[way], day=Math.floor(t/OC_DAY), w={own:true,way,stay:W.stay,home:W.home,land:false,stayFor:more||0,days:t/OC_DAY-day+(there?0:W.stay?3.4:6.4)+(more||0)+3.6}, q=Object.assign({},P,{day,what:w}); let R=null; try{ R=ownRest(w,did,s,q,true); }catch(e){ console.warn('Own trip',e); }
     const out={way,name:there?way==='stay'?'Stay in orbit round the Moon':'Come home':W.name,w,R,day,now:P.what.way===way&&!P.lost&&!P.short}; if(!R) return Object.assign(out,{bad:'There is no way to do that from here.'}); const need=moonNeed(R.ev), doom=W.home?ownDoom(a):null; Object.assign(out,{need,left:P.fuel-need,home:R.open?null:R.home});
     if(P.fuel<need) out.bad=`${fI(Math.ceil(need-P.fuel))} m/s short.`; else if(doom) out.bad=doom.text; else if(P.own.airEnd&&R.home>P.own.airEnd&&!R.open) out.bad='There is not enough air for that.'; else if(R.open&&a.crewId&&(out.left<OWN_HOME||P.own.airEnd-t<OWN_LAST*OC_DAY)) out.warn='The crew could not come home after that.'; else if(!R.open&&!P.own.can) out.warn='It burns up in the air: it has no heat shield.'; return out; });
 }
 function ownOrder(id,way,more){
-  const rec=moonFlights().find(f=>f.id===id); if(!isOwn(rec)) return false; if(moonHolds(rec)) moonGive(true); const P=moonOf(rec), c=ownChoices(rec,more).find(x=>x.way===way); if(!c||c.bad) return false; const s=moonLegAt(P,ocNow()), fresh=P.open&&c.w.home; P.what=c.w; P.day=c.day; P.days=c.w.days; rec.ctx.m=ownJob(ownCraft(rec),c.w); if(P.open&&!c.w.home) return true; delete P.last;
-  moonAgain(rec,s); if(fresh&&!P.bad) ownDraw(rec,1,farOf(P)?c.w.days:4); log('note',`${rec.name}: ${c.w.way==='drop'?'it gives up its trip and comes home':way==='round'?'it will go round the Moon and come home':way==='stay'?`it will stay in orbit round ${farName(P)}`:`it will come home, leaving ${farName(P)} on ${ownDate((P.ev.find(e=>e.k==='leave')||{t:P.home}).t)}`}.`); if(worldView) worldShow(true); return true;
+  const rec=moonFlights().find(f=>f.id===id); if(!isOwn(rec)) return false; if(moonHolds(rec)) moonGive(true); const P=moonOf(rec), c=ownChoices(rec,more).find(x=>x.way===way); if(!c||c.bad) return false; const s=moonLegAt(P,ocNow()), fresh=P.open&&c.w.home; if(/^(moon:|planet)/.test(c.way)){ if(MOONLETS[s.b]) P.atMoon=s.b; for(const e of P.ev) if(e.done&&/^(cross|moor|away)$/.test(e.k)){ e.old=true; if(P.what.moon) e.name=moonletSay(P,e.k).name; } } P.what=c.w; P.day=c.day; P.days=c.w.days; rec.ctx.m=ownJob(ownCraft(rec),c.w); if(P.open&&!c.w.home&&!/^(moon:|planet)/.test(c.way)) return true; delete P.last;
+  moonAgain(rec,s); if(fresh&&!P.bad) ownDraw(rec,1,farOf(P)?c.w.days:4); log('note',`${rec.name}: ${c.w.way==='drop'?'it gives up its trip and comes home':way==='round'?'it will go round the Moon and come home':way==='stay'?`it will stay in orbit round ${ownPlace(P.what.moon||P.to)}`:/^(moon:|planet)/.test(way)?`it will go into orbit round ${ownPlace(P.what.moon||P.to)}`:`it will come home, leaving ${farName(P)} on ${ownDate((P.ev.find(e=>e.k==='leave')||{t:P.home}).t)}`}.`); if(worldView) worldShow(true); return true;
 }
 
 /* --- what happens to it --- */
@@ -116,6 +118,7 @@ function ownFault(rec){
 }
 /* Down through the air of the Earth. */
 function ownHome(rec){
+  if(moonOf(rec).what.hit) return wayHit(rec);
   const a=ownCraft(rec), P=moonOf(rec), from=farName(P), doom=ownDoom(a,farOf(P)&&P.what.trip.back?P.what.trip:null), shield=ownShield(a); if(doom) return ownLost(rec,doom.story,'return'); ownPutDown(rec); completeFlight(rec); a.bodyId='earth'; a.path=null; const name=a.name, crew=a.crewId; returnOrbitAsset(a.id);
   recordEvent('flight',shield?'ok':'note',shield?`${name} came home from ${from}.`:`${name} came back from ${from} and burned up in the air.`,[aboutPerson(crew)]); ownTell(rec,shield?'It is home':'It has burned up',shield?`${esc(name)} came down on ${dayToDate(absDay())}${crew?', and the crew is well':''}.`:`${esc(name)} came back into the air without a heat shield, as was known.`,'ok');
 }
@@ -130,19 +133,7 @@ function ownLost(rec,story,phase){
 }
 
 /* --- on the screen --- */
-let _go=null; // the choice on the screen: {id, stayFor, soon}
-function showGo(id,change){
-  const a=orbitAssetById(id); if(_orb&&_orb.id===id) orbKeep(); const why=ownWhy(a); if(why){ announceAction(why); return false; } if(!_go||_go.id!==id) _go={id,stayFor:3,soon:false,to:'moon',far:'stay'}; if(change) Object.assign(_go,change); _go.stayFor=clampA(Math.round(Number(_go.stayFor)||0),1,300); const air=airLeft(a), tok=esc(id), F=ocFigures(ocPathOf(a)), row=(k,x)=>`<div class="shop-row"><span>${k}</span><b>${x}</b></div>`;
-  const orbits=ORBIT_BAND_ORDER.filter(b=>b!==a.orbit.band).map(b=>{ const cost=orbitRelocationCost(a,{band:b,inclination:a.orbit.inclination}), ok=ocLeft(a)>=cost; return `<div class="go-row"><div><b>${orbKm(OC_BANDS[b])} up</b><span>${fI(Math.round(cost))} m/s, ${ok?`${fI(Math.floor(ocLeft(a)-cost))} left after it`:`<span class="shop-warn bad">${fI(Math.ceil(cost-ocLeft(a)))} m/s short</span>`}</span></div><button class="btn ghost" type="button" ${ok?'':'disabled'} onclick="ownMove('${tok}','${b}')">Go</button></div>`; }).join('');
-  const far=_go.to!=='moon', moon=far?'':Object.keys(OWN_WAYS).map(w=>ownOffer(a,w,_go)).map(O=>`<div class="go-row"><div><b>${O.name}</b>${O.P?`<span>Leaves ${ownDate(O.go)}, there ${dayToDate(Math.floor(O.arrives/OC_DAY))}${O.home?`, home ${dayToDate(Math.floor(O.home/OC_DAY))}`:''}</span><span>${fI(O.need)} m/s${O.left>=0?`, ${fI(Math.floor(O.left))} left after it`:''} · ${O.days.toFixed(1)} days</span>`:''}${O.bad?`<span class="shop-warn bad">${esc(O.bad)}</span>`:O.warn?`<span class="shop-warn">${esc(O.warn)}</span>`:O.note?`<span>${esc(O.note)}</span>`:''}</div><button class="btn ${O.bad?'ghost':'launch'}" type="button" ${O.bad?'disabled':''} onclick="ownStart('${tok}','${O.way}')">${O.warn?'Go anyway':'Go'}</button></div>`).join('');
-  const long=far?Math.round((TRIP_TO[_go.to].out[0]+TRIP_TO[_go.to].out[1])/2)*(_go.far==='stay'?1:2):10, odds=ownOdds(a,3,long), pc=x=>x>.995?'over 99%':Math.round(x*100)+'%';
-  showModal(`<h2>Where should ${esc(a.name)} go?</h2>${row('In the tanks',orbMs(ocLeft(a)))}${pumpGoHTML(a)}${air!=null?row('Air and food',`${fI(air)} days for ${a.resources.seats||1}`):''}${row('Now',`${orbKm(F.peri)} to ${orbKm(F.apo)} up`)}
-  <div class="shop-tabs go-to" role="group" aria-label="Where to">${['moon'].concat(Object.keys(TRIP_TO)).map(k=>`<button type="button" class="${_go.to===k?'on':''}" aria-pressed="${_go.to===k}" onclick="showGo('${tok}',{to:'${k}'})">${k==='moon'?'The Earth and the Moon':TRIP_TO[k].name}</button>`).join('')}</div>
-  ${far?ownFarHTML(a,_go):`<h3>Round the Earth</h3>${orbits}<h3>The Moon</h3><div class="row"><label for="goStay">Days in orbit there</label><input id="goStay" type="number" min="1" max="300" value="${_go.stayFor}" style="width:74px" onchange="showGo('${tok}',{stayFor:this.value})"><div class="shop-tabs" style="margin:0 0 0 auto" role="group" aria-label="When to leave">${[[false,'When it is cheapest'],[true,'As soon as the fuel allows']].map(([v,t])=>`<button type="button" class="${_go.soon===v?'on':''}" aria-pressed="${_go.soon===v}" onclick="showGo('${tok}',{soon:${v}})">${t}</button>`).join('')}</div></div>${moon}<p class="dim">Twice a month the Moon passes through the plane of this orbit, and then it is cheap to leave.</p>`}
-  <p class="dim">The engine lasts for there and back with ${pc(odds.engine)} certainty${a.crewId?`, the air supply with ${pc(odds.air)}`:''}.</p><div class="orb-row"><button class="btn ghost" type="button" onclick="hideModal()">Close</button></div>`,true); return true;
-}
 function ownMove(id,band){ const r=relocateOrbitAsset(id,band); if(!r.ok){ announceAction(r.why); return false; } if(orbView&&_orb&&_orb.id===id){ hideModal(); openOrbit(id); return true; } if(worldView){ hideModal(); worldList(true); worldPick(id); return true; } showOrbitAssetOperations(id); return true; }
-function ownStart(id,way,i){ const a=orbitAssetById(id), G=_go||{}, O=i!=null&&a&&ownFarOffers(a,G.to,way)[i], r=ownGo(id,way,i==null?Object.assign({},G,{to:null}):{to:G.to,trip:O&&O.trip}); if(!r.ok){ announceAction(r.why); showGo(id); return false; } _go=null; hideModal(); if(!moonGoTo(r.rec.id)) render(); return true; }
 /* Another plan, from the map. */
 let _ownMore=0;
 function showOwnPlan(id,more){
