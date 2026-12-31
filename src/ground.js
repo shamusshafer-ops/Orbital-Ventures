@@ -16,7 +16,7 @@ const GROUND={ // pole: right ascension and declination of its north, degrees. t
   titan:{air:[5.4,21000],places:[['Huygens landing site',-10.6,-192.3],['Shangri-La',-10,-165],['Shore of Kraken Mare',58,-300],['Xanadu',-10,-100]]}, rhea:{places:[['Inktomi Crater',-14.1,-112.1],['Tirawa Basin',34.2,-151.7]]}, iapetus:{places:[['Equatorial ridge',0,-160],['Cassini Regio',-28,-92]]},
   titania:{places:[['Messina Chasmata',-33.3,-25],['Gertrude Crater',-15.8,72.9]]}, oberon:{places:[['Hamlet Crater',-46.1,44.4],['Mommur Chasma',-16.3,36.5]]}, triton:{places:[['Leviathan Patera',17,28.5],['Uhlanga Regio',-40,0],['Bubembe Regio',18,-25]]}, charon:{places:[['Vulcan Planitia',-13,-10],['Mordor Macula',75,0]]}};
 const GROUND_ENGINES={light:{name:'Small descent engine',thrust:16,isp:305,mass:.08,cost:.3},standard:{name:'Descent engine',thrust:45,isp:311,mass:.18,cost:.7},heavy:{name:'AJ10 descent engine',thrust:100,isp:321,mass:.45,cost:1.1}}; // kN, s, t, $M
-const GROUND_BUS=.45, GROUND_GEAR=.22, GROUND_FLOOR=.1, GROUND_LIT=.92, GROUND_STOP=120, GROUND_FUEL=[.3,20], GROUND_WAIT=20, GROUND_BURNS=1.2e8, GROUND_TEAR=4000; // t of a robot lander without tanks and engine; heat shield and parachute as a share of the rest; lowest throttle; how hard the autopilot plans to brake; m up where the braking ends; t; days it looks ahead for a cheap moment; what it bears without a shield; Pa that tear a parachute
+const GROUND_BASE=1.15, GROUND_CABIN=1.75, GROUND_BUS=.45, GROUND_GEAR=.22, GROUND_FLOOR=.1, GROUND_LIT=.92, GROUND_STOP=120, GROUND_FUEL=[.3,20], GROUND_WAIT=20, GROUND_BURNS=1.2e8, GROUND_TEAR=4000; // t of the lower half of a crew's lander and of its cabin, and of a robot lander, without tanks and engines; heat shield and parachute as a share of the rest; lowest throttle; how hard the autopilot plans to brake; m up where the braking ends; t; days it looks ahead for a cheap moment; what it bears without a shield; Pa that tear a parachute
 const groundOk=b=>!!GROUND[b], groundR=b=>WORLD_SIZE[b]*1000, groundAir=b=>GROUND[b].air||null, groundG=b=>moonMu(b)/(groundR(b)*groundR(b)), groundName=b=>b==='moon'?'the Moon':MOONLETS[b]?moonletName(b):TRIP_TO[b].name;
 const groundPlaces=b=>(b==='mars'?Object.values(MARS_AT).map(q=>[q.name,q.lat,q.lon]):GROUND[b].places).map(([name,lat,lon])=>({name,lat,lon:((lon+180)%360+360)%360-180}));
 
@@ -41,10 +41,10 @@ const groundSay=s=>`${Math.abs(s.lat).toFixed(1)}° ${s.lat<0?'S':'N'}, ${Math.a
 function groundWhere(b,s){ let best=null; for(const q of groundPlaces(b)){ const a=Math.PI/180, d=Math.acos(clampA(Math.sin(q.lat*a)*Math.sin(s.lat*a)+Math.cos(q.lat*a)*Math.cos(s.lat*a)*Math.cos((q.lon-s.lon)*a),-1,1))*groundR(b); if(!best||d<best.d) best={d,name:q.name}; } return best.d<Math.min(4e4,groundR(b)*.05)?best.name:best.d<groundR(b)*.2?`${worldFar(best.d)} from ${best.name}`:groundSay(s); }
 
 /* --- the lander --- */
-/* What a design can do with so much fuel. f: {design, eng, prop, gear}. Kilograms, newtons. */
+/* What a design can do with so much fuel. f: {design, eng, prop, gear, up: {eng, prop} of an upper half that flies again, seats}. Kilograms, newtons. `up` is that half by itself; on the way down it is part of the weight. */
 function groundCraft(f){
-  const e=GROUND_ENGINES[f.eng]||GROUND_ENGINES.standard, d=f.design||ROBOT_STOCK, s=curSigma(), prop=f.prop+landerSum(d,'fuel'), dry=GROUND_BUS+e.mass+s/(1-s)*f.prop+landerKit(d,'dry')-landerKit(ROBOT_STOCK,'dry'), gear=f.gear?GROUND_GEAR*(dry+prop*.4):0, B=landerFacts(d,dry);
-  return {dry:Math.round(dry*1000),fuel:Math.round(prop*1000),gear:Math.round(gear*1000),ve:e.isp*G0,thrust:e.thrust*1000,turn:Math.max(2,Math.min(...B.turn)),blind:B.blind,cost:e.cost+.02*f.prop+Math.max(0,landerKit(d,'cost'))+(f.gear?.8:0)};
+  const e=GROUND_ENGINES[f.eng]||GROUND_ENGINES.standard, d=f.design||ROBOT_STOCK, s=curSigma(), prop=f.prop+landerSum(d,'fuel'), crew=!landerRobot(d), x=f.up&&(GROUND_ENGINES[f.up.eng]||GROUND_ENGINES.light), top=x?(crew?GROUND_CABIN+.12*(f.seats||1):.12)*(f.gear?1.08:1)+x.mass+s/(1-s)*f.up.prop:0, dry=(crew?GROUND_BASE:GROUND_BUS)+e.mass+s/(1-s)*f.prop+landerKit(d,'dry')-landerKit(landerStockOf(d),'dry')+top+(x?f.up.prop:0), gear=f.gear?GROUND_GEAR*(dry+prop*.4):0, B=landerFacts(d,dry);
+  return {dry:Math.round(dry*1000),fuel:Math.round(prop*1000),gear:Math.round(gear*1000),ve:e.isp*G0,thrust:e.thrust*1000,turn:Math.max(2,Math.min(...B.turn)),blind:B.blind,cost:e.cost+.02*f.prop+Math.max(0,landerKit(d,'cost'))+(f.gear?.8:0)+(x?x.cost+.02*f.up.prop+(crew?2.5:.4):0),...(x?{up:{dry:Math.round(top*1000),fuel:Math.round(f.up.prop*1000),gear:0,ve:x.isp*G0,thrust:x.thrust*1000,turn:Math.max(4,Math.min(...B.turn)),blind:0,beta:f.gear?2500:160}}:null)}; /* the slim cover for worlds with air is in the weight */
 }
 const groundMass=(K,S)=>K.dry+S.fuel+(S.gear?K.gear:0), groundDv=(K,S)=>K.ve*Math.log(groundMass(K,S)/(K.dry+(S.gear?K.gear:0)));
 const groundCopy=S=>Object.assign({},S,{p:S.p.slice(),v:S.v.slice(),nose:S.nose.slice()});
@@ -56,12 +56,12 @@ function groundMove(b,K,S,u,h){
   if(left<=most+1e-6) S.nose=u.nose.slice(); else { let side=ocMix(u.nose,S.nose,-c); if(ocLen(side)<1e-6) side=ocCross(S.nose,Math.abs(S.nose[2])<.9?[0,0,1]:[1,0,0]); S.nose=ocUnit(ocMix(ocTimes(S.nose,Math.cos(most)),ocUnit(side),Math.sin(most))); }
   let thr=u.thr>0?clampA(u.thr,GROUND_FLOOR,1):0, burn=thr*K.thrust/K.ve*h; if(burn>S.fuel){ thr*=burn>0?S.fuel/burn:0; burn=S.fuel; } const m=groundMass(K,S)-burn/2, p=ocMix(S.p,S.v,h/2), r=ocLen(p); let a=ocTimes(p,-mu/(r*r*r));
   if(thr) a=ocMix(a,S.nose,thr*K.thrust/m);
-  if(A&&r-R<A[1]*16){ const w=ocLess(S.v,groundWind(b,p)), v=ocLen(w), rho=A[0]*Math.exp(-Math.max(0,r-R)/A[1]), beta=S.chute?9:S.gear?100:160, d=rho*v/2/beta; S.heat=v*v*v*Math.sqrt(rho); if(!S.gear&&S.heat>GROUND_BURNS) return Object.assign(S,{over:{grade:'burned'}}); if(S.chute&&rho*v*v/2>GROUND_TEAR){ S.chute=0; S.torn=true; } a=ocMix(a,w,-(1-Math.exp(-d*h))/h); }
+  if(A&&r-R<A[1]*16){ const w=ocLess(S.v,groundWind(b,p)), v=ocLen(w), rho=A[0]*Math.exp(-Math.max(0,r-R)/A[1]), beta=S.chute?9:S.gear?100:K.beta||160, d=rho*v/2/beta; S.heat=v*v*v*Math.sqrt(rho); if(!S.gear&&S.heat>GROUND_BURNS) return Object.assign(S,{over:{grade:'burned'}}); if(S.chute&&rho*v*v/2>GROUND_TEAR){ S.chute=0; S.torn=true; } a=ocMix(a,w,-(1-Math.exp(-d*h))/h); }
   S.v=ocMix(S.v,a,h); S.p=ocMix(p,S.v,h/2); S.fuel=Math.max(0,S.fuel-burn); S.thr=thr; S.t+=h; const high=ocLen(S.p)-R; if(high<=0) groundTouch(b,K,S); return S;
 }
 /* The feet meet the ground. */
 function groundTouch(b,K,S){
-  const up=ocUnit(S.p), w=ocLess(S.v,groundWind(b,S.p)), down=Math.max(0,-ocDot(w,up)), side=ocLen(ocMix(w,up,-ocDot(w,up))), tilt=Math.acos(clampA(ocDot(S.nose,up),-1,1))*180/Math.PI, x=landerTouch(landerFacts(K.design||ROBOT_STOCK,groundMass(K,S)/1000),null,'plain',down,side,tilt);
+  const up=ocUnit(S.p), w=ocLess(S.v,groundWind(b,S.p)), down=Math.max(0,-ocDot(w,up)), side=ocLen(ocMix(w,up,-ocDot(w,up))), tilt=Math.acos(clampA(ocDot(S.nose,up),-1,1))*180/Math.PI, x=landerTouch(landerFacts(K.design||ROBOT_STOCK,groundMass(K,S)/1000),null,'plain',down,side,tilt); if(down>12||side>12) x.why='it came down too fast';
   S.p=ocTimes(up,groundR(b)); S.v=groundWind(b,S.p); S.thr=0; S.over={grade:x.grade,why:x.why||(x.grade==='soft'?'':down>3?'it came down too fast':side>1.5?'it was still moving sideways':'it was tilted too far'),v:Math.round(down*100)/100,h:Math.round(side*100)/100,tilt:Math.round(tilt*10)/10,at:groundUnder(b,S.p,S.t)};
 }
 
@@ -72,7 +72,8 @@ function groundStops(b,K,S,k){
   while(v>2&&n++<900){ const a=T/m, dt=Math.max(.04,Math.min(6,v/a/45)), r=R+h, x=v*Math.cos(dip)+extra, g=mu/(r*r)-x*x/r, was=v; v+=(g*Math.sin(dip)-a)*dt; dip+=g/Math.max(1,was)*Math.cos(dip)*dt; if(dip>Math.PI/2) dip=Math.PI/2; h-=(was+Math.max(0,v))/2*Math.sin(dip)*dt; m-=T/K.ve*dt; if(h<-R*.02-2e4||m<K.dry*.5) return -1e6; if(a<g&&dip>1.5&&v>was) return -1e6; } return h;
 }
 /* The throttle that makes it stand still `GROUND_STOP` up, or 2 when full is not enough. */
-function groundNeeds(b,K,S){ if(groundStops(b,K,S,1)<GROUND_STOP) return 2; let lo=GROUND_FLOOR*.5, hi=1; if(groundStops(b,K,S,lo)>GROUND_STOP) return 0; for(let i=0;i<11;i++){ const m=(lo+hi)/2; if(groundStops(b,K,S,m)>GROUND_STOP) hi=m; else lo=m; } return hi; }
+function groundNeeds(b,K,S,was){ if(was>.1&&was<.97){ /* it changes slowly: look near the last answer first */ let lo=was*.97, hi=was*1.03; if(groundStops(b,K,S,hi)>GROUND_STOP&&groundStops(b,K,S,lo)<=GROUND_STOP){ for(let i=0;i<6;i++){ const m=(lo+hi)/2; if(groundStops(b,K,S,m)>GROUND_STOP) hi=m; else lo=m; } return hi; } }
+  if(groundStops(b,K,S,1)<GROUND_STOP) return 2; let lo=GROUND_FLOOR*.5, hi=1; if(groundStops(b,K,S,lo)>GROUND_STOP) return 0; for(let i=0;i<11;i++){ const m=(lo+hi)/2; if(groundStops(b,K,S,m)>GROUND_STOP) hi=m; else lo=m; } return hi; }
 /* A burn in space that is not finished: {t, dv, left}. */
 /* What it orders now. A: its memory {burns, lit, need, at}. */
 function groundPilot(b,K,S,A){
@@ -81,8 +82,8 @@ function groundPilot(b,K,S,A){
   if(!A.final&&(A.lit||S.chute||!air)&&high<GROUND_STOP*1.6&&(v<3.5||high<25||air&&v<14)) A.final=true;
   if(A.final){ if(S.gear||S.chute){ S.gear=false; S.chute=0; } const vd=high<2?.7:Math.min(Math.sqrt(.7*Math.max(.1,a-g)*high),.12*high+.6)+.4, fall=-ocDot(w,up), side=ocMix(w,up,fall), want=ocMix(ocTimes(up,g+clampA((fall-vd)*1.2,-g*.9,a)),side,-.7), lean=high<12?.06:.45, x=ocLen(ocMix(want,up,-ocDot(want,up))), y=Math.max(.05,ocDot(want,up)), k=x>y*lean?y*lean/x:1, nose=ocUnit(ocMix(ocTimes(up,y),ocMix(want,up,-ocDot(want,up)),k)), thr=y/Math.max(.5,ocDot(S.nose,up))/a; return {nose,thr:thr>=GROUND_FLOOR?Math.min(1,thr):fall>vd||ocLen(side)>.8&&fall>-.5?GROUND_FLOOR:0,say:'final'}; }
   if(air&&!A.lit&&!S.chute&&!S.torn&&S.gear&&v<450&&high<air[1]*1.1&&Math.sqrt(2*100*g/air[0])>40){ S.chute=1; S.open=S.t; }
-  if(A.at==null||S.t-A.at>=(A.lit?.5:1)||A.need==null){ A.at=S.t; const seen=K.blind?Object.assign({},S,{p:ocTimes(up,ocLen(S.p)+K.blind)}):S; A.need=!A.lit&&(high>groundR(b)*.6||high>3*v*v/a+600||air&&(a<g*1.1||!S.chute&&v>250&&(S.gear||S.heat>GROUND_BURNS*.2)))?0:groundNeeds(b,K,seen); }
-  if(!A.lit&&A.need>=(air&&S.chute?.55:GROUND_LIT)&&high<groundR(b)*.6) { A.lit=true; A.since=S.t; if(S.gear){ S.gear=false; S.chute=0; } }
+  if(A.at==null||S.t-A.at>=(A.lit?clampA(v/a/70,.5,6):1)||A.need==null){ A.at=S.t; const seen=K.blind?Object.assign({},S,{p:ocTimes(up,ocLen(S.p)+K.blind)}):S; A.need=!A.lit&&(high>groundR(b)*.6||high>3*v*v/a+600||air&&(a<g*1.1||!S.chute&&v>250&&(S.gear||S.heat>GROUND_BURNS*.2)))?0:!A.lit&&!air&&ocDot(S.v,up)<=0&&groundStops(b,K,seen,GROUND_LIT-.001)>GROUND_STOP?.25:groundNeeds(b,K,seen,A.lit?A.need:0); } /* .25: not yet, and that is all it has to know */
+  if(!A.lit&&A.need>=(air&&S.chute?.55:GROUND_LIT)&&!(S.chute&&A.need>GROUND_LIT)&&high<groundR(b)*.6) { /* too fast for the engine alone: it stays under its parachute */ A.lit=true; A.since=S.t; if(S.gear){ S.gear=false; S.chute=0; } }
   if(!A.lit&&!air&&high<groundR(b)*.12&&A.need>.3&&ocDot(S.v,up)>0){ A.lit=true; A.since=S.t; } /* past its low point: now or never */
   if(A.lit&&A.need<GROUND_FLOOR*.6) return {nose:back,thr:0,say:'brake'}; return A.lit?{nose:back,thr:clampA(A.need,GROUND_FLOOR,1),say:'brake'}:{nose:back,thr:0,say:high<(air?air[1]*13:groundR(b)*.05)?air?S.chute?'chute':'air':'fall':'fall'};
 }
@@ -92,7 +93,7 @@ function groundPace(b,S,thr){ const R=groundR(b), h=ocLen(S.p)-R, v=ocLen(ocLess
 /* Nothing to do for a while: free flight, all at once. Seconds it may skip. */
 function groundIdle(b,K,S,A){
   const R=groundR(b), air=groundAir(b), a=K.thrust/groundMass(K,S), v=ocLen(S.v), B=A.burns[0], floor=R+(air?air[1]*16:0), s={t:S.t,b,p:S.p,v:S.v}, o=moonShape(s); let on=B?B.t-ocLen(B.dv)/a/2-120-S.t:1e9; if(o.near<floor){ if(ocLen(S.p)<=floor) return 0; let q=o.since(floor,-1)-o.now; if(q<0) q=Number.isFinite(o.lap)?q+o.lap:Infinity; on=Math.min(on,q); } else if(!B&&(air||o.near>R*1.12)) return Infinity;
-  if(!B&&!air){ /* the nearer to the braking, the shorter the look away */ const high=ocLen(S.p)-R; if(high<GROUND_STOP*4) return 0; const far=high>3*v*v/a+600, k=far?0:groundNeeds(b,K,S); on=Math.min(on,k<.3?120:k<.5?45:k<.7?12:k<.82?3:0,Math.max(0,high-400)/Math.max(1,v)*.5); }
+  if(!B&&!air){ /* the nearer to the braking, the shorter the look away */ const high=ocLen(S.p)-R; if(high<GROUND_STOP*4) return 0; const far=high>3*v*v/a+600, less=k=>groundStops(b,K,S,k)>GROUND_STOP; on=Math.min(on,far?120:!less(.82)?0:!less(.7)?3:!less(.5)?12:!less(.3)?45:120,Math.max(0,high-400)/Math.max(1,v)*.5); }
   return on;
 }
 /* The whole way from S on with these burns: {pts: samples, end, out, fuel, why}. Free flight between two samples is worked out when asked. */
@@ -106,7 +107,7 @@ function groundFly(b,K,from,burns,quick){
 }
 /* Where it is on that way at second t. */
 function groundAt_(W,b,t){
-  const P=W.pts; if(t>=W.end&&W.out) { const q=P[P.length-1]; return Object.assign({},q,{p:ocTimes(groundDir(b,W.out.at||groundUnder(b,q.p,q.t),t),groundR(b)),say:'ground'}); } let lo=0, hi=P.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(P[m].t<=t) lo=m; else hi=m; } const A=P[lo], B=P[hi]; if(A.free||t>B.t||hi===lo){ const q=moonOn({t:A.t,b,p:A.p,v:A.v},Math.max(t,A.t)), x=B.t-t; return Object.assign({},A,{t,p:q.p,v:q.v,nose:x<60&&B!==A?ocUnit(ocMix(ocTimes(ocUnit(ocLess(q.v,groundWind(b,q.p))),-1),B.nose,1e-6)):ocTimes(ocUnit(q.v),-1),thr:0,say:'fall'}); }
+  const P=W.pts; if(t>=W.end&&W.out&&W.out.grade!=='met') { const q=P[P.length-1]; return Object.assign({},q,{p:ocTimes(groundDir(b,W.out.at||groundUnder(b,q.p,q.t),t),groundR(b)),say:'ground'}); } let lo=0, hi=P.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(P[m].t<=t) lo=m; else hi=m; } const A=P[lo], B=P[hi]; if(A.say==='ground'){ const u=groundDir(b,groundUnder(b,A.p,A.t),t); return Object.assign({},A,{t,p:ocTimes(u,groundR(b)),v:groundWind(b,ocTimes(u,groundR(b))),nose:u}); } if(A.free||t>B.t||hi===lo){ const q=moonOn({t:A.t,b,p:A.p,v:A.v},Math.max(t,A.t)), x=B.t-t; return Object.assign({},A,{t,p:q.p,v:q.v,nose:x<60&&B!==A?ocUnit(ocMix(ocTimes(ocUnit(ocLess(q.v,groundWind(b,q.p))),-1),B.nose,1e-6)):ocTimes(ocUnit(q.v),-1),thr:0,say:'fall'}); }
   const f=clampA((t-A.t)/Math.max(1e-6,B.t-A.t),0,1), mix=k=>ocMix(ocTimes(A[k],1-f),B[k],f); return Object.assign({},A,{t,p:mix('p'),v:mix('v'),nose:ocUnit(mix('nose')),fuel:A.fuel+(B.fuel-A.fuel)*f,heat:A.heat+(B.heat-A.heat)*f});
 }
 
@@ -169,4 +170,6 @@ function groundLife(b,site,t,design){
   while(q<t+400*OC_DAY){ const dt=q-t<OC_DAY?600:q-t<20*OC_DAY?3600*3:OC_DAY/2, T=groundTemp(b,site,q), up=Math.max(0,Math.sin(groundSun(b,site,q)*Math.PI/180)); if(T>GROUND_HOT||P>10){ hot+=dt/3600*(T-50)*(1+P/92)/GROUND_COOK; if(hot>=1) return out(P>10?'the heat and the pressure':'the heat'); } const chill=Math.max(0,GROUND_WARM-T)*GROUND_CHILL; full=Math.min(B.stored,full+(own+sunny*dim*Math.min(1,up*2)-B.use-chill)*dt/OC_DAY); if(full<0) return out(chill>B.use*.3?'the cold':'its power running out'); q+=dt; }
   return {temp,bar:P,hours:Infinity,why:''};
 }
+/* The same for a crew: their air, water and power count too. The cabin is stocked for two. */
+function groundStay(b,site,t,design,seats){ const L=groundLife(b,site,t,design); if(!seats) return L; const B=landerStay(design), h=Math.min(B.most,...Object.values(B.lasts).map(d=>d*2/Math.max(2,seats)))*24; return h<L.hours?Object.assign(L,{hours:h,why:'their supplies running out'}):L; }
 const groundLasts=h=>h===Infinity?'years':h<3?`${Math.round(h*60)} minutes`:h<48?`${Math.round(h)} hours`:h<24*90?`${fI(Math.round(h/24))} days`:`${fI(Math.round(h/24/30))} months`;

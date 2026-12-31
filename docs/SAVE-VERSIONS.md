@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v136
+
+OV-X7b, up again. `free.land` and `resources.lander` may hold `up` {eng, prop}, an upper half with its own engine, and `seats`, a crew. A lander in `landers` keeps `rec` (its ship's flight), `crew` {id, seats}, `until` (when their supplies end) and, on the way up, `rise` {t0, low}. One that stands in `landed` keeps `rec`, `crew`, `up` (what its upper half can do), `lift` (when it is to go), then `gone` and `back`. `ctx.moon.walked` lists where the crew of a flight has stood. Older saves need no change.
+
 ## v135
 
 OV-X7a, a lander of your own. `free.land` and a craft's `resources.lander` hold what a ship carries. `landers` are the ones on their way: {id, body, k, from, burns, site}; the way down is worked out from `from`, never stored. `landed` are the ones that stand: {body, at, grade, until, why, over}. `landSeq` numbers them. Older saves need no change.

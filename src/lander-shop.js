@@ -54,9 +54,9 @@ let landerShop=null;
 const shopDesign=()=>landerShop.design, shopSay=t=>{ const e=$('shopSay'); if(e) e.textContent=t||''; };
 function showLanderShop(own){ /* own: the robot lander of a ship with no mission (OV-X7a) */
   if(!guardOrdinaryAction('Vehicle redesign')) return false; if(!threeOK()||!landerKitArt()){ announceAction('The lander workshop needs 3D graphics, which this browser has turned off.'); return false; }
-  const bot=own===true||state.activeMission==='sample_return'; if(own!==true&&bot&&!landerFlown(landerMission(true))){ if(!state.research.lunar_lander){ announceAction('A robot lander needs Lunar Lander research.'); return false; } setArchitecture('sample_return','lander'); announceAction('Lunar Sample Return now flies your own robot lander.'); }
-  if(own!==true&&!landerFlown(landerMission(bot))){ announceAction('The direct route lands the whole ship, so there is no lander to build.'); return false; }
-  closeLanderShop(); landerShop={bot,own:own===true,group:landerShopGroup,design:landerCopy(bot?state.robot||ROBOT_STOCK:state.lander),undo:[],redo:[],sel:null,hold:null,yaw:.7,pitch:.3,far:15,place:landerShopPlace,trial:null}; activeModal=null;
+  const bot=own===true||own!=='crew'&&state.activeMission==='sample_return'; if(!own&&bot&&!landerFlown(landerMission(true))){ if(!state.research.lunar_lander){ announceAction('A robot lander needs Lunar Lander research.'); return false; } setArchitecture('sample_return','lander'); announceAction('Lunar Sample Return now flies your own robot lander.'); }
+  if(!own&&!landerFlown(landerMission(bot))){ announceAction('The direct route lands the whole ship, so there is no lander to build.'); return false; }
+  closeLanderShop(); landerShop={bot,own:!!own,group:landerShopGroup,design:landerCopy(bot?state.robot||ROBOT_STOCK:state.lander),undo:[],redo:[],sel:null,hold:null,yaw:.7,pitch:.3,far:15,place:landerShopPlace,trial:null}; activeModal=null;
   showModal(`<div class="shop"><div class="shop-side" id="shopParts"></div><div class="shop-mid"><div id="shopView"></div><div class="shop-bar" id="shopBar"></div><div class="shop-say" id="shopSay" aria-live="polite"></div></div><div class="shop-side" id="shopFacts"></div></div>`,'land-full'); shopOpenView(); shopDraw(); return true;
 }
 let landerShopPlace='tranquility', landerShopGroup='Hull';

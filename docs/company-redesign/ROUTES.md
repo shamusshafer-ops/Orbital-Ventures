@@ -85,6 +85,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `showGo` | Opens the trip planner on the world map with that craft | Operations |
 | `showOwnPlan` | Another plan for a craft on a trip of its own | Operations |
 | `showGround` | Where its lander can come down, what each place costs, and letting it go (OV-X7a) | Operations, on the world map |
+| `showRise` | When a lander can lift off again, and what it costs to meet its ship (OV-X7b) | Operations, on the world map |
 | `showJobPlan` | Another plan for a mission on its way: call it back | Operations |
 | `openWorld` | The world map (OV-W2): everything the company has, where it really is, from the Cape to the planets, on one clock. A craft is flown from it, and closing that comes back to it | Headquarters: the Tracking building, the World map button; Solar System |
 | `openPlan` | The world map at its trip planner (OV-W11) | Map, Up Next, the research page |

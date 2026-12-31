@@ -50,7 +50,7 @@ function freeChange(k,v){
   if(!guardOrdinaryAction('Vehicle redesign')) return false; const m=missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return false; const f=Object.assign({},m.free), n=Number(v)||0;
   if(k==='seats'){ f.seats=clampA(Math.round(n),0,freeSeats()); if(!f.seats) state.assignedAstronaut=null; } else if(k==='days') f.days=clampA(Math.round(n),...FREE_DAYS); else if(k==='name'){ const t=String(v||'').replace(/[<>]/g,'').trim().slice(0,28); if(t) m.name=t; } else if(k==='aim') f.aim=v==='moon'||TRIP_TO[v]||freeWith(v)?v:'home';
   else if(k==='eng') f.go=v&&freeEngines().some(e=>e.id===v)?{eng:v,prop:f.go?f.go.prop:4}:null; else if(k==='prop'&&f.go) { const prop=clampA(Math.round(n*10)/10,...FREE_PROP), full=f.go.fill==null; f.go=Object.assign({eng:f.go.eng,prop},full?null:{fill:Math.min(f.go.fill,prop)}); } else if(k==='fill'&&f.go){ const fill=clampA(Math.round(n*10)/10,0,f.go.prop); f.go=Object.assign({eng:f.go.eng,prop:f.go.prop},fill<f.go.prop?{fill}:null); }
-  else if(/^land/.test(k)) f.land=groundChoose(f.land,k,v);
+  else if(/^land/.test(k)) f.land=groundChoose(f.land,k,v,f.seats); f.land=groundMatch(f.land,f.seats);
   m.free=f; freeSync(m); render(); return true;
 }
 /* Why it cannot be ordered, or ''. A capsule that would not bring its crew home stays on the ground: here there is no mission worth that. */

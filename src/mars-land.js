@@ -125,5 +125,5 @@ function marsGlow(){
 }
 /* The half that stays behind, seen while the other half climbs away from it. */
 function lowerHalf(V,x,pose,t,rel,S){
-  if(x.body!=='mars'||x.landed||!pose||pose.L.phase!=='climb') return; const y=V.things.find(q=>q.landed&&q.landed.id===x.lander.id); if(!y) return; const p=y.at(t), r=rel(p); if(ocLen(r)>2e4) return; const m=moonLanderHull(V,y), u=ocUnit(ocLess(p,worldBody('mars',t))); m.visible=true; m.position.copy(orbV(r)); landerStand(m,u,ocCross(MARS_POLE,u)); legsFold(m,0); moonShade(V,m,y,t,S);
+  if(x.body!=='mars'&&!x.ground||x.landed||!pose||pose.L.phase!=='climb') return; const y=V.things.find(q=>q.landed&&q.landed.id===(x.ground?x.lander.rise&&x.lander.rise.low:x.lander.id)); if(!y) return; const p=y.at(t), r=rel(p); if(ocLen(r)>2e4) return; const m=moonLanderHull(V,y), u=ocUnit(ocLess(p,worldBody(x.body,t))); m.visible=true; m.position.copy(orbV(r)); landerStand(m,u,ocCross(x.ground?groundPole(x.body):MARS_POLE,u)); legsFold(m,0); moonShade(V,m,y,t,S);
 }
