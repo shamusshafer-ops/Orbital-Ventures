@@ -8,12 +8,16 @@ using System.Security.Cryptography;
 
 internal sealed class CareerBridge
 {
-    internal const string Protocol="ov-career-flight-v1", ProtocolV2="ov-career-flight-v2", ProtocolV3="ov-career-flight-v3", Package="7aaf396d4c582e6705c19d6cd070105f0a8e379b0c67f38261e9db7389c32bf7";
+    internal const string Protocol="ov-career-flight-v1", ProtocolV2="ov-career-flight-v2", ProtocolV3="ov-career-flight-v3", ProtocolV4="ov-career-flight-v4", Package="7aaf396d4c582e6705c19d6cd070105f0a8e379b0c67f38261e9db7389c32bf7";
     internal static string Hash(string s)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
     static void Check(bool ok,string what)=>VehiclePackage.Check(ok,"G6 "+what);
     internal readonly string JobHash,JobId,Hull,Transaction,Program;
     internal readonly string Design,PackageHash,Campaign,Request,Order,Risk;
-    internal readonly bool V2,V3;
+    internal readonly bool V2,V3,V4;
+    internal bool Frozen=>V3||V4;
+    internal readonly string Profile="",Sequence="",DayOrigin="";
+    internal readonly int LaunchSeed;
+    internal readonly JsonElement Sky,ForecastFault;
     internal readonly CareerWeather? Weather;
     internal readonly string Scenario="",WeatherKind="";
     internal readonly double? FailureTime;
@@ -29,11 +33,29 @@ internal sealed class CareerBridge
         using var envelope=JsonDocument.Parse(File.ReadAllText(filename));var e=envelope.RootElement;
         string payload=VehiclePackage.S(e,"payload");JobHash=VehiclePackage.S(e,"sha256");Check(Hash(payload)==JobHash,"job checksum");
         using var data=JsonDocument.Parse(payload);var j=data.RootElement;
-        string protocol=VehiclePackage.S(j,"protocol");V2=protocol==ProtocolV2;V3=protocol==ProtocolV3;
-        Check((protocol==Protocol||V2||V3)&&VehiclePackage.S(j,"source")==VehiclePackage.Revision&&VehiclePackage.I(j,"saveVersion")==142&&VehiclePackage.S(j,"mission")=="first_sat","unsupported job");
+        string protocol=VehiclePackage.S(j,"protocol");V2=protocol==ProtocolV2;V3=protocol==ProtocolV3;V4=protocol==ProtocolV4;
+        Check((protocol==Protocol||V2||V3||V4)&&VehiclePackage.S(j,"source")==VehiclePackage.Revision&&VehiclePackage.I(j,"saveVersion")==142&&VehiclePackage.S(j,"mission")=="first_sat","unsupported job");
         JobId=VehiclePackage.S(j,"jobId");Hull=VehiclePackage.S(j,"hull");Transaction=VehiclePackage.S(j,"transaction");
         Check(Guid.TryParse(JobId,out _)&&Digest(VehiclePackage.S(j,"pendingHash")),"job identity");
-        if(V3){
+        if(V4){
+            Check(program=="nominal"&&VehiclePackage.S(j,"fixture")=="disposable-unified-three-hulls-602","G6d frozen program required");
+            Campaign=VehiclePackage.S(j,"campaignId");Request=VehiclePackage.S(j,"request");Order=VehiclePackage.S(j,"order");Profile=VehiclePackage.S(j,"profile");Sequence=VehiclePackage.S(j,"sequence");
+            Check(Guid.TryParse(Campaign,out _)&&Request=="lab-launch:"+JobId&&Sequence.Length is >=1 and <=3&&Sequence.All(c=>c is >= '1' and <= '3')&&Sequence.Distinct().Count()==Sequence.Length,"G6d campaign and sequence");
+            int ordinal=Sequence[^1]-'0';int slot=Sequence.Length;
+            Check(Hull=="hull_"+ordinal&&Order=="ord"+ordinal&&Transaction=="ltx"+slot&&Profile==Hull+"-slot"+slot&&Digest(VehiclePackage.S(j,"readyHash")),"G6d exact hull/order/slot");
+            using var catalog=JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://ascent/career-v4.ovdata"));var p=VehiclePackage.J(catalog.RootElement,Profile);
+            foreach(string k in new[]{"hull","design","scenario","launchSeed","weather","sky","day","dayOrigin","risk","fault","forecastFault"})
+                Check(JsonElement.DeepEquals(VehiclePackage.J(p,k),VehiclePackage.J(j,k)),"G6d frozen "+k);
+            Check(VehiclePackage.I(p,"slot")==slot,"G6d profile slot");
+            Design=VehiclePackage.S(p,"design");VehicleIndex=ordinal==2?1:0;Check(Design==(VehicleIndex==0?"first_sat":"asymmetric"),"G6d exact design");
+            PackageHash=VehicleIndex==0?Package:"59427ce12e5c4cc848cbf8895733f9898b40395ce0ff7f124bcdc7d6b7faf578";
+            Check(VehiclePackage.S(j,"package")==PackageHash,"G6d package");
+            Scenario=VehiclePackage.S(p,"scenario");WeatherKind=VehiclePackage.S(p,"weather");Risk=VehiclePackage.S(p,"risk");LaunchSeed=VehiclePackage.I(p,"launchSeed");DayOrigin=VehiclePackage.S(p,"dayOrigin");
+            Day=VehiclePackage.J(p,"day").Clone();Sky=VehiclePackage.J(p,"sky").Clone();Fault=VehiclePackage.J(p,"fault").Clone();ForecastFault=VehiclePackage.J(p,"forecastFault").Clone();
+            if(Risk=="propulsion"){Check(ordinal==3&&Fault.ValueKind==JsonValueKind.Object&&ForecastFault.ValueKind==JsonValueKind.Null,"G6d propulsion class");FailureTime=VehiclePackage.N(Fault,"t");}
+            else Check(Fault.ValueKind==JsonValueKind.Null&&(ordinal==2?Risk=="physical-steering"&&ForecastFault.ValueKind==JsonValueKind.Object&&VehiclePackage.J(ForecastFault,"t").ValueKind==JsonValueKind.Null:Risk=="nominal"&&ForecastFault.ValueKind==JsonValueKind.Null),"G6d unrelated fault rejected");
+            Weather=new CareerWeather(Day);
+        }else if(V3){
             Check(program=="nominal"&&VehiclePackage.S(j,"fixture")=="disposable-weather-602","frozen weather jobs have one program");
             Design="first_sat";VehicleIndex=0;PackageHash=Package;Campaign="";Request=VehiclePackage.S(j,"request");Order=VehiclePackage.S(j,"order");
             Check(Request=="lab-launch:"+JobId&&Order=="ord1","exact request and order");
@@ -84,18 +106,22 @@ internal sealed class CareerBridge
         Check(Complete,"flight has not ended");
         var conic=new OrbitConic(new OrbitState(new(m.State.P.Y,m.State.P.X,0),new(m.State.V.Y,m.State.V.X,0),m.State.Fuel));
         bool success=m.OrbitalPilot!.Complete&&conic.Safe&&!m.Ended&&Program=="nominal";
-        Check(success||Program=="upper-cutoff"&&m.Ended&&cutoff||V3&&m.Ended&&(!FailureTime.HasValue||cutoff),"unexpected terminal");
-        if(V3&&FailureTime.HasValue)Check(!success&&cutoff,"frozen fault was not applied");
+        Check(success||Program=="upper-cutoff"&&m.Ended&&cutoff||Frozen&&m.Ended&&(!FailureTime.HasValue||cutoff),"unexpected terminal");
+        if(Frozen&&FailureTime.HasValue)Check(!success&&cutoff,"frozen fault was not applied");
         var result=JsonSerializer.Serialize(new {protocol=Protocol,source=VehiclePackage.Revision,saveVersion=142,jobId=JobId,jobHash=JobHash,hull=Hull,transaction=Transaction,program=Program,terminal=success?"orbit":"loss",status=m.Status,time=m.Time,peak=m.PeakAlt,stage=m.Stage,fuel=m.State.Fuel,mass=m.Mass.M,consumed=m.PropConsumed,discarded=m.MassDiscarded,px=m.State.P.X,py=m.State.P.Y,vx=m.State.V.X,vy=m.State.V.Y,peri=conic.Peri-AscentAir.Radius,apo=double.IsFinite(conic.Apo)?conic.Apo-AscentAir.Radius:(double?)null,events=m.Events.Select(x=>new{kind=x.Kind,time=x.Time,stage=x.Stage,alt=x.Alt,speed=x.Speed,mass=x.Mass}).ToArray()});
-        if(V2||V3){
+        if(V2||Frozen){
             var obj=JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string,JsonElement>>(result)!;
-            obj["protocol"]=JsonSerializer.SerializeToElement(V3?ProtocolV3:ProtocolV2);
+            obj["protocol"]=JsonSerializer.SerializeToElement(V4?ProtocolV4:V3?ProtocolV3:ProtocolV2);
             obj["design"]=JsonSerializer.SerializeToElement(Design);obj["package"]=JsonSerializer.SerializeToElement(PackageHash);
             obj["campaignId"]=JsonSerializer.SerializeToElement(Campaign);obj["request"]=JsonSerializer.SerializeToElement(Request);obj["order"]=JsonSerializer.SerializeToElement(Order);obj["risk"]=JsonSerializer.SerializeToElement(Risk);obj["downrange"]=JsonSerializer.SerializeToElement(m.Telemetry.Downrange);obj["peakQ"]=JsonSerializer.SerializeToElement(m.MaxQ);obj["peakG"]=JsonSerializer.SerializeToElement(m.MaxG);
-            if(V3){
+            if(Frozen){
                 obj["scenario"]=JsonSerializer.SerializeToElement(Scenario);obj["weather"]=JsonSerializer.SerializeToElement(WeatherKind);
                 obj["day"]=Day;obj["fault"]=Fault;obj["risk"]=JsonSerializer.SerializeToElement(Risk);
                 obj["windSamples"]=JsonSerializer.SerializeToElement(new double[]{0,137,420,1000,3155,7000,9000,9542.1,10003,15000,28000,59999,60000,60001}.Select(h=>new {h,along=Weather!.At(h).along,across=Weather.At(h).across}).ToArray());
+            }
+            if(V4){
+                obj["profile"]=JsonSerializer.SerializeToElement(Profile);obj["sequence"]=JsonSerializer.SerializeToElement(Sequence);obj["launchSeed"]=JsonSerializer.SerializeToElement(LaunchSeed);
+                obj["sky"]=Sky;obj["dayOrigin"]=JsonSerializer.SerializeToElement(DayOrigin);obj["forecastFault"]=ForecastFault;
             }
             result=JsonSerializer.Serialize(obj);
         }
