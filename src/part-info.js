@@ -3,6 +3,13 @@
    PART_INFO holds the words: [what it is and how it works, where it was used]. Its groups are the tables of parts. The figures on a card are read from those tables, so they are never written here.
    A new part needs a line here: test-part-info fails without one. */
 const PART_INFO={
+air:{
+  ablator:['A layer of resin that chars, turns to gas and carries the heat off as it goes. What is left is thrown away after one flight.','Apollo came back from the Moon behind 5 cm of Avcoat, at more than 2,700 °C.'],
+  sink:['A thick plate of light metal that simply gets hot. It must be heavy enough not to melt before the fall is over.','Alan Shepard and Gus Grissom flew behind beryllium in 1961, on hops of 15 minutes. From orbit, Mercury needed an ablative shield.'],
+  carbon:['Fibers of carbon soaked in a little resin: mostly air, so it is light, and it keeps heat out very well.','Stardust came home behind it in 2006 at 12.9 km/s, the fastest return so far. Dragon flies behind a kind of it.'],
+  fold:['Rings of hose under a cloth of ceramic fiber. Wider than any nose cover, it starts to brake high up, where the air is thin and the heat is less.','LOFTID, 6 m across, came back from orbit in November 2022 and splashed down near Hawaii.'],
+  nylon:['Ribbons of nylon with gaps between them, so that the air can get through. They open part way at first, held by a line round the edge.','Apollo came down under three, each 25 m across.'],
+  strong:['The same, with ribs of aramid fiber that take the jerk of opening.','Orion and the Mars rovers hang from lines of aramid fiber.']},
 engine:{
   a4:['A turbopump, driven by steam from hydrogen peroxide, forces alcohol and liquid oxygen into one chamber. Graphite vanes in the exhaust turn the rocket.','The V-2, first flown with success in October 1942.'],
   kerolox_mk1:['Kerosene and liquid oxygen, pumped by a turbine. The nozzle is a bundle of thin tubes, and the fuel runs through them to keep the wall cool.','The Jupiter missile and Juno II, which sent Pioneer 4 past the Moon.'],
@@ -192,7 +199,7 @@ PART_INFO.ship={
   port:['A ring with hooks and a hatch, where two ships join.','First done by Gemini 8 in March 1966.'],pod:['A cargo ship without a crew.','Progress has carried supplies since 1978.'],tug:['A stage with a docking port that moves other craft from orbit to orbit.','Two small ones have pushed old satellites since 2020.'],hull:['The skirt that joins two parts and carries the load between them.','Every rocket with stages has them.'],
   tower:['A solid rocket on a mast. If the big rocket fails, it pulls the capsule clear in seconds.','One saved two men when a Soyuz burned on the pad in 1983.'],cover:['A shell that keeps the air off the cargo. It opens when the air is thin enough.','When one does not open, the flight is lost, as with Taurus XL in 2009 and 2011.']};
 const PART_INFO_HINT='<p class="dim pinfo-hint">Right-click any part to read about it.</p>';
-const PART_INFO_TABLES={engine:()=>ENGINES,descent:()=>GROUND_ENGINES,lander:()=>Object.assign({},LANDER_BASES,LANDER_CABINS,LANDER_PARTS),craft:()=>Object.assign({},CRAFT_BODIES,CRAFT_PARTS),rocket:()=>OUT_PARTS,module:()=>Object.assign({},MOD_BODIES,MOD_PARTS),bench:()=>PART_DEFS,ship:()=>SHIP_PIECES};
+const PART_INFO_TABLES={air:()=>Object.assign({},SHIELDS,CANOPIES),engine:()=>ENGINES,descent:()=>GROUND_ENGINES,lander:()=>Object.assign({},LANDER_BASES,LANDER_CABINS,LANDER_PARTS),craft:()=>Object.assign({},CRAFT_BODIES,CRAFT_PARTS),rocket:()=>OUT_PARTS,module:()=>Object.assign({},MOD_BODIES,MOD_PARTS),bench:()=>PART_DEFS,ship:()=>SHIP_PIECES};
 const PART_INFO_KITS={lander:()=>landerKitArt(),craft:()=>craftKitArt(),module:()=>craftKitArt(),rocket:()=>outKit()};
 
 /* 'lander:dish' and so on, or null when there is nothing to say. An engine on the bench is told as the engine it is. */
@@ -203,7 +210,7 @@ function partInfoOf(key){
 function partInfoRows(x){
   const d=x.d, R=[], add=(k,v)=>{ if(v!=null&&v!=='') R.push([k,v]); }, n=v=>Number(v.toPrecision(3)).toLocaleString('en-US'), kg=t=>t>=1?`${n(t)} t`:`${n(t*1000)} kg`;
   if(x.g==='engine'){ add('Burns',d.prop); if(d.thrustSL) add('Thrust at sea level',`${fI(Math.round(d.thrustSL))} kN`); add('Thrust in space',`${fI(d.thrustVac)} kN`); add('Specific impulse in space',`${fI(d.ispVac)} s`); if(d.ispSL) add('…and at sea level',`${d.ispSL} s`); add('Weight',kg(d.mass)); add('Price',fM(d.cost)); add('Swings to steer',d.vanes?'vanes in its exhaust':d.swing?`${d.swing}°`:'no'); add('Can be turned down',d.noThrottle?'no, and it cannot be stopped':d.minThrottle||d.deepThrottle?`to ${Math.round((d.deepThrottle||d.minThrottle)*100)}%`:null); return R; }
-  if(x.g==='descent'){ add('Thrust',`${d.thrust} kN`); add('Specific impulse',`${d.isp} s`); add('Weight',kg(d.mass)); add('Price',fM(d.cost)); return R; }
+  if(x.g==='air'){ if(d.eats){ add('Takes away',`${n(d.eats/1e6)} MJ a kilo`); add('Bears',`${fI(Math.round(shieldHeat(d.flux)/10)*10)} °C at most`); add('Price',`${fM(d.price*100)} for 100 kg`); } else { add('Weight',`${n(d.kg*1000)} g for each m²`); add('Tears at',`${n(d.holds/1000)} kPa`); } return R; } if(x.g==='descent'){ add('Thrust',`${d.thrust} kN`); add('Specific impulse',`${d.isp} s`); add('Weight',kg(d.mass)); add('Price',fM(d.cost)); return R; }
   if(x.g==='bench'){ if(d.phys.propMass) add('Holds',`${d.phys.propMass} t, and can be stretched`); if(d.phys.dryMass) add('Weight',kg(d.phys.dryMass)); return R; }
   if(x.g==='ship') return R; const q=x.g==='rocket'?d:partMade(x.g==='lander'?(LANDER_PARTS[x.id]?LANDER_PARTS:null)||{[x.id]:d}:x.g==='craft'?(CRAFT_PARTS[x.id]?CRAFT_PARTS:{[x.id]:d}):MOD_PARTS[x.id]?MOD_PARTS:{[x.id]:d},x.id)||d; if(x.g==='rocket'){ add('Weight',`${kg(d.mass)}, on a stage 1 m wide`); } else if(q.mass) add('Weight',kg(q.mass)); if(q.cost>0) add('Price',fM(q.cost));
   if(x.g==='lander'&&!LANDER_PARTS[x.id]){ const M=d.dry||0, t=v=>`${v>0?'+':'−'}${kg(Math.abs(v))}`; add('Weight against the standard one',M?t(M):'this is the standard'); if(d.span) add(d.for||d.stay?'Room for parts, from the ground':'Room for parts',d.span.map(v=>`${n(v)} m`).join(' to ')); }

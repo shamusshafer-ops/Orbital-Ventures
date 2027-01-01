@@ -10,11 +10,11 @@ const enWide=kg=>{ const area=kg/EN_LOAD, width=Math.sqrt(area*4/Math.PI); retur
 /* One entry. cap.free: it has no parachutes; cap.each(L, H, t): called at every step, may make it lighter and narrower; true when nothing is left of it (heat.js). `leave` is how it goes on when it comes out again. from: {r, vr, vh, w}: place and speed, not turning with the Earth, and how fast the ground turns under the path. */
 function enFly(cap,from,opts){
   const o=opts||{}, H=o.dt||.25, w=from.w||0, m0=cap.kg, g0=FM_G0, drogueA=2*m0*g0/(.819*75*75), mainA=cap.mains||2*m0*g0/(1.225*8.5*8.5), circ=Math.sqrt(FM_MU/from.r);
-  let S=[0,from.r,from.vh,from.vr], t=0, drogueAt=-1, mainsAt=-1, end='', maxG=0, maxGAlt=0, maxHeat=0, maxHeatAlt=0, load=0, crush=0, crushedAt=-1, low=from.r-FM_RE, turn=1, L={}; const pts=[];
+  let S=[0,from.r,from.vh,from.vr], t=0, drogueAt=-1, mainsAt=-1, end='', maxG=0, maxGAlt=0, maxHeat=0, maxHeatAlt=0, load=0, crush=0, crushedAt=-1, tornAt=-1, low=from.r-FM_RE, turn=1, L={}; const pts=[];
   const rates=(s,time)=>{
     const [x,y,vx,vy]=s, r=Math.hypot(x,y), ux=x/r, uy=y/r, alt=r-FM_RE, ax=vx-w*y, ay=vy+w*x, V=Math.max(1e-6,Math.hypot(ax,ay)), air=fmAir(alt), M=V/air.a, q=.5*air.rho*V*V, climb=(ax*ux+ay*uy)/V;
     let cda=cap.area*(M>=2?EN_CD:M<=.8?EN_CD_SLOW:EN_CD_SLOW+(EN_CD-EN_CD_SLOW)*(M-.8)/1.2);
-    if(drogueAt>=0){ const k=Math.min(1,(time-drogueAt)/4); if(mainsAt<0||time-mainsAt<2) cda+=drogueA*k; } if(mainsAt>=0){ const a=time-mainsAt; cda+=mainA*(a<8?.12*Math.min(1,a/2):Math.min(1,.12+.88*(a-8)/5)); } // the big ones open part way first
+    if(drogueAt>=0&&!cap.bold){ const k=Math.min(1,(time-drogueAt)/4); if(mainsAt<0||time-mainsAt<2||tornAt>=0) cda+=drogueA*k; } if(mainsAt>=0&&tornAt<0){ const a=time-mainsAt; cda+=mainA*(a<8?.12*Math.min(1,a/2):Math.min(1,.12+.88*(a-8)/5)); } // the big ones open part way first
     const D=q*cda/cap.kg, lift=drogueAt<0?D*cap.lift*turn:0, g=FM_MU/(r*r);
     let nx=-ay/V, ny=ax/V; if(nx*ux+ny*uy<0){ nx=-nx; ny=-ny; } // lift pulls away from the Earth
     L={r,alt,V,q,climb,mach:M,D,felt:Math.hypot(D,lift)/g0,heat:EN_SUTTON*Math.sqrt(air.rho/cap.nose)*V*V*V,speed:Math.hypot(vx,vy)};
@@ -25,15 +25,15 @@ function enFly(cap,from,opts){
     let K=rates(S,t);
     if(cap.lift&&drogueAt<0){ const rise=L.V*L.climb; /* rolls the lift up or down: hold the push it steers for, and do not climb back out while still too fast to stay */
       turn=L.felt<.05&&L.speed<=circ*1.02?1:Math.max(-1,Math.min(1,(L.felt-cap.feel)*.8-rise/(L.speed>circ?60:90)-(L.speed>circ?.4:0))); if(L.speed>circ*1.02&&L.felt<.5) turn=rise<-150?1:-1; K=rates(S,t); }
-    if(L.alt<low) low=L.alt; if(L.felt>maxG&&drogueAt<0){ maxG=L.felt; maxGAlt=L.alt; } if(L.heat>maxHeat){ maxHeat=L.heat; maxHeatAlt=L.alt; } load+=L.heat*H; if(cap.shield&&load/CAP_EATS+CAP_SOAK>cap.shield||cap.each&&cap.each(L,H,t)) end='burnt'; crush=cap.bears&&L.felt>cap.bears&&drogueAt<0?crush+H:0; if(crush>1.5&&crushedAt<0) crushedAt=t; /* the capsule still comes down */
+    if(L.alt<low) low=L.alt; if(L.felt>maxG&&drogueAt<0){ maxG=L.felt; maxGAlt=L.alt; } if(L.heat>maxHeat){ maxHeat=L.heat; maxHeatAlt=L.alt; } load+=L.heat*H; if(cap.shield&&(load/(cap.eats||CAP_EATS)+(cap.soak==null?CAP_SOAK:cap.soak)>cap.shield||cap.flux&&L.heat>cap.flux)||cap.each&&cap.each(L,H,t)) end='burnt'; crush=cap.bears&&L.felt>cap.bears&&drogueAt<0?crush+H:0; if(crush>1.5&&crushedAt<0) crushedAt=t; /* the capsule still comes down */
     if(!o.quick&&n%2===0) pts.push({t,alt:Math.max(0,L.alt),range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,air:L.V,speed:L.speed,climb:L.climb,q:L.q,mach:L.mach,g:L.felt,heat:L.heat,turn}); if(end) break;
     if(L.alt>EN_TOP+2000&&L.climb>0&&low<EN_TOP-5000){ end='skip'; break; } if(L.alt>EN_TOP+30000){ end='miss'; break; }
-    if(drogueAt<0&&!cap.free&&L.alt<=EN_DROGUE){ drogueAt=t; if(o.quick){ end='down'; break; } } if(mainsAt<0&&!cap.free&&L.alt<=EN_MAINS) mainsAt=t;
+    if(drogueAt<0&&!cap.free&&L.alt<=(cap.bold?EN_MAINS:EN_DROGUE)){ drogueAt=t; if(o.quick){ end='down'; break; } } if(mainsAt<0&&!cap.free&&L.alt<=EN_MAINS) mainsAt=t; if(mainsAt>=0&&tornAt<0&&cap.holds&&t-mainsAt<6&&L.q>cap.holds) tornAt=t;
     const k2=rates(add(S,K,H/2),t+H/2), k3=rates(add(S,k2,H/2),t+H/2), k4=rates(add(S,k3,H),t+H), was=S, up=Math.hypot(S[0],S[1])-FM_RE; S=S.map((v,i)=>v+H/6*(K[i]+2*k2[i]+2*k3[i]+k4[i])); const now=Math.hypot(S[0],S[1])-FM_RE;
     if(now<=0){ const f=up/(up-now); S=was.map((v,i)=>v+(S[i]-v)*f); t+=H*f; end='water'; rates(S,t); pts.push({t,alt:0,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,air:L.V,speed:L.speed,climb:L.climb,q:L.q,mach:L.mach,g:1,heat:0,turn:0}); break; }
     t+=H; if(t>6000) end='time';
   }
-  return {end,t,leave:{r:Math.hypot(S[0],S[1]),vr:(S[0]*S[2]+S[1]*S[3])/Math.hypot(S[0],S[1]),vh:(S[1]*S[2]-S[0]*S[3])/Math.hypot(S[0],S[1])},drogueAt,mainsAt,crushedAt,maxG,maxGAlt,maxHeat,maxHeatAlt,load,low,touch:L.V,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,points:pts};
+  return {end,t,leave:{r:Math.hypot(S[0],S[1]),vr:(S[0]*S[2]+S[1]*S[3])/Math.hypot(S[0],S[1]),vh:(S[1]*S[2]-S[0]*S[3])/Math.hypot(S[0],S[1])},drogueAt,mainsAt,crushedAt,tornAt,maxG,maxGAlt,maxHeat,maxHeatAlt,load,low,touch:end==='water'?Math.max(Math.min(1,L.V),L.V-(cap.soft||0)):L.V,fell:L.V,hot:!!(cap.flux&&maxHeat>cap.flux),range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,points:pts};
 }
 /* Out of orbit: slow down by `burn` at the high point and fall to the top of the air. Null if the path never comes down that far. */
 function enFromOrbit(orbit,burn){
@@ -70,7 +70,7 @@ function entryFly(spec,judge){
   if(home.far==null&&physics&&spec.isOrbital){ const P=cape3dTrajectoryPlan(physics,{isOrbital:true,reqDv:spec.reqDv||0}); orbit=P&&P.orbit||null; }
   if(home.hop&&physics){ const P=cape3dTrajectoryPlan(physics,{isOrbital:false,reqDv:spec.reqDv||0}); if(P) top=P.points.reduce((a,b)=>b.altitudeKm>a.altitudeKm?b:a); }
   const key=JSON.stringify([home,w,!!judge,orbit&&[orbit.r,orbit.vr,orbit.vh],top&&[top.altitudeKm,top.vx]]); if(entrySeen.has(key)) return entrySeen.get(key);
-  const cap=enCapsule(home.kg,home.seats,home.far!=null); if(d) Object.assign(cap,enWide(capStockKg(home.seats)),d.lift?{lift:cap.lift||EN_LIFT[2],feel:cap.feel||EN_FEEL[2]}:{lift:0,feel:0},{mains:Math.max(1,d.chute*.8),shield:d.shield,bears:home.bears});
+  const cap=enCapsule(home.kg,home.seats,home.far!=null); if(d) capShape(cap,d,capStockKg(home.seats),home.bears);
   orbit=Object.assign({},orbit||round,{w}); let from=home.far!=null?enFromFar(cap,home.far,w):home.hop?enFromTop(top?top.altitudeKm*1000:190000,top?top.vx:1000,w):enFromOrbit(orbit,d?d.brake:EN_RETRO), f=from?enFly(cap,from):{end:'stuck',points:[],t:0};
   if(!judge&&!['water','burnt'].includes(f.end)) f=enFly(Object.assign({},cap,{shield:0,bears:0}),from=enFromOrbit(round,EN_RETRO)); // the picture always has a way down
   if(f.end==='burnt'){ f.whole=enFly(Object.assign({},cap,{shield:0}),from); f.range=f.whole.range; } // had the shield held: the distance left is to where it was going, and the bench can judge the other parts

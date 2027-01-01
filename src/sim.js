@@ -2359,7 +2359,7 @@ function returnOrbitAsset(assetId,requestId){
   const asset=orbitAssetById(assetId); if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
   if(asset.status!=='free') return {ok:false,why:'The spacecraft must be free before return.'}; if(ownTrip(asset)) return {ok:false,why:'It is away from the Earth. Change its plan on the world map.'};
   const hull=hullById(asset.hullId); if(!hull) return {ok:false,why:'The spacecraft no longer owns a physical hull.'};
-  const disposition=(asset.kind==='capsule'||hull.recoveryFitted)?'recovered':'expended';
+  const disposition=(asset.kind==='capsule'||asset.resources&&asset.resources.back||hull.recoveryFitted)?'recovered':'expended';
   const appended=appendOrbitOperationRecord({requestId,kind:'return',phase:'returned',actor:{type:'orbit-asset',id:asset.id},target:{type:'facility',id:`${asset.bodyId}:recovery`},
     services:[],payload:{hullId:hull.id,crewId:asset.crewId,disposition,orbit:plainRecord(asset.orbit)},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
@@ -6235,7 +6235,7 @@ function buildCostBreakdown(m){
       cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
     }
   }
-  cost+=freeCost(m)+outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
+  cost+=freeCost(m)+capsuleCost(m)+outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
   rows.push({label:'Base hardware (engines + props + modules)', kind:'base', factor:null, delta:cost, running:cost});
 
   function mult(label, factor){
@@ -6344,7 +6344,7 @@ function computeVehicle(){
       buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
-  buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m)+freeCost(m); totalProp+=outProp()+freeProp(m); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
+  buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m)+freeCost(m)+capsuleCost(m); totalProp+=outProp()+freeProp(m); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
   buildCost*=tankMaterial().costMult; // BC2: tank material cost factor

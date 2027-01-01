@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v144: shields, parachutes and landing motors of your choice (OV-E3)
+
+A capsule design may carry `kind` (of shield), `cloth`, `drogue: false` and `soft` (m/s of landing motors); absent is what it always was. `free.land.gear` is nothing, `true` (the standard set) or `{kind, thick, wide, cloth, chute}`. `free.back` and, in orbit, `resources.back` {wide, thick, chute, kg} are what brings a ship home that has nobody aboard.
+
 ## v143: what a craft lost on a pass through the air (OV-E2)
 
 `vehicleSnapshot.ship.lost` of a craft in orbit: the pieces of `HEAT_PIECES` that burned or tore off, or `rest` for everything behind a heat shield. The picture, the radio and the tanks go by it. Absent: whole.

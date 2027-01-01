@@ -65,7 +65,7 @@ function heatGround(F){
 /* --- what is lost stays lost --- */
 /* After a pass through the air that it came out of: no wings, no antenna, no engine, and nothing in a tank that is gone. `drop`: everything behind the heat shield was thrown off. */
 function heatMarks(a,F){
-  const off=heatOff(F).map(x=>x.id), drop=F.body.home; if(!off.length&&!drop) return false; const snap=a.vehicleSnapshot=Object.assign({},a.vehicleSnapshot), S=snap.ship||(/capsule|pod|tug/.test(a.kind)?{crew:a.kind==='capsule'?airSeats(a):0,days:3,cap:null,go:null,body:DEFAULT_LIVERY.body,accent:DEFAULT_LIVERY.accent}:null), lost=[...new Set([...(S&&S.lost||[]),...off,...(drop?['rest']:[])])], R=a.resources; if(S) snap.ship=Object.assign({},S,{lost});
+  const off=heatOff(F).map(x=>x.id), drop=F.body.home&&!F.body.whole; if(!off.length&&!drop) return false; const snap=a.vehicleSnapshot=Object.assign({},a.vehicleSnapshot), S=snap.ship||(/capsule|pod|tug/.test(a.kind)?{crew:a.kind==='capsule'?airSeats(a):0,days:3,cap:null,go:null,body:DEFAULT_LIVERY.body,accent:DEFAULT_LIVERY.accent}:null), lost=[...new Set([...(S&&S.lost||[]),...off,...(drop?['rest']:[])])], R=a.resources; if(S) snap.ship=Object.assign({},S,{lost});
   if(drop||off.includes('tank')||off.includes('eng')) R.fuel=0; if(drop||off.includes('tank')) R.tank=0; if(drop||off.includes('jets')) R.rendezvousDv=0; if(R.dry) R.dry=Math.max(.1,R.dry-F.body.off.reduce((s,x)=>s+x.kg/1000,0)); return true;
 }
 const heatLost=a=>(shipOf(a)||{}).lost||[];

@@ -18,9 +18,9 @@ const airSeats=a=>a.resources&&a.resources.seats||(shipOf(a)||{}).crew||1;
 /* The body the air meets, as enFly() wants it, and what it is: {cap, home: it is a capsule, design: its shield and parachutes, seats, kg}. */
 function airBody(a){
   const S=a.vehicleSnapshot&&a.vehicleSnapshot.launchSpec, hull=hullById(a.hullId);
-  if(a.kind==='capsule'||hull&&hull.recoveryFitted){
+  if(a.resources.back) return backBody(a); if(a.kind==='capsule'||hull&&hull.recoveryFitted){
     const seats=clampA(airSeats(a),1,4), m={id:'air_'+a.id,crew:seats,days:(a.resources.spent||0)+3}, d=S&&S.capsule||capsuleStock(m), own=!!(S&&S.capsule), kg=capStockKg(seats)+(own?capsuleExtra(m,d)*1000:0), cap=enCapsule(kg,seats,false);
-    Object.assign(cap,enWide(capStockKg(seats)),d.lift?{lift:cap.lift||EN_LIFT[2],feel:cap.feel||EN_FEEL[2]}:{lift:0,feel:0},{mains:Math.max(1,d.chute*.8),shield:d.shield,bears:capBears(a.resources.spent||0)}); return {cap,home:true,design:d,seats,kg};
+    capShape(cap,d,capStockKg(seats),capBears(a.resources.spent||0)); return {cap,home:true,design:d,seats,kg};
   }
   return airBare(a);
 }
@@ -33,15 +33,15 @@ function airBare(a,rest){
 /* --- the fall --- */
 const airFall=(B,s)=>{ const r=ocLen(s.p), n=ocUnit(ocCross(s.p,s.v)); return {body:B,s:{p:s.p.slice(),v:s.v.slice()},E:enFly(B.cap,{r,vr:ocDot(s.v,s.p)/r,vh:ocLen(ocCross(s.p,s.v))/r,w:FM_SPIN*n[2]})}; };
 /* What was behind the shield of a capsule, falling by itself. Only to be looked at. */
-const airRest=(a,F)=>F.rest||(F.rest=heatLost(a).includes('rest')?null:airFall(airBare(a,true),F.s));
+const airRest=(a,F)=>F.rest||(F.rest=F.body.whole||heatLost(a).includes('rest')?null:airFall(airBare(a,true),F.s));
 /* From s = {p, v} at the top of the air. {E: as enFly(), kind, ok, story, s, body}. kind: 'down' (safe), 'through' (out the other side, slower), 'burnt', 'crushed', 'hard', 'smashed'. */
 const _airSeen=new Map();
 function airFate(a,s){
   const key=[a.id,a.kind,a.crewId||'',a.resources.fuel,a.resources.spent,heatLost(a).join('+'),...s.p.map(Math.round),...s.v.map(x=>x.toFixed(2))].join(), had=_airSeen.get(key); if(had) return had;
   const B=airBody(a), E=airFall(B,s).E, last=E.points[E.points.length-1]||{alt:0}, km=x=>`${fI(Math.round(x/1000))} km`, g=x=>x.toFixed(1)+' g';
-  let kind='down', story=''; if(E.end==='skip'||E.end==='miss') kind='through'; else if(E.end==='burnt'){ kind='burnt'; story=B.home?`its heat shield burned through ${km(last.alt)} up.`:`${B.burstAt!=null?'its tank burst and it broke up':'it broke up and burned'} ${km(last.alt)} over the ground.`; }
-  else if(E.crushedAt>=0){ kind='crushed'; story=`it came down too steeply and pulled ${g(E.maxG)}. The most a crew can bear is ${B.cap.bears} g.`; } else if(!B.home){ kind='smashed'; story=`it hit the ground at ${fI(Math.round(E.touch))} m/s.`; } else if(E.touch>CAP_HARD){ kind='hard'; story=`its parachutes were too small, and it came down at ${E.touch.toFixed(1)} m/s.`; }
-  const ok=kind==='down'||kind==='through'||kind==='crushed'&&!a.crewId&&E.touch<=CAP_HARD, F={E,kind:ok&&kind==='crushed'?'down':kind,ok,story,s:{p:s.p.slice(),v:s.v.slice()},body:B}; if(kind==='through'&&B.home&&!heatLost(a).includes('rest')){ /* only a graze: it keeps its service section, when that loses nothing by it */ const G=airFall(airBare(a),s); if(/skip|miss/.test(G.E.end)&&!G.body.off.length) Object.assign(F,G); } _airSeen.set(key,F); if(_airSeen.size>24) _airSeen.delete(_airSeen.keys().next().value); return F;
+  let kind='down', story=''; if(E.end==='skip'||E.end==='miss') kind='through'; else if(E.end==='burnt'){ kind='burnt'; story=B.home?E.hot?`its heat shield got hotter than it can bear ${km(last.alt)} up.`:`its heat shield burned through ${km(last.alt)} up.`:`${B.burstAt!=null?'its tank burst and it broke up':'it broke up and burned'} ${km(last.alt)} over the ground.`; }
+  else if(E.crushedAt>=0){ kind='crushed'; story=`it came down too steeply and pulled ${g(E.maxG)}. The most a crew can bear is ${B.cap.bears} g.`; } else if(!B.home){ kind='smashed'; story=`it hit the ground at ${fI(Math.round(E.touch))} m/s.`; } else if(E.touch>CAP_HARD){ kind='hard'; story=E.tornAt>=0?`its parachutes tore, and it came down at ${fI(Math.round(E.touch))} m/s.`:`its parachutes were too small, and it came down at ${E.touch.toFixed(1)} m/s.`; }
+  const ok=kind==='down'||kind==='through'||kind==='crushed'&&!a.crewId&&E.touch<=CAP_HARD, F={E,kind:ok&&kind==='crushed'?'down':kind,ok,story,s:{p:s.p.slice(),v:s.v.slice()},body:B}; if(kind==='through'&&B.home&&!B.whole&&!heatLost(a).includes('rest')){ /* only a graze: it keeps its service section, when that loses nothing by it */ const G=airFall(airBare(a),s); if(/skip|miss/.test(G.E.end)&&!G.body.off.length) Object.assign(F,G); } _airSeen.set(key,F); if(_airSeen.size>24) _airSeen.delete(_airSeen.keys().next().value); return F;
 }
 /* How long until a craft going this way is at the top of the air, if it comes down at all. */
 function airIn(s){
@@ -77,7 +77,7 @@ function craftLost(a,ctx,story,phase){
 function airLand(a,F,t){
   const name=a.name, crew=a.crewId, E=F.E, free=()=>{ const b=a.dockedTo; if(b) undockOrbitAssets(a.id); }, where=F.kind==='burnt'?'':airPlace(airAt(F,E.t).p,t), feel=F.body.home?` It pulled ${E.maxG.toFixed(1)} g at most`:'';
   if(F.ok){ free(); const r=returnOrbitAsset(a.id); return {ok:r.ok,title:'Back on the Earth',text:`${name} came down at ${where}, at ${E.touch.toFixed(1)} m/s under its parachutes.${feel}, and its shield was ${fI(Math.round(shieldHeat(E.maxHeat)/10)*10)} °C at its hottest.${crew?' The crew is well.':''}`}; }
-  const low=F.kind==='burnt'&&!F.body.home?heatGround(F).map(x=>x.id):[], say=`${name} is gone: ${F.story}${low.length?` Only ${heatList(low)} came down whole.`:''}`; if(!crew&&!F.body.home){ free(); returnOrbitAsset(a.id); return {ok:false,title:F.kind==='burnt'?'Burned up':'It hit the ground',text:say}; }
+  const low=F.kind==='burnt'&&!F.body.home?heatGround(F).map(x=>x.id):[], say=`${name} is gone: ${F.story}${low.length?` Only ${heatList(low)} came down whole.`:''}`; if(!crew&&(!F.body.home||F.body.whole)){ free(); returnOrbitAsset(a.id); return {ok:false,title:F.kind==='burnt'?'Burned up':'It hit the ground',text:say}; }
   free(); const base=MISSIONS.find(m=>m.id==='crew_orbit')||MISSIONS[0], seats=a.resources.seats||1, m=Object.assign({},base,{name,crew:crew?seats:0}), ctx={m,crewId:crew,hullId:a.hullId,outcome:{kind:'loss'}}, rep=craftLost(a,ctx,F.story,'return'); if(crew) triggerHearing(ctx); return {ok:false,title:crew?'The ship and its crew are lost':'It is lost',text:`${say}${rep?` That costs ${fI(rep)} reputation.`:''}`};
 }
 /* A craft nobody watches, up to the present: through the air and out again as often as it takes, or down. */

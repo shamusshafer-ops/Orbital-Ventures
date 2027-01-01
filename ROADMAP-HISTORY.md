@@ -9667,3 +9667,19 @@ The owner asked for sparks and a more chaotic, lively fall. The glow is stepped 
 BEHAVIOR CHANGE: a capsule that skips out of the air has lost its service section for good; a pass may cost a craft its wings, antenna or engine. The warning says so first, and how the later passes end.
 
 Checked in Chrome with software drawing: all cases of the test page, a skip and the ship after it. Not checked: a real graphics card, Firefox, night, and the sounds by ear.
+
+### 2027-01-01: OV-E3, shields, parachutes and landing motors as parts you choose
+
+`src/shield.js`, SAVE_VERSION 144. Before, a capsule had one kind of shield and parachute, and a lander one box, "heat shield and parachute", a fixed 22% of its weight that could bear anything.
+
+Measured from low orbit, one seat, against the stock capsule: light carbon 26 kg lighter, ablative with landing motors 26 kg heavier, inflatable with motors 40 kg heavier but 1,240 °C instead of 1,710. From the Moon the heat sink and the inflatable one get too hot whatever their thickness. Nylon without small parachutes tears at 3 km; Kevlar holds, and so does nylon behind an inflatable shield, which falls slower. Landing motors of 5 m/s bring the touchdown from 8.7 to 3.6.
+
+A robot lander for Mars: standard set 611 kg, ablative 645 (6.8 m across), carbon 481, inflatable 587. For Titan 91 to 134 kg is enough. Inflatable and metal shields do not survive Venus.
+
+Found on the way: on Mars the autopilot let its parachute go after three seconds, because it thought only of its engine. It now hangs on while the cloth slows it well.
+
+BEHAVIOR CHANGE: landings on Mars stay longer under the parachute and need less fuel; a supply ship may be recovered; a capsule design may cost more than the stock one.
+
+Checked in Chrome with software drawing: both workshop cards, seven ways down to the Earth, two to Mars. Not checked: a real graphics card, Firefox, Venus and Titan by eye.
+
+Also repaired: `test-deep-hand.js` failed about once in thirty runs, before E3 too. It never answered the question about a rival's accident, which holds up a homecoming; the game asks it at once. The full sweep with E3: 323 of 326 passed, one skipped as always, and two to repair: this one and a count in `test-research-effect-gates.js`. Both pass now.

@@ -18,7 +18,7 @@ function spotLander(V){ const L=V&&V.at&&V.at.kind==='lander'&&V.at.ground&&V.at
 /* Where it will stand as things are. */
 const spotNow=L=>groundHeld(L)?worldView.land.mark||worldView.land.aim:L.from.pad||(groundWay(L).out||{}).at||null;
 /* Its state at this moment, as a new start. */
-function spotFrom(L,t){ const q=groundNow(L,t); return {t,p:q.p.slice(),v:q.v.slice(),nose:q.nose.slice(),fuel:q.fuel,gear:!!q.gear,chute:q.chute?1:0,...(q.chute?{open:t-q.chute}:null),heat:q.heat||0,...(L.from.base!=null?{base:L.from.base}:null),...(/^(brake|final)$/.test(q.say)?{lit:true}:null),...(q.say==='final'?{last:true}:null)}; }
+function spotFrom(L,t){ const q=groundNow(L,t); return {t,p:q.p.slice(),v:q.v.slice(),nose:q.nose.slice(),fuel:q.fuel,gear:!!q.gear,chute:q.chute?1:0,...(q.chute?{open:t-q.chute}:null),heat:q.heat||0,...(q.soak?{soak:q.soak,peak:q.peak}:null),...(L.from.base!=null?{base:L.from.base}:null),...(/^(brake|final)$/.test(q.say)?{lit:true}:null),...(q.say==='final'?{last:true}:null)}; }
 /* Send it to another spot. Tries the whole of it first, and leaves everything as it was when that does not work. Returns {ok, say}. */
 function spotGo(L,s){
   const b=L.body, t=ocNow(); if(groundHeld(L)){ const H=worldView.land; H.mark={lat:s.lat,lon:s.lon}; return {ok:true,say:'The mark is there. T hands over to the autopilot, which goes to it.'}; }
