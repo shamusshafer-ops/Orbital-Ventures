@@ -1,0 +1,6 @@
+const fs=require('fs'),{Worker}=require('worker_threads'),assert=require('assert/strict'),path=require('path');
+const [html,dir]=process.argv.slice(2),source=JSON.parse(fs.readFileSync(html,'utf8').match(/const source=(.*);\nconst \$/)[1]);
+const worker=new Worker("const {parentPort}=require('worker_threads');globalThis.postMessage=x=>parentPort.postMessage(x);parentPort.on('message',data=>globalThis.onmessage({data}));\n"+source,{eval:true});
+let seq=0;const rpc=(method,arg)=>new Promise((resolve,reject)=>{const id=++seq;const f=r=>{if(r.id!==id)return;worker.off('message',f);r.ok?resolve(r.value):reject(Error(r.error))};worker.on('message',f);worker.postMessage({id,method,arg});});
+const read=n=>JSON.parse(fs.readFileSync(path.join(dir,n)));
+(async()=>{for(const name of ['nominal','upper-cutoff']){let v=await rpc('restore',read(name+'.ovlab'));const shadow=await rpc('inspect',read(name+'.ovresult'));assert.deepEqual(shadow.current,v.current);v=await rpc('apply');assert.equal(v.current.flights,1);assert.equal(v.current.successes,name==='nominal'?1:0);const saved=await rpc('save');await rpc('restore',saved);assert.deepEqual(await rpc('inspect',read(name+'.ovresult')),v);console.log('G6_WORKER PASS '+name);}await rpc('prepare');console.log('G6_WORKER PASS fresh prepare');})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>worker.terminate());

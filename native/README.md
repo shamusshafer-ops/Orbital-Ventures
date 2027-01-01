@@ -1,8 +1,8 @@
 # Orbital Ventures · Lunar landing reference
 
-**1 January 2027 · G5a owner-verified; G5b rendezvous and docking range implemented; owner desktop review required.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G5b rendezvous and docking](G5B.md), [G5a orbital flight and checklist](G5.md), [G4b powered ascent and checklist](G4B.md), [G4a rocket lab and checklist](G4A.md), [G3 flight range](G3.md) and [G2 playback](G2.md). Stop here for owner review prior to further development.
+**1 January 2027 · G5b owner-verified; G6a disposable career bridge implemented; owner desktop/browser review required.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G5b rendezvous and docking](G5B.md), [G5a orbital flight and checklist](G5.md), [G4b powered ascent and checklist](G4B.md), [G4a rocket lab and checklist](G4A.md), [G3 flight range](G3.md) and [G2 playback](G2.md). Stop here for owner review prior to further development.
 
-Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic and replay read bundled comparisons and uses its own log directory. It has no campaign, save importer, asset generator or network integration.
+Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic and replay read bundled comparisons and uses its own log directory. The G6a companion runs only a disposable test career in memory. It has no ordinary save importer, network integration or production changes.
 
 ## Try the original G0–G1 Windows diagnostic
 
@@ -89,3 +89,6 @@ mkdir -p ../artifacts/windows
 godot --headless --path . --export-release "Windows Desktop" "$PWD/../artifacts/windows/LunarReplay.exe"
 # Launch the diagnostic in this export with LunarReplay.exe -- --g01
 ```
+
+### G6a — disposable career bridge
+See [G6.md](G6.md). One original browser-engine first-satellite build and exact hull job, two native command programs, preview and once-only settlement, explicit disposable checkpoint recovery. No regular save import and no production changes.
