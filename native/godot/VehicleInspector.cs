@@ -140,6 +140,7 @@ public partial class VehicleInspector : Node3D
         select=new OptionButton{CustomMinimumSize=new(252,34),FocusMode=Control.FocusModeEnum.None};select.AddItem("First satellite · two stages");select.AddItem("Asymmetric equipment test");select.ItemSelected+=i=>{if(!changing&&i<2)LoadBundled((int)i);};row.AddChild(select);
         row.AddChild(Btn("Load package",Import));row.AddChild(Spacer());
         row.AddChild(Btn("Camera [C]",()=>{view=(view+1)%3;UpdateCamera();}));row.AddChild(Btn("Fairing [F]",()=>{open=!open;UpdatePose();}));
+        row.AddChild(Btn("Ascent range",()=>GetTree().ChangeSceneToFile("res://AscentRange.tscn")));
         row.AddChild(Btn("G3 Lunar flight",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
         var side=Panel();root.AddChild(side);side.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);side.OffsetTop=108;side.OffsetLeft=-374;side.OffsetRight=-14;
         var info=new VBoxContainer();side.AddChild(info);status=Label("",20,Cyan,true);status.CustomMinimumSize=new(326,0);info.AddChild(status);
