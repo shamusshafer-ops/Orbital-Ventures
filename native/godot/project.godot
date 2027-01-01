@@ -1,11 +1,11 @@
 config_version=5
 
 [application]
-config/name="Orbital Ventures - Ascent Range"
-run/main_scene="res://AscentRange.tscn"
+config/name="Orbital Ventures - Orbital Flight"
+run/main_scene="res://OrbitLaunch.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="OrbitalVentures-Study-G4b"
+config/custom_user_dir_name="OrbitalVentures-Study-G5"
 
 [display]
 window/size/viewport_width=1366

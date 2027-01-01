@@ -55,6 +55,7 @@ internal sealed class AscentPiece
 internal sealed class AscentModel
 {
     internal readonly VehiclePackage Vehicle;
+    internal OrbitPilot? OrbitalPilot;
     internal AscentState State;
     internal AscentTelemetry Telemetry;
     internal readonly List<AscentEvent> Events=new();
@@ -127,6 +128,7 @@ internal sealed class AscentModel
                 double limit=Math.Clamp(250000/Math.Max(1,q),1.0,12)*Deg;
                 if(q>1500&&speed>35)desired=Math.Clamp(desired,Wrap(Angle(rel)-Angle(up))-limit,Wrap(Angle(rel)-Angle(up))+limit);
                 target=Angle(up)+desired;
+                if(OrbitalPilot!=null)target=Angle(up)+OrbitalPilot.Pitch(this,s,up,ground,rel,q,thrust,mass.M);
             }
             double desiredAlpha=Math.Clamp(2.2*Wrap(target-s.Angle)-2.8*(s.Omega-spin),-.9,.9);
             // moment from displaced thrust line; opposed gimbal angle turns nose toward target.
