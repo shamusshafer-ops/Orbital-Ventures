@@ -13,11 +13,13 @@ public partial class Replay : Node3D
     private const string Root = "res://replay/";
     private static readonly string[] Cases = {"L1  Extended", "L2  Retracted", "L3  Jammed"};
     private static readonly Color Cyan=new("74e5d4"), Amber=new("ffca7b"), Red=new("ff746b"), Ink=new("f0f5fa"), Muted=new("aabcc9");
-    private JsonElement index, data, frames, first, patch, outcome;
+    protected JsonElement index;
+    private JsonElement data, frames, first, patch, outcome;
     private readonly Dictionary<string,Dictionary<int,ArrayMesh>> meshes=new();
-    private readonly List<(MeshInstance3D mesh,JsonElement matrices)> pieces=new();
+    protected readonly List<(MeshInstance3D mesh,JsonElement matrices)> pieces=new();
     private Camera3D camera=null!;
-    private Node3D craft=null!, terrain=null!, marks=null!;
+    protected Node3D craft=null!;
+    private Node3D terrain=null!, marks=null!;
     private MeshInstance3D[] points=Array.Empty<MeshInstance3D>();
     private MeshInstance3D center=null!, contactMark=null!;
     private StandardMaterial3D neutral=null!, touching=null!, broken=null!, mass=null!;
@@ -27,7 +29,7 @@ public partial class Replay : Node3D
     private bool fallback=false, playing=false, overlay=true, updating=false, ready=false;
     private int which=0, view=0, frame=0;
     private double time=0, rate=1;
-    private static JsonElement Read(string name,bool compressed=false)
+    protected static JsonElement Read(string name,bool compressed=false)
     {
         byte[] bytes=Godot.FileAccess.GetFileAsBytes(Root+name);
         if(bytes.Length==0) throw new Exception("Missing replay asset "+name);
@@ -41,7 +43,7 @@ public partial class Replay : Node3D
     private static Vector3 V(JsonElement v,string key)=>V(J(v,key));
     private static double T(JsonElement f)=>J(f,"t").GetDouble();
     private static Basis Axes(JsonElement f)=>new(V(f,"x"),V(f,"y"),V(f,"z"));
-    private static Transform3D Matrix(JsonElement m)=>new(new Basis(new(F(m[0]),F(m[1]),F(m[2])),new(F(m[4]),F(m[5]),F(m[6])),new(F(m[8]),F(m[9]),F(m[10]))),new(F(m[12]),F(m[13]),F(m[14])));
+    protected static Transform3D Matrix(JsonElement m)=>new(new Basis(new(F(m[0]),F(m[1]),F(m[2])),new(F(m[4]),F(m[5]),F(m[6])),new(F(m[8]),F(m[9]),F(m[10]))),new(F(m[12]),F(m[13]),F(m[14])));
     private static StandardMaterial3D Mat(Color color,bool unlit=false)
     {
         var m=new StandardMaterial3D{AlbedoColor=color,Roughness=.83f};
@@ -80,7 +82,7 @@ public partial class Replay : Node3D
         var node=new MeshInstance3D{Mesh=new SphereMesh{Radius=r,Height=2*r,RadialSegments=12,Rings=6},MaterialOverride=m,CastShadow=GeometryInstance3D.ShadowCastingSetting.Off};
         marks.AddChild(node);return node;
     }
-    private void BuildCraft()
+    protected void BuildCraft()
     {
         var mats=J(index,"mats").EnumerateArray().Select(m=>new StandardMaterial3D{AlbedoColor=new Color(F(J(m,"color")[0]),F(J(m,"color")[1]),F(J(m,"color")[2])).LinearToSrgb(),Roughness=N(m,"rough"),Metallic=N(m,"metal")}).ToArray();
         foreach(var inst in J(index,"instances").EnumerateArray())
@@ -192,7 +194,7 @@ public partial class Replay : Node3D
         title.AddChild(Label("ORBITAL VENTURES    /    LUNAR RANGE",20,Ink));var spacer=new Control{SizeFlagsHorizontal=Control.SizeFlags.ExpandFill};title.AddChild(spacer);title.AddChild(Label("G2  •  RECORDED PLAYBACK",16,Cyan));
         var row=new HBoxContainer();topRows.AddChild(row);for(int i=0;i<3;i++){int k=i;row.AddChild(Btn(Cases[i],()=>{which=k;LoadCase();}));}row.AddChild(new Control{SizeFlagsHorizontal=Control.SizeFlags.ExpandFill});
         terrainButton=Btn("Terrain: Moon map",()=>{fallback=!fallback;LoadCase();});row.AddChild(terrainButton);
-        row.AddChild(Btn("Chase [C]",()=>{view=0;Paint();}));row.AddChild(Btn("Foot [V]",()=>{view=1;Paint();}));row.AddChild(Btn("Overlay [O]",()=>{overlay=!overlay;Paint();}));
+        row.AddChild(Btn("Chase [C]",()=>{view=0;Paint();}));row.AddChild(Btn("Foot [V]",()=>{view=1;Paint();}));row.AddChild(Btn("Overlay [O]",()=>{overlay=!overlay;Paint();}));row.AddChild(Btn("Fly G3",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
         var info=Panel();root.AddChild(info);info.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);info.OffsetTop=110;info.OffsetRight=-16;info.OffsetLeft=-332;
         var col=new VBoxContainer();info.AddChild(col);caption=Label("",20,Cyan);col.AddChild(caption);metrics=Label("",19,Ink);col.AddChild(metrics);detail=Label("",15,Muted);detail.AutowrapMode=TextServer.AutowrapMode.WordSmart;detail.CustomMinimumSize=new Vector2(280,0);col.AddChild(detail);result=Label("",18,Amber);result.AutowrapMode=TextServer.AutowrapMode.WordSmart;col.AddChild(result);
         var bottom=Panel();root.AddChild(bottom);bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);bottom.OffsetLeft=16;bottom.OffsetRight=-16;bottom.OffsetBottom=-12;bottom.OffsetTop=-112;

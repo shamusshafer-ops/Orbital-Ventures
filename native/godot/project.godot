@@ -1,11 +1,11 @@
 config_version=5
 
 [application]
-config/name="Orbital Ventures - Lunar Replay"
-run/main_scene="res://Replay.tscn"
+config/name="Orbital Ventures - Lunar Flight Range"
+run/main_scene="res://Flight.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="OrbitalVentures-Study-G2"
+config/custom_user_dir_name="OrbitalVentures-Study-G3"
 
 [display]
 window/size/viewport_width=1366
@@ -17,6 +17,8 @@ window/stretch/aspect="keep"
 project/assembly_name="Range"
 
 [physics]
+common/physics_ticks_per_second=200
+common/max_physics_steps_per_frame=16
 3d/physics_engine="Jolt Physics"
 
 [rendering]

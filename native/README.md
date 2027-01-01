@@ -1,6 +1,6 @@
 # Orbital Ventures · Lunar landing reference
 
-**1 January 2027 · G2 replay implemented. G0 and G2 await desktop visual checks.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G2 playback and desktop checklist](G2.md). Stop here for owner review before G3.
+**1 January 2027 · G3 interactive descent implemented; owner desktop review required.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G3 flight range, results and desktop checklist](G3.md) and [G2 playback](G2.md). Stop here for owner review before G4.
 
 Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic and replay read bundled comparisons and uses its own log directory. It has no campaign, save importer, asset generator or network integration.
 
