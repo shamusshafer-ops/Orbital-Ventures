@@ -46,6 +46,19 @@ Both use save format 141. Recording schema 1 is private to this test. The manife
 - Godot 4.8 stable .NET (6b1d9928d), matching 4.8 .NET export templates, .NET SDK 10.0.405, GL Compatibility and Jolt. C# compiled cleanly. Both x64 release exports built. The Linux release passed headless, including a run loading the Windows PCK. The exported Range.dll files matched byte for byte. The Windows archive passed the PE architecture, bundled data, runtime file and ZIP integrity checks. The Windows executable and graphical display still need testing.
 - On a disposable copy, changing L1 to hard failed the Node verifier and the native smoke test. Restoring the original data produced `LUNAR_REFERENCE cases=6 Jolt gravity probe=PASS platform=Linux`.
 
+## HTML regression results
+
+Both full runs started together, each with four workers on the same Linux x64 host. The two reports keep the original classifications, command output, suite timings, exceptions and individual reruns. Neither original run was green.
+
+| Source | Initial pass | Known skip | Timeouts at 180 s | Throttle timing, initial → solo |
+| --- | ---: | ---: | --- | ---: |
+| [b26d556](evidence/b26d556/gate0.json) | 315/318 | 1 | one-builder | 125.8 → 82.0 ms |
+| [18016c8](evidence/18016c8/gate0.json) | 315/320 | 1 | deep-hand, one-builder, rise | 86.0 → 81.1 ms |
+
+The four timeouts passed on rerun in separate Node processes with a 450 s allowance. Some long reruns overlapped. Both builder runs passed 94 checks in 196 s and 203 s respectively. Deep-hand passed 70/70 and rise passed 140/140. Both revisions passed joints 106/106, far-flights 653/653, build parity and quarantine checks. Both skipped the unfinished F4 test in `test-progress-unify.js` as expected.
+
+**Remaining failure on both HTML revisions.** `test-throttle.js` passed 36/37. Recomputing a trajectory averaged over 60 ms even with no other suite running. Both source revisions predate the native code. Repeat the timing on the owner's hardware before drawing performance conclusions. No game code, timing thresholds or tests were changed.
+
 ## Reproduce
 
 From the experiment root, run `node native/reference/verify.cjs` to check the saved evidence offline. This needs only Node. To recapture, use fresh detached worktrees and unused output paths. The Firefox step requires Python with Playwright and its Firefox binary installed.
