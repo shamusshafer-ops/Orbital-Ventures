@@ -1,0 +1,573 @@
+{
+  "gate": "G6b",
+  "date": "2027-01-01",
+  "parent": "fd76226f2c3aa602d05aa1c0ba020eeee8654e37",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "owner_verified_previous": "G5b; G6a continuation requested",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "pck_sha256": "8335c6c9f73512516a9ef72acc0d153187fb1e27f4e63f9535b82fcc8d664868",
+  "dll_sha256": "b1a933bd77c0f85cbfc6fd86bac3cf168c55e8c43d58bb111edc69f5373fc419",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "companion_html_sha256": "5d1684430759dc8c1f7d5d78c9f7f5a661e9861062abb683cb0154707bd1e234",
+  "linux_and_windows_pack_and_dll_equal": true,
+  "four_reference_results_editor_linux_scene_windows_pack_scene_byte_identical": true,
+  "two_legacy_g6a_results_byte_identical": true,
+  "second_native_scene_program_runs": 8,
+  "native_reject_rehashed_jobs": [
+    "wrong-hull",
+    "wrong-package",
+    "wrong-risk",
+    "wrong-request",
+    "wrong-bodymass"
+  ],
+  "browser_checks": [
+    "exact physical body and fm",
+    "two actual hangar orders",
+    "original lifecycle audit",
+    "correct transaction and receipt",
+    "immutable shadow",
+    "wrong campaign, hull, order, event sequence, result checksum, ledger rejected",
+    "cancel exact pre-state",
+    "historical duplicate no-op while new job pending or settled",
+    "reject modified checkpoint and missing receipt",
+    "reject unrelated/random fault; known physical steering only",
+    "both native programs both launch orders"
+  ],
+  "profiles": {
+    "first_sat": {
+      "nominal": {
+        "terminal": "orbit",
+        "time": 479.4199999998539,
+        "peak": 200000.51417833567,
+        "fuel": 1832.4370491192822,
+        "peri": 199928.21110084094,
+        "apo": 200269.0394532457,
+        "peakQ": 73985.37458095216,
+        "peakG": 7.7439914116108985,
+        "downrange": 1747147.6630751847
+      },
+      "upper-cutoff": {
+        "terminal": "loss",
+        "time": 406.83999999991994,
+        "peak": 140110.43564489018,
+        "fuel": 13505.926793945622,
+        "peri": -5717422.423463282,
+        "apo": 138712.84725930542,
+        "peakQ": 73985.37458095216,
+        "peakG": 7.7439914116108985,
+        "downrange": 961320.7851484584
+      }
+    },
+    "asymmetric": {
+      "nominal": {
+        "terminal": "orbit",
+        "time": 494.4199999998403,
+        "peak": 200000.46316133998,
+        "fuel": 2181.911903328486,
+        "peri": 199988.5003232453,
+        "apo": 201464.46739314776,
+        "peakQ": 54021.065597549685,
+        "peakG": 7.40479507546625,
+        "downrange": 1793439.7034233622
+      },
+      "upper-cutoff": {
+        "terminal": "loss",
+        "time": 429.1999999998996,
+        "peak": 138961.16265480127,
+        "fuel": 13505.76957814697,
+        "peri": -5590456.463684569,
+        "apo": 138048.90065213293,
+        "peakQ": 54021.065597549685,
+        "peakG": 7.40479507546625,
+        "downrange": 1057310.9930518826
+      }
+    }
+  },
+  "sequential_outcomes": [
+    {
+      "first": "first_sat",
+      "firstProgram": "nominal",
+      "second": "asymmetric",
+      "secondProgram": "nominal",
+      "afterFirst": {
+        "money": 915.9384120615347,
+        "day": 39,
+        "flights": 1,
+        "successes": 1,
+        "rep": 600,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "hangar",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "end": {
+        "money": 921.4184120615347,
+        "day": 39,
+        "flights": 2,
+        "successes": 2,
+        "rep": 602,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "first_sat",
+      "firstProgram": "nominal",
+      "second": "asymmetric",
+      "secondProgram": "upper-cutoff",
+      "afterFirst": {
+        "money": 915.9384120615347,
+        "day": 39,
+        "flights": 1,
+        "successes": 1,
+        "rep": 600,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "hangar",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "end": {
+        "money": 914.8184120615347,
+        "day": 39,
+        "flights": 2,
+        "successes": 1,
+        "rep": 597,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "first_sat",
+      "firstProgram": "upper-cutoff",
+      "second": "asymmetric",
+      "secondProgram": "nominal",
+      "afterFirst": {
+        "money": 889.4384120615347,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 492,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "hangar",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "end": {
+        "money": 914.9784120615346,
+        "day": 39,
+        "flights": 2,
+        "successes": 1,
+        "rep": 592,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "first_sat",
+      "firstProgram": "upper-cutoff",
+      "second": "asymmetric",
+      "secondProgram": "upper-cutoff",
+      "afterFirst": {
+        "money": 889.4384120615347,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 492,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "hangar",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "end": {
+        "money": 888.4784120615346,
+        "day": 39,
+        "flights": 2,
+        "successes": 0,
+        "rep": 484,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "asymmetric",
+      "firstProgram": "nominal",
+      "second": "first_sat",
+      "secondProgram": "nominal",
+      "afterFirst": {
+        "money": 915.7884120615346,
+        "day": 39,
+        "flights": 1,
+        "successes": 1,
+        "rep": 600,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "hangar",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "end": {
+        "money": 921.4484120615346,
+        "day": 39,
+        "flights": 2,
+        "successes": 2,
+        "rep": 602,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "asymmetric",
+      "firstProgram": "nominal",
+      "second": "first_sat",
+      "secondProgram": "upper-cutoff",
+      "afterFirst": {
+        "money": 915.7884120615346,
+        "day": 39,
+        "flights": 1,
+        "successes": 1,
+        "rep": 600,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "hangar",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "end": {
+        "money": 914.8484120615345,
+        "day": 39,
+        "flights": 2,
+        "successes": 1,
+        "rep": 597,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "asymmetric",
+      "firstProgram": "upper-cutoff",
+      "second": "first_sat",
+      "secondProgram": "nominal",
+      "afterFirst": {
+        "money": 889.2884120615346,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 492,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "hangar",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "end": {
+        "money": 914.9784120615346,
+        "day": 39,
+        "flights": 2,
+        "successes": 1,
+        "rep": 592,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipts": 2
+    },
+    {
+      "first": "asymmetric",
+      "firstProgram": "upper-cutoff",
+      "second": "first_sat",
+      "secondProgram": "upper-cutoff",
+      "afterFirst": {
+        "money": 889.2884120615346,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 492,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "hangar",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "end": {
+        "money": 888.4784120615346,
+        "day": 39,
+        "flights": 2,
+        "successes": 0,
+        "rep": 484,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "lost",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "lost",
+            "design": "asymmetric"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "receipts": 2
+    }
+  ],
+  "worker_checks": [
+    "G6B_WORKER PASS first_sat-nominal then upper-cutoff",
+    "G6B_WORKER PASS asymmetric-upper-cutoff then nominal",
+    "G6B_WORKER PASS fresh start, dispatch, cancel, restore, older duplicate"
+  ],
+  "earlier_gate_records_exact_matches": {
+    "G5b": 15,
+    "G5a": 10,
+    "G4b": 8,
+    "G4a": 2,
+    "G3": 15
+  },
+  "earlier_scene_and_smoke_checks": {
+    "g5b-ui-check": [
+      "G5B_UI PASS 3D view, alignment instrument, assist control, capture display and reset"
+    ],
+    "g5b-handoff-check": [
+      "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+      "G5B_HANDOFF PASS actual ascent orbit -> independent rendezvous -> unchanged original orbit"
+    ],
+    "g5-launch-ui-check": [
+      "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+      "G5_HANDOFF_UI PASS actual ascent-to-orbit scene transition"
+    ],
+    "g5-ui-check": [
+      "G5_UI PASS orbital scene, map state, maneuver controls, circularization"
+    ],
+    "g4b-ui-check": [
+      "G4B_UI PASS assembly, launch, separate meshes, fairing, reset, telemetry"
+    ],
+    "custom": [
+      "G4A_IMPORT PASS Custom attachment proof parts=11 mass=137673.598 kg"
+    ],
+    "g2": [
+      "G2_REPLAY PASS six cases; samples=1428; pieces=66; max point error=0.00000697 m; no flight dynamics"
+    ],
+    "g01": [
+      "LUNAR_REFERENCE cases=6 Jolt gravity probe=PASS platform=Linux"
+    ],
+    "g3": [
+      "G3_MODEL PASS gear travel, fuel, attitude, reset and unlocked gear failure",
+      "G3_BENCH PASS 15 runs; native Jolt integration and rigid contacts verified"
+    ]
+  }
+}

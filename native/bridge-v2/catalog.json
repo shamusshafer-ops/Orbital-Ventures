@@ -1,0 +1,287 @@
+{
+  "first_sat": {
+    "index": 0,
+    "id": "first_sat",
+    "package": "7aaf396d4c582e6705c19d6cd070105f0a8e379b0c67f38261e9db7389c32bf7",
+    "name": "First satellite · two stages",
+    "design": {
+      "stages": [
+        {
+          "prop": 95,
+          "count": 6,
+          "dia": 0,
+          "eng": "kerolox_mk1"
+        },
+        {
+          "prop": 14,
+          "count": 1,
+          "dia": 0,
+          "eng": "hyper_storable"
+        }
+      ],
+      "outside": null,
+      "livery": {
+        "body": "#d4dee4",
+        "accent": "#e0564f",
+        "nose": "auto",
+        "name": ""
+      }
+    },
+    "fm": {
+      "payload": 50,
+      "fairing": {
+        "mass": 4.000000000000001
+      },
+      "lid": "cover",
+      "dragK": 1,
+      "stages": [
+        {
+          "prop": 95000,
+          "dry": 19554.545454545456,
+          "thrustSL": 2462400,
+          "thrustVac": 2736000.0000000005,
+          "ispSL": 280.5,
+          "ispVac": 319,
+          "area": 9.073661015917063,
+          "side": 0,
+          "drop": null,
+          "solid": false
+        },
+        {
+          "prop": 14000,
+          "dry": 2359.090909090909,
+          "thrustSL": 102600.00000000001,
+          "thrustVac": 114000.00000000001,
+          "ispSL": 297,
+          "ispVac": 353.1,
+          "area": 3.105196095363431,
+          "side": 0,
+          "drop": null,
+          "solid": false
+        }
+      ],
+      "boosters": null
+    },
+    "body": {
+      "top": 29.26829,
+      "noseD": 1.98838,
+      "noseLen": 5.71659,
+      "load": {
+        "y": 26.40999,
+        "len": 5.71659
+      },
+      "hulls": [
+        {
+          "y0": 2.00371,
+          "H": 13.24034,
+          "D": 3.39896,
+          "foot": 1.20222,
+          "eng": 3960,
+          "swing": 0.12217,
+          "roll": true
+        },
+        {
+          "y0": 17.47207,
+          "H": 6.07963,
+          "D": 1.98838,
+          "foot": 17.0387,
+          "eng": 270,
+          "swing": 0.10472,
+          "roll": false
+        }
+      ],
+      "parts": [],
+      "hold": 574.84953,
+      "boosters": null
+    },
+    "launchMass": 130967.63636363638
+  },
+  "asymmetric": {
+    "index": 1,
+    "id": "asymmetric",
+    "package": "59427ce12e5c4cc848cbf8895733f9898b40395ce0ff7f124bcdc7d6b7faf578",
+    "name": "Asymmetric equipment test",
+    "design": {
+      "stages": [
+        {
+          "prop": 95,
+          "count": 6,
+          "dia": 0,
+          "eng": "kerolox_mk1"
+        },
+        {
+          "prop": 14,
+          "count": 1,
+          "dia": 0,
+          "eng": "hyper_storable"
+        }
+      ],
+      "outside": {
+        "parts": [
+          {
+            "uid": "external0",
+            "def": "tank_small",
+            "st": 0,
+            "a": 0,
+            "y": 0.5,
+            "n": 1,
+            "k": 1.5
+          },
+          {
+            "uid": "external1",
+            "def": "vernier",
+            "st": 0,
+            "a": 60,
+            "y": 0.5,
+            "n": 2,
+            "k": 1
+          },
+          {
+            "uid": "external2",
+            "def": "recorder",
+            "st": 1,
+            "a": 0,
+            "y": 0.5,
+            "n": 1,
+            "k": 0.8
+          }
+        ]
+      },
+      "livery": {
+        "body": "#d4dee4",
+        "accent": "#e0564f",
+        "nose": "auto",
+        "name": ""
+      }
+    },
+    "fm": {
+      "payload": 50,
+      "fairing": {
+        "mass": 4.000000000000001
+      },
+      "lid": "cover",
+      "dragK": 1,
+      "stages": [
+        {
+          "prop": 117530.02647430588,
+          "dry": 21218.258675236666,
+          "thrustSL": 2462400,
+          "thrustVac": 2736000.0000000005,
+          "ispSL": 280.5,
+          "ispVac": 319,
+          "area": 9.073661015917063,
+          "side": 5.3307758468512745,
+          "drop": null,
+          "solid": false
+        },
+        {
+          "prop": 14000,
+          "dry": 2359.8500115157613,
+          "thrustSL": 102600.00000000001,
+          "thrustVac": 114000.00000000001,
+          "ispSL": 297,
+          "ispVac": 353.1,
+          "area": 3.105196095363431,
+          "side": 0.04990513558754385,
+          "drop": null,
+          "solid": false
+        }
+      ],
+      "boosters": null
+    },
+    "body": {
+      "top": 29.26829,
+      "noseD": 1.98838,
+      "noseLen": 5.71659,
+      "load": {
+        "y": 26.40999,
+        "len": 5.71659
+      },
+      "hulls": [
+        {
+          "y0": 2.00371,
+          "H": 13.24034,
+          "D": 3.39896,
+          "foot": 1.20222,
+          "eng": 3960,
+          "swing": 0.12217,
+          "roll": true
+        },
+        {
+          "y0": 17.47207,
+          "H": 6.07963,
+          "D": 1.98838,
+          "foot": 17.0387,
+          "eng": 270,
+          "swing": 0.10472,
+          "roll": false
+        }
+      ],
+      "parts": [
+        {
+          "st": 0,
+          "y": 8.62388,
+          "a": 3.14159,
+          "r": 2.87212,
+          "kg": 1386.44256,
+          "fuel": 22530.02647,
+          "push": 0,
+          "jets": 0,
+          "spin": false,
+          "fin": 0,
+          "what": "side tank",
+          "mount": 440162.87483,
+          "tough": 0
+        },
+        {
+          "st": 0,
+          "y": 8.62388,
+          "a": 2.0944,
+          "r": 1.90342,
+          "kg": 138.63533,
+          "fuel": 0,
+          "push": 103976.49619,
+          "jets": 0,
+          "spin": false,
+          "fin": 0,
+          "what": "vernier engine",
+          "mount": 0,
+          "tough": 320000
+        },
+        {
+          "st": 0,
+          "y": 8.62388,
+          "a": -1.0472,
+          "r": 1.90342,
+          "kg": 138.63533,
+          "fuel": 0,
+          "push": 103976.49619,
+          "jets": 0,
+          "spin": false,
+          "fin": 0,
+          "what": "vernier engine",
+          "mount": 0,
+          "tough": 320000
+        },
+        {
+          "st": 1,
+          "y": 20.51188,
+          "a": 3.14159,
+          "r": 1.08963,
+          "kg": 0.7591,
+          "fuel": 0,
+          "push": 0,
+          "jets": 0,
+          "spin": false,
+          "fin": 0,
+          "what": "flight data recorder",
+          "mount": 0,
+          "tough": 320000
+        }
+      ],
+      "hold": 574.84953,
+      "boosters": null
+    },
+    "launchMass": 155162.1351610583
+  }
+}

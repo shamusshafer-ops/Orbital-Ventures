@@ -24,7 +24,7 @@ public partial class AscentRange : Node3D
     HSlider throttle=null!;
     ProgressBar fuel=null!,qbar=null!;
     CareerBridge? career;
-    Button careerButton=null!;
+    Button careerButton=null!,careerExit=null!;
     string careerPath="";
     bool paused=false,ready=false,changing=false;
     int selected=0,view=0;
@@ -48,8 +48,8 @@ public partial class AscentRange : Node3D
             if(args.Contains("--g4b-check")){AscentChecks.Run();GetTree().Quit();return;}
             wind=AscentChecks.Wind(AscentChecks.ReferenceData());BuildWorld();BuildUI();Reset(true);ready=true;
             if(args.Contains("--g6-ui-check")){
-                int j=Array.IndexOf(args,"--g6-ui-check");careerPath=args[j+1];LoadCareer(args[j+2]);VehiclePackage.Check(career!=null&&select.Disabled&&weather.Disabled&&stage.Disabled&&assist.Disabled&&!throttle.Editable,"G6 loaded controls");
-                sim.ToggleEngine();while(!career!.Complete)career.Tick(sim);Paint();UpdateData();VehiclePackage.Check(!careerButton.Disabled&&engine.Disabled,"G6 terminal export controls");career.Export(sim,args[j+3]);GD.Print("G6_UI PASS locked program, real assembly, terminal export");GetTree().Quit();return;
+                int j=Array.IndexOf(args,"--g6-ui-check");careerPath=args[j+1];LoadCareer(args[j+2]);VehiclePackage.Check(career!=null&&selected==career.VehicleIndex&&select.Disabled&&weather.Disabled&&stage.Disabled&&assist.Disabled&&!throttle.Editable,"G6 loaded controls");
+                sim.ToggleEngine();while(!career!.Complete)career.Tick(sim);Paint();UpdateData();VehiclePackage.Check(!careerButton.Disabled&&!careerExit.Disabled&&engine.Disabled,"G6 terminal export controls");career.Export(sim,args[j+3]);GD.Print("G6_UI PASS locked program, real assembly, terminal export");GetTree().Quit();return;
             }
             if(args.Contains("--g4b-ui-check")){CheckScene();GetTree().Quit();}
             if(args.Contains("--g5-launch-ui-check")||args.Contains("--g5b-handoff-check")){CheckOrbitScene();}
@@ -98,7 +98,7 @@ public partial class AscentRange : Node3D
         var canvas=new CanvasLayer();AddChild(canvas);var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};canvas.AddChild(root);root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var top=Panel();root.AddChild(top);top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);top.OffsetLeft=12;top.OffsetRight=-12;top.OffsetTop=10;
         var tc=new VBoxContainer();top.AddChild(tc);var title=new HBoxContainer();tc.AddChild(title);
-        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);}
+        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);careerExit=Btn("Next job",NextCareer);careerExit.Visible=false;title.AddChild(careerExit);}
         var tr=new HBoxContainer();tc.AddChild(tr);
         select=Opt("First satellite","Asymmetric test");select.ItemSelected+=i=>{selected=(int)i;Reset(true);};tr.AddChild(select);
         weather=Opt("Calm","Wind along track");weather.ItemSelected+=i=>Reset(false);tr.AddChild(weather);
@@ -123,11 +123,17 @@ public partial class AscentRange : Node3D
         flightMode=Label("",14,Cyan);bc.AddChild(flightMode);controls=Label("Left/right arrows: command pitch in manual mode   ·   E: engine   ·   S: separate   ·   F: release fairing   ·   Right drag/wheel: camera",14,Muted);bc.AddChild(controls);
     }
     void CareerDialog(){
-        if(career!=null){if(!career.Complete)return;var save=new FileDialog{FileMode=FileDialog.FileModeEnum.SaveFile,Access=FileDialog.AccessEnum.Filesystem,Title="Export disposable career result",CurrentFile="flight.ovresult"};save.Filters=new[]{"*.ovresult ; Career result"};AddChild(save);save.FileSelected+=p=>{try{career.Export(sim,p);careerButton.Text="Export again";}catch(Exception e){var error=new AcceptDialog{Title="Result not saved",DialogText=e.Message};AddChild(error);error.PopupCentered();}};save.PopupCenteredRatio(.65f);return;}
+        if(career!=null){if(!career.Complete)return;var save=new FileDialog{FileMode=FileDialog.FileModeEnum.SaveFile,Access=FileDialog.AccessEnum.Filesystem,Title="Export disposable career result",CurrentFile=career.V2?career.Hull+"-"+career.Program+".ovresult":"flight.ovresult"};save.Filters=new[]{"*.ovresult ; Career result"};AddChild(save);save.FileSelected+=p=>{try{career.Export(sim,p);careerButton.Text="Export again";}catch(Exception e){var error=new AcceptDialog{Title="Result not saved",DialogText=e.Message};AddChild(error);error.PopupCentered();}};save.PopupCenteredRatio(.65f);return;}
         var dialog=new FileDialog{FileMode=FileDialog.FileModeEnum.OpenFile,Access=FileDialog.AccessEnum.Filesystem,Title="Open disposable career job"};dialog.Filters=new[]{"*.ovjob ; Career job"};AddChild(dialog);dialog.FileSelected+=p=>{careerPath=p;var choices=new ConfirmationDialog{Title="Career job flight program",DialogText="Nominal orbital insertion or intentional upper-stage cutoff?",OkButtonText="Nominal"};choices.AddButton("Upper cutoff",true,"cutoff");AddChild(choices);choices.Confirmed+=()=>LoadCareer("nominal");choices.CustomAction+=a=>{if(a=="cutoff"){choices.Hide();LoadCareer("upper-cutoff");}};choices.PopupCentered();};dialog.PopupCenteredRatio(.65f);
     }
     void LoadCareer(string program){
-        try{career=new CareerBridge(careerPath,program);selected=0;select.Select(0);weather.Select(0);Reset(true);select.Disabled=weather.Disabled=true;foreach(var b in GetTree().GetNodesInGroup("career-block"))if(b is Button bn)bn.Disabled=true;careerButton.Text="Career job loaded";UpdateData();}catch(Exception e){career=null;var error=new AcceptDialog{Title="Job rejected",DialogText=e.Message};AddChild(error);error.PopupCentered();}
+        try{career=new CareerBridge(careerPath,program);selected=career.VehicleIndex;select.Select(selected);weather.Select(0);Reset(true);select.Disabled=weather.Disabled=true;foreach(var b in GetTree().GetNodesInGroup("career-block"))if(b is Button bn)bn.Disabled=true;careerButton.Text="Career job loaded";careerExit.Visible=true;UpdateData();}catch(Exception e){career=null;var error=new AcceptDialog{Title="Job rejected",DialogText=e.Message};AddChild(error);error.PopupCentered();}
+    }
+    void NextCareer(){
+        if(career==null||!career.Complete)return;
+        career=null;careerExit.Visible=false;careerButton.Disabled=false;careerButton.Text="Career job";
+        select.Disabled=weather.Disabled=false;foreach(var b in GetTree().GetNodesInGroup("career-block"))if(b is Button bn)bn.Disabled=false;
+        assist.Disabled=false;Reset(true);CareerDialog();
     }
     void ToggleAssist(){if(career!=null)return;sim.Auto=!sim.Auto;sim.AutoStage=sim.Auto;sim.ManualAngle=AscentModel.Wrap(sim.State.Angle-AscentModel.Angle(sim.State.P));UpdateData();}
     public override void _Process(double delta){
@@ -180,7 +186,7 @@ public partial class AscentRange : Node3D
         engine.Text=sim.EngineOn?"Cut engine [E]":"Ignite [E]";engine.Disabled=sim.Ended||sim.StageWait>0||sim.State.Fuel<=1e-6;
         pause.Text=paused?"Resume [Space]":"Pause [Space]";assist.Text=sim.Auto?"Program [A]":"Manual [A]";stage.Disabled=sim.Stage!=0||!sim.Lifted||t.Alt<150||sim.Ended;fairing.Disabled=!sim.Hood||!sim.Lifted||t.Alt<150||sim.Ended;
         throttle.Editable=s.MinThrottle.HasValue;flightMode.Text=(sim.Auto?(OrbitalTarget?"ORBIT PROGRAM · 200 km target · automatic cutoff and handoff":"PROGRAM · automatic pitch, staging and fairing release"):"MANUAL · pitch target "+(sim.ManualAngle/AscentModel.Deg).ToString("F1")+"° · stage/fairing on command")+(s.MinThrottle.HasValue?" · throttle available":" · fixed-thrust engine (on/off)");
-        if(career!=null){stage.Disabled=fairing.Disabled=assist.Disabled=true;throttle.Editable=false;engine.Disabled=sim.Time>0||career.Complete;careerButton.Disabled=!career.Complete;careerButton.Text=career.Complete?"Export result":"Job loaded";flightMode.Text="CAREER LAB · "+career.Program+" · "+(career.Complete?"flight ended; export result":"fixed program; ignite, pause and warp only");}
+        if(career!=null){stage.Disabled=fairing.Disabled=assist.Disabled=true;throttle.Editable=false;engine.Disabled=sim.Time>0||career.Complete;careerButton.Disabled=!career.Complete;careerButton.Text=career.Complete?"Export result":"Job loaded";careerExit.Disabled=!career.Complete;flightMode.Text="CAREER LAB · "+career.Hull+" · "+career.Design+" · "+career.Program+" · "+(career.Complete?"flight ended; export result":"fixed program; ignite, pause and warp only");}
     }
     void CheckOrbitScene(){
         VehiclePackage.Check(OrbitalTarget&&sim.OrbitalPilot!=null,"orbit launch mode");
