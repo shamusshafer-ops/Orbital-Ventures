@@ -34,6 +34,7 @@ public partial class AscentRange : Node3D
     public override void _Ready(){
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         var args=OS.GetCmdlineUserArgs();
+        if(args.Contains("--g7")||args.Contains("--g7-ui-check")||args.Contains("--g7-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7Range.tscn");return;}
         if(args.Contains("--g5b")||args.Contains("--g5b-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://RendezvousRange.tscn");return;}
         if(args.Contains("--g5-orbit")||args.Contains("--g5-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://OrbitalRange.tscn");return;}
         if(OrbitalTarget&&(args.Contains("--g4b")||args.Contains("--g4b-ui-check"))){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://AscentRange.tscn");return;}
@@ -48,7 +49,7 @@ public partial class AscentRange : Node3D
             if(args.Contains("--g4b-check")){AscentChecks.Run();GetTree().Quit();return;}
             wind=AscentChecks.Wind(AscentChecks.ReferenceData());BuildWorld();BuildUI();Reset(true);ready=true;
             if(args.Contains("--g6-ui-check")){
-                int j=Array.IndexOf(args,"--g6-ui-check");careerPath=args[j+1];LoadCareer(args[j+2]);VehiclePackage.Check(career!=null&&selected==career.VehicleIndex&&select.Disabled&&weather.Disabled&&stage.Disabled&&assist.Disabled&&!throttle.Editable,"G6 loaded controls");
+                int j=Array.IndexOf(args,"--g6-ui-check");careerPath=args[j+1];LoadCareer(args[j+2]);VehiclePackage.Check(career!=null&&selected==career.VehicleIndex&&select.Disabled&&weather.Disabled&&stage.Disabled&&assist.Disabled&&!throttle.Editable&&GetTree().GetNodesInGroup("career-block").OfType<Button>().All(b=>b.Disabled),"G6 loaded controls");
                 sim.ToggleEngine();while(!career!.Complete)career.Tick(sim);Paint();UpdateData();VehiclePackage.Check(!careerButton.Disabled&&!careerExit.Disabled&&engine.Disabled,"G6 terminal export controls");career.Export(sim,args[j+3]);GD.Print("G6_UI PASS locked program, real assembly, terminal export");GetTree().Quit();return;
             }
             if(args.Contains("--g4b-ui-check")){CheckScene();GetTree().Quit();}
@@ -98,7 +99,7 @@ public partial class AscentRange : Node3D
         var canvas=new CanvasLayer();AddChild(canvas);var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};canvas.AddChild(root);root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var top=Panel();root.AddChild(top);top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);top.OffsetLeft=12;top.OffsetRight=-12;top.OffsetTop=10;
         var tc=new VBoxContainer();top.AddChild(tc);var title=new HBoxContainer();tc.AddChild(title);
-        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);careerExit=Btn("Next job",NextCareer);careerExit.Visible=false;title.AddChild(careerExit);}
+        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);var g7=Btn("3D flight lab",()=>GetTree().ChangeSceneToFile("res://G7Range.tscn"));g7.AddToGroup("career-block");title.AddChild(g7);careerExit=Btn("Next job",NextCareer);careerExit.Visible=false;title.AddChild(careerExit);}
         var tr=new HBoxContainer();tc.AddChild(tr);
         select=Opt("First satellite","Asymmetric test");select.ItemSelected+=i=>{selected=(int)i;Reset(true);};tr.AddChild(select);
         weather=Opt("Calm","Wind along track");weather.ItemSelected+=i=>Reset(false);tr.AddChild(weather);
