@@ -1,5 +1,5 @@
 """Launch complex: raised pad and flame trench, launch mount, service tower, early gantry, fuel and water, lights."""
-import math
+import math, random
 from kit import M, model
 DECK = 12.0; RED, STEEL, CONC, DARK, WHITE, YEL = 0xb4452f, 0x8d989d, 0xc9c3b4, 0x34383a, 0xe9ecec, 0xe0b437
 
@@ -9,11 +9,32 @@ def pad_base():
     m = M(8); X0, X1, Z0, Z1, T0, T1, TN = -66, 66, -58, 58, -40, -16, -34; S = 28; y = DECK; brick = 0x5d5148; slope = 0xaba896; grass = 0x7d8a58
     top = lambda a, b, c, d, col=CONC: m.quad((a, y, d), (b, y, d), (b, y, c), (a, y, c), 'matte', col, 7)
     top(X0, T0, Z0, Z1); top(T1, X1, Z0, Z1); top(T0, T1, Z0, TN)
-    # trench: firebrick walls, dark floor, wedge deflector
-    m.quad((T0, 0, Z1+S), (T0, 0, TN), (T0, y, TN), (T0, y, Z1), 'matte', brick, 6); m.quad((T1, 0, TN), (T1, 0, Z1+S), (T1, y, Z1), (T1, y, TN), 'matte', brick, 6)
-    m.quad((T0, 0, TN), (T1, 0, TN), (T1, y, TN), (T0, y, TN), 'matte', brick, 6); m.quad((T0, .35, Z1+S+26), (T1, .35, Z1+S+26), (T1, .35, TN), (T0, .35, TN), 'matte', 0x3b3632, 7)
-    m.quad((T0+.2, .4, 16), (T1-.2, .4, 16), (T1-.2, 9, -7), (T0+.2, 9, -7), 'steel', 0x6b5f55, 5); m.quad((T1-.2, .4, -26), (T0+.2, .4, -26), (T0+.2, 9, -7), (T1-.2, 9, -7), 'steel', 0x6b5f55, 5)
-    for q in range(5): m.beam((T0+3+q*4.5, .6, 15.4), (T0+3+q*4.5, 9.1, -7), .5, 'steel', 0x80746a)
+    # trench: firebrick walls blackened by the fire, a curved flame bucket, water pipes along both edges
+    mix = lambda a, b, k: sum(int(round((a >> q & 255)*(1-k)+(b >> q & 255)*k)) << q for q in (16, 8, 0)); rnd = random.Random(4)
+    def soot(z, h): return max(0, min(1, (1.05-abs(z-10)/62)*(1-.32*h/y)+rnd.uniform(-.10, .10)))     # blackest where the jet lands
+    for k in range(20):                                                     # 6 m panels, each burnt as much as it deserves
+        a, b = TN+k*6, min(TN+(k+1)*6, Z1+S); lid = lambda z: y if z <= Z1 else y*(Z1+S-z)/S
+        if a >= Z1+S: break
+        for j in range(4):
+            f, g = j/4, (j+1)/4; c = mix(brick, 0x1b1816, soot((a+b)/2, y*f)*.9)
+            m.quad((T0, lid(b)*f, b), (T0, lid(a)*f, a), (T0, lid(a)*g, a), (T0, lid(b)*g, b), 'matte', c, 7); m.quad((T1, lid(a)*f, a), (T1, lid(b)*f, b), (T1, lid(b)*g, b), (T1, lid(a)*g, a), 'matte', c, 7)
+        for x, q in ((T0, .12), (T1, -.12)): m.beam((x+q*.3, .3, a), (x+q*.3, lid(a)-.1, a), .22, 'matte', 0x2a2522)
+    m.quad((T0, 0, TN), (T1, 0, TN), (T1, y, TN), (T0, y, TN), 'matte', mix(brick, 0x1b1816, .5), 6)
+    for k in range(25): a, b = TN+k*6, TN+(k+1)*6; [m.quad((T0+6*q, .35, min(b, Z1+S+26)), (T0+6*q+6, .35, min(b, Z1+S+26)), (T0+6*q+6, .35, a), (T0+6*q, .35, a), 'matte', mix(0x6a625a, 0x1d1a18, max(0, min(1, (.95-abs(a-22)/95)+rnd.uniform(-.12, .08)))), 7) for q in range(4)] if a < Z1+S+26 else None
+    for k in range(7):                                                      # the spillway beyond, stained and spreading
+        a, b = Z1+S+26+k*5, Z1+S+31+k*5; [m.quad((T0-k*.9+(24+k*1.8)*q/4, .3-.035*k, b), (T0-k*.9+(24+k*1.8)*(q+1)/4, .3-.035*k, b), (T0-k*.9+(24+k*1.8)*(q+1)/4, .3-.035*k, a), (T0-k*.9+(24+k*1.8)*q/4, .3-.035*k, a), 'matte', mix(0x8f8878, 0x3a3530, max(0, .7-k*.1+rnd.uniform(-.1, .1))), 9) for q in range(4)]
+    B = [(-9+29*t, .4+9.2*(1-t)**2.1) for t in [i/12 for i in range(13)]]   # flame bucket: steep under the engines, level where it lets the fire go
+    for i in range(12):
+        (z0, h0), (z1, h1) = B[i], B[i+1]
+        for q in range(4): x0, x1 = T0+.25+q*5.875, T0+.25+(q+1)*5.875; m.quad((x0, h1, z1), (x1, h1, z1), (x1, h0, z0), (x0, h0, z0), 'matte' if (i+q) % 5 else 'steel', mix(0x5a4f47, 0x191614, max(0, min(1, .55+.4*math.exp(-((i-5)/3.2)**2)+rnd.uniform(-.14, .08)))), 9)
+        if i % 3 == 0: m.beam((T0+.25, h0+.06, z0), (T1-.25, h0+.06, z0), .28, 'steel', 0x3a322d, .16)
+    m.quad((T1-.25, .4, -26), (T0+.25, .4, -26), (T0+.25, 9.6, -9), (T1-.25, 9.6, -9), 'matte', 0x4d443d, 5); m.tube([(T0+.2, 9.8, -9), (T1-.2, 9.8, -9)], .42, 'steel', 0x8b8f90, 8)
+    for q in range(8): m.cyl(T0+2+q*2.9, 9.7, -8.7, .16, .5, 'steel', 0x8b8f90, 6, cap=False)                              # water for the crest of the bucket
+    for x, q in ((T0, 1), (T1, -1)):                                        # a water main along each edge, with a nozzle every 5 m pointing in
+        m.tube([(x-q*3.1, y+.75, TN-3), (x-q*3.1, y+.75, Z1-5)], .42, 'paint', 0x3f77ad, 8)
+        for k in range(12):
+            z = TN+4+k*6.6
+            if z < Z1-6: m.tube([(x-q*3.1, y+.9, z), (x-q*2.2, y+1.5, z), (x-q*.5, y+1.2, z)], .17, 'steel', 0x9aa3a8, 6); m.box(x-q*3.1, y, z+2, .5, .5, 1.1, 'matte', DARK, res=99)
     # earth and concrete skirts
     m.quad((X0-S, 0, Z0-S), (X0-S, 0, Z1+S), (X0, y, Z1), (X0, y, Z0), 'matte', grass, 8); m.quad((X1+S, 0, Z1+S), (X1+S, 0, Z0-S), (X1, y, Z0), (X1, y, Z1), 'matte', grass, 8)
     m.quad((X0-S, 0, Z1+S), (T0, 0, Z1+S), (T0, y, Z1), (X0, y, Z1), 'matte', slope, 8); m.quad((T1, 0, Z1+S), (X1+S, 0, Z1+S), (X1, y, Z1), (T1, y, Z1), 'matte', slope, 8); m.quad((X1+S, 0, Z0-S), (X0-S, 0, Z0-S), (X0, y, Z0), (X1, y, Z0), 'matte', slope, 8)
@@ -31,6 +52,8 @@ def pad_base():
     m.text('OV', (20, y+.05, 36), (1, 0, 0), 20, 'matte', 0xe4e1d6, .06, (0, 0, -1))
     # equipment on the deck
     for x, z in ((-56, -46), (-56, 46), (58, 12)): m.box(x, y, z, 9, 4, 7, 'paint', WHITE, res=4); m.box(x, y+4, z, 9.6, .4, 7.6, 'matte', 0x6d7476, res=99); m.box(x+2, y, z+3.55, 2, 2.6, .1, 'matte', DARK, res=99); m.plant(x-1, y+4.4, z, 4, 3, 1.4)
+    for a in (45, 135, 225, 315):                                           # rainbirds: four great nozzles that drown the deck at ignition
+        c, n = math.cos(math.radians(a)), math.sin(math.radians(a)); px, pz = -28+c*21, n*21; m.cyl(px, y, pz, 1.0, .5, 'matte', CONC, 10); m.cyl(px, y+.5, pz, .5, 3.1, 'paint', 0x3f77ad, 10); m.tube([(px, y+3.5, pz), (px-c*.7, y+4.3, pz-n*.7), (px-c*2.3, y+4.5, pz-n*2.3)], .5, 'paint', 0x3f77ad, 8); m.cyl(px-c*2.3, y+4.05, pz-n*2.3, .8, .25, 'steel', 0x9aa3a8, 10)
     for z in (-20, 20, 34): m.cyl(-46, y, z, .5, 1.6, 'paint', 0xc23a2b, 8); m.sphere(-46, y+1.7, z, .55, 'paint', 0xc23a2b, 8, 5)
     for k in range(4): z = -30+k*4.4; m.cyl(56, y+.2, z, 1.5, 7, 'paint', WHITE, 12, cap=False); m.sphere(56, y+7.2, z, 1.5, 'paint', WHITE, 12, 4, .6, 0, 90)
     m.tube([(56, y+1, -34), (56, y+1, -12)], .3, 'steel', STEEL); [m.tube([(-116, 7.9, q), (-82, 7.9, q), (-67, y+.8, q), (-44, y+.8, q)], .35, 'paint', c, 8) for q, c in ((-1.8, 0x3f77ad), (-.6, WHITE), (.6, WHITE), (1.8, WHITE))]; [m.beam((x, 0, q*2.5), (x, 7.6, q*2.5), .5, 'steel', STEEL) for x in (-106, -95, -84) for q in (-1, 1)]; [m.beam((x, 7.3, -3), (x, 7.3, 3), .5, 'steel', STEEL) for x in (-106, -95, -84)]

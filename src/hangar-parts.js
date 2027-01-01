@@ -74,6 +74,8 @@ function rocketLines(b,P,x,y,z,r,h,solid=false){
     for(const q of [.19,.77]) b.cyl(.087*r,.07*r,metal,X,y+h*q,Z,10);
   }
 }
+/* The nozzles of an engine section as HANGAR_PART_DRAW.engine sets them: {r: of each, R: of their ring, n: in the ring, ph: where the first stands, mid}. */
+function hangarJets(t,U){ const n=t.kind==='solid'?1:t.count||1, mid=n>=5&&n%2===1, ring=mid?n-1:n; return {r:t.bell*U,R:n===1?0:(t.r1*.94-t.bell)*U,n:ring,ph:mid?Math.PI/4:0,mid:mid||n===1}; }
 function hangarBellAt(b,P,x,y,z,r,id='solid'){
   const solid=id==='solid', vac=/hydrolox|vac|hyper/.test(id), early=id==='a4', heavy=id==='f1_class';
   const H=solid?1.82:vac?2.38:early?1.55:1.98, throat=solid?.38:vac?.17:early?.46:.29;

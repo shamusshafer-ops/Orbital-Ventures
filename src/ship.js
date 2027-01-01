@@ -40,7 +40,7 @@ function shipPlan(S,kind){
   else if(S.load&&bodyOf(S.load.body)){ const B=bodyOf(S.load.body); if(!F){ r=Math.max(.5,B.wide*.8); put('eng_storable',.04,r*.5); mouth=.04-SHIP_ENGINES.storable[0]*r*.5; flame=SHIP_ENGINES.storable[1]*r*.5; put('work_1',y,r,.7); y+=.7; } parts.push(['load',y,1,1]); y+=B.topY; wide=Math.max(F?wide:0,B.wide); }
   else if(S.lander&&S.lander.bot&&F) parts.push(['plate',y,r,.08]);
   else { if(F) y+=.02; put('pod',y); parts.push(['wings',y+.9,1.05,1.05]); parts.push(['jets',y+1.9,1.05,.7]); if(mouth==null){ put('eng_storable',.04,.5); mouth=-.9; flame=.39; } y+=2.66; put('port',y+.24); y+=.24; }
-  const mid=(y+mouth)/2, low=parts.find(p=>/^dome_/.test(p[0])), neck_=parts.find(p=>p[0]==='plate'), wing=parts.filter(p=>p[0]==='wings').map(p=>[p[1]-mid,p[2]+3.16*p[3],.36*p[3]]); for(const p of parts) p[1]-=mid; const plan={parts,top:y-mid,foot:mouth-mid,wide,mouth:mouth-mid,flame,len:y-mouth,wings:wing,look:S,base:-mid+(low?low[1]+mid:0),r0:low?low[2]:cr*.97,neck:neck_?neck_[2]:null}; if(_shipPlans.size>80) _shipPlans.clear(); _shipPlans.set(key,plan); return plan;
+  const mid=(y+mouth)/2, low=parts.find(p=>/^dome_/.test(p[0])), neck_=parts.find(p=>p[0]==='plate'), wing=parts.filter(p=>p[0]==='wings').map(p=>[p[1]-mid,p[2]+3.16*p[3],.36*p[3]]); for(const p of parts) p[1]-=mid; const plan={parts,top:y-mid,foot:mouth-mid,wide,mouth:mouth-mid,flame,burns:eng,len:y-mouth,wings:wing,look:S,base:-mid+(low?low[1]+mid:0),r0:low?low[2]:cr*.97,neck:neck_?neck_[2]:null}; if(_shipPlans.size>80) _shipPlans.clear(); _shipPlans.set(key,plan); return plan;
 }
 
 /* --- a station of your own --- */
@@ -74,7 +74,7 @@ function shipMesh(S,kind){
     else { const o=add(shipGeo(id),mats,0,y); o.scale.set(w,h,w); if(over) o.rotation.x=Math.PI; }
     if(info) for(const o of G.children.slice(first)) if(!o.userData.info) o.userData.info=info;
   }
-  G.userData={nozzle:p.mouth,flame:p.flame,size:p.len,top:p.top}; return G;
+  G.userData={nozzle:p.mouth,flame:p.flame,burns:p.burns,size:p.len,top:p.top}; return G;
 }
 /* The lander on the nose, door to door; a robot lander stands on the stage that carries it. */
 function shipCarry(G,S,half){

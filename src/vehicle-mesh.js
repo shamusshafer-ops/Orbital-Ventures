@@ -47,6 +47,7 @@ function cape3dVehicleMesh(source){
         if(M){ M.tail.position.y=y; top.at.add(M.tail); const G=new THREE.Group(), halves=M.halves.map((h,i)=>{ const o=new THREE.Group(); o.name='cape3d_fairing_half_'+i; o.userData.info='ship:cover'; h.scale.setScalar(U); o.add(h); G.add(o); return o; }); G.name='cape3d_fairing'; G.position.y=y*U; top.group.add(G); fair={type:v.fairing||'standard',group:G,halves,height:(M.up+room)*U,radius:c.r*U,gone:false,debris:[]}; } }
       continue; }
     if(cut){ k=Math.min(k+1,n-1); cut=false; } const s=stages[k]; draw(t,s); if(t.kind==='ring'){ cut=true; continue; } /* the ring stays with the stage it was fixed to */
+    if(t.bell&&(t.kind==='engine'||t.kind==='solid')&&!(s.jets&&s.jets.y<=t.y)) s.jets=Object.assign({y:t.y},hangarJets(t,U)); /* where its flames start: plume.js */
     s.baseY=Math.min(s.baseY,t.y*U); s.topY=Math.max(s.topY,(t.y+t.h)*U); s.radius=Math.max(s.radius,Math.max(t.r0,t.r1)*U);
   }
   stages.forEach((s,i)=>{ if(!Number.isFinite(s.baseY)) s.baseY=s.topY=i?stages[i-1].topY:0; delete s.paint; });

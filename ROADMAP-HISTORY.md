@@ -9631,3 +9631,15 @@ Also: fuel counts as lying in the base while afloat; a place may cost up to 2,60
 Picture and flight compared in Chrome at six places: at most 5 cm apart. Drawing takes about 8 to 12% longer over a sea in software; not measured on a real graphics card. The mirror image shows a little of the lander's inside. *Simplified:* no wind, current or tide, so a lander stays where it came down; no rain.
 
 Found, not mended: a crew can hardly come back from Titan at all, from land or sea (Parked ideas).
+
+### 2027-01-01: OV-G6, flames, smoke and the flame trench
+
+`src/plume.js`; nothing saved, nothing a flight reads. The old flame was a stack of soft sprites and a tube, one for a whole cluster, added to the picture, so it turned pink before a bright sky; in space it was three cones; on the pad nothing left the trench.
+
+Now a flame is a volume the picture steps through (20, 30 or 44 steps by Graphics setting). Seven propellants: kerosene and solids are thick and hide what is behind them, hydrogen, methane and storables are clear with shock cells. It opens from about 1 degree at sea level to 33 in space. On other worlds the air decides: a wide pale bell on the Moon, half open on Mars, narrow with cells on Titan and Venus. Flames in space are drawn stronger than they would be. Near the ground it spreads.
+
+The trench was modelled again in Blender: a curved flame bucket, brick burnt darker near the fire, water mains with nozzles, four rainbirds, a stained spillway. Fire runs along it and steam pours out of its mouth; once the rocket has left the hole the blast goes over the deck. The fire lights the pad, tower and smoke without a real light. The trail is laid finely from the end of the flame.
+
+Checked in Chrome: launches with kerosene, solids, hydrogen and methane, one at night from countdown to climb; engines in space; the last metres on five worlds; the Moon's own landing screen. Drawing takes about 12% longer at the pad in software. Not checked: a real graphics card, Firefox, the orbit screen by eye. Graphics on Low keeps the old sprites for launches.
+
+**Second pass, after the owner's try and six photos of his (2027-01-01).** He saw flames wider than their nozzle, flames that snaked, a rough trail, too much fire and too little smoke in the trench. The jet now leaves as wide as the nozzle, is squeezed by thick air, is white for its first half and, for kerosene, ends in a see-through violet. The snaking was mostly not the flame: the older heat shimmer was drawn after it and bent it; it is now drawn before. Smoke is no longer round puffs (they looked like golf balls) but two volumes, one for the pad and one for the trail, with lumps cut into them and real shadow inside. Less fire in the trench. Full run: 322 of 323 suites. Seen live in Chrome with kerosene and solids, still pictures for the rest. Not checked: a real graphics card, Firefox, drawing speed on the owner's machine, smoke at night. The owner then found the trail hollow from above: it was the skin of a tube. It is now a solid column of closed pieces, looked at from above, below and the side.

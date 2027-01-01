@@ -58,10 +58,11 @@ function cape3dMergeKitParts(parts){
 /* Weathering in world space: broad tone changes, fine grain that fades with distance, rain streaks on walls. */
 function capeKitWeather(material,amount,lit){
   material.onBeforeCompile=sh=>{ /* strength and window glow are uniforms, so all kit surfaces share one GPU program */
-    sh.uniforms.uKitWear={value:amount}; sh.uniforms.uKitLit={value:lit?1:0};
+    Object.assign(sh.uniforms,plumeFire()); sh.uniforms.uKitWear={value:amount}; sh.uniforms.uKitLit={value:lit?1:0};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vKitP; varying vec3 vKitN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvKitP=(modelMatrix*vec4(transformed,1.)).xyz; vKitN=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vKitP; varying vec3 vKitN; uniform float uKitWear; uniform float uKitLit;
+      varying vec3 vKitP; varying vec3 vKitN; uniform float uKitWear; uniform float uKitLit; uniform vec4 uFireA,uFireB; uniform vec3 uFireC;
+      float kitFire(vec4 f){ vec3 d=f.xyz-vKitP; float l=length(d), r=abs(f.w); return f.w>0.?(.18+.82*max(dot(vKitN,d/max(l,.1)),0.))/(1.+l*l/(r*r)):0.; }
       float kitH(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
       float kitNoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(kitH(i),kitH(i+vec2(1,0)),f.x),mix(kitH(i+vec2(0,1)),kitH(i+vec2(1,1)),f.x),f.y); }`)
      .replace('#include <color_fragment>',`#include <color_fragment>
@@ -69,7 +70,7 @@ function capeKitWeather(material,amount,lit){
         float px=max(length(fwidth(uv)),1e-4), broad=kitNoise(uv*.07)*.6+kitNoise(uv*.23)*.4, grain=(kitNoise(uv*1.9)-.5)*clamp(1.-px*1.2,0.,1.)+(kitNoise(uv*7.)-.5)*clamp(1.-px*5.,0.,1.);
         float streak=(1.-flatness)*smoothstep(.55,.95,kitNoise(vec2(uv.x*1.1,uv.y*.035)))*clamp(1.-px*.7,0.,1.);
         diffuseColor.rgb*=1.+uKitWear*((broad-.5)*1.5+grain*.8-streak*.9); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(uKitLit>.5) totalEmissiveRadiance*=.35+.95*kitH(floor(vKitP.xz*.23)+floor(vKitP.y*.24)*7.);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(uKitLit>.5) totalEmissiveRadiance*=.35+.95*kitH(floor(vKitP.xz*.23)+floor(vKitP.y*.24)*7.);\n totalEmissiveRadiance+=diffuseColor.rgb*uFireC*(kitFire(uFireA)+kitFire(uFireB)); /* the fire of a launch */');
   };
   material.customProgramCacheKey=()=>'ov-kit'; return material;
 }
