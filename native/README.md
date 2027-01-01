@@ -1,0 +1,77 @@
+# Orbital Ventures · Lunar landing reference
+
+**1 January 2027 · G1 recorded. G0 awaits the Windows desktop check.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). Stop here for review before G2 playback.
+
+Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic reads a bundled comparison and uses its own log directory. It has no campaign, save importer, asset generator or network integration.
+
+## Try the Windows diagnostic
+
+1. Extract the entire Windows x64 ZIP to a fresh directory. Keep the executable, PCK and data folder together. This is an unsigned development build.
+2. Run `LunarReference.exe` offline. Look for three rows and **Jolt startup check passed** at the bottom. The Jolt test drops a separate sphere under gravity. The landing figures come from the HTML game.
+3. Toggle the terrain with Space or the buttons. L1 tilt should change between 11.7° and 9.6°. Press Esc to exit.
+
+For a headless Windows result, run this in PowerShell from the extracted directory. Expect exit code 0. Logs are under `%APPDATA%\OrbitalVentures-Study-G01\logs`.
+
+```powershell
+(Start-Process .\LunarReference.exe -ArgumentList '--headless','--','--smoke-test' -Wait -PassThru).ExitCode
+```
+
+**Still open.** Confirm startup, controls and readability on the owner's PC. Record the Windows version, CPU, GPU, driver, RAM and graphics settings. Capture the offline browser baseline before changing flight physics, with the same terrain, view and frame cap planned for G2. Check 1366 × 768 and 1920 × 1080, cold startup and three 90-second trials after warm-up. Record median and p95 frame times, worst hitch, peak RAM and VRAM. Compare 30 and 60 fps caps. A diagnostic screen cannot establish how a rendered descent performs.
+
+## What the browser did
+
+The stock lander used the standard engine, 500 kg fuel, zero throttle, upright at 0.70° N, 23.50° E, 3 m above local ground with 0.5 m/s downward speed relative to the surface. The measured Moon map gives these results at both revisions.
+
+| Case | Gear | Result | Contact | Speed | Final tilt | Slide |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| L1 | Extended | Soft, legs held | 1.48 s | 2.91 m/s | 11.7° | 1.1 m |
+| L2 | Retracted | Hard, legs folded | 1.66 s | 3.20 m/s | 16.0° | 0.1 m |
+| L3 | Jammed halfway | Hard, legs unlocked and gave way | 1.66 s | 3.20 m/s | 15.4° | 0.2 m |
+
+L3 leg breaks first appear at 1.81 s and 1.91 s. Event times are the first completed calls showing the change. Each trace records the initial state and every subsequent call, with 0.02 s approach calls, 0.05 s contact calls, actual elapsed durations and a 0.005 s contact substep. The patch is 49 × 49 height samples 0.30 m apart centered on the contact frame, with east along columns and north along rows. Each trace includes the craft, epoch, surface velocity, input, event list and outcome.
+
+The original joint harness also runs without the map. On that fallback surface the grades stay the same, but L1 touches at 1.52 s and tilts 9.6°. Keep terrain modes separate in later comparisons.
+
+## Evidence
+
+| HTML source | Build bytes | Records |
+| --- | ---: | --- |
+| [Planning reference](https://github.com/shamusshafer-ops/Orbital-Ventures/tree/b26d556cf59dd2d3e204f05d347694237e411afd) | 176,887,051 | [b26d556](evidence/b26d556/) |
+| [Main at kickoff](https://github.com/shamusshafer-ops/Orbital-Ventures/tree/18016c8d0e6d2724a927f78b3f1f420989c7c5b9) | 176,915,707 | [18016c8](evidence/18016c8/) |
+
+Both use save format 141. Recording schema 1 is private to this test. The manifest pins the source revision and SHA-256 of the generated HTML, Moon map, scenario and uncompressed traces. The two generated games remain in separate build directories outside the patch.
+
+- Node 24.24.0 on Linux x64 built and syntax-checked both games. All 12 pairs of clean-process runs matched byte for byte (24 drops). Between revisions only the initial shape metadata changed. The newer source added boulders and footprints. No boulders occurred in this patch, so rock collisions remain untested.
+- Firefox 153.0 opened both offline builds in fresh headless contexts at 1366 × 768. All six mapped runs agreed with Node on event sequence, times, grades, speed, tilt and slide. No startup errors or campaign saves were observed.
+- Godot 4.8 stable .NET (6b1d9928d), matching 4.8 .NET export templates, .NET SDK 10.0.405, GL Compatibility and Jolt. C# compiled cleanly. Both x64 release exports built. The Linux release passed headless, including a run loading the Windows PCK. The exported Range.dll files matched byte for byte. The Windows archive passed the PE architecture, bundled data, runtime file and ZIP integrity checks. The Windows executable and graphical display still need testing.
+- On a disposable copy, changing L1 to hard failed the Node verifier and the native smoke test. Restoring the original data produced `LUNAR_REFERENCE cases=6 Jolt gravity probe=PASS platform=Linux`.
+
+## Reproduce
+
+From the experiment root, run `node native/reference/verify.cjs` to check the saved evidence offline. This needs only Node. To recapture, use fresh detached worktrees and unused output paths. The Firefox step requires Python with Playwright and its Firefox binary installed.
+
+```sh
+git worktree add --detach ../ov-plan b26d556cf59dd2d3e204f05d347694237e411afd
+git worktree add --detach ../ov-start 18016c8d0e6d2724a927f78b3f1f420989c7c5b9
+for rev in plan start
+do
+  (cd "../ov-$rev" && node build.js && node --check build/game.js &&
+    node tests/run-gate0-evidence.js --jobs 4 --output "../$rev-gate0.json")
+  node native/reference/capture.cjs "../ov-$rev" "../$rev-drops"
+  python native/reference/firefox.py "../ov-$rev" "../$rev-drops"
+done
+node native/reference/compare.cjs ../plan-drops ../start-drops ../comparison.ovdata
+```
+
+Inspect the full gate reports separately. The comparison exits nonzero on trace differences outside initial shape data. Review any shape changes before using a new recording. Keep the pinned evidence intact.
+
+For the .NET editor build, use the versions above with the editor executable available as `godot`. Run from the experiment root.
+
+```sh
+cd native/godot
+dotnet build Range.csproj
+godot --headless --editor --import --path .
+godot --headless --path . -- --smoke-test
+mkdir -p ../artifacts/windows
+godot --headless --path . --export-release "Windows Desktop" "$PWD/../artifacts/windows/LunarReference.exe"
+```

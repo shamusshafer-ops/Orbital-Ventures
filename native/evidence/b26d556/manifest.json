@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "revision": "b26d556cf59dd2d3e204f05d347694237e411afd",
+  "node": "v24.24.0",
+  "htmlSha256": "e35d9c3a7ba209931de71624778a86f07259af570243b0b45dd298091108d59d",
+  "moonSha256": "4fb04013ed5fd641d752762c0d78d0b9169518c1fb3508c254324373874074bc",
+  "scenarioSha256": "6ebcedd866621c469cc1389eecc285205a6c05bde864912e9ce9e3abaf0162ed",
+  "cases": [
+    {
+      "id": "L1",
+      "mode": "map",
+      "name": "map-L1.json",
+      "sha256": "ccae0c856f781dfdc7bbc311ca68b188f1091eeb1d71d575df3c3830ea32ce75",
+      "runs": 2,
+      "steps": 164,
+      "contact": 1.4800000000000009,
+      "end": 5.949999999999906,
+      "terrain": -1941.7299585892765,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "settled"
+      ],
+      "grade": "soft",
+      "why": "",
+      "speed": 2.91,
+      "tilt": 11.7,
+      "slid": 1.1
+    },
+    {
+      "id": "L2",
+      "mode": "map",
+      "name": "map-L2.json",
+      "sha256": "e5d9a9db0d2a4b74b13da0132b7636c07d5b14a582d73dec3685dd8978dbf1dc",
+      "runs": 2,
+      "steps": 266,
+      "contact": 1.660000000000001,
+      "end": 10.805000000000303,
+      "terrain": -1941.7299585892765,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "settled"
+      ],
+      "grade": "hard",
+      "why": "its legs were not out",
+      "speed": 3.2,
+      "tilt": 16,
+      "slid": 0.1
+    },
+    {
+      "id": "L3",
+      "mode": "map",
+      "name": "map-L3.json",
+      "sha256": "ce724658fe8f8dc9c66aae749f3006ce9be586d05debb4f1e576b2c8b61589dd",
+      "runs": 2,
+      "steps": 281,
+      "contact": 1.660000000000001,
+      "end": 11.55500000000042,
+      "terrain": -1941.7299585892765,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "leg-broken",
+        "leg-broken",
+        "settled"
+      ],
+      "grade": "hard",
+      "why": "its legs were not locked, and gave way",
+      "speed": 3.2,
+      "tilt": 15.4,
+      "slid": 0.2
+    },
+    {
+      "id": "L1",
+      "mode": "fallback",
+      "name": "fallback-L1.json",
+      "sha256": "ccd95c738551eadb75dbd15cd5492d8a659fbce82e13b610001fa39ff0d69352",
+      "runs": 2,
+      "steps": 149,
+      "contact": 1.520000000000001,
+      "end": 5.154999999999924,
+      "terrain": 14.265318547449773,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "settled"
+      ],
+      "grade": "soft",
+      "why": "",
+      "speed": 2.97,
+      "tilt": 9.6,
+      "slid": 0.9
+    },
+    {
+      "id": "L2",
+      "mode": "fallback",
+      "name": "fallback-L2.json",
+      "sha256": "a89e872603fd2d0f7fbd5065ca530656b54a4b858a3c78a0ad2c51761ad39788",
+      "runs": 2,
+      "steps": 259,
+      "contact": 1.660000000000001,
+      "end": 10.430000000000245,
+      "terrain": 14.265318547449773,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "settled"
+      ],
+      "grade": "hard",
+      "why": "its legs were not out",
+      "speed": 3.2,
+      "tilt": 14.2,
+      "slid": 0.1
+    },
+    {
+      "id": "L3",
+      "mode": "fallback",
+      "name": "fallback-L3.json",
+      "sha256": "6bcb3ee0b162a64a45337802344a8cd5c7d75398de04a21cbe403373c58c0867",
+      "runs": 2,
+      "steps": 303,
+      "contact": 1.660000000000001,
+      "end": 12.645000000000591,
+      "terrain": 14.265318547449773,
+      "rocks": 0,
+      "sequence": [
+        "release",
+        "contact",
+        "leg-broken",
+        "leg-broken",
+        "settled"
+      ],
+      "grade": "hard",
+      "why": "its legs were not locked, and gave way",
+      "speed": 3.2,
+      "tilt": 17.2,
+      "slid": 0.2
+    }
+  ],
+  "saveVersion": 141
+}

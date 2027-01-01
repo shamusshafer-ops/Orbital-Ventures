@@ -1,0 +1,165 @@
+{
+  "firefox": "153.0",
+  "revision": "18016c8d0e6d2724a927f78b3f1f420989c7c5b9",
+  "offline": true,
+  "cases": [
+    {
+      "id": "L1",
+      "outcome": {
+        "grade": "soft",
+        "why": "",
+        "v": 2.91,
+        "h": 0,
+        "tilt": 11.7,
+        "slid": 1.1,
+        "at": {
+          "lat": 0.7000346343506061,
+          "lon": 23.50002611285528
+        },
+        "high": -1941.93,
+        "rest": [
+          [
+            0.9981,
+            0.0121,
+            -0.0611
+          ],
+          [
+            0.0577,
+            0.1936,
+            0.9794
+          ]
+        ]
+      },
+      "events": [
+        {
+          "kind": "release",
+          "step": 0,
+          "elapsed": 0
+        },
+        {
+          "kind": "contact",
+          "step": 74,
+          "elapsed": 1.4800000000000009
+        },
+        {
+          "kind": "settled",
+          "step": 164,
+          "elapsed": 5.949999999999906,
+          "grade": "soft",
+          "reason": ""
+        }
+      ],
+      "terrain": -1941.7299585892765
+    },
+    {
+      "id": "L2",
+      "outcome": {
+        "grade": "hard",
+        "why": "its legs were not out",
+        "fold": 1,
+        "v": 3.2,
+        "h": 0,
+        "tilt": 16,
+        "slid": 0.1,
+        "at": {
+          "lat": 0.6999994677162615,
+          "lon": 23.50002370978847
+        },
+        "high": -1942.27,
+        "rest": [
+          [
+            0.9999,
+            0.0042,
+            0.0144
+          ],
+          [
+            -0.015,
+            0.2756,
+            0.9612
+          ]
+        ]
+      },
+      "events": [
+        {
+          "kind": "release",
+          "step": 0,
+          "elapsed": 0
+        },
+        {
+          "kind": "contact",
+          "step": 83,
+          "elapsed": 1.660000000000001
+        },
+        {
+          "kind": "settled",
+          "step": 266,
+          "elapsed": 10.805000000000303,
+          "grade": "hard",
+          "reason": "its legs were not out"
+        }
+      ],
+      "terrain": -1941.7299585892765
+    },
+    {
+      "id": "L3",
+      "outcome": {
+        "grade": "hard",
+        "why": "its legs were not locked, and gave way",
+        "fold": 0.5,
+        "v": 3.2,
+        "h": 0,
+        "tilt": 15.4,
+        "slid": 0.2,
+        "at": {
+          "lat": 0.7000067191175141,
+          "lon": 23.500026205377946
+        },
+        "high": -1942.27,
+        "rest": [
+          [
+            0.9844,
+            -0.0226,
+            0.1742
+          ],
+          [
+            -0.1752,
+            -0.199,
+            0.9642
+          ]
+        ]
+      },
+      "events": [
+        {
+          "kind": "release",
+          "step": 0,
+          "elapsed": 0
+        },
+        {
+          "kind": "contact",
+          "step": 83,
+          "elapsed": 1.660000000000001
+        },
+        {
+          "kind": "leg-broken",
+          "step": 86,
+          "elapsed": 1.8099999999999978,
+          "foot": 1
+        },
+        {
+          "kind": "leg-broken",
+          "step": 88,
+          "elapsed": 1.9099999999999957,
+          "foot": 2
+        },
+        {
+          "kind": "settled",
+          "step": 281,
+          "elapsed": 11.55500000000042,
+          "grade": "hard",
+          "reason": "its legs were not locked, and gave way"
+        }
+      ],
+      "terrain": -1941.7299585892765
+    }
+  ]
+}
