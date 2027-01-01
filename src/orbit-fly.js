@@ -17,7 +17,7 @@ function ocAt(s,dt){
 function ocFrame(s){ const f=ocUnit(s.v), n=ocUnit(ocCross(s.p,s.v)); return {forward:f,back:ocTimes(f,-1),north:n,south:ocTimes(n,-1),out:ocCross(f,n),in:ocCross(n,f)}; }
 /* What an orbit is, in km, seconds, degrees and m/s. */
 function ocFigures(s){
-  const k=ocWay(s); if(!k) return null; const c=k.c, lap=c.period, spot=nu=>{ let t=c.time(nu); while(t<0) t+=lap; while(t>=lap) t-=lap; return t; }, reach=c.peri<FM_RE+OC_AIR*1000&&k.r>FM_RE+OC_AIR*1000?c.time(c.reach(FM_RE+OC_AIR*1000)):null;
+  const k=ocWay(s); if(!k) return null; const c=k.c, lap=c.period, spot=nu=>{ let t=c.time(nu); while(t<0) t+=lap; while(t>=lap) t-=lap; return t; }, reach=airIn(s); /* air.js */
   return {apo:(c.apo-FM_RE)/1000,peri:(c.peri-FM_RE)/1000,toApo:spot(Math.PI),toPeri:spot(0),lap,tilt:Math.acos(Math.max(-1,Math.min(1,k.n[2])))*180/Math.PI,height:(k.r-FM_RE)/1000,speed:ocLen(s.v),climb:k.vr,falls:reach};
 }
 const ocBand=f=>{ const h=(f.apo+f.peri)/2; return h<2000?'low':h<14000?'medium':h<28000?'high':'geosynchronous'; };
@@ -39,8 +39,7 @@ const ocThings=me=>orbitAssetList().filter(a=>a.id!==me&&a.bodyId==='earth').map
 function ocTogether(a,b){ if(!b.path) b.path=plainRecord(ocPathOf(b)); a.path=plainRecord(b.path); a.orbit=Object.assign({},b.orbit); }
 
 /* A craft whose orbit dips into the air comes down, whether anyone is watching or not. What it is joined to comes with it. */
-function ocFall(a){ const b=a.dockedTo; if(b) undockOrbitAssets(a.id); const r=returnOrbitAsset(a.id); if(b) returnOrbitAsset(b); return r; }
-function ocDay(){ const now=ocNow(); for(const a of orbitAssetList().slice()){ if(!a.path||a.bodyId!=='earth'||a.status==='reserved'||!orbitAssetById(a.id)||(_orb&&_orb.id===a.id)) continue; const F=ocFigures(a.path); if(F&&F.falls!=null&&now>=a.path.t+F.falls){ log('note',`${a.name}: its orbit dipped into the air, and it came down.`); ocFall(a); } } }
+function ocDay(){ /* air.js flies what nobody watches */ const now=ocNow(); for(const a of orbitAssetList().slice()){ if(!a.path||a.bodyId!=='earth'||a.status==='reserved'||!orbitAssetById(a.id)||(_orb&&_orb.id===a.id)) continue; airSettle(a,now); } }
 
 /* --- the tanks --- */
 const ocDry=a=>a.resources.dry||OC_DRY[a.kind]||1, ocVe=a=>a.resources.ve||OC_VE, ocFuelDv=a=>ocVe(a)*Math.log(1+Math.max(0,a.resources.fuel)/ocDry(a)), ocLeft=a=>a?Math.max(0,a.resources.rendezvousDv)+ocFuelDv(a):0;
@@ -89,9 +88,9 @@ let _orb=null; // the craft on the screen: {id, s, t, point, nose, burn, gentle,
 const ORB_SPEEDS=[1,10,100,1000,10000];
 const orbCraft=()=>_orb&&orbitAssetById(_orb.id);
 const orbCanFly=a=>!!a&&a.kind!=='satellite'&&a.status==='free'&&a.bodyId==='earth';
-function orbStart(id){ const a=orbitAssetById(id); if(!a||a.bodyId!=='earth') return null; const t=ocNow(), path=ocPathOf(a); _orb={id,s:ocAt(path,t-path.t),t,point:'forward',nose:null,burn:false,gentle:false,speed:0,plan:null,target:null,watch:!orbCanFly(a),spent:0,say:''}; _orb.nose=ocFrame(_orb.s).forward; return _orb; }
+function orbStart(id){ const a=orbitAssetById(id); if(!a||a.bodyId!=='earth') return null; const t=ocNow(), path=ocPathOf(a); _orb={id,s:ocAt(path,t-path.t),t,point:'forward',nose:null,burn:false,gentle:false,speed:0,plan:null,target:null,watch:!orbCanFly(a),spent:0,say:''}; _orb.nose=ocFrame(_orb.s).forward; airResume(_orb,a); return _orb; }
 /* Write down where it is. */
-function orbKeep(){ const O=_orb, a=orbCraft(); if(!O||!a) return false; state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); if(!O.moved) return true; const F=ocFigures(O.s); a.path={t:O.t,p:O.s.p.slice(),v:O.s.v.slice()}; if(F) a.orbit={band:ocBand(F),inclination:Math.round(F.tilt*100)/100}; a.resources.rendezvousDv=round2(a.resources.rendezvousDv); if(a.dockedTo){ const b=orbitAssetById(a.dockedTo); if(b) ocTogether(b,a); } return true; }
+function orbKeep(){ const O=_orb, a=orbCraft(); if(!O||!a) return false; state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); if(!O.moved) return true; if(O.fall){ airKeep(O,a); return true; } const F=ocFigures(O.s); a.path={t:O.t,p:O.s.p.slice(),v:O.s.v.slice()}; if(F) a.orbit={band:ocBand(F),inclination:Math.round(F.tilt*100)/100}; a.resources.rendezvousDv=round2(a.resources.rendezvousDv); if(a.dockedTo){ const b=orbitAssetById(a.dockedTo); if(b) ocTogether(b,a); } return true; }
 /* One push: half the time free, then the change of speed, then the other half. */
 function orbPush(O,dir,sec,push){ const a=orbCraft(), dv=Math.min(push*sec,ocLeft(a)); if(!(dv>0)){ O.burn=false; return 0; } const x=ocAt(O.s,sec/2), was=O.s; x.v=ocMix(x.v,dir,dv); const F=ocFigures(x); if(!F||F.apo>OC_FAR){ O.burn=false; O.say='Any faster and it leaves the Earth.'; O.s=ocAt(was,sec); return 0; } O.s=ocAt(x,sec/2); ocSpend(a,dv); O.spent+=dv; O.moved=true; return dv; }
 /* Turn the nose toward a direction. True when it is there. */
@@ -119,8 +118,9 @@ function orbWants(O,j){
 function orbBurned(O,j){ if(j.kind==='shape') j.dv=null; else if(j.kind==='close'){ if(j.leg===1) j.leg=2; else { j.to=0; j.leg=0; } } else j.did=true; j.lit=false; }
 /* Fly `sec` seconds. By hand the engine pushes where the nose points; the autopilot turns first, and goes gently for the last of it. */
 function orbFly(sec){
-  const O=_orb; if(!O) return; if(O.dock) return orbDockFly(sec); /* OV-P4d-2 */ if(O.walk) return walkFly(sec); /* OV-P4d-3 */ if(O.pump) pumpFly(O,sec); /* OV-X2c */ let left=sec, n=0;
+  const O=_orb; if(!O||O.down) return; if(O.fall){ sec=airFly(O,sec); if(O.down||!(sec>0)) return; } if(O.dock) return orbDockFly(sec); /* OV-P4d-2 */ if(O.walk) return walkFly(sec); /* OV-P4d-3 */ if(O.pump) pumpFly(O,sec); /* OV-X2c */ let left=sec, n=0;
   while(left>1e-9&&n++<4000){
+    { const r=ocLen(O.s.p); if(r<FM_RE+EN_TOP+2e6){ const x=airIn(O.s); if(x!=null&&x<.02&&airBegin(O)){ left=airFly(O,left); if(O.down||!(left>0)) return; continue; } if(x!=null&&x<left-1e-5){ orbFly(x); const more=left-x; if(!O.down&&!O.fall&&more>1e-9){ O.s=ocAt(O.s,.02); O.t+=.02; } return more>1e-9&&!O.down?orbFly(more):undefined; } } }
     const j=O.plan&&O.plan.jobs[0];
     if(j){
       const w=orbWants(O,j); if(!w){ O.plan.jobs.shift(); if(!O.plan.jobs.length){ O.plan=null; O.speed=0; const b=j.kind==='close'&&orbStands(); O.say=b?(b.beside?`Alongside ${b.b.name}.`:`Close to ${b.b.name}, but not alongside.`):'Done.'; orbKeep(); } continue; }
@@ -132,9 +132,7 @@ function orbFly(sec){
     }
     const to=O.point==='target'&&O.target&&ocThing(O.target)?ocUnit(ocLess(ocThingAt(ocThing(O.target),O.t).p,O.s.p)):ocFrame(O.s)[O.point]||O.nose, h=O.burn?Math.min(left,.25):Math.min(left,60); orbTurn(O,to,h);
     if(O.burn){ if(!orbPush(O,O.nose,h,O.gentle?OC_GENTLE:OC_PUSH)&&ocLeft(orbCraft())<.01) O.say='The tanks are empty.'; } else O.s=ocAt(O.s,h); O.t+=h; left-=h;
-    if(ocLen(O.s.p)<FM_RE+OC_AIR*1000) { O.down=true; O.burn=false; return; }
   }
-  if(ocLen(O.s.p)<FM_RE+OC_AIR*1000){ O.down=true; O.burn=false; }
 }
 /* How it stands to the craft it is after: {b, gap (m), speed, near, tilt, beside}. */
 function orbStands(){ const O=_orb, b=O&&O.target&&ocThing(O.target); if(!b) return null; const q=O.dock?O.dock.q:ocThingAt(b,O.t), gap=ocLen(ocLess(q.p,O.s.p)), speed=ocLen(ocLess(q.v,O.s.v)); return {b,q,gap,speed,tilt:Math.acos(Math.max(-1,Math.min(1,ocDot(ocWay(O.s).n,ocWay(q).n))))*180/Math.PI,beside:gap<OC_BESIDE&&speed<OC_STILL}; }

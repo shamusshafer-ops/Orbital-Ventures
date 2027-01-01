@@ -127,10 +127,8 @@ function ownHome(rec){
 function ownPutDown(rec){ if(worldView&&(moonHolds(rec)||worldView.id==='flight:'+rec.id)) closeWorld(true); }
 /* It is lost, and whoever is aboard with it: what that costs is what it costs on a mission. */
 function ownLost(rec,story,phase){
-  const a=ownCraft(rec), h=hullById(a.hullId), crew=a.crewId, seats=a.resources.seats||1, m=Object.assign({},rec.ctx.m,{crew:crew?seats:0}), ctx=Object.assign({},rec.ctx,{m,crewId:crew,hullId:a.hullId}), outcome={kind:'loss',subsystem:phase?'capsule':'deep_propulsion',failPhase:phase||'deep',story}; ownPutDown(rec); completeFlight(rec); state.orbitAssets=orbitAssetList().filter(x=>x!==a); if(h){ h.status='lost'; addHullEvent(h,'lost',m.id); }
-  const had=state.rep; state.rep-=Math.min(had,crew?40:8); personnelMissionEvent(false); addSupport(supportDelta(crew?'lossCrewed':'lossUncrewed'),crew?'lossCrewed':'lossUncrewed'); recordLoss(crew?INVESTOR_CONF_SEV_CREWED:INVESTOR_CONF_SEV_UNCREWED); const who=[aboutPerson(crew)]; recordEvent('flight','bad',`${a.name} was lost: ${story}`,who);
-  for(const g of a.guests||[]) loseAssignedCrew(g,a.name,story); if(crew){ loseAssignedCrew(crew,a.name,story); state.crewLost=(state.crewLost||0)+seats; crewLossPage(ctx,m,outcome); applyEraStakes('loss of the crew'); state.poachHeat=Math.max(state.poachHeat||0,POACH_HEAT_ON_FATAL); }
-  ownTell(rec,crew?'The ship and its crew are lost':'It is lost',`${esc(story.charAt(0).toUpperCase()+story.slice(1))} That costs ${fI(Math.round(had-state.rep))} reputation.`,'bad'); if(crew) triggerHearing(ctx);
+  const a=ownCraft(rec), crew=a.crewId, m=Object.assign({},rec.ctx.m,{crew:crew?a.resources.seats||1:0}), ctx=Object.assign({},rec.ctx,{m,crewId:crew,hullId:a.hullId}); ownPutDown(rec); completeFlight(rec); const rep=craftLost(a,ctx,story,phase); // air.js
+  ownTell(rec,crew?'The ship and its crew are lost':'It is lost',`${esc(story.charAt(0).toUpperCase()+story.slice(1))} That costs ${fI(rep)} reputation.`,'bad'); if(crew) triggerHearing(ctx);
 }
 
 /* --- on the screen --- */

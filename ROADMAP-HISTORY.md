@@ -9643,3 +9643,15 @@ The trench was modelled again in Blender: a curved flame bucket, brick burnt dar
 Checked in Chrome: launches with kerosene, solids, hydrogen and methane, one at night from countdown to climb; engines in space; the last metres on five worlds; the Moon's own landing screen. Drawing takes about 12% longer at the pad in software. Not checked: a real graphics card, Firefox, the orbit screen by eye. Graphics on Low keeps the old sprites for launches.
 
 **Second pass, after the owner's try and six photos of his (2027-01-01).** He saw flames wider than their nozzle, flames that snaked, a rough trail, too much fire and too little smoke in the trench. The jet now leaves as wide as the nozzle, is squeezed by thick air, is white for its first half and, for kerosene, ends in a see-through violet. The snaking was mostly not the flame: the older heat shimmer was drawn after it and bent it; it is now drawn before. Smoke is no longer round puffs (they looked like golf balls) but two volumes, one for the pad and one for the trail, with lumps cut into them and real shadow inside. Less fire in the trench. Full run: 322 of 323 suites. Seen live in Chrome with kerosene and solids, still pictures for the rest. Not checked: a real graphics card, Firefox, drawing speed on the owner's machine, smoke at night. The owner then found the trail hollow from above: it was the skin of a tube. It is now a solid column of closed pieces, looked at from above, below and the side.
+
+### 2027-01-01: OV-E1, one air and a real fall
+
+`src/air.js` (rules) and `src/air-view.js` (picture); nothing new in the save. Before, a craft whose orbit dipped into the air was booked: home if it had a capsule, gone if not, whatever the angle.
+
+Now it is flown from 120 km to the sea or the land with the forces of `entry.js`, over an Earth that turns under it. The orbit screen says beforehand what will happen and why. Too steep crushes the crew (over 15 g), too flat burns through the shield, a shallow pass comes out again slower, a craft without a shield breaks up 75 to 80 km up into burning fragments. In the picture: the service section leaves, the glow, the sky turning blue, small and main parachutes, the sea or the land, the splash, and the cloth coming down beside it. Panel with height, speed through the air, push, heat and what is left of the shield; a drawing of height against distance.
+
+Against real flights, most push on the way down: Mercury 7.9 g (7.7), Soyuz without lift 8.1 g (8 to 9), Apollo from the Moon 6.6 g (6.5). Entry angles are round figures, not those of one flight.
+
+BEHAVIOR CHANGE: a crew can be lost in a fall from orbit; coming down takes real minutes; a fall begins at 120 km.
+
+Checked in Chrome with software drawing: six kinds of fall, *Come home* from the button to the result, closing and opening again halfway. Not checked: a real graphics card, Firefox, a fall at night, land by eye.

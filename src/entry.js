@@ -7,7 +7,7 @@ const EN_LIFT=[0,0,.2,.3], EN_FEEL=[0,0,3,3]; // lift over drag, and the g the c
 /* The capsule: as wide as its weight needs. From farther than orbit every capsule flies with lift, or it would be crushed or skip off. */
 function enCapsule(kg,seats,deep){ const n=deep?3:Math.max(1,Math.min(3,seats||1)), area=kg/EN_LOAD, width=Math.sqrt(area*4/Math.PI); return {kg,area,width,nose:width*EN_NOSE,lift:EN_LIFT[n],feel:deep?4:EN_FEEL[n]}; }
 const enWide=kg=>{ const area=kg/EN_LOAD, width=Math.sqrt(area*4/Math.PI); return {area,width,nose:width*EN_NOSE}; }; // the shape does not change when a part is made heavier
-/* One entry. from: {r, vr, vh, w}: place and speed, not turning with the Earth, and how fast the ground turns under the path. */
+/* One entry. cap.free: it has no parachutes; cap.melts, cap.takes: W/m² that its bare skin bears and J/m² it takes in all (air.js). `leave` is how it goes on when it comes out again. from: {r, vr, vh, w}: place and speed, not turning with the Earth, and how fast the ground turns under the path. */
 function enFly(cap,from,opts){
   const o=opts||{}, H=o.dt||.25, w=from.w||0, m=cap.kg, g0=FM_G0, drogueA=2*m*g0/(.819*75*75), mainA=cap.mains||2*m*g0/(1.225*8.5*8.5), circ=Math.sqrt(FM_MU/from.r);
   let S=[0,from.r,from.vh,from.vr], t=0, drogueAt=-1, mainsAt=-1, end='', maxG=0, maxGAlt=0, maxHeat=0, maxHeatAlt=0, load=0, crush=0, crushedAt=-1, low=from.r-FM_RE, turn=1, L={}; const pts=[];
@@ -25,15 +25,15 @@ function enFly(cap,from,opts){
     let K=rates(S,t);
     if(cap.lift&&drogueAt<0){ const rise=L.V*L.climb; /* rolls the lift up or down: hold the push it steers for, and do not climb back out while still too fast to stay */
       turn=L.felt<.05&&L.speed<=circ*1.02?1:Math.max(-1,Math.min(1,(L.felt-cap.feel)*.8-rise/(L.speed>circ?60:90)-(L.speed>circ?.4:0))); if(L.speed>circ*1.02&&L.felt<.5) turn=rise<-150?1:-1; K=rates(S,t); }
-    if(L.alt<low) low=L.alt; if(L.felt>maxG&&drogueAt<0){ maxG=L.felt; maxGAlt=L.alt; } if(L.heat>maxHeat){ maxHeat=L.heat; maxHeatAlt=L.alt; } load+=L.heat*H; if(cap.shield&&load/CAP_EATS+CAP_SOAK>cap.shield) end='burnt'; crush=cap.bears&&L.felt>cap.bears&&drogueAt<0?crush+H:0; if(crush>1.5&&crushedAt<0) crushedAt=t; /* the capsule still comes down */
+    if(L.alt<low) low=L.alt; if(L.felt>maxG&&drogueAt<0){ maxG=L.felt; maxGAlt=L.alt; } if(L.heat>maxHeat){ maxHeat=L.heat; maxHeatAlt=L.alt; } load+=L.heat*H; if(cap.shield&&load/CAP_EATS+CAP_SOAK>cap.shield||cap.melts&&(L.heat>cap.melts||load>cap.takes)) end='burnt'; crush=cap.bears&&L.felt>cap.bears&&drogueAt<0?crush+H:0; if(crush>1.5&&crushedAt<0) crushedAt=t; /* the capsule still comes down */
     if(!o.quick&&n%2===0) pts.push({t,alt:Math.max(0,L.alt),range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,air:L.V,speed:L.speed,climb:L.climb,q:L.q,mach:L.mach,g:L.felt,heat:L.heat,turn}); if(end) break;
     if(L.alt>EN_TOP+2000&&L.climb>0&&low<EN_TOP-5000){ end='skip'; break; } if(L.alt>EN_TOP+30000){ end='miss'; break; }
-    if(drogueAt<0&&L.alt<=EN_DROGUE){ drogueAt=t; if(o.quick){ end='down'; break; } } if(mainsAt<0&&L.alt<=EN_MAINS) mainsAt=t;
+    if(drogueAt<0&&!cap.free&&L.alt<=EN_DROGUE){ drogueAt=t; if(o.quick){ end='down'; break; } } if(mainsAt<0&&!cap.free&&L.alt<=EN_MAINS) mainsAt=t;
     const k2=rates(add(S,K,H/2),t+H/2), k3=rates(add(S,k2,H/2),t+H/2), k4=rates(add(S,k3,H),t+H), was=S, up=Math.hypot(S[0],S[1])-FM_RE; S=S.map((v,i)=>v+H/6*(K[i]+2*k2[i]+2*k3[i]+k4[i])); const now=Math.hypot(S[0],S[1])-FM_RE;
     if(now<=0){ const f=up/(up-now); S=was.map((v,i)=>v+(S[i]-v)*f); t+=H*f; end='water'; rates(S,t); pts.push({t,alt:0,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,air:L.V,speed:L.speed,climb:L.climb,q:L.q,mach:L.mach,g:1,heat:0,turn:0}); break; }
     t+=H; if(t>6000) end='time';
   }
-  return {end,t,drogueAt,mainsAt,crushedAt,maxG,maxGAlt,maxHeat,maxHeatAlt,load,low,touch:L.V,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,points:pts};
+  return {end,t,leave:{r:Math.hypot(S[0],S[1]),vr:(S[0]*S[2]+S[1]*S[3])/Math.hypot(S[0],S[1]),vh:(S[1]*S[2]-S[0]*S[3])/Math.hypot(S[0],S[1])},drogueAt,mainsAt,crushedAt,maxG,maxGAlt,maxHeat,maxHeatAlt,load,low,touch:L.V,range:(Math.atan2(S[0],S[1])-w*t)*FM_RE,points:pts};
 }
 /* Out of orbit: slow down by `burn` at the high point and fall to the top of the air. Null if the path never comes down that far. */
 function enFromOrbit(orbit,burn){

@@ -60,9 +60,10 @@ function shipDock(x){
 let _shipMats={};
 function shipMats(S){ const k=S.body+S.accent; if(_shipMats[k]) return _shipMats[k]; const mats=shipKitArt().mats.map(([n,r,g,b,rough,metal])=>new THREE.MeshStandardMaterial({color:n==='paint'?new THREE.Color(S.body):new THREE.Color().setRGB(r,g,b),roughness:Math.max(.4,rough),metalness:metal*.4,side:THREE.DoubleSide})); return _shipMats[k]=mats; }
 const shipGeo=id=>landGeo(shipKitArt().parts[id]);
-function shipMesh(S,kind){
+/* cut: 'home' is a capsule from its heat shield up, 'rest' what it leaves behind (air-view.js). */
+function shipMesh(S,kind,cut){
   const p=shipPlan(S,kind), look=p.look, mats=shipMats(look), at=n=>mats[shipKitArt().mats.findIndex(m=>m[0]===n)], G=new THREE.Group(), add=(g,m,x,y,z)=>{ const o=new THREE.Mesh(g,m); o.position.set(x||0,y||0,z||0); G.add(o); return o; }, round=(id,y,r,k,n,off)=>{ for(let i=0;i<n;i++){ const a=(i/n+(off||0))*Math.PI*2, o=add(shipGeo(id),mats,Math.cos(a)*r,y,Math.sin(a)*r); o.rotation.y=-a; o.scale.setScalar(k); } };
-  for(const q of p.parts){ const [id,y,w,h,over,to]=q, first=G.children.length, info=shipInfoKey(id,look); 
+  const at_=p.parts.findIndex(q=>q[0]==='shield_1'); for(const q of cut==='home'?p.parts.slice(at_):cut==='rest'?p.parts.slice(0,at_):p.parts){ const [id,y,w,h,over,to]=q, first=G.children.length, info=shipInfoKey(id,look); 
     if(id==='neck'){ add(new THREE.CylinderGeometry(to,w,h,48),at('paint'),0,y+h/2); for(const [r,yy] of [[w,y+.03],[to,y+h-.03]]) add(new THREE.CylinderGeometry(r+.02,r+.02,.06,48),at('silver'),0,yy); }
     else if(id==='stripe') add(new THREE.CylinderGeometry(w*1.012,w*1.012,h,56,1,true),new THREE.MeshStandardMaterial({color:look.accent,roughness:.5,metalness:.1}),0,y);
     else if(id==='plate') add(new THREE.CylinderGeometry(w,w,h,40),at('grey'),0,y+h/2);
