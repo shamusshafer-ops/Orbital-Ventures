@@ -78,7 +78,7 @@ function groundLie(b,s,w){
 function groundEast(b,s,t){ const Z=groundPole(b), u=groundDir(b,s,t); let e=ocCross(Z,u); if(ocLen(e)<1e-6) e=[1,0,0]; e=ocUnit(e); return [e,ocCross(u,e),u]; }
 /* The most level spot within `far` metres: {lat, lon, slope}. A lander's feet are about `w` apart. */
 function groundLevel(b,s,far,w){
-  if(!RELIEF[b]) return Object.assign({slope:0},s); let best=null; const reach=w/2+.6, rocks=boulderList(b,s,far*1.2+reach+2); const look=(e,n)=>{ const q=groundPast(b,s,e,n), L=groundLie(b,q,w), c=L.slope+L.rough*30+Math.hypot(e,n)/far*1.5+boulderCost(b,q,reach,rocks); if(!best||c<best.c) best={c,e,n,q,slope:L.slope}; }; look(0,0); if(best.c<2) return Object.assign(best.q,{slope:best.slope}); for(let i=1;i<=5;i++) for(let j=0;j<4+3*i;j++){ const a=(j+i*.37)/(4+3*i)*2*Math.PI, r=far*i/5; look(r*Math.cos(a),r*Math.sin(a)); } for(const h of [far/10,far/25]){ const {e,n}=best; for(const [x,y] of [[h,0],[-h,0],[0,h],[0,-h]]) look(e+x,n+y); } return Object.assign(best.q,{slope:best.slope});
+  if(!RELIEF[b]) return Object.assign({slope:0},s); let best=null; const reach=w/2+.6, rocks=boulderList(b,s,far*1.2+reach+2); const look=(e,n)=>{ const q=groundPast(b,s,e,n), L=groundLie(b,q,w), c=L.slope+L.rough*30+Math.hypot(e,n)/far*1.5+boulderCost(b,q,reach,rocks)+iceCost(b,q,L.slope); if(!best||c<best.c) best={c,e,n,q,slope:L.slope}; }; look(0,0); if(best.c<2) return Object.assign(best.q,{slope:best.slope}); for(let i=1;i<=5;i++) for(let j=0;j<4+3*i;j++){ const a=(j+i*.37)/(4+3*i)*2*Math.PI, r=far*i/5; look(r*Math.cos(a),r*Math.sin(a)); } for(const h of [far/10,far/25]){ const {e,n}=best; for(const [x,y] of [[h,0],[-h,0],[0,h],[0,-h]]) look(e+x,n+y); } return Object.assign(best.q,{slope:best.slope});
 }
 
 /* --- the same for the picture --- */
@@ -121,6 +121,7 @@ vec4 relief(vec3 p,float w,vec3 up,inout float tone,inout float stain){ float sh
 #endif
  } } } return g; }
 #ifndef VERTEX
+`+ICE_GLSL+`
 float face(vec3 n){ if(uFace.x+uFace.y+uFace.z<=0.) return 0.; vec4 A,B,C,D; hills(n*2.3+7.,vec3(11.),A,B); hills(n*6.1+3.,vec3(23.),C,D); float s=(A.w*1.1+C.w*.75-.925)*1.9*uFace.x; if(uFace.y>0.) for(int i=0;i<4;i++){ vec3 w=normalize(h3(vec3(float(i),5.,9.))*2.-1.); float u=dot(n,w)*(4.+float(i)*2.3)+B.w*1.6+C.w*.35, t=(fract(u)-.5)/.085; if(abs(t)<1.) s+=uFace.y*(1.-float(i)*.17)*crest(t,false)*(.35+.65*smoothstep(.3,.6,D.w)); }
  if(uFace.z>0.){ float d=dot(n,uHalf)+(C.w-.5)*.35+(A.w-.5)*.3; s=mix(s,uFace.z,smoothstep(-.06,.12,d)); s-=.7*(1.-smoothstep(-.2,.05,d)); } return s; }
 vec3 ground(vec2 uv){ float w=length(dFdx(vP))+length(dFdy(vP)), tone=0., stain=0.; vec3 n=normalize(vP);
@@ -130,7 +131,21 @@ vec3 ground(vec2 uv){ float w=length(dFdx(vP))+length(dFdy(vP)), tone=0., stain=
  vec3 g=relief(vP,w,n,tone,stain).xyz;
 #endif
  stain+=face(n); float lean=length(g-n*dot(g,n)); n=normalize(n-(g-n*dot(g,n)));
- vec3 c=mix(mix(uTint,textureLod(uMap,uv,max(0.,log2(w/uDot+1e-6))).rgb,uOn),uBase,uOver); c=(stain>0.?mix(c,uStain,min(stain,.92)):mix(c,uPale,min(-stain,.92)))*(1.+tone); float d=dot(normalize(uRot*n),uSun), flat_=dot(normalize(uRot*vP),uSun); c*=max(d,0.)*smoothstep(-.03,.03,flat_)*1.25*uGain+.012; if(uWarn>0.){ vec3 k=lean<uWarn*.6?vec3(.10,.55,.26):lean<uWarn?vec3(.85,.62,.10):vec3(.80,.10,.07); c=mix(c,k*(.18+1.3*dot(c,vec3(.3,.5,.2))),.5); } return c; }
+ vec3 c=mix(mix(uTint,textureLod(uMap,uv,max(0.,log2(w/uDot+1e-6))).rgb,uOn),uBase,uOver); c=(stain>0.?mix(c,uStain,min(stain,.92)):mix(c,uPale,min(-stain,.92)))*(1.+tone); vec3 u=normalize(vP), sn=normalize(uRot*n); float shade=dark(u), icy=
+#ifdef PATCH
+ ice(vL,u,w,shade);
+#else
+ ice(vP,u,w,shade);
+#endif
+ c=mix(c,vec3(.80,.87,.93),icy*uIce.w);
+#ifdef PATCH
+ if(icy>.01) sn=normalize(sn-uRot*iceWave(w)*.055*icy);
+#endif
+ float d=dot(sn,uSun), flat_=dot(normalize(uRot*vP),uSun), lit=max(d,0.)*smoothstep(-.03,.03,flat_)*(1.-shade); c*=lit*1.25*uGain+.012+shade*.05*(.25+.75*max(0.,dot(n,u))); /* what the lit rim throws back into a dark crater */
+#ifdef PATCH
+ if(icy>0.&&lit>0.){ vec3 h=normalize(uSun+normalize(cameraPosition-vW)); c+=icy*pow(max(dot(h,sn),0.),55.)*.6*smoothstep(0.,.1,lit)*vec3(1.,.98,.94); } /* and it shines */
+#endif
+ if(uWarn>0.){ float hold=mix(uWarn,min(uWarn,uIceK.y),icy); vec3 k=lean<hold*.6?vec3(.10,.55,.26):lean<hold?vec3(.85,.62,.10):vec3(.80,.10,.07); c=mix(c,k*(.18+1.3*dot(c,vec3(.3,.5,.2))),.5); } return c; }
 #endif`;
 /* The whole world as a ball, in place of the plain picture of it, and the patch with it. */
 function reliefBall(V,m,id){
@@ -138,14 +153,14 @@ function reliefBall(V,m,id){
 }
 /* Keeps the eye out of the hills: where it looks from, at least so far over the ground. */
 function reliefEye(b,E,t){ if(!b||!RELIEF[b]) return E; const M=worldBody(b,t), p=ocLess(E.at,M), r=ocLen(p)-groundR(b); if(r>reliefTop(b)+500) return E; const low=Math.max(1.3,ocLen(ocLess(E.at,E.c))*.05)-groundOver(b,p,t); if(low<=0) return E; const at=ocMix(E.at,ocUnit(p),low); return Object.assign(E,{at,eye:ocUnit(ocLess(at,E.c))}); }
-function reliefPaints(b){ const L=reliefLevels(b), P=RELIEF_PAINT[b], col=a=>({value:new THREE.Color().setRGB(...a,THREE.SRGBColorSpace)}), k=P||[[1,1,1],0,[1,1,1],[1,1,1]]; return {...mapPaints(b),uCut:{value:reliefCut(b)},uL:{value:L.map(q=>new THREE.Vector4(q[0],q[1],q[2],q[3]||0))},uD:{value:L.map(q=>new THREE.Vector4(...(q[4]||[0,0,0]),q[5]||1))},uS:{value:L.map(q=>q[6]||0)},uDot:{value:b==='moon'?2.7:Math.PI*WORLD_SIZE[b]/2048},uBase:col(k[0]),uOver:{value:k[1]},uStain:col(k[2]),uPale:col(k[3]),uFace:{value:new THREE.Vector3(...(F=>[F[0],F[1],F[2]||0])(RELIEF_FACE[b]||[0,0]))},uHalf:{value:new THREE.Vector3(...((RELIEF_FACE[b]||[])[3]||[0,0,0]))}}; }
+function reliefPaints(b){ const L=reliefLevels(b), P=RELIEF_PAINT[b], col=a=>({value:new THREE.Color().setRGB(...a,THREE.SRGBColorSpace)}), k=P||[[1,1,1],0,[1,1,1],[1,1,1]]; return {...mapPaints(b),...icePaints(b),uCut:{value:reliefCut(b)},uL:{value:L.map(q=>new THREE.Vector4(q[0],q[1],q[2],q[3]||0))},uD:{value:L.map(q=>new THREE.Vector4(...(q[4]||[0,0,0]),q[5]||1))},uS:{value:L.map(q=>q[6]||0)},uDot:{value:b==='moon'?2.7:Math.PI*WORLD_SIZE[b]/2048},uBase:col(k[0]),uOver:{value:k[1]},uStain:col(k[2]),uPale:col(k[3]),uFace:{value:new THREE.Vector3(...(F=>[F[0],F[1],F[2]||0])(RELIEF_FACE[b]||[0,0]))},uHalf:{value:new THREE.Vector3(...((RELIEF_FACE[b]||[])[3]||[0,0,0]))}}; }
 /* The ground under the eye as rings, close together near the middle: each ring as far from the last as its points are from each other. */
 const RELIEF_RINGS=[170,128,.25,90000];
 function reliefPatch(b,u){
   const [N,M,near,far_]=RELIEF_RINGS, far=mapOf(b)?MAP_FAR:far_, R=groundR(b), P=[], I=[]; for(let j=0;j<=N;j++){ const r=j?near*Math.pow(far/near,(j-1)/(N-1)):0; for(let i=0;i<=M;i++){ const a=i/M*2*Math.PI; P.push(r*Math.cos(a),-r*r/(R+Math.sqrt(R*R-r*r)),r*Math.sin(a)); if(j<N&&i<M){ const k=j*(M+1)+i; I.push(k,k+1,k+M+1,k+1,k+M+2,k+M+1); } } } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); const none=()=>Array.from({length:16},()=>new THREE.Vector3());
-  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},u,{uO:{value:new THREE.Vector3()},uM:{value:new THREE.Matrix3()},uB:{value:none()},uF:{value:none()},uU:{value:Array.from({length:16},()=>new THREE.Vector2())},uUp:{value:1},uPad:{value:0},uHc:{value:0},uWarn:{value:0}}),
-    vertexShader:'#define PATCH\n#define VERTEX\nuniform vec3 uO; uniform mat3 uM; uniform float uUp,uPad,uHc;\n'+RELIEF_GLSL+`\nvoid main(){ float r=length(position.xz), tone=0., stain=0.; vL=uM*position*.001; vP=uO+vL; float h=relief(vL,r*.0000${Math.round(2*Math.PI/M*1e5)}+1e-6,normalize(vP),tone,stain).w*1000.; if(uPad>0.) h=uHc+(h-uHc)*smoothstep(uPad,uPad*8.,r); h=(h-uDatum)*uUp*(1.-smoothstep(${(far*.62).toFixed(1)},${(far*.93).toFixed(1)},r)); gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,position.y+h,position.z,1.); }`,
+  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},u,{uO:{value:new THREE.Vector3()},uM:{value:new THREE.Matrix3()},uB:{value:none()},uF:{value:none()},uU:{value:Array.from({length:16},()=>new THREE.Vector2())},uIB:{value:none().slice(0,3)},uIF:{value:none().slice(0,3)},uUp:{value:1},uPad:{value:0},uHc:{value:0},uWarn:{value:0}}),
+    vertexShader:'#define PATCH\n#define VERTEX\nvarying vec3 vW; uniform vec3 uO; uniform mat3 uM; uniform float uUp,uPad,uHc;\n'+RELIEF_GLSL+`\nvoid main(){ float r=length(position.xz), tone=0., stain=0.; vL=uM*position*.001; vP=uO+vL; float h=relief(vL,r*.0000${Math.round(2*Math.PI/M*1e5)}+1e-6,normalize(vP),tone,stain).w*1000.; if(uPad>0.) h=uHc+(h-uHc)*smoothstep(uPad,uPad*8.,r); h=(h-uDatum)*uUp*(1.-smoothstep(${(far*.62).toFixed(1)},${(far*.93).toFixed(1)},r)); vec4 q=modelMatrix*vec4(position.x,position.y+h,position.z,1.); vW=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
     fragmentShader:'#define PATCH\n'+RELIEF_GLSL+'\nvoid main(){ vec3 n=normalize(vP); gl_FragColor=vec4(ground(vec2(.5+atan(-n.z,n.x)/6.2831853,.5+asin(n.y)/3.14159265)),1.);\n#include <colorspace_fragment>\n}'})); o.userData.relief=b; return o;
 }
 /* Where the patch lies now: o, its middle, in km of the world's own frame. */
-function reliefSet(p,o,high,pad){ mapSet(p.material.uniforms,p.userData.relief,o); const L=reliefLevels(p.userData.relief), q=p.material.uniforms, a=[o.x,o.y,o.z]; L.forEach(([s,,kind,,way],i)=>{ if(kind===2){ const U=a.reduce((n,x,k)=>n+(x+RELIEF_OFF(i))*way[k],0)/s, f=Math.floor(U); q.uU.value[i].set((f%1024+1024)%1024,U-f); s*=RELIEF_WARP; } const c=a.map(x=>(x+RELIEF_OFF(i))/s), b=c.map(Math.floor); q.uB.value[i].set(...b.map(x=>(x%1024+1024)%1024)); q.uF.value[i].set(...c.map((x,k)=>x-b[k])); }); q.uUp.value=1-marsSoft(mapOf(p.userData.relief)?clampA((high-3e4)/3e4,0,1):clampA((high-9000)/9000,0,1)); q.uPad.value=pad||0; }
+function reliefSet(p,o,high,pad){ mapSet(p.material.uniforms,p.userData.relief,o); iceSet(p.material.uniforms,p.userData.relief,o,high); const L=reliefLevels(p.userData.relief), q=p.material.uniforms, a=[o.x,o.y,o.z]; L.forEach(([s,,kind,,way],i)=>{ if(kind===2){ const U=a.reduce((n,x,k)=>n+(x+RELIEF_OFF(i))*way[k],0)/s, f=Math.floor(U); q.uU.value[i].set((f%1024+1024)%1024,U-f); s*=RELIEF_WARP; } const c=a.map(x=>(x+RELIEF_OFF(i))/s), b=c.map(Math.floor); q.uB.value[i].set(...b.map(x=>(x%1024+1024)%1024)); q.uF.value[i].set(...c.map((x,k)=>x-b[k])); }); q.uUp.value=1-marsSoft(mapOf(p.userData.relief)?clampA((high-3e4)/3e4,0,1):clampA((high-9000)/9000,0,1)); q.uPad.value=pad||0; }

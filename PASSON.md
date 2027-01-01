@@ -12,7 +12,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **OV-X7g, step 2: ice** where it is real (poles of the Moon and Mercury, caps of Mars, Europa, Pluto, Triton), slippery underfoot. Then **Titan's methane lakes**. Start when the owner says so.
+- **Newest (2027-01-01), on `main`, for the owner to try:** ice (OV-X7g step 2, `src/ice.js`). Test page: `Orbital-Ventures-Ice-1971.html`, with buttons that put a lander over the ice. After it: **Titan's methane lakes**, when he says so.
 - **Open in the roadmap:** the rest of the goals (OV-X6), coming home by hand (OV-P4c), low orbits that decay (OV-P4d-4), landings through air by hand (OV-P4e), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 
@@ -20,7 +20,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2026-12-31, with the boulders and footprints): 319 of 320 suites passed, none unexpected; `test-progress-unify.js` is always skipped.
+- Last full run (2027-01-01, with the ice): 320 of 321 suites passed, none unexpected; `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.

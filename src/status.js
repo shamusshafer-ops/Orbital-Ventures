@@ -7,7 +7,7 @@ const stateHas=x=>!!x&&!x.landed&&!x.craft&&x.group!=='far'&&(x.kind==='lander'?
 /* A direction as the ball wants it: degrees up from level, and from north. */
 function stateWay(d,u,pole){ let east=ocCross(pole,u); east=ocLen(east)<1e-6?[1,0,0]:ocUnit(east); const north=ocCross(u,east); return {pitch:Math.asin(clampA(ocDot(d,u),-1,1))*180/Math.PI,heading:(Math.atan2(ocDot(d,east),ocDot(d,north))*180/Math.PI+360)%360}; }
 /* How much of the Sun reaches it: p in metres from the Earth, b the world it goes round. */
-const stateLit=(p,b,t)=>{ const sun=ocUnit(ocLess(worldBody('sun',t),p)); return b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]||MOONLETS[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
+const stateLit=(p,b,t)=>{ const sun=ocUnit(ocLess(worldBody('sun',t),p)); return iceShades(b,p,t)>.5?0:b==='moon'?moonLit(ocLess(p,worldMoon(t)),sun):TRIP_TO[b]||MOONLETS[b]?marsLit(ocLess(p,worldBody(b,t)),sun,b):ocLen(p)<4e8?orbLit(p,sun):1; };
 /* Seconds until light turns to shadow or back, or null when neither comes soon. Kept until it has passed. */
 function stateShade(S,x,key){
   const lit=q=>stateLit(x.at(q),S.b,q)>.5, now=lit(S.t), was=stateShade.kept; if(was&&was.key===key&&was.now===now&&S.t>=was.from&&S.t<(was.at||was.from+600)) return {lit:now,at:was.at}; let at=null;
@@ -38,7 +38,7 @@ function stateFacts(S,x,V){
   else if(a) out.push(a.kind==='satellite'?['Tanks','no engine']:['Tanks',ms(ocLeft(a)),null,null,ocLeft(a)<1]);
   if(airLeft(a)!=null) out.push(['Air',`${fI(airLeft(a))} days`,null,null,airLeft(a)<4]);
   if(P&&P.own){ if(P.own.airEnd){ const left=Math.max(0,(P.own.airEnd-t)/OC_DAY); out.push(['Air and food',`${left.toFixed(left<3?1:0)} days${P.live||P.short||P.open?'':`, home in ${Math.max(0,(P.home-t)/OC_DAY).toFixed(1)}`}`,null,null,left<4||!P.open&&!P.live&&P.home>P.own.airEnd]); } } else if(P&&P.fuel!=null&&x.rec.crew){ const w=farTrip(x.rec.ctx.m), all=(P.days||w.days)+(farOf(P)?MARS_LATE:MOON_LATE), left=P.day*1+all-t/OC_DAY; out.push(['Air and food',`${Math.max(0,left).toFixed(left<3?1:0)} days${P.live||P.short?'':`, home in ${Math.max(0,(P.home-t)/OC_DAY).toFixed(1)}`}`,clampA(left/all,0,1),P.live||P.short?null:clampA((P.home-t)/OC_DAY/all,0,1),left<1||!P.live&&!P.short&&(P.home-t)/OC_DAY>left]); }
-  if(where){ const q=stateShade(S,x,[x.id,P?P.legs.length+'/'+P.home:x.path?x.path.t:''].join()), by=STATE_OF[S.b]; out.push(['Light',(q.lit?'in the sun':`behind ${by}`)+(q.at?`, ${orbTime(q.at-t)} more`:'')]);
+  if(where){ const q=stateShade(S,x,[x.id,P?P.legs.length+'/'+P.home:x.path?x.path.t:''].join()), by=STATE_OF[S.b]; out.push(['Light',(q.lit?'in the sun':iceShades(S.b,x.at(t),t)>.5?'in the dark of the crater':`behind ${by}`)+(q.at?`, ${orbTime(q.at-t)} more`:'')]);
     const hid=S.b==='moon'&&moonHidden(S,t)||marsHidden(S,t), ears=hid?[]:worldHeard(where,t), c=V&&V.call; out.push(['Heard by',hid?`nobody: ${by} is in the way`:(ears.length?ears.map(e=>e.name.replace(/ (Tracking Station|Station)$/,'')).join(', '):'nobody')+(x.path&&c&&c.in!=null?`, ${c.now?'lost':'again'} in ${orbTime(Math.max(0,c.at+c.in-t))}`:'')]); }
   if(a&&a.bent) out.push(['Damage','the docking port is bent',null,null,true]); if(a&&a.kind==='satellite') out.push(['Condition',Math.round(a.health*100)+'%',a.health,null,a.health<.3]); return out;
 }

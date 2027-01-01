@@ -9611,3 +9611,11 @@ The picture: models cut by planes, instanced, lit by the ground's own settings, 
 ### 2026-12-31: Footprints (two-minute drill)
 
 `src/footprints.js`. From an hour after a crewed landing, prints go from the ladder round the lander to the nearest good boulder, round it and back. They stay on the Moon, fade on Mars in about three years and on Io in about six (both estimates), and the panel says what becomes of them. Worked out from where the lander stands; nothing saved, nothing earned. Seen in Chrome on the Moon and Mars beside landers put there by a script; not watched after a real landing, nor in Firefox or on a real graphics card.
+
+### 2027-01-01: OV-X7g step 2, ice
+
+`src/ice.js`. Where: in patches of some tens to hundreds of metres; on the Moon and Mercury only where the Sun never comes, on Mars on the two caps that stay all year, on Europa, Pluto and Triton nearly everywhere. Grip (dust and stone .62): Mars .20, Pluto and Triton .32, Mercury .33, the Moon .38, Europa .42. Water ice holds more the colder it is; the figures for nitrogen ice are a guess.
+
+The dark craters are worked out from the land (192 x 192 dots round each pole, 24 directions, about 0.8 s the first time). On the measured maps they are the real ones, though the small ones are missed: about 15,000 km2 on the Moon against some 29,000 measured. The floor is lit faintly by its rim, nothing there throws a shadow, it is as cold as at night and panels give nothing.
+
+The sum for the picture and the one for the flight were compared in Chrome on five worlds: at most .02 apart, of 1. Drawing takes 4 to 9% longer over ice in software; not measured on a real graphics card. Touchdowns by the autopilot on ice: 54 in the suite, hardly any sideways motion left.

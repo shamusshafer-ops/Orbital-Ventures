@@ -119,7 +119,7 @@
   - [ ] **OV-X7g · Boulders, ice and liquid.** In steps.
     - [x] **Boulders.** *Built 2026-12-31; reviewed in game by the owner 2026-12-31.* `src/boulders.js`. Loose rocks on all seventeen worlds, each world with its own share and shape. Legs break on them, hulls and engine bells come down on them, and a foot on one tilts the lander. The autopilot keeps off them, the spot panel warns, and *Show steep ground* paints them red.
     - [x] **Footprints.** *Added 2026-12-31 as a small touch; the owner: "that's awesome".* `src/footprints.js`. A crew walks from its ladder to a boulder and back; the prints last as long as they would on that world. They pay nothing.
-    - [ ] **Ice** at the poles of the Moon and Mercury, on the caps of Mars, on Europa, Pluto and Triton: slippery underfoot.
+    - [ ] **Ice.** *Built 2027-01-01; the owner is to try it.* `src/ice.js`. In the dark craters at the poles of the Moon and Mercury, on both caps of Mars, and on Europa, Pluto and Triton. Each has its own grip, Mars the least. A lander slides on, and a slope that holds on dust may not hold there. The autopilot, the list of places, the spot and the line above the hand controls all know it. New places: Shackleton, Prokofiev, both caps of Mars.
     - [ ] **Titan's methane lakes:** a lander sinks or floats.
   - [ ] **OV-X8 · Planned slingshots.** X8b chains, only if the search for dates stays quick.
     - [x] **X8a, one flyby.** *Built 2026-12-30; reviewed in game by the owner 2026-12-31.* `src/ways.js`: past a world and on, a slingshot on to another world, and straight in. The burn as it passes is at most 1,800 m/s.
@@ -297,6 +297,7 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-31 | Owner: take in the graphics update Codex left on GitHub (draft PR #3, rocket detail v1) | All three pieces, artwork, live drawing and Blender sources, on a branch of its own on top of OV-X7e |
 | 2026-12-31 | Owner: "that looks really good", everything to `main` | OV-X7a, b, c, OV-X7e steps 1 to 3 and Codex's rocket detail v1 are on `main` |
 | 2026-12-31 | Owner: the leg sound was too springy, like a toy; more mechanical, slower, and a key to lower and raise them; right-click on parts in flight | LEG_TIME is 20 s, L works them, and they count when landing by hand; the cards work in flight with live figures |
+| 2027-01-01 | Owner: ice as proposed ("yes, please do") | Milder grip on very cold ice, as measured on Earth; the "South Pole" of the Moon now stands on a ridge in the light, since its old spot lies in a crater that is always dark |
 | 2026-12-31 | Owner: everything built up to and including the boulders is reviewed in game ("tick this and the others previous to this") | All steps that waited for his try are ticked; OV-R2, OV-R3 and OV-C5.1 stay open, since they ask for a play-through with notes |
 | 2026-12-31 | Owner: "start building the boulders" | OV-X7g leaves the parked ideas; its first step is built, ice and liquid wait for his word |
 | 2026-12-31 | Owner: folding legs from Blender with a sound, moving dishes, proper names for all parts and a right-click that tells about them; boulders, liquid and ice to be scoped and talked over first | OV-G5 and OV-UI2 are built; OV-X7g is under Parked ideas with its measurements |
