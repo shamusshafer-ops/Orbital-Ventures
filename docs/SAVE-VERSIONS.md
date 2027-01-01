@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v142
+
+OV-X7g, the seas of Titan. A lander in `landed` that came down in liquid keeps `wet`: 'float' or 'stand'. Titan's land near the poles has changed, so what stood there is put on the ground, or the liquid, as it is now (`groundSettle`).
+
 ## v141
 
 OV-G5, legs on a key. A lander or a Moon or Mars flight may keep `legState` {t, k, to, stuck}: how far folded (1 in, 0 out) at second t, and which way they go. One in `landed` keeps `fold` when it came down with its legs not out.

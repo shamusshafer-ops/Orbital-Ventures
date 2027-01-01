@@ -9619,3 +9619,15 @@ The picture: models cut by planes, instanced, lit by the ground's own settings, 
 The dark craters are worked out from the land (192 x 192 dots round each pole, 24 directions, about 0.8 s the first time). On the measured maps they are the real ones, though the small ones are missed: about 15,000 km2 on the Moon against some 29,000 measured. The floor is lit faintly by its rim, nothing there throws a shadow, it is as cold as at night and panels give nothing.
 
 The sum for the picture and the one for the flight were compared in Chrome on five worlds: at most .02 apart, of 1. Drawing takes 4 to 9% longer over ice in software; not measured on a real graphics card. Touchdowns by the autopilot on ice: 54 in the suite, hardly any sideways motion left.
+
+### 2027-01-01: OV-X7g step 3, the seas of Titan
+
+`src/lakes.js`. Thirteen lakes and seas as capsules on the globe with a ragged edge, one level (280 m under the usual land), the land sloping down to them over 30 km. Hills and river beds stay in part, so bays, drowned valleys and islands come by themselves. Depths follow one law that fits both soundings: about 160 m in Ligeia Mare, 63 m at the listed place in Ontario Lacus. Kraken Mare comes out as deep as Ligeia; in truth nobody knows, it was too deep for the radar.
+
+Floating: bases, cabins, tanks and some parts have `hull`, m3 that stay dry. Each is lifted where it sits, with drag, in the same touchdown as on land. Liquid 540 kg/m3. The stock robot turns over when its tanks are nearly empty, four floats hold it within 4 degrees, with 2 t of fuel it sinks. Up to 6 m/s is soft, over 9 is the end. The volumes are estimates from the models' sizes.
+
+Also: fuel counts as lying in the base while afloat; a place may cost up to 2,600 m/s of turning where there is air (1,500 before), so the seas can be reached from an orbit near the equator; boulder drawing failed at a place with no boulders at all; `k` in `groundRoughly` was a global by mistake.
+
+Picture and flight compared in Chrome at six places: at most 5 cm apart. Drawing takes about 8 to 12% longer over a sea in software; not measured on a real graphics card. The mirror image shows a little of the lander's inside. *Simplified:* no wind, current or tide, so a lander stays where it came down; no rain.
+
+Found, not mended: a crew can hardly come back from Titan at all, from land or sea (Parked ideas).

@@ -78,6 +78,7 @@ lander:{
   salt_block:['Something that melts takes in a lot of heat without getting hotter. When it has all melted, the help is over.','Soviet Venus landers carried a lithium salt that did this.'],
   deep_shell:['A ball of titanium bears the pressure of thick air, as a diving bell does under water.','Venera 13 worked for 127 minutes on Venus in 1982.'],
   cooler:['Gas is squeezed on one side and let out on the other, and so carries heat out against its will.','Small ones cool infrared cameras in space. None has yet worked on Venus.'],
+  float:['A strong bag round light foam. What it pushes aside weighs more than it does, so it is lifted.','No craft has yet been to a sea on another world. The Titan Mare Explorer, a boat for Ligeia Mare, was studied until 2012.'],
   radar:['Radio beams bounce back from the ground and give height and speed.','On Apollo 14 it locked on only just in time to land.'],
   camera:['It compares what it sees with a map in its memory, and so knows where it is.','Perseverance picked its own safe spot this way in 2021.'],
   lidar:['Quick flashes of laser light measure millions of distances and draw the ground in three dimensions, in the dark as well.','Chang\'e 3 looked for a clear spot with one in 2013.'],

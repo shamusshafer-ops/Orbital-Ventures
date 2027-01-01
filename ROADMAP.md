@@ -120,7 +120,7 @@
     - [x] **Boulders.** *Built 2026-12-31; reviewed in game by the owner 2026-12-31.* `src/boulders.js`. Loose rocks on all seventeen worlds, each world with its own share and shape. Legs break on them, hulls and engine bells come down on them, and a foot on one tilts the lander. The autopilot keeps off them, the spot panel warns, and *Show steep ground* paints them red.
     - [x] **Footprints.** *Added 2026-12-31 as a small touch; the owner: "that's awesome".* `src/footprints.js`. A crew walks from its ladder to a boulder and back; the prints last as long as they would on that world. They pay nothing.
     - [ ] **Ice.** *Built 2027-01-01; the owner is to try it.* `src/ice.js`. In the dark craters at the poles of the Moon and Mercury, on both caps of Mars, and on Europa, Pluto and Triton. Each has its own grip, Mars the least. A lander slides on, and a slope that holds on dust may not hold there. The autopilot, the list of places, the spot and the line above the hand controls all know it. New places: Shackleton, Prokofiev, both caps of Mars.
-    - [ ] **Titan's methane lakes:** a lander sinks or floats.
+    - [ ] **Titan's methane lakes.** *Built 2027-01-01; the owner is to try it.* `src/lakes.js`. Kraken, Ligeia and Punga Mare, Ontario Lacus and nine smaller ones, where the radar saw them. A lander floats, turns over or sinks by its weight, its tanks and its balance. New part: a foam-filled float. Four of the seas and a shore are in the list of places; a day afloat is a record.
   - [ ] **OV-X8 · Planned slingshots.** X8b chains, only if the search for dates stays quick.
     - [x] **X8a, one flyby.** *Built 2026-12-30; reviewed in game by the owner 2026-12-31.* `src/ways.js`: past a world and on, a slingshot on to another world, and straight in. The burn as it passes is at most 1,800 m/s.
   - [x] **OV-X9 · One trip planner.** The owner's request (2026-12-30): one form of drop-downs in place of the separate menus. *Built 2026-12-30; reviewed in game by the owner 2026-12-31.* `src/planner.js`. Ship or job, where to, what happens there, speed; fine tuning of orbit heights, passing distance, days and dates; time, fuel, air and odds; the whole path on the map. The menu "Where should it go?" is gone.
@@ -253,6 +253,8 @@ Not scheduled and not promised. OV-C7.5 reviews this list. Numbers in brackets a
 - **Sound and pictures:** ambient sound and era music (105); spoken countdown (35); mission patches (42); photo mode (43).
 - **Interface:** icons beside every color status (5); plain-language readouts in Basic view; previews before destructive actions (11); autosave interval (21); build codes (22); in-game changelog (23); guide replay (24); performance overlay (25); "2 of 3" synergy hints (91); encyclopedia (101).
 - **Ways to play:** Ironman (94), where the rule exists but nothing turns it on; fixed-seed challenges (95), now possible with the saved random sequence; alternate starts (93); difficulty that changes systems (100); content packs (103).
+- **A crew that comes back from Titan.** Found 2027-01-01 while testing the lakes, and so before them too: climbing out of its thick air asks for some 5,000 m/s or more, over twice its orbit speed, so hardly any upper half gets there. A slimmer shape, or a climb that wastes less, would help.
+- **A polar orbit on arrival** at a moon or planet, chosen in the planner. The seas of Titan and the dark craters lie near the poles, and turning the orbit afterwards costs up to 1,800 m/s at Titan.
 
 ## Checking work
 
@@ -307,3 +309,4 @@ Add a focused test for each new behavior; see [tests/README.md](tests/README.md)
 | 2026-12-31 | Owner allows the map site of the USGS | OV-X7e step 4: true heights for the Moon, Mars and Mercury, 37 MB more |
 | 2026-12-27 | Owner starts OV-W4c, flies the Mars trip and ticks it off | OV-W4c is split in three; OV-W4c-1 is done, OV-W4c-2 (beyond Mars) is next |
 | 2026-12-27 | Owner keeps The Quiet One and The Knock, and wants OV-W4b next | OV-C6.5 and OV-C6.7 are ticked; OV-C6.6, OV-C6.8 and OV-C7.6 are open. OV-W4b-1 is built |
+| 2027-01-01 | Owner: "continue with the lakes" | The last step of OV-X7g is built |

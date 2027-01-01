@@ -219,6 +219,16 @@ for s in (-1, 1): rod((0, s*.34, -.3), (.36, s*.3, -.27), .035, 'grey'); rod((0,
 part('cooler'); box((.06, 0, -.19), (.12, .44, .14), 'grey', bev=.015); lathe([(0, -.20), (.12, -.19), (.14, -.15), (.14, .05), (.12, .09), (.07, .10), (.07, .2), (0, .21)], (.2, -.06, .02), (0, 0, 1), 'silver', 26)
 for i in range(6): lathe([(.14, -.006), (.185, -.006), (.185, .006), (.14, .006)], (.2, -.06, -.12+i*.032), (0, 0, 1), 'nozzle', 26)
 rod((.2, .06, .1), (.2, .18, .1), .018, 'foil', 8); rod((.2, .18, .1), (.2, .18, -.14), .018, 'foil', 8); rod((.2, .18, -.14), (.05, .18, -.19), .018, 'foil', 8); lathe([(0, 0), (.04, 0), (.045, .02), (.045, .06), (0, .07)], (.2, -.06, .23), (0, 0, 1), 'black', 16)
+part('float')                                                            # a bag round foam, strapped to a light frame (OV-X7g)
+for s in (-1, 1): box((.035, s*.24, 0), (.07, .07, .80), 'silver', bev=.012); [rod((.05, s*.24, z), (.20, s*.17, z), .022, 'silver', 8) for z in (-.30, .30)]
+R_, H_, C_ = .46, .53, (.56, 0, 0); pr = [(0, -H_)]+[(R_*math.sin(a_), -H_+.30-.30*math.cos(a_)) for a_ in [math.pi/2*i/8 for i in range(1, 9)]]
+for i in range(1, 24): z = -H_+.30+(2*H_-.60)*i/24; pr.append((R_*(1+.018*abs(math.sin(math.pi*4*i/24))), z))  # it bulges a little between its straps
+pr += [(R_*math.cos(a_), H_-.30+.30*math.sin(a_)) for a_ in [math.pi/2*i/8 for i in range(0, 8)]]+[(0, H_)]
+lathe(pr, C_, (0, 0, 1), 'amber', 40)
+for z in (-.20, 0, .20): lathe([(R_+.004, -.035), (R_+.020, -.030), (R_+.020, .030), (R_+.004, .035)], (.56, 0, z), (0, 0, 1), 'black', 40); box((.56+R_+.022, 0, z), (.03, .10, .085), 'silver', bev=.008)
+for a_ in (0, 90, 180, 270):                                             # seams
+    c_, s_ = math.cos(math.radians(a_+45)), math.sin(math.radians(a_+45)); rod((.56+(R_+.006)*c_, (R_+.006)*s_, -.23), (.56+(R_+.006)*c_, (R_+.006)*s_, .23), .008, 'white', 6)
+lathe([(0, .05), (.035, .045), (.05, .02), (.05, 0), (.09, -.006)], (.56, 0, H_-.005), (0, 0, 1), 'grey', 20); lathe([(0, .02), (.018, .015), (.018, 0)], (.56, 0, H_+.045), (0, 0, 1), 'black', 12)
 # --- export with lander.py's own packer, then a picture of each ---
 exec(cut('bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); names', 'json.dump(out')); json.dump(out, open(os.path.join(OUT, 'lander-kit.json'), 'w'), separators=(',', ':')); print('TRIS', total, {k: sum(g[1] for g in v['g'])//3 for k, v in out['parts'].items()})
 R = S.render; R.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = "--no-denoise" not in sys.argv

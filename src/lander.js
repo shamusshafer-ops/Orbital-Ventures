@@ -6,22 +6,22 @@
    Metres and tonnes. Meshes: tools/blender/landing/lander_kit.py. state.robot is the same for Lunar Sample Return's robot lander.
    Only a lander of its own is built this way, not direct ascent. `stay` is the days on the surface. */
 const LANDER_BASES={
-  base_oct:{name:'Box base',dry:0,cost:0,legs:1,r:a=>2.12/Math.cos((((a+22.5)%45+45)%45-22.5)*Math.PI/180),about:'Foil over a stiff frame.'},
-  base_drum:{name:'Drum base',dry:-.10,cost:.15,legs:.92,r:()=>2.0,research:'alloy_tanks',about:'Welded round. 0.10 t lighter. Legs hold 8% less.'},
-  base_truss:{name:'Open frame',dry:-.28,cost:.5,legs:.8,r:()=>1.98,research:'balloon_tanks',about:'Bare struts and tanks. 0.28 t lighter. Legs hold 20% less.'},
-  base_wide:{name:'Wide base',dry:.3,cost:.8,legs:1.1,r:()=>2.72,research:'heavy_lift_infrastructure',about:'A third more room for parts and a wider stance. 0.3 t heavier.'},
-  base_ring:{name:'Ring frame',dry:-.55,cost:-.4,legs:1,r:()=>1.3,for:'robot',about:'Four tanks in a ring. Small and light.'}};
+  base_oct:{name:'Box base',hull:6.5,dry:0,cost:0,legs:1,r:a=>2.12/Math.cos((((a+22.5)%45+45)%45-22.5)*Math.PI/180),about:'Foil over a stiff frame.'},
+  base_drum:{name:'Drum base',hull:13,dry:-.10,cost:.15,legs:.92,r:()=>2.0,research:'alloy_tanks',about:'Welded round. 0.10 t lighter. Legs hold 8% less.'},
+  base_truss:{name:'Open frame',hull:6.8,dry:-.28,cost:.5,legs:.8,r:()=>1.98,research:'balloon_tanks',about:'Bare struts and tanks. 0.28 t lighter. Legs hold 20% less.'},
+  base_wide:{name:'Wide base',hull:9,dry:.3,cost:.8,legs:1.1,r:()=>2.72,research:'heavy_lift_infrastructure',about:'A third more room for parts and a wider stance. 0.3 t heavier.'},
+  base_ring:{name:'Ring frame',hull:1.5,dry:-.55,cost:-.4,legs:1,r:()=>1.3,for:'robot',about:'Four tanks in a ring. Small and light.'}};
 const landBoxR=(f,b,s)=>a=>{ const c=Math.cos(a*Math.PI/180), q=Math.sin(a*Math.PI/180); return Math.min((c>=0?f:b)/Math.max(1e-6,Math.abs(c)),s/Math.max(1e-6,Math.abs(q))); };
 /* use: kWh a day. stores: days of oxygen, CO2 cleaning and water for the crew. stay: the longest it can be lived in, in days. */
 const LANDER_CABINS={
-  cabin_std:{name:'Closed cabin',for:'crew',dry:0,cost:0,mid:3.15,port:[-.5,5.99],use:15,stores:3,stay:4,span:[3.35,5.3],deck:.95,top:5.76,r:landBoxR(1.72,1.98,1.38),about:'Supplies for 3 days. Too cramped for more than 4.'},
-  cabin_open:{name:'Open deck',for:'crew',dry:-1.1,cost:-1.0,mid:2.75,port:[0,5],use:14,stores:1.3,stay:1,risk:1.3,span:[3.3,3.85],deck:1.0,top:3.98,r:()=>1.58,research:'orbital_eva',about:'Crew stand in their suits. 1.1 t lighter, but one day at most and more risk to them.'},
-  cabin_light:{name:'Light cabin',for:'crew',dry:-.5,cost:1.4,mid:3.0,use:11,stores:2.4,stay:3,span:[3.35,4.6],deck:.8,top:5.4,r:()=>1.44,research:'composite_isogrid_structures',about:'0.5 t lighter and needs less power. Supplies for 2.4 days, 3 at most.'},
-  cabin_long:{name:'Long-stay cabin',for:'crew',dry:1.3,cost:3.2,mid:3.35,port:[-.2,6.08],use:18,stores:7,stay:14,roomy:true,span:[3.4,5.5],deck:1.0,top:6.0,r:landBoxR(1.85,1.85,1.42),research:'long_duration_hab',about:'Room to live for 14 days, supplies for 7. 1.3 t heavier.'},
-  body_return:{name:'Return rocket',for:'robot',dry:0,cost:0,mid:2.9,use:4,stay:14,span:[3.3,4.05],deck:0,top:5.0,r:()=>.95,about:'A small rocket that brings the sample home. Little room round it.'},
-  body_deck:{name:'Instrument deck',for:'robot',dry:.16,cost:.6,mid:2.95,use:7,stay:14,span:[3.2,3.9],deck:1.12,deckFrom:.85,top:3.98,r:()=>1.38,research:'planetary_science',about:'The same rocket on a deck with far more room for instruments.'}};
+  cabin_std:{name:'Closed cabin',hull:10,for:'crew',dry:0,cost:0,mid:3.15,port:[-.5,5.99],use:15,stores:3,stay:4,span:[3.35,5.3],deck:.95,top:5.76,r:landBoxR(1.72,1.98,1.38),about:'Supplies for 3 days. Too cramped for more than 4.'},
+  cabin_open:{name:'Open deck',hull:1,for:'crew',dry:-1.1,cost:-1.0,mid:2.75,port:[0,5],use:14,stores:1.3,stay:1,risk:1.3,span:[3.3,3.85],deck:1.0,top:3.98,r:()=>1.58,research:'orbital_eva',about:'Crew stand in their suits. 1.1 t lighter, but one day at most and more risk to them.'},
+  cabin_light:{name:'Light cabin',hull:8,for:'crew',dry:-.5,cost:1.4,mid:3.0,use:11,stores:2.4,stay:3,span:[3.35,4.6],deck:.8,top:5.4,r:()=>1.44,research:'composite_isogrid_structures',about:'0.5 t lighter and needs less power. Supplies for 2.4 days, 3 at most.'},
+  cabin_long:{name:'Long-stay cabin',hull:14,for:'crew',dry:1.3,cost:3.2,mid:3.35,port:[-.2,6.08],use:18,stores:7,stay:14,roomy:true,span:[3.4,5.5],deck:1.0,top:6.0,r:landBoxR(1.85,1.85,1.42),research:'long_duration_hab',about:'Room to live for 14 days, supplies for 7. 1.3 t heavier.'},
+  body_return:{name:'Return rocket',hull:1.4,for:'robot',dry:0,cost:0,mid:2.9,use:4,stay:14,span:[3.3,4.05],deck:0,top:5.0,r:()=>.95,about:'A small rocket that brings the sample home. Little room round it.'},
+  body_deck:{name:'Instrument deck',hull:1.9,for:'robot',dry:.16,cost:.6,mid:2.95,use:7,stay:14,span:[3.2,3.9],deck:1.12,deckFrom:.85,top:3.98,r:()=>1.38,research:'planetary_science',about:'The same rocket on a deck with far more room for instruments.'}};
 const LANDER_LEG_DROP=2.3;
-/* w, h: the hull it covers. out: how far its weight sits from the hull. power: kWh stored. gen, use: kWh a day. o2, co2, water: days for the crew. */
+/* hull: m³ that no liquid gets into (lakes.js; for bases and cabins too). w, h: the hull it covers. out: how far its weight sits from the hull. power: kWh stored. gen, use: kWh a day. o2, co2, water: days for the crew. */
 const LANDER_PARTS={
   leg_std:  {of:'frame',group:'Legs',name:'Cantilever landing leg',mass:.06,cost:.08,on:['base'],w:1.7,h:1.5,out:1,reach:1.98,holds:5,about:'Holds 5 t.'},
   leg_small:{of:'frame',group:'Legs',name:'Compact landing leg',mass:.015,cost:.03,on:['base'],w:.85,h:1.5,out:.7,reach:1.25,holds:2.2,about:'Holds 2.2 t. For a small robot.'},
@@ -32,9 +32,9 @@ const LANDER_PARTS={
   rcs_quad: {group:'Thrusters',name:'RCS thruster quad',mass:.045,cost:.12,on:['base','cabin'],w:.8,h:.7,out:.72,jet:1,about:'Turns the lander. The farther out from the middle, the better.'},
   rcs_pod:  {group:'Thrusters',name:'Flush RCS pod',mass:.02,cost:.06,on:['base','cabin'],w:.45,h:.55,out:.13,jet:.45,about:'Small and flush. Under half the push of a block.'},
   rcs_hot:  {group:'Thrusters',name:'High-thrust RCS quad',mass:.06,cost:.4,on:['base','cabin'],w:.95,h:.95,out:.78,jet:1.7,research:'chamber_pressure',about:'70% more push than a block, for a heavy lander.'},
-  tank_side:{of:'frame',group:'Fuel',name:'Spherical propellant tank',mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more fuel, to hover for longer.'},
-  tank_long:{of:'frame',group:'Fuel',name:'Slim propellant tank',mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more fuel in a narrow space.'},
-  tank_big: {of:'frame',group:'Fuel',name:'Large propellant tank',mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more fuel. Fit them in pairs, or it pulls to one side.'},
+  tank_side:{of:'frame',group:'Fuel',name:'Spherical propellant tank',hull:.5,mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more fuel, to hover for longer.'},
+  tank_long:{of:'frame',group:'Fuel',name:'Slim propellant tank',hull:.5,mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more fuel in a narrow space.'},
+  tank_big: {of:'frame',group:'Fuel',name:'Large propellant tank',hull:1.2,mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more fuel. Fit them in pairs, or it pulls to one side.'},
   battery:  {group:'Power',name:'Silver-zinc battery',mass:.12,cost:.05,on:['base','cabin'],w:.68,h:.5,out:.16,power:36,about:'Stores 36 kWh.'},
   battery_li:{group:'Power',name:'Lithium-ion battery',mass:.07,cost:.4,on:['base','cabin'],w:.5,h:.4,out:.11,power:50,research:'flight_automation',about:'Stores 50 kWh. Smaller and lighter.'},
   fuel_cell:{group:'Power',name:'Hydrogen-oxygen fuel cell',mass:.16,cost:.3,on:['base'],w:.9,h:1,out:.2,power:75,research:'eclss_partial',about:'Stores 75 kWh as hydrogen and oxygen.'},
@@ -50,8 +50,8 @@ const LANDER_PARTS={
   water_tank:{of:'frame',group:'Life support',name:'Water tank',for:'crew',mass:.045,cost:.02,on:['base','cabin'],w:.8,h:.65,out:.2,water:3,about:'Water for 3 more days, to drink and to cool the suits.'},
   recycler: {group:'Life support',name:'Water recovery unit',for:'crew',mass:.08,cost:.7,on:['base','cabin'],w:.82,h:.66,out:.2,use:4,max:1,recycles:true,research:'eclss_partial',about:'Uses the water again. Better life support research recovers more of it. Uses 4 kWh a day.'},
   garden:   {group:'Life support',name:'Algae photobioreactor',for:'crew',mass:.2,cost:3,on:['base'],w:1.75,h:1.05,out:.48,use:10,max:1,endless:['o2','co2'],research:'closed_ecology',about:'Turns CO₂ back into oxygen, without end. Uses 10 kWh a day.'},
-  airlock:  {of:'frame',group:'Life support',name:'Airlock',for:'crew',mass:.17,cost:.8,on:['base'],w:1.05,h:1.55,out:.5,max:1,work:.05,research:'orbital_eva',about:'The cabin keeps its air when they go out: oxygen lasts 40% longer, and there is more time to work.'},
-  room:     {group:'Life support',name:'Inflatable habitat',for:'crew',mass:.24,cost:2.4,on:['base'],w:1.5,h:1.5,out:.8,max:1,use:3,roomy:true,research:'long_duration_hab',about:'Somewhere to sleep. Any closed cabin can then be lived in for 14 days.'},
+  airlock:  {of:'frame',group:'Life support',name:'Airlock',hull:1.1,for:'crew',mass:.17,cost:.8,on:['base'],w:1.05,h:1.55,out:.5,max:1,work:.05,research:'orbital_eva',about:'The cabin keeps its air when they go out: oxygen lasts 40% longer, and there is more time to work.'},
+  room:     {group:'Life support',name:'Inflatable habitat',hull:2.6,for:'crew',mass:.24,cost:2.4,on:['base'],w:1.5,h:1.5,out:.8,max:1,use:3,roomy:true,research:'long_duration_hab',about:'Somewhere to sleep. Any closed cabin can then be lived in for 14 days.'},
   shelter:  {group:'Life support',name:'Solar storm shelter',for:'crew',mass:.16,cost:.6,on:['base'],w:1.5,h:1.15,out:.22,max:1,water:2,research:'radiation_countermeasures',about:'Water walls against a solar storm. Life support trouble is 15% less likely, and it adds 2 days of water.'},
   /* against heat, cold and pressure, on the ground of other worlds: endure.js */
   foil_wrap:{group:'Protection',name:'Multi-layer insulation',mass:.022,cost:.15,on:['base','cabin'],w:.7,h:.6,out:.06,max:2,leak:.5,leakAir:.95,research:'surface_thermal',about:'Many thin layers of foil. Halves the heat that comes in, or goes out, where there is no air. Of little use in thick air.'},
@@ -59,8 +59,9 @@ const LANDER_PARTS={
   pellets:  {group:'Protection',name:'Radioisotope heater units',mass:.006,cost:.45,on:['base','cabin'],w:.3,h:.3,out:.08,max:4,warm:.35,research:'surface_thermal',about:'Bits of plutonium, always warm. Save the batteries through a long night. A burden where it is hot.'},
   radiator: {group:'Protection',name:'Louvered radiator',mass:.03,cost:.25,on:['base','cabin'],w:.7,h:.6,out:.2,max:4,sheds:1.6,research:'surface_thermal',about:'Shines heat away to the sky, and shuts itself when it is cold. Of no use in thick air.'},
   salt_block:{group:'Protection',name:'Phase-change heat sink',mass:.022,cost:.1,on:['base','cabin'],w:.42,h:.42,out:.13,max:4,soaks:.6,research:'surface_thermal',about:'A box of salt that melts and drinks up heat as it does. It buys hours, once.'},
-  deep_shell:{of:'frame',group:'Protection',name:'Titanium pressure vessel',for:'robot',mass:.21,cost:1.6,on:['base'],w:1.05,h:1.05,out:.48,max:1,holds_:100,research:'deep_atmosphere',about:'A titanium ball with everything that matters inside. Holds 100 bar, more than Venus has. A bare hull bears 3.'},
+  deep_shell:{of:'frame',group:'Protection',name:'Titanium pressure vessel',hull:.4,for:'robot',mass:.21,cost:1.6,on:['base'],w:1.05,h:1.05,out:.48,max:1,holds_:100,research:'deep_atmosphere',about:'A titanium ball with everything that matters inside. Holds 100 bar, more than Venus has. A bare hull bears 3.'},
   cooler:   {group:'Protection',name:'Stirling cooler',mass:.09,cost:3.4,on:['base','cabin'],w:.5,h:.55,out:.2,max:1,cools:2.2,research:'surface_cooling',about:'Pumps heat out, even into hotter air. For each kWh of heat it needs 4 of power, and only when it is hot.'},
+  float:    {group:'Protection',name:'Foam-filled float',mass:.03,cost:.06,on:['base'],w:.96,h:1.08,out:.54,hull:.62,about:'Keeps a lander up in liquid, and upright. Each bears a third of a ton on the seas of Titan. Fits between the legs.'},
   radar:    {of:'wire',group:'Instruments',name:'Landing radar',mass:.02,cost:.1,on:['base'],w:.55,h:.4,out:.2,max:1,about:'Measures the height above the ground. Without one, height readings are 12 m out.'},
   camera:   {of:'wire',group:'Instruments',name:'Terrain-relative camera',mass:.03,cost:.4,on:['base','cabin'],w:.4,h:.4,out:.25,use:.5,max:1,research:'autonomous_navigation',about:'Finds a clear spot among rocks, so landing there can be soft.'},
   lidar:    {of:'wire',group:'Instruments',name:'Hazard-detection lidar',mass:.015,cost:1.3,on:['base','cabin'],w:.35,h:.35,out:.15,use:.5,max:1,research:'autonomous_operations',about:'Radar, terrain camera and lamp in one small box.'},
