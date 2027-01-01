@@ -4,3 +4,5 @@
 *.ovtrace binary
 *.ovpart binary
 *.ovterrain binary
+
+*.ovvehicle binary

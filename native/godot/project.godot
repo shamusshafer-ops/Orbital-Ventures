@@ -1,11 +1,11 @@
 config_version=5
 
 [application]
-config/name="Orbital Ventures - Lunar Flight Range"
-run/main_scene="res://Flight.tscn"
+config/name="Orbital Ventures - Rocket Lab"
+run/main_scene="res://VehicleInspector.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="OrbitalVentures-Study-G3"
+config/custom_user_dir_name="OrbitalVentures-Study-G4a"
 
 [display]
 window/size/viewport_width=1366

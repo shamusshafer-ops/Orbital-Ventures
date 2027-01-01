@@ -129,6 +129,7 @@ public partial class Flight : Replay
         assistButton=Button("Assist",()=>ToggleAssist());row.AddChild(assistButton);row.AddChild(Spacer());
         row.AddChild(Button("Camera [C]",()=>{cameraView=(cameraView+1)%3;Paint();}));row.AddChild(Button("Overlay [O]",()=>{showOverlay=!showOverlay;Paint();}));
         row.AddChild(Button("G2 Replay",()=>{jolt.Stop();GetTree().ChangeSceneToFile("res://Replay.tscn");}));
+        row.AddChild(Button("Rocket lab",()=>{jolt.Stop();GetTree().ChangeSceneToFile("res://VehicleInspector.tscn");}));
         var side=Panel();root.AddChild(side);side.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);side.OffsetTop=108;side.OffsetLeft=-324;side.OffsetRight=-14;
         var sideCol=new VBoxContainer();side.AddChild(sideCol);status=Label("",19,Cyan);status.AutowrapMode=TextServer.AutowrapMode.WordSmart;status.CustomMinimumSize=new Vector2(282,0);sideCol.AddChild(status);telemetry=Label("",18,Ink);sideCol.AddChild(telemetry);events=Label("",15,Muted);events.AutowrapMode=TextServer.AutowrapMode.WordSmart;sideCol.AddChild(events);
         compare=Label("",15,Amber);compare.AutowrapMode=TextServer.AutowrapMode.WordSmart;sideCol.AddChild(compare);
