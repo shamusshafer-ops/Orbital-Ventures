@@ -2,6 +2,8 @@
 
 **Start with [PASSON.md](PASSON.md):** where the work stands and what is next. It is newer than the STATUS block below; where they differ, PASSON.md is right. Rewrite it at the end of a session.
 
+**Parked study.** The [Godot flight proposal](docs/godot-migration/README.md) awaits separate owner approval to begin. Continue the existing HTML roadmap and preserve all ongoing work.
+
 **Two-minute drill (owner's request, 2026-12-28).** At the end of a session, once the work is finished and reported, take about two minutes to make something
 of your own choice and show it to the owner: a small touch for the game, or anything else. The owner enjoys seeing what you come up with; The Knock and
 The First Signal (`firstSignal()` in `src/world-plan.js`) are the kind they called gold. Keep it small, true to real facts, with no reward attached and
