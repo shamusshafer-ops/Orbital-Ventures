@@ -53,7 +53,7 @@ function ownDraw(rec,legs,days){
   P.bad=null; P.stopAt=null; delete P.stop; if(k==='engine') P.bad=P.what.home&&a.crewId&&P.what.stay||!P.what.stay||moonDid(P,'stop')?'leave':P.what.air?null:'stop'; if(k==='air'){ P.bad='time'; const h=at('leave')||at('trim')||at('pass'); P.stopAt=P.stop=h?(h+P.home)/2:(at('stop')||ocNow())+2*OC_DAY; } ownStop(rec); return k;
 }
 /* When it next needs somebody by itself: a fault, or the last of the air where no way home is planned. */
-function ownStop(rec){ const P=moonOf(rec); if(P.short){ rec.arriveAbs=Math.ceil(P.stop/OC_DAY); return; } const f=moonFaultAt(P), end=P.open&&P.own.airEnd||Infinity, t=Math.min(f||Infinity,end); if(Number.isFinite(t)) P.stop=t; else delete P.stop; rec.arriveAbs=Math.ceil(P.home/OC_DAY); }
+function ownStop(rec){ const P=moonOf(rec); if(P.short){ rec.arriveAbs=Math.ceil(P.stop/OC_DAY); return; } const f=moonFaultAt(P), end=P.open&&P.own.airEnd||Infinity, l=P.legs.find(x=>x.skim), t=(x=>l&&x>l.skim.t0-60&&x<l.t+60?l.t+60:x)(Math.min(f||Infinity,end)); /* never in the middle of the air */ if(Number.isFinite(t)) P.stop=t; else delete P.stop; rec.arriveAbs=Math.ceil(P.home/OC_DAY); }
 
 /* --- setting out --- */
 /* Why it cannot go anywhere now, or ''. */

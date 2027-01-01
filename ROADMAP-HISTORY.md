@@ -9743,3 +9743,21 @@ BEHAVIOR CHANGE: landers that used to hit the ground may now find a flatter way 
 Not modelled: lift on the way in, steering by it, an engine that burns through its own shield by hand.
 
 Checked in Chrome with software drawing: Mars with three shields and with the burn, Venus, Titan, and by hand. Not checked: a real graphics card, Firefox, the sound, a mission's own Mars lander with the new glow.
+
+### 2027-01-01 · OV-E6b: slowing down in the air to stay (Claude)
+
+`src/skim.js`, `src/skim-view.js`, SAVE_VERSION 149. Before, a ship with a crew that braked in the air was put into its orbit in one second, for nothing, at any planet with air. Now it flies through: three to seven minutes, held by pull, drag and a little lift.
+
+The brake is an umbrella of woven carbon in front of the ship, as NASA has tested (ADEPT). It weighs 9 kg for each square metre, about 8% of the ship. Measured with 20 t: Mars 1 g and 1,000 °C; Venus 3 to 6 g and 2,200 °C; Saturn 1 g and 1,700 °C; Uranus 2 g, Neptune 3 g. At Jupiter, 60 km/s heat it to twice what it bears. The way in that works is 4 km wide at Venus, 8 at Mars, 12 to 24 at Saturn.
+
+It saves the burn to slow down: at least 200 m/s at Mars, much more further out.
+
+By hand there is one thing to hold: which way the lift points. What becomes of it is always said. Lift full down at Venus is the end of the ship.
+
+Found on the way: a ship that stays had no plan to climb out of the air after a pass flown by hand. A forecast was kept too long when two orders fell in the same second.
+
+BEHAVIOR CHANGE: a ship of your own needs the brake to slow down in the air; a capsule alone no longer does it. Ships without a crew can do it too. Never at Jupiter.
+
+Not modelled: steering sideways, days on which the air is thinner or thicker, the brake on the orbit screen round the Earth.
+
+Checked in Chrome with software drawing: Mars, Venus and Saturn, and by hand at Mars and Venus. Not checked: a real graphics card, Firefox, the sound, Uranus and Neptune in the picture.

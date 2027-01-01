@@ -21,6 +21,12 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v149: slowing down in the air to stay (OV-E6b)
+
+- `free.brake`: a ship of your own carries a brake shield; in orbit that is `resources.brake` {wide, kg}. Without it, it slows down with its engine.
+- A trip through the air has `ctx.moon.what.skim` (the ship as the air meets it), the moment `dip`, and a leg that begins where it comes out, with `skim` {b, B, t0, s, far, hand}. `redo` is the second at which the rest of the trip is worked out again after flying it by hand.
+- A flight already under way that was to brake in the air goes on as it was planned.
+
 ## v148: down through the air of another world (OV-E6a)
 
 - A lander's figures (`landers[].k`) may have `fast` (made with Precision Entry known: its engine burns into a supersonic wind) and `crew` (people are aboard, who cannot bear more than 15 g). A lander already under way has neither.

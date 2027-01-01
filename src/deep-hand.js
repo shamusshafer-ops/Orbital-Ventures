@@ -2,7 +2,7 @@
    The others can be flown as Mars can (planet-hand.js, with the controls of moon-hand.js). Here is the rest of such a trip worked out from wherever the craft is: deepRest() is to these worlds what marsRest() is to Mars.
    What is different so far out: a giant hurries a ship for weeks before it arrives, so the aim is moved until the day is right (deepFix); its moons turn the orbit there for the way home (deepLeave in planet-trip.js); and Ceres hardly pulls at all. No random numbers. */
 const DEEP_SKIM=4e5, DEEP_ROOM=[.8,1.3], DEEP_FIX_DAYS=[0,-15,15,40,80], DEEP_FIX_LAST=5*OC_DAY; // m that a dive into the air may be off; how much lower or higher than planned is good enough to stop from; days sooner or later it may get there; how long before the pull takes hold a small error is set right
-const deepGood=(w,low)=>{ const X=DEEP_AT[w.to], r=w.low||TRIP_TO[w.to].r; return w.air&&X.skim?Math.abs(low-X.skim)<(X.slack||DEEP_SKIM):low>r*(w.low?.95:DEEP_ROOM[0])&&low<r*(w.low?1.05:DEEP_ROOM[1]); };
+const deepGood=(w,low,in_)=>{ const X=DEEP_AT[w.to], r=w.low||TRIP_TO[w.to].r; if(w.air&&w.skim) return skimOk(w,in_); return w.air&&X.skim?Math.abs(low-X.skim)<(X.slack||DEEP_SKIM):low>r*(w.low?.95:DEEP_ROOM[0])&&low<r*(w.low?1.05:DEEP_ROOM[1]); };
 /* Round the Sun: the push that passes the world of the trip at R, nearest at second `at`. As farFix. */
 function deepFix(s,to,tf,at,R,side){
   const Q=farSun(s,to); if(!Q) return null; const t=Math.max(tf,Q.s.t+(Q.s===s?0:OC_DAY)); if(at-t<2*OC_DAY) return null; const a=moonOn(Q.s,t); let ta=at, H=null, v=null;
@@ -16,7 +16,7 @@ function deepFixes(s,to,days,R,side){
 /* Into orbit from place `a`, the lowest of the way in: braking with the engine, or in the air and up out of it again. `leave`: the second it should be low again to go home, or null. {legs, ev, orb, t} */
 function deepIn(w,a,leave){
   const W=TRIP_TO[w.to], X=DEEP_AT[w.to], mu=W.gm, air=w.air&&X.skim, r=ocLen(a.p), low=air?w.low||X.up:r, flat=W.a<=W.r, put=(s,far)=>({t:s.t,b:w.to,p:s.p,v:ocTimes(ocUnit(s.v),Math.sqrt(mu*(2/ocLen(s.p)-2/(ocLen(s.p)+far))))}); let far=!w.home&&w.far||(flat?(air?w.low||W.r:r):2*W.a-W.r); if(leave&&!flat) far=deepHigh(w.to,a.t,r,low,air,leave);
-  let orb=put(a,far); const legs=[orb], ev=[{k:'stop',t:a.t,dv:air?null:ocLen(ocLess(orb.v,a.v))}]; if(air){ const top=moonOn(orb,a.t+moonShape(orb).lap/2); orb=put(top,low); ev.push({k:'lift',t:top.t,dv:ocLen(ocLess(orb.v,top.v))}); legs.push(orb); } return {legs,ev,orb,t:orb.t};
+  let orb=air&&w.skim?skimStop(w,a,far):put(a,far); if(!orb) return null; const legs=[orb], ev=orb.skim?skimEv(orb):[{k:'stop',t:a.t,dv:air?null:ocLen(ocLess(orb.v,a.v))}]; if(air){ const q=moonShape(orb), top=moonOn(orb,orb.skim?orb.t+q.lap/2-q.now:a.t+q.lap/2); orb=put(top,low); ev.push({k:'lift',t:top.t,dv:ocLen(ocLess(orb.v,top.v))}); legs.push(orb); } return {legs,ev,orb,t:orb.t};
 }
 /* It went past its lowest place without slowing down, and is still near: into an orbit from here. */
 function deepLate(w,s){
@@ -53,8 +53,8 @@ function deepRest(w,did,s,P,job,by){
     for(const ta of N?[N.near]:days.slice(0,3)){ const back=farLambert(to,ta,'earth',tb), I=N?ocTimes(N.S,N.fast):(farLambert('earth',day*OC_DAY,to,ta)||{}).in; if(!back||!I) continue; let A=I, C=back.out, was=Infinity; for(let i=0;i<6;i++){ const R=farSwing(A,C,W.gm,W.near,FAR_PULL[to]*.6), n=ocCross(A,C), y=swing(here?farNudge(s,R):deepFixes(s,to,[ta],R,()=>n)); if(!y) break; if(!best||y.cost<best.cost) best=y; if(y.H.cost<25||y.cost>was-1) break; was=y.cost; A=ocTimes(y.x.S,y.x.fast); C=farGone(moonShape(y.H.go)); } if(best) break; } return best;
   }
   const leave=w.home?tb-T.back*OC_DAY:null; let x=null, A=null; if(past) A=deepLate(w,s);
-  else{ const R=w.air&&DEEP_AT[to].skim||w.low||W.r; if(N&&deepGood(w,N.low)) x=N; else if(here) x=farNudge(s,R); else{ let side=deepSide(w); if(leave&&W.a<=W.r){ /* round Ceres it stays as it came: one plane for both ways */ const b=farLambert(to,leave,'earth',tb), I=N?N.S:(farLambert('earth',day*OC_DAY,to,at)||{}).in, c=b&&I&&ocCross(ocUnit(I),ocUnit(b.out)); if(c&&ocLen(c)>.02){ const n=ocUnit(ocDot(c,DEEP_POLE)<0?ocTimes(c,-1):c); side=S=>ocMix(n,S,-ocDot(S,n)); } } x=deepFixes(s,to,days,R,side); }
-    if(!x) return null; const y=deepIn(w,moonOn(x.in,x.near),w.moon?null:leave); A={legs:x.legs.concat(y.legs),ev:x.ev.concat(y.ev),orb:y.orb,t:y.t}; }
+  else{ const R=w.air&&w.skim?N?skimR(w,to,N.fast):w.skim.R:w.air&&DEEP_AT[to].skim||w.low||W.r; if(N&&deepGood(w,N.low,N.in)) x=N; else if(here) x=farNudge(s,R); else{ let side=deepSide(w); if(leave&&W.a<=W.r){ /* round Ceres it stays as it came: one plane for both ways */ const b=farLambert(to,leave,'earth',tb), I=N?N.S:(farLambert('earth',day*OC_DAY,to,at)||{}).in, c=b&&I&&ocCross(ocUnit(I),ocUnit(b.out)); if(c&&ocLen(c)>.02){ const n=ocUnit(ocDot(c,DEEP_POLE)<0?ocTimes(c,-1):c); side=S=>ocMix(n,S,-ocDot(S,n)); } } x=deepFixes(s,to,days,R,side); }
+    if(!x) return null; const y=deepIn(w,moonOn(x.in,x.near),w.moon?null:leave); if(!y) return null; A={legs:x.legs.concat(y.legs),ev:x.ev.concat(y.ev),orb:y.orb,t:y.t}; }
   if(w.moon){ A=moonletVia(w,A,leave); if(!A) return null; if(w.hit) return pack(A.legs,A.ev,A.t); }
   if(!w.home) return pack(A.legs,A.ev.concat({k:'give',t:A.t+7200,dv:null}),A.t+7200); return lander(deepOut(w,A,tb,s.t,by,P.fuel));
 }

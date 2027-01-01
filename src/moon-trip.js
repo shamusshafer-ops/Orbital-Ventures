@@ -78,5 +78,5 @@ function moonPlan(what,park,day,soon){
   if(what.land) for(const e of moonLandEv(orb,what,L.near+.9*OC_DAY,H.t,lap)) add(e.k,e.t); legs.push(H.go,H.e); add('leave',H.t,H.cost); add('home',H.home); return {legs,ev,home:H.home,low:L.low};
 }
 /* Where it is at second t, as a leg would have it, and in the frame of the world. */
-function moonLegAt(P,t){ let s=P.legs[0]; for(const l of P.legs) if(l.t<=t) s=l; return moonOn(s,Math.max(t,P.legs[0].t)); }
+function moonLegAt(P,t){ { const l=skimLeg(P,t); if(l){ const q=skimAt(l,t); return {t,b:q.b,p:q.p,v:q.v}; } } /* in the air: skim.js */ let s=P.legs[0]; for(const l of P.legs) if(l.t<=t) s=l; return moonOn(s,Math.max(t,P.legs[0].t)); }
 const moonPlace=(P,t)=>{ const s=moonLegAt(P,t); return s.b==='earth'?s.p:ocMix(s.p,worldBody(s.b,s.t),1); };
