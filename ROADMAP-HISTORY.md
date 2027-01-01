@@ -9655,3 +9655,15 @@ Against real flights, most push on the way down: Mercury 7.9 g (7.7), Soyuz with
 BEHAVIOR CHANGE: a crew can be lost in a fall from orbit; coming down takes real minutes; a fall begins at 120 km.
 
 Checked in Chrome with software drawing: six kinds of fall, *Come home* from the button to the result, closing and opening again halfway. Not checked: a real graphics card, Firefox, a fall at night, land by eye.
+
+### 2027-01-01: OV-E2, heat on every part, and parts that come off one by one
+
+`src/heat.js` (rules) and `src/heat-view.js` (picture), SAVE_VERSION 143. In E1 a craft without a shield had one limit and vanished in a burst of fragments. Now it is cut into pieces with a metal, a skin, a limit and a strength. Each is heated by the air in proportion to how it sticks out, glows part of it away, softens, and melts through, is torn off, or bursts.
+
+Heights with a low point of 60 km: solar wings 91 km, a tank with propellant 79 km, a craft with empty tanks 68 km, one without a tank 74 km; the engine lands whole at 50 to 90 m/s, isotope generators too, as they are made to. Real supply ships lose their wings at about 90 and break up at 75 to 80.
+
+The owner asked for sparks and a more chaotic, lively fall. The glow is stepped through as a volume: a bright layer before the front, a skin, a torn wake. Sparks come in gusts. Hot metal glows on the side that faces the wind and chars. Pieces fly off by their own weight and width, turn over and break again. The picture shakes, flashes at a burst, and the air roars. The camera starts ahead and to the side, so that the shield and what falls behind are both in view.
+
+BEHAVIOR CHANGE: a capsule that skips out of the air has lost its service section for good; a pass may cost a craft its wings, antenna or engine. The warning says so first, and how the later passes end.
+
+Checked in Chrome with software drawing: all cases of the test page, a skip and the ship after it. Not checked: a real graphics card, Firefox, night, and the sounds by ear.

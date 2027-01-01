@@ -27,6 +27,7 @@ function closeOrbit(quiet){
   orbDispose(V); try{ if(V.cape) resumeCape3D(); }catch(e){} const back=worldBack; worldBack=null; if(!quiet){ render(); if(back&&!modalOpen()&&!state.over) openWorld(back); } return true; /* OV-W2: back to the map it was opened from */
 }
 function orbDispose(V){
+  heatSound(V,null,0,false);
   try{ if(V.gl){ for(const s of [V.sky,V.near]) s.traverse(o=>{ if(o.geometry) o.geometry.dispose(); for(const m of [].concat(o.material||[])){ if(V.own.includes(m.map)) m.map.dispose(); m.dispose(); } }); V.gl.dispose(); V.gl.forceContextLoss(); } }catch(e){}
   try{ V.host.remove(); }catch(e){}
 }

@@ -12,9 +12,9 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **Newest (2027-01-01):** OV-E1, a real fall through the air (`src/air.js`, `src/air-view.js`), accepted by the owner. OV-E2 is under way: heat on every part, parts coming off one by one, sparks and a livelier fall.
+- **Newest (2027-01-01):** OV-E2, heat on every part and parts that come off one by one (`src/heat.js`, `src/heat-view.js`), built and on `main`, for the owner to try. OV-E3 is under way: shields, parachutes and retro motors as parts you choose. OV-E1 is accepted and on `main`.
 - **Before it (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
-- **For the owner to try:** nothing waits. Ice and Titan's lakes were ticked off with OV-E1.
+- **For the owner to try:** OV-E2. Test page: `Orbital-Ventures-Burning-Up-1971.html`.
 - **Open in the roadmap:** the rest of the goals (OV-X6), re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), low orbits that decay (OV-P4d-4), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 
@@ -22,7 +22,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2027-01-01, with the fall through the air): 323 of 324 suites pass, none unexpected; `test-progress-unify.js` is always skipped.
+- Last full run (2027-01-01, with heat and breaking up): 323 of 325 suites pass; `test-one-builder.js` ran out of time on a busy computer and passes alone (it takes about a minute); `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.

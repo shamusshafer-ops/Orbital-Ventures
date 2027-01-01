@@ -40,6 +40,7 @@ function shipPlan(S,kind){
   else if(S.load&&bodyOf(S.load.body)){ const B=bodyOf(S.load.body); if(!F){ r=Math.max(.5,B.wide*.8); put('eng_storable',.04,r*.5); mouth=.04-SHIP_ENGINES.storable[0]*r*.5; flame=SHIP_ENGINES.storable[1]*r*.5; put('work_1',y,r,.7); y+=.7; } parts.push(['load',y,1,1]); y+=B.topY; wide=Math.max(F?wide:0,B.wide); }
   else if(S.lander&&S.lander.bot&&F) parts.push(['plate',y,r,.08]);
   else { if(F) y+=.02; put('pod',y); parts.push(['wings',y+.9,1.05,1.05]); parts.push(['jets',y+1.9,1.05,.7]); if(mouth==null){ put('eng_storable',.04,.5); mouth=-.9; flame=.39; } y+=2.66; put('port',y+.24); y+=.24; }
+  if(S.lost&&S.lost.length){ /* what burned or tore off on an earlier pass through the air (heat.js) */ const at=parts.findIndex(q=>q[0]==='shield_1'), keep=parts.filter((q,i)=>!(S.lost.includes('rest')&&at>0&&i<at)&&!S.lost.includes(heatPieceOf(q[0]))); parts.length=0; parts.push(...keep); if(!parts.some(q=>/^eng_/.test(q[0]))&&parts.length){ mouth=Math.min(...parts.map(q=>q[1]))-.05; flame=.3; if(at>0&&S.lost.includes('rest')) wide=cr; } }
   const mid=(y+mouth)/2, low=parts.find(p=>/^dome_/.test(p[0])), neck_=parts.find(p=>p[0]==='plate'), wing=parts.filter(p=>p[0]==='wings').map(p=>[p[1]-mid,p[2]+3.16*p[3],.36*p[3]]); for(const p of parts) p[1]-=mid; const plan={parts,top:y-mid,foot:mouth-mid,wide,mouth:mouth-mid,flame,burns:eng,len:y-mouth,wings:wing,look:S,base:-mid+(low?low[1]+mid:0),r0:low?low[2]:cr*.97,neck:neck_?neck_[2]:null}; if(_shipPlans.size>80) _shipPlans.clear(); _shipPlans.set(key,plan); return plan;
 }
 
@@ -63,7 +64,7 @@ const shipGeo=id=>landGeo(shipKitArt().parts[id]);
 /* cut: 'home' is a capsule from its heat shield up, 'rest' what it leaves behind (air-view.js). */
 function shipMesh(S,kind,cut){
   const p=shipPlan(S,kind), look=p.look, mats=shipMats(look), at=n=>mats[shipKitArt().mats.findIndex(m=>m[0]===n)], G=new THREE.Group(), add=(g,m,x,y,z)=>{ const o=new THREE.Mesh(g,m); o.position.set(x||0,y||0,z||0); G.add(o); return o; }, round=(id,y,r,k,n,off)=>{ for(let i=0;i<n;i++){ const a=(i/n+(off||0))*Math.PI*2, o=add(shipGeo(id),mats,Math.cos(a)*r,y,Math.sin(a)*r); o.rotation.y=-a; o.scale.setScalar(k); } };
-  const at_=p.parts.findIndex(q=>q[0]==='shield_1'); for(const q of cut==='home'?p.parts.slice(at_):cut==='rest'?p.parts.slice(0,at_):p.parts){ const [id,y,w,h,over,to]=q, first=G.children.length, info=shipInfoKey(id,look); 
+  const at_=p.parts.findIndex(q=>q[0]==='shield_1'); for(const q of cut==='home'?p.parts.slice(at_):cut==='rest'?p.parts.slice(0,at_):Array.isArray(cut)?cut.map(i=>p.parts[i]):p.parts){ const [id,y,w,h,over,to]=q, first=G.children.length, info=shipInfoKey(id,look); 
     if(id==='neck'){ add(new THREE.CylinderGeometry(to,w,h,48),at('paint'),0,y+h/2); for(const [r,yy] of [[w,y+.03],[to,y+h-.03]]) add(new THREE.CylinderGeometry(r+.02,r+.02,.06,48),at('silver'),0,yy); }
     else if(id==='stripe') add(new THREE.CylinderGeometry(w*1.012,w*1.012,h,56,1,true),new THREE.MeshStandardMaterial({color:look.accent,roughness:.5,metalness:.1}),0,y);
     else if(id==='plate') add(new THREE.CylinderGeometry(w,w,h,40),at('grey'),0,y+h/2);

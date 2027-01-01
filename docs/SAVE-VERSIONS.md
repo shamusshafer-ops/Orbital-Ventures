@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v143: what a craft lost on a pass through the air (OV-E2)
+
+`vehicleSnapshot.ship.lost` of a craft in orbit: the pieces of `HEAT_PIECES` that burned or tore off, or `rest` for everything behind a heat shield. The picture, the radio and the tanks go by it. Absent: whole.
+
 ## v142
 
 OV-X7g, the seas of Titan. A lander in `landed` that came down in liquid keeps `wet`: 'float' or 'stand'. Titan's land near the poles has changed, so what stood there is put on the ground, or the liquid, as it is now (`groundSettle`).
