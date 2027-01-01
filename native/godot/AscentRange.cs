@@ -31,6 +31,7 @@ public partial class AscentRange : Node3D
     public override void _Ready(){
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         var args=OS.GetCmdlineUserArgs();
+        if(args.Contains("--g5b")||args.Contains("--g5b-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://RendezvousRange.tscn");return;}
         if(args.Contains("--g5-orbit")||args.Contains("--g5-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://OrbitalRange.tscn");return;}
         if(OrbitalTarget&&(args.Contains("--g4b")||args.Contains("--g4b-ui-check"))){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://AscentRange.tscn");return;}
         if(args.Contains("--g01")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://Range.tscn");return;}
@@ -38,11 +39,12 @@ public partial class AscentRange : Node3D
         if(args.Contains("--g3")||args.Contains("--benchmark")||args.Contains("--smoke-test")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://Flight.tscn");return;}
         if(args.Contains("--g4a")||args.Contains("--g4a-check")||args.Contains("--g4a-check-package")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://VehicleInspector.tscn");return;}
         try{
+            if(args.Contains("--g5b-check")){RendezvousChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g5-check")){OrbitChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g4b-check")){AscentChecks.Run();GetTree().Quit();return;}
             wind=AscentChecks.Wind(AscentChecks.ReferenceData());BuildWorld();BuildUI();Reset(true);ready=true;
             if(args.Contains("--g4b-ui-check")){CheckScene();GetTree().Quit();}
-            if(args.Contains("--g5-launch-ui-check")){CheckOrbitScene();}
+            if(args.Contains("--g5-launch-ui-check")||args.Contains("--g5b-handoff-check")){CheckOrbitScene();}
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
     StandardMaterial3D Mat(Color c,bool glow=false)=>new(){AlbedoColor=c,Roughness=.9f,ShadingMode=glow?BaseMaterial3D.ShadingModeEnum.Unshaded:BaseMaterial3D.ShadingModeEnum.PerPixel,EmissionEnabled=glow,Emission=c,EmissionEnergyMultiplier=glow?1.1f:0};
@@ -92,7 +94,7 @@ public partial class AscentRange : Node3D
         var tr=new HBoxContainer();tc.AddChild(tr);
         select=Opt("First satellite","Asymmetric test");select.ItemSelected+=i=>{selected=(int)i;Reset(true);};tr.AddChild(select);
         weather=Opt("Calm","Wind along track");weather.ItemSelected+=i=>Reset(false);tr.AddChild(weather);
-        tr.AddChild(Btn("Reset [R]",()=>Reset(false)));tr.AddChild(Spacer());tr.AddChild(Btn(OrbitalTarget?"G4b ascent":"G5 orbital launch",()=>GetTree().ChangeSceneToFile(OrbitalTarget?"res://AscentRange.tscn":"res://OrbitLaunch.tscn")));if(OrbitalTarget)tr.AddChild(Btn("Practice orbit",()=>{OrbitSession.Pending=null;GetTree().ChangeSceneToFile("res://OrbitalRange.tscn");}));tr.AddChild(Btn("Camera [C]",()=>{view=(view+1)%2;Paint();}));tr.AddChild(Btn("Rocket lab",()=>GetTree().ChangeSceneToFile("res://VehicleInspector.tscn")));tr.AddChild(Btn("Lunar flight",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
+        tr.AddChild(Btn("Reset [R]",()=>Reset(false)));tr.AddChild(Spacer());tr.AddChild(Btn(OrbitalTarget?"G4b ascent":"G5 orbital launch",()=>GetTree().ChangeSceneToFile(OrbitalTarget?"res://AscentRange.tscn":"res://OrbitLaunch.tscn")));if(OrbitalTarget)tr.AddChild(Btn("Rendezvous lab",()=>{RendezvousRange.Source=null;GetTree().ChangeSceneToFile("res://RendezvousRange.tscn");}));if(OrbitalTarget)tr.AddChild(Btn("Practice orbit",()=>{OrbitSession.Pending=null;GetTree().ChangeSceneToFile("res://OrbitalRange.tscn");}));tr.AddChild(Btn("Camera [C]",()=>{view=(view+1)%2;Paint();}));tr.AddChild(Btn("Rocket lab",()=>GetTree().ChangeSceneToFile("res://VehicleInspector.tscn")));tr.AddChild(Btn("Lunar flight",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
         var left=Panel();root.AddChild(left);left.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopLeft);left.OffsetLeft=12;left.OffsetTop=110;left.CustomMinimumSize=new(288,0);
         var lc=new VBoxContainer();left.AddChild(lc);clock=Label("T+00:00",25,Cyan);lc.AddChild(clock);status=Label("",16,Gold,true);status.CustomMinimumSize=new(260,0);lc.AddChild(status);
         telemetry=Label("",17,Ink);lc.AddChild(telemetry);lc.AddChild(Label("PROPELLANT · ACTIVE STAGE",12,Muted));

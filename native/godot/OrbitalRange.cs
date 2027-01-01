@@ -65,6 +65,11 @@ public partial class OrbitalRange : Control
         try{
             session=OrbitSession.Pending??OrbitSession.Training();OrbitSession.Pending=null;
             Build();Refresh();ready=true;
+            if(OS.GetCmdlineUserArgs().Contains("--g5b-handoff-check")){
+                if(RendezvousRange.HandoffIdentity==null){RendezvousRange.Source=session;GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://RendezvousRange.tscn");return;}
+                VehiclePackage.Check(session==RendezvousRange.HandoffIdentity&&session.State==RendezvousRange.HandoffState&&session.Time==RendezvousRange.HandoffTime,"G5b unchanged actual orbit on return");
+                GD.Print("G5B_HANDOFF PASS actual ascent orbit -> independent rendezvous -> unchanged original orbit");GetTree().Quit();return;
+            }
             if(OS.GetCmdlineUserArgs().Contains("--g5-launch-ui-check")){
                 VehiclePackage.Check(session.InitialTime>400&&session.Conic.Safe&&session.VehicleName!="Orbital practice upper stage"&&map.Session==session,"continuous scene handoff");
                 GD.Print("G5_HANDOFF_UI PASS actual ascent-to-orbit scene transition");GetTree().Quit();
@@ -84,7 +89,7 @@ public partial class OrbitalRange : Control
         var bg=new ColorRect{Color=new("08111b"),MouseFilter=MouseFilterEnum.Ignore};AddChild(bg);bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var main=new VBoxContainer();AddChild(main);main.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);main.OffsetLeft=12;main.OffsetRight=-12;main.OffsetTop=10;main.OffsetBottom=-10;main.AddThemeConstantOverride("separation",10);
         var header=Panel();main.AddChild(header);var hc=new HBoxContainer();header.AddChild(hc);hc.AddChild(L("ORBITAL VENTURES  /  ORBITAL FLIGHT",23,Cyan));hc.AddChild(Spacer());
-        hc.AddChild(B("New launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));hc.AddChild(B("G4b ascent",()=>GetTree().ChangeSceneToFile("res://AscentRange.tscn")));hc.AddChild(B("Rocket lab",()=>GetTree().ChangeSceneToFile("res://VehicleInspector.tscn")));hc.AddChild(B("Lunar flight",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
+        hc.AddChild(B("Rendezvous",()=>{running=false;RendezvousRange.Source=session;GetTree().ChangeSceneToFile("res://RendezvousRange.tscn");}));hc.AddChild(B("New launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));hc.AddChild(B("G4b ascent",()=>GetTree().ChangeSceneToFile("res://AscentRange.tscn")));hc.AddChild(B("Rocket lab",()=>GetTree().ChangeSceneToFile("res://VehicleInspector.tscn")));hc.AddChild(B("Lunar flight",()=>GetTree().ChangeSceneToFile("res://Flight.tscn")));
         var middle=new HBoxContainer{SizeFlagsVertical=SizeFlags.ExpandFill};middle.AddThemeConstantOverride("separation",10);main.AddChild(middle);
         var left=Panel();left.CustomMinimumSize=new(300,0);middle.AddChild(left);var lc=new VBoxContainer();left.AddChild(lc);clock=L("",23,Cyan);lc.AddChild(clock);status=L("",15,Gold,true);status.CustomMinimumSize=new(258,0);lc.AddChild(status);
         lc.AddChild(L("OSCULATING ORBIT",16,Cyan));elements=L("",16,Ink);lc.AddChild(elements);
