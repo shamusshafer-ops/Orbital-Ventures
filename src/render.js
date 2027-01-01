@@ -206,6 +206,7 @@ function outlinerItems(){
   /* spine step 8: an astronaut finishing training is a real "now you can fly" moment */
   (state.investigations||[]).forEach(x=>{ if(x.program&&!x.program.done){ const q=INV_PROGRAMS[x.program.kind]; push(q?q.icon:'🔍', `${q?q.label:'Investigation'} — ${(SUBSYS_LABEL[x.sub]||x.sub).toLowerCase()}`, x.program.doneAbs-absDay(), ()=>setTab('bench')); } }); /* Phase 2 */
   (state.staff||[]).forEach(s=>{ if(roleOf(s.id)==='astro' && astroInTraining(s)){ const p=personById(s.id); push('🎓', `${p?p.name:'Astronaut'} flight-ready`, astroTrainedAbs(s)-absDay(), ()=>setTab('personnel')); } });
+  (state.staff||[]).forEach(s=>{ if(crewHurtUntil(s)){ const p=personById(s.id); push('🩹', `${p?p.name:'Astronaut'} back on duty`, s.hurtUntil-absDay(), ()=>setTab('personnel')); } }); // OV-E5
   orbitAssetList().forEach(a=>{ const d=airLeft(a); if(d==null) return; const it=d>3?d-3:0; push('🫁',it?`${a.name}: air for 3 more days`:`${a.name}: air for ${fI(d)} more days, then its crew comes home`,it,()=>showOrbitAssetOperations(a.id),it?'var(--readout)':'var(--warn)'); }); // OV-X1
   // cheap metal or electronics: an order placed now keeps the price (OV-C4.4)
   MATERIAL_DEFS.forEach(d=>{ if(isMaterialDip(d.key)) push('📦', d.name+' on sale', 0, ()=>setTab('production'), 'var(--ok)'); items[items.length-1]&&/ on sale$/.test(items[items.length-1].label)&&(items[items.length-1].routine=true); });
@@ -7768,7 +7769,7 @@ function renderPersonnelCard(p, sr){
       <div>
         <span style="font-size:14px;font-weight:600;color:var(--ink)">${p.name}</span>
         <span class="pill" style="margin-left:6px">${roleLabel(p)}</span>
-        <span class="pill" style="margin-left:4px;color:var(--ignite);border-color:var(--hud-line)" title="${traitOf(p.id).desc}">${traitOf(p.id).name}</span>${isAstro&&astroInTraining(sr)?`<span class="pill" style="margin-left:4px;color:var(--warn)" title="Not flight-ready until training ends">🎓 Training until ${dayToDate(astroTrainedAbs(sr))}</span>`:''}
+        <span class="pill" style="margin-left:4px;color:var(--ignite);border-color:var(--hud-line)" title="${traitOf(p.id).desc}">${traitOf(p.id).name}</span>${isAstro&&astroInTraining(sr)?`<span class="pill" style="margin-left:4px;color:var(--warn)" title="Not flight-ready until training ends">🎓 Training until ${dayToDate(astroTrainedAbs(sr))}</span>`:''}${isAstro&&crewHurtUntil(sr)?`<span class="pill" style="margin-left:4px;color:var(--bad)" title="${esc(p.name)} ${esc(sr.hurtWhy||'')}">Off duty until ${dayToDate(sr.hurtUntil)}</span>`:''}
         ${isDeptLead(p.id)?'<span class="pill" style="margin-left:4px;color:var(--readout);border-color:var(--hud-line)" title="Department lead — steers this department\'s output">★ lead</span>':''}
         ${isAstro&&assigned?'<span class="pill active" style="margin-left:4px">assigned</span>':''}
         ${isAstro&&isCrewDeployed(p.id)?'<span class="pill" style="margin-left:4px;color:var(--readout);border-color:var(--hud-line)">🚀 in flight</span>':''}

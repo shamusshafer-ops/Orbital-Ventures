@@ -9695,3 +9695,17 @@ A mission's capsule is flown on the orbit screen before the flight is settled, a
 Left as it was: nothing is different for anyone who does not tick the box. Not modelled: turning out of the plane, so the lift only goes up, down or cancels out to the side. How far from the ships it lands costs nothing until E5.
 
 Checked in Chrome with software drawing: all five ways down with every step, the hand-over from the film, and a reload in the middle of a fall. Not checked: a real graphics card, Firefox, and how it feels at real speed.
+
+### 2027-01-01: OV-E5, meeting the water and the ground (capsules and supply ships)
+
+`src/splash.js`, `src/splash-view.js`, SAVE_VERSION 146. Before, a capsule stopped at the surface and bobbed by a sine. Now the last second is flown: thirty pieces of the hull, each lifted by what it pushes aside and held back by what it runs into, over waves that fit the wind, with the parachutes pulling for 3.5 s before they are let go.
+
+Measured with three seats at 8.5 m/s: 6 g in a calm sea, 12 g in waves of 3.7 m; on land 25 g, on air bags 13. In 13 m/s of wind it is pulled over and floats on its nose; its balloons turn it upright after some 13 seconds (really it took minutes). Without them it stays so until divers come.
+
+What it does to people: over 10.5 m/s on water or 7.5 on land a crew is hurt, 1 to 12 weeks off duty; over 13 or 11.5 they die. So the stock capsule, made for the sea, costs its crew two weeks when it comes down on land. Landing motors, larger parachutes or air bags prevent that.
+
+BEHAVIOR CHANGE: a capsule of one's own that comes down on land may hurt its crew; a mission whose capsule meets the water at over 10.5 m/s comes home with a hurt crew (the card said "hard" before); fetching a craft from over 150 km away costs $0.06M to $0.9M.
+
+Not modelled: leaning across the wind, slopes and trees on land, people drowning. Left for E5b: air bags for landers on other worlds.
+
+Checked in Chrome with software drawing: eight touchdowns in pictures. Not checked: a real graphics card, Firefox, the sea at night.

@@ -8524,6 +8524,7 @@ function finalizeLaunch(ctx, ops){
   const postedCost=tx?.quote?.buildCost+tx?.quote?.flightBurn;
   recordFlightLedger(flightRevenue, Number.isFinite(postedCost)?postedCost:flightExpense);
   clientFlightSettled(m,outcome.kind,settledDay,ctx.hullId,flightRevenue); recordLanding(ctx,m,outcome,tx,settledDay,flightRevenue,ops,flightNote);
+  if(crewed&&/^(success|partial|scrub)$/.test(outcome.kind)){ const M=meetMission(ctx,m,ops); if(M){ if(M.told) log('note',`${m.name}: ${M.told}`); meetBook(M,m.name,[ctx.crewId]); } } // OV-E5: how hard they came down, and how far from the ships
   if(tx) tx.applied.ledger=true;
   recordFlightDebrief(ctx, outcome, _debriefBefore, flightRevenue, tx&&tx.spec&&tx.spec.testLevel!=null?tx.spec.testLevel:state.testLevel, ops, _inv);
   quietFlown(outcome,ctx.hullId||tx&&tx.hullId||''); // OV-C6.5
@@ -9659,7 +9660,7 @@ function astroTrainedAbs(sr){ return (sr&&sr.trainedAbs)||0; }
 function astroInTraining(sr){ return absDay()<astroTrainedAbs(sr); }
 function astroFlightReady(id){
   const sr=staffRecord(id);
-  return !!(sr && roleOf(id)==='astro' && !astroInTraining(sr) && !isCrewDeployed(id) && !stationCrewAssigned(id) && !stationVisitorCrewAssigned(id));
+  return !!(sr && roleOf(id)==='astro' && !astroInTraining(sr) && !crewHurtUntil(sr) && !isCrewDeployed(id) && !stationCrewAssigned(id) && !stationVisitorCrewAssigned(id));
 }
 function readyAstronauts(){ return (state.staff||[]).filter(s=>astroFlightReady(s.id)).sort((a,b)=>effSkill(b.id)-effSkill(a.id)); }
 function missionNeedsAstronaut(m){ return !!(m && (m.crew||0)>0); }
@@ -9669,6 +9670,8 @@ function crewReadiness(m){
   if(a && astroFlightReady(a)) return {ok:true, id:a};
   if(a && staffRecord(a) && astroInTraining(staffRecord(a))) return {ok:false, why:`${personById(a).name} is still in astronaut training until ${dayToDate(astroTrainedAbs(staffRecord(a)))}.`};
   const r=readyAstronauts()[0]; if(r) return {ok:true, id:r.id, auto:true};
+  const hurt=(state.staff||[]).filter(s=>roleOf(s.id)==='astro'&&!isCrewDeployed(s.id)&&crewHurtUntil(s)).sort((x,y)=>x.hurtUntil-y.hurtUntil)[0]; /* OV-E5 */
+  if(hurt) return {ok:false, why:`No flight-ready astronaut. ${personById(hurt.id).name} ${hurt.hurtWhy} and is off duty until ${dayToDate(hurt.hurtUntil)}.`};
   const tr=(state.staff||[]).filter(s=>roleOf(s.id)==='astro' && astroInTraining(s)).sort((x,y)=>astroTrainedAbs(x)-astroTrainedAbs(y))[0];
   if(tr) return {ok:false, why:`No flight-ready astronaut — ${personById(tr.id).name} finishes training ${dayToDate(astroTrainedAbs(tr))}.`};
   if((state.staff||[]).some(s=>roleOf(s.id)==='astro')) return {ok:false, why:'Every astronaut is already flying or posted to a station — hire another, or wait for a crew to come home.'};

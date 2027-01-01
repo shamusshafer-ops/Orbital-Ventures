@@ -28,9 +28,9 @@ function capShape(cap,d,kg,bears){
 }
 /* The thickness and the cloth this design needs for this job. */
 function capFit(m,d){
-  if((!d.kind||d.kind==='ablator')&&(!d.cloth||d.cloth==='nylon')&&d.drogue!==false&&!d.soft) return capsuleStock(m); const kg=capStockKg(m.crew), v=8.5; d=Object.assign({},d,{shield:60}); for(let i=0;i<3;i++){ const r=capsuleRead(m,d); d.shield=clampA(Math.ceil((r&&r.need||CAP_SOAK)*SHIELD_SPARE),CAP_KNOBS.shield.min,CAP_KNOBS.shield.max); } d.chute=Math.ceil(2*kg*FM_G0/(1.225*v*v)/CANOPY_CD/5)*5; if(d.drogue===false){ const x=capsuleRead(m,d); if(x&&x.E.tornAt>=0) d.drogue=true; } return d;
+  if((!d.kind||d.kind==='ablator')&&(!d.cloth||d.cloth==='nylon')&&d.drogue!==false&&!d.soft&&!d.bags&&d.right!==false) return capsuleStock(m); const kg=capStockKg(m.crew), v=8.5; d=Object.assign({},d,{shield:60}); for(let i=0;i<3;i++){ const r=capsuleRead(m,d); d.shield=clampA(Math.ceil((r&&r.need||CAP_SOAK)*SHIELD_SPARE),CAP_KNOBS.shield.min,CAP_KNOBS.shield.max); } d.chute=Math.ceil(2*kg*FM_G0/(1.225*v*v)/CANOPY_CD/5)*5; if(d.drogue===false){ const x=capsuleRead(m,d); if(x&&x.E.tornAt>=0) d.drogue=true; } return d;
 }
-const capPrice=(d,seats)=>{ const w=capWeighs(d,seats), q=shieldOf(d.kind); return w.shield*q.price+(q.wide>1?.35:0)+w.chute*canopyOf(d.cloth).price*5+(d.soft>0?.25:0); };
+const capPrice=(d,seats)=>{ const w=capWeighs(d,seats), q=shieldOf(d.kind); return w.shield*q.price+(q.wide>1?.35:0)+w.chute*canopyOf(d.cloth).price*5+(d.soft>0?.25:0)+(d.bags?.06:0); };
 /* $M more than the stock capsule. */
 function capsuleCost(m){ const d=m&&m.crew>0?capsuleOf(m):null; return d?Math.max(0,capPrice(d,m.crew)-capPrice(capsuleStock(m),m.crew)):0; }
 
