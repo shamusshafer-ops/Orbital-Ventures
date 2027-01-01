@@ -14,7 +14,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 - **Newest (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
 - **For the owner to try:** ice and Titan's lakes (OV-X7g steps 2 and 3, both on `main`). Test pages: `Orbital-Ventures-Ice-1971.html`, `Orbital-Ventures-Lakes-1986.html`.
-- **Open in the roadmap:** the rest of the goals (OV-X6), coming home by hand (OV-P4c), low orbits that decay (OV-P4d-4), landings through air by hand (OV-P4e), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
+- **Open in the roadmap:** the rest of the goals (OV-X6), re-entry (OV-E, scoped 2027-01-01, holds the old OV-P4c and OV-P4e), low orbits that decay (OV-P4d-4), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 
 ## Build and test
