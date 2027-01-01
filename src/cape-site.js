@@ -148,7 +148,7 @@ function capeKitFacility(g,d,materials){
   const name=CAPE_KIT_BUILDING[d.type]; if(!name) return false;
   const kit=materials.kit, front=capeWorldPoint(0,ISO_AV).z>=d.position.z?0:Math.PI, list=[{m:name,ry:front,sy:d.type==='vab'?d.height/143:1}];
   if(d.type!=='dishes'&&d.type!=='dome') cape3dBox(g,d.footprint.x*1.26,1.4,d.footprint.z*1.26,materials.apron,0,.1-.65,0,false);
-  if(d.type==='dishes'){ g.userData.dishHeads=[]; for(const x of [-42,0,42]){ const c=Math.cos(front), s=Math.sin(front), px=x*c-12*s, pz=-x*s-12*c; list.push({m:'dish_base',x:px,y:1.4,z:pz,ry:front}); const head=new THREE.Group(); capeKitPlace(head,kit,[{m:'dish_head'}]); head.position.set(px,15.8,pz); g.add(head); g.userData.dishHeads.push(head); } }
+  if(d.type==='dishes'){ g.userData.dishHeads=[]; for(const x of [-42,0,42]){ const c=Math.cos(front), s=Math.sin(front), px=x*c-12*s, pz=-x*s-12*c; list.push({m:'dish_base',x:px,y:1.4,z:pz,ry:front}); const head=new THREE.Group(); const bowl=new THREE.Group(); capeKitPlace(head,kit,[{m:'dish_fork'}]); capeKitPlace(bowl,kit,[{m:'dish_head'}]); bowl.position.y=6.5; head.add(bowl); head.userData.bowl=bowl; head.position.set(px,15.8,pz); g.add(head); g.userData.dishHeads.push(head); } }
   capeKitPlace(g,kit,list); return true;
 }
 
@@ -194,7 +194,7 @@ function capeKitTick(root,t,night,sunA,launching,dt,still){
   const u=root&&root.userData; if(!u||!u.kit) return;
   if(u.envMaterials){ const e=.05+Math.min(1,sunA)*.85; if(Math.abs((u.envLevel||0)-e)>.01){ u.envLevel=e; u.envMaterials.forEach(m=>{ m.envMapIntensity=e; }); } }
   u.kit.lit.emissiveIntensity=Math.pow(night,1.8)*1.5; u.kit.beacon.emissiveIntensity=.25+night*(still?1.6:(Math.sin(t*2.6)>.1?3.4:.35));
-  (u.dishHeads||[]).forEach(h=>{ h.rotation.y=.9+Math.sin(t*.021)*.8; });
+  capeDishesTurn(u.dishHeads,t,dt,still);
   const st=u.padStructure; if(st){ const goal=launching?1:0; let r=st.userData.retract||0; r=still?goal:r+Math.max(-dt/6,Math.min(dt/2.6,goal-r)); st.userData.retract=r; const e=r*r*(3-2*r);
     st.userData.moving.forEach(m=>{ if(m.kind==='roll') m.o.position.x=m.x0+m.by*e; else m.o.rotation.y=m.by*e; }); }
   (u.steam||[]).forEach((sp,i)=>{ const f=((t*.05+i*.137)%1+1)%1, b=sp.userData; sp.visible=!launching; sp.position.set(b.x+f*16,b.y+f*30,b.z+f*7); sp.scale.setScalar(7+f*24); sp.material.opacity=Math.sin(f*Math.PI)*.2*(.25+sunA*.75); });

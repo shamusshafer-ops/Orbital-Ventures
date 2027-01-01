@@ -157,10 +157,19 @@ def dish_base():
     """Antenna pedestal, 15 m; the head turns on top."""
     m = M(5); m.lathe(0, 0, [(6.2, 0), (4.6, 6), (4, 11), (4, 13)], 20, 'paint', WHITE); m.lathe(0, 0, [(4.8, 13), (4.8, 14.4), (0, 14.4)], 20, 'steel', STEEL, smooth=False); m.box(0, 0, 6, 2, 3, .6, 'matte', DARK, res=99); m.lathe(0, 0, [(6.6, 8.6), (6.6, 8.8), (4.2, 8.8)], 20, 'steel', STEEL, smooth=False); m.rail([(math.cos(t/12*6.28319)*6.4, 8.8, math.sin(t/12*6.28319)*6.4) for t in range(13)], 1.1); return m
 @model
+def dish_fork():
+    """The yoke that swings round on the pedestal. Origin at the turntable; the reflector nods between its arms, 6.5 m up."""
+    m = M(5); m.ground = False; m.lathe(0, 0, [(4.6, -.2), (4.6, .9), (0, .9)], 24, 'steel', STEEL, smooth=False)
+    for q in (-1, 1):
+        m.box(q*4.6, 0, 0, 1.5, 7.4, 3.4, 'paint', WHITE, bottom=True); m.beam((q*4.6, .6, 3.4), (q*4.6, 5.6, .9), .7, 'steel', STEEL); m.beam((q*4.6, .6, -3.4), (q*4.6, 5.6, -.9), .7, 'steel', STEEL)
+        m.beam((q*3.6, 6.5, 0), (q*5.7, 6.5, 0), 2.1, 'steel', STEEL)
+    m.box(0, .9, -2.6, 6, 1.7, 1.6, 'paint', 0xb9bfbf); m.rail([(-4, .9, -4.2), (4, .9, -4.2)], 1.1); return m
+@model
 def dish_head():
-    """25 m reflector with backing truss, feed legs and counterweights. Origin at the turntable, facing +z and up."""
-    m = M(5); m.ground = False; R, F, n = 12.5, 9.5, 36; tl = math.radians(48); c, s = math.cos(tl), math.sin(tl); T = lambda x, y, z: (x, 6.5+y*c+z*s, -y*s+z*c)   # local z = boresight
-    for q in (-1, 1): m.box(q*4.6, 0, 0, 1.5, 7.4, 3.4, 'paint', WHITE, bottom=True); m.beam((q*4.6, 6.5, 0), (q*2, 6.5, 0), 1.4, 'steel', STEEL)
+    """25 m reflector with backing truss, feed legs and counterweights. Origin at its elevation axle, facing straight along +z."""
+    m = M(5); m.ground = False; R, F, n = 12.5, 9.5, 36; T = lambda x, y, z: (x, y, z)   # z = boresight
+    m.beam((-4.6, 0, 0), (4.6, 0, 0), 1.4, 'steel', STEEL)
+    for q in (-1, 1): m.beam((q*3.3, 0, 0), (q*3.3, -.2, -4.6), .7, 'steel', STEEL)
     B = lambda a, r, o=0: T(math.cos(a)*r, math.sin(a)*r, 2.4+r*r/(4*F)-o)
     for k in range(n):
         a, b = k/n*6.28319, (k+1)/n*6.28319

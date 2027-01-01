@@ -144,7 +144,7 @@ function hangarPartsHTML(){
   const all=Object.values(PART_DEFS).filter(d=>!d.phys.isPayload), can=all.filter(d=>partAvailable(d)), pick=f=>can.filter(f).map(hangarPartCardHTML).join(''), eng=d=>!!d.engId, locked=all.length-can.length;
   const sec=(t,f)=>{ const x=pick(f); return x?`<div data-partgroup><h3>${t}</h3>${x}</div>`:''; };
   if(outTab()) return outPartsHTML();
-  return hangarTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+hangarAutoHTML()+tankMatHTML()
+  return hangarTabsHTML()+`<div class="hangar-row"><button class="btn ghost" type="button" onclick="hangarAct('undo')" ${_benchUndo.length?'':'disabled'}>Undo</button><button class="btn ghost" type="button" onclick="hangarAct('redo')" ${_benchRedo.length?'':'disabled'}>Redo</button><button class="btn ghost" type="button" onclick="hangarAct('clear')">Clear</button></div>`+PART_INFO_HINT+hangarAutoHTML()+tankMatHTML()
     +partFindHTML('hangarParts')+partNoneHTML()+sec('Tanks',d=>!eng(d)&&d.phys.propMass)+sec('Engines',d=>eng(d)&&!d.phys.propMass)+sec('Solid rockets',d=>eng(d)&&d.phys.propMass)+sec('Joints and nose',d=>!eng(d)&&!d.phys.propMass)+(locked?`<p class="dim">${locked} more part${locked===1?'':'s'} to unlock in Research.</p>`:'');
 }
 function hangarFiguresHTML(candidate){

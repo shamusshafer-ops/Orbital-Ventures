@@ -32,6 +32,8 @@ function partMade(table,id,mat){
   else if(d.of==='wire'){ const E=PART_ELECTRONICS[w]; by(E.mass,'mass'); by(E.price,'cost'); by(E.use,'use'); by(E.good,'work'); }
   return t[key]=o;
 }
+/* A part's name inside a sentence: names are written as sentences are, so only the first letter changes, and not that of a name or of letters like RCS and CO₂. */
+const partLow=n=>/^(RCS|CO₂|X-ray|Whipple|Stirling|Geiger|[A-Z][A-Z])/.test(n)?n:n.charAt(0).toLowerCase()+n.slice(1);
 const partPct=x=>Math.round(Math.abs(x)*100)+'%';
 const partMatText=id=>{ const M=PART_MATERIALS[id]; return M.price===1?M.about:`${M.about} ${partPct(1-M.mass)} lighter and ${partPct(M.strong-1)} stronger than plain metal, at ${partPrice(id).toFixed(1)} times the price${partMaking()>.36&&M.price>2?'. Better factories bring that down':''}.`; };
 const partNeeds=d=>`Needs ${((RESEARCH.find(r=>r.id===d.research)||{}).name||d.research||'').replace(/&amp;/g,'&')}.`;
@@ -40,7 +42,7 @@ function partMatHTML(at,pick,title){
   at=partMat(at); const M=PART_MATERIALS[at], said=M.price===1?M.about:`${partPct(1-M.mass)} lighter, ${partPct(M.strong-1)} stronger, ${partPrice(at).toFixed(1)} times the price.`;
   return `<h3>${title||'Made of'}</h3><div class="shop-tabs">${Object.entries(PART_MATERIALS).map(([id,M])=>{ const open=partKnown(M.research); return `<button type="button" class="${id===at?'on':''}" aria-pressed="${id===at}" ${open?'':'disabled'} title="${esc(open?M.about:partNeeds(M))}" onclick="${pick}('${id}')"><i class="made made-${id}"></i>${M.name}</button>`; }).join('')}</div><p class="dim part-tech" title="${esc(partMatText(at))}">${esc(said)}</p>`;
 }
-function partWireHTML(){ const E=PART_ELECTRONICS[partWire()]; return `<p class="dim part-tech" style="margin-top:8px">Electronics: ${E.name.toLowerCase()}${partWire()?`. Instruments weigh ${partPct(E.mass)} of what they first did and draw ${partPct(E.use)} of the power`:''}.</p>`;
+function partWireHTML(){ const E=PART_ELECTRONICS[partWire()]; return `<p class="dim part-tech" style="margin-top:8px">Electronics: ${partLow(E.name)}${partWire()?`. Instruments weigh ${partPct(E.mass)} of what they first did and draw ${partPct(E.use)} of the power`:''}.</p>`;
 }
 
 /* --- what each material looks like: drawn in the shader, on the part's own shape (the `skin` attributes landGeo adds) --- */
@@ -82,4 +84,4 @@ function techPartsHTML(id){
   const list=techParts(id), gains=techPartGains(id); if(!list.length&&!gains.length) return '';
   return `<div class="tech-parts"><h3>For your builders</h3>${gains.map(g=>`<p>${esc(g)}</p>`).join('')}${list.map(p=>`<div class="tech-part">${p.img?`<img alt="" src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <span class="dim">${p.on}</span><p>${esc(p.about)}</p></div></div>`).join('')}</div>`;
 }
-const techPartNames=id=>techParts(id).map(p=>p.name.toLowerCase()).join(', ');
+const techPartNames=id=>techParts(id).map(p=>partLow(p.name)).join(', ');

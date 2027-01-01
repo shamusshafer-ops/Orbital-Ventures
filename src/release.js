@@ -37,7 +37,7 @@ const PULL_SAYS={wait:'The lander is still in the rocket behind it',clear:'Movin
 const pullEv=P=>P&&P.ev.find(e=>e.k==='pull')||null, pullTime=(P,t)=>{ const e=pullEv(P); return e?t-e.t+PULL.dock:null; };
 /* How the lander leaves at the Moon, d seconds after it lets go: m along the ship's nose, how far it has turned, tipped (degrees) and folded its legs out. */
 function partAt(kind,d){
-  const jets=kind==='jets'||kind==='pull', w=PART_SPIN, spin=kind!=='spin'||d<-25?0:d<0?w*(d+25)**2/50:w*12.5+(d<45?w*d:w*45+(d<70?w*((d-45)-(d-45)**2/50):w*12.5)); return {z:d<=0?0:jets?d<12?.035*d*d:5.04+.84*(d-12):kind==='spin'?.35*d:.45*d,spin,tip:kind==='springs'&&d>0?14*relEase(0,20,d)*(1-relEase(22,60,d)):0,fold:1-relEase(12,26,d),puff:jets&&d>0&&d<12};
+  const jets=kind==='jets'||kind==='pull', w=PART_SPIN, spin=kind!=='spin'||d<-25?0:d<0?w*(d+25)**2/50:w*12.5+(d<45?w*d:w*45+(d<70?w*((d-45)-(d-45)**2/50):w*12.5)); return {z:d<=0?0:jets?d<12?.035*d*d:5.04+.84*(d-12):kind==='spin'?.35*d:.45*d,spin,tip:kind==='springs'&&d>0?14*relEase(0,20,d)*(1-relEase(22,60,d)):0,fold:1-clampA((d-12)/LEG_TIME,0,1),puff:jets&&d>0&&d<12};
 }
 const partKind=P=>P.release||(P.ev.some(e=>e.k==='pull')?'pull':'springs');
 const partFlip=d=>relEase(58,110,d); // a robot lander stands nose first on its stage, so it turns round to brake
@@ -104,8 +104,8 @@ if(typeof window!=='undefined'&&window.addEventListener) window.addEventListener
 let _relMats={};
 function relMats(body,accent){ const k=body+accent; return _relMats[k]||(_relMats[k]=releaseKitArt().mats.map(([n,r,g,b,rough,metal])=>new THREE.MeshStandardMaterial({color:n==='paint'?new THREE.Color(body):n==='trim'?new THREE.Color(accent):new THREE.Color().setRGB(r,g,b),roughness:Math.max(.4,rough),metalness:metal*.4,side:THREE.DoubleSide}))); }
 const relGeo={}; const relShape=id=>relGeo[id]||(relGeo[id]=landGeo(releaseKitArt().parts[id]));
-/* Legs in (1) or out (0). */
-function legsFold(G,k){ for(const o of G.userData.legs||[]){ const f=o.userData.leg; o.quaternion.setFromAxisAngle(f.axis,f.angle*k); o.position.copy(f.at).sub(f.at.clone().applyQuaternion(o.quaternion)); } }
+/* Legs in (1) or out (0): joints.js. */
+function legsFold(G,k){ for(const o of G.userData.legs||[]) legPose(o.geometry,k); }
 /* A lander to carry: legs folded, and its sizes. {low, high, base: where its frame begins, r}. */
 const _carried={};
 function landerSizes(design,bot){ const d=design||(bot?ROBOT_STOCK:LANDER_STOCK), key=JSON.stringify(d); if(_carried[key]) return _carried[key]; const G=moonLanderMesh(d,''); legsFold(G,1); G.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(G), low=landerFacts(d).low||0, q={low:b.min.y,high:b.max.y,base:1.42-low,r:Math.min(4,Math.max(b.max.x,-b.min.x,b.max.z,-b.min.z))}; for(const o of G.children) if(o.geometry) o.geometry.dispose(); return _carried[key]=q; }

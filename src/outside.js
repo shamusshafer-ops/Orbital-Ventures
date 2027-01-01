@@ -14,43 +14,43 @@ const hullLean=as=>as.length?Math.hypot(as.reduce((s,a)=>s+Math.cos(a*Math.PI/18
 
 /* --- the parts. Sizes are for a stage one metre across; a part grows with its stage. mass t, cost $M, tol kPa --- */
 const OUT_PARTS={
-  fin_plate:{of:'frame',name:'Flat fin',group:'Fins',w:.06,h:.62,mass:.005,cost:.001,drag:.10,fin:[.62,.46,.42],tol:75,about:'Cut from plate. Cheap, but it shakes itself off a fast rocket.'},
+  fin_plate:{of:'frame',name:'Flat-plate fin',group:'Fins',w:.06,h:.62,mass:.005,cost:.001,drag:.10,fin:[.62,.46,.42],tol:75,about:'Cut from plate. Cheap, but it shakes itself off a fast rocket.'},
   fin_swept:{of:'frame',name:'Swept fin',group:'Fins',w:.09,h:1.0,mass:.008,cost:.002,drag:.12,fin:[1,.5,.56],tol:130,about:'The fin of the first big rockets. Keeps the nose forward.'},
-  fin_wedge:{of:'frame',name:'Wedge fin',group:'Fins',w:.14,h:.82,mass:.010,cost:.004,drag:.10,fin:[.82,.58,.46],tol:190,research:'sustainer',about:'Small and very stiff. For a hard, fast climb.'},
+  fin_wedge:{of:'frame',name:'Wedge-section fin',group:'Fins',w:.14,h:.82,mass:.010,cost:.004,drag:.10,fin:[.82,.58,.46],tol:190,research:'sustainer',about:'Small and very stiff. For a hard, fast climb.'},
   fin_delta:{of:'frame',name:'Delta fin',group:'Fins',w:.08,h:1.5,mass:.014,cost:.005,drag:.17,fin:[1.5,.16,.82],tol:100,research:'heavy_booster',about:'The most grip for its weight. It dislikes high air pressure.'},
   fin_grid:{of:'frame',name:'Grid fin',group:'Fins',w:.5,h:.16,mass:.016,cost:.012,drag:.20,fin:[.5,.5,.50],move:1.2,tol:170,research:'propulsive_landing',about:'A steering lattice. Strong control, plenty of drag.'},
-  fin_move:{of:'frame',name:'Steering fin',group:'Steering',w:.09,h:.98,mass:.011,cost:.006,drag:.13,fin:[.86,.52,.50],move:1,tol:125,about:'A swept fin with a moving edge, as the V-2 had. It holds the rocket steady and turns it, while there is air.'},
-  canard:{of:'frame',name:'Nose fin',group:'Steering',w:.2,h:.32,mass:.003,cost:.004,drag:.05,fin:[.28,.16,.34],move:1.3,tol:140,research:'flight_qualification',about:'Turns the rocket from the front, and makes it less steady.'},
-  vernier:{name:'Steering motor',group:'Steering',w:.24,h:.66,mass:.012,cost:.008,drag:.06,push:9,research:'sustainer',about:'A small engine that swivels. Works with or without air.'},
-  gas_jets:{name:'Gas jets',group:'Steering',w:.2,h:.3,mass:.0025,cost:.006,drag:.03,jets:true,research:'hypergolic',about:'Points a stage while its engine is off. Most use on the last stage, or on one that coasts.'},
+  fin_move:{of:'frame',name:'Rudder fin',group:'Steering',w:.09,h:.98,mass:.011,cost:.006,drag:.13,fin:[.86,.52,.50],move:1,tol:125,about:'A swept fin with a moving edge, as the V-2 had. It holds the rocket steady and turns it, while there is air.'},
+  canard:{of:'frame',name:'Canard fin',group:'Steering',w:.2,h:.32,mass:.003,cost:.004,drag:.05,fin:[.28,.16,.34],move:1.3,tol:140,research:'flight_qualification',about:'Turns the rocket from the front, and makes it less steady.'},
+  vernier:{name:'Vernier engine',group:'Steering',w:.24,h:.66,mass:.012,cost:.008,drag:.06,push:9,research:'sustainer',about:'A small engine that swivels. Works with or without air.'},
+  gas_jets:{name:'Attitude thrusters',group:'Steering',w:.2,h:.3,mass:.0025,cost:.006,drag:.03,jets:true,research:'hypergolic',about:'Points a stage while its engine is off. Most use on the last stage, or on one that coasts.'},
   spin_motor:{name:'Spin motor',group:'Steering',w:.4,h:.12,mass:.003,cost:.002,drag:.02,spin:true,research:'solid_propellant',about:'Sets the stage spinning, so an uneven push evens out. Hard on a crew.'},
   tank_small:{of:'frame',name:'Side tank',group:'Tanks',w:.42,h:.9,mass:.010,cost:.004,drag:.26,fuel:.17,hold:.9,research:'alloy_tanks',about:'Feeds this stage. Put a second one opposite, or it pulls you over.'},
   tank_long:{of:'frame',name:'Long side tank',group:'Tanks',w:.42,h:2,mass:.022,cost:.007,drag:.28,fuel:.40,hold:1.1,research:'strapon_integration',about:'Twice the fuel for the same drag. On a big stage it needs braces.'},
-  tank_ball:{of:'frame',name:'Round side tank',group:'Tanks',w:.46,h:.46,mass:.004,cost:.006,drag:.24,fuel:.045,hold:.5,research:'cryo_upper',about:'Small and light. Tops up an upper stage.'},
-  brace:{of:'frame',name:'Brace',group:'Strength',w:.6,h:.3,mass:.003,cost:.001,drag:.02,brace:.9,about:'Put it on a side tank or a strap-on booster. It shares the load.'},
-  rib:{of:'frame',name:'Stiffening rib',group:'Strength',w:.1,h:1.4,mass:.002,cost:.001,drag:.01,rib:true,research:'alloy_tanks',about:'Stiffens the tank wall. Six round a stage do the most.'},
+  tank_ball:{of:'frame',name:'Spherical side tank',group:'Tanks',w:.46,h:.46,mass:.004,cost:.006,drag:.24,fuel:.045,hold:.5,research:'cryo_upper',about:'Small and light. Tops up an upper stage.'},
+  brace:{of:'frame',name:'Attachment strut',group:'Strength',w:.6,h:.3,mass:.003,cost:.001,drag:.02,brace:.9,about:'Put it on a side tank or a strap-on booster. It shares the load.'},
+  rib:{of:'frame',name:'Stringer',group:'Strength',w:.1,h:1.4,mass:.002,cost:.001,drag:.01,rib:true,research:'alloy_tanks',about:'Stiffens the tank wall. Six round a stage do the most.'},
   shroud:{of:'frame',name:'Engine fairing',group:'Strength',w:.52,h:1,mass:.008,cost:.003,drag:-.10,low:true,research:'heavy_booster',about:'Smooths the air round the engines. It must sit at the bottom.'},
-  spring:{of:'frame',name:'Spring pusher',group:'Staging',w:.14,h:.36,mass:.001,cost:.001,drag:.01,joint:.86,research:'vac_upper',about:'Pushes two stages apart. Fix it close to the joint.'},
-  retro:{name:'Braking motor',group:'Staging',w:.14,h:.5,mass:.0022,cost:.003,drag:.02,joint:.74,side:'top',research:'solid_propellant',about:'Pulls the spent stage back. Goes near the top of a lower stage.'},
-  ullage:{name:'Settling motor',group:'Staging',w:.14,h:.6,mass:.0022,cost:.003,drag:.02,joint:.74,side:'low',research:'cryo_upper',about:'Pushes the fuel down so the next engine lights. Goes low on an upper stage.'},
-  recorder:{of:'wire',name:'Flight recorder',group:'Watching',w:.26,h:.4,mass:.0015,cost:.004,drag:.03,max:1,about:'If it fails, the readings are right at least 9 times in 10, not 3 in 4.'},
-  camera:{of:'wire',name:'Film camera',group:'Watching',w:.14,h:.38,mass:.002,cost:.002,drag:.02,max:2,about:'If a stage, a booster or the hull fails, you see exactly why.'},
-  aerial:{of:'wire',name:'Tracking aerial',group:'Watching',w:.12,h:.4,mass:.001,cost:.001,drag:.02,max:4,about:'Two or more keep the ground in touch however it turns.'},
+  spring:{of:'frame',name:'Separation spring',group:'Staging',w:.14,h:.36,mass:.001,cost:.001,drag:.01,joint:.86,research:'vac_upper',about:'Pushes two stages apart. Fix it close to the joint.'},
+  retro:{name:'Retro-rocket',group:'Staging',w:.14,h:.5,mass:.0022,cost:.003,drag:.02,joint:.74,side:'top',research:'solid_propellant',about:'Pulls the spent stage back. Goes near the top of a lower stage.'},
+  ullage:{name:'Ullage motor',group:'Staging',w:.14,h:.6,mass:.0022,cost:.003,drag:.02,joint:.74,side:'low',research:'cryo_upper',about:'Pushes the fuel down so the next engine lights. Goes low on an upper stage.'},
+  recorder:{of:'wire',name:'Flight data recorder',group:'Watching',w:.26,h:.4,mass:.0015,cost:.004,drag:.03,max:1,about:'If it fails, the readings are right at least 9 times in 10, not 3 in 4.'},
+  camera:{of:'wire',name:'Staging film camera',group:'Watching',w:.14,h:.38,mass:.002,cost:.002,drag:.02,max:2,about:'If a stage, a booster or the hull fails, you see exactly why.'},
+  aerial:{of:'wire',name:'Telemetry antenna',group:'Watching',w:.12,h:.4,mass:.001,cost:.001,drag:.02,max:4,about:'Two or more keep the ground in touch however it turns.'},
   /* --- later on --- */
   tank_drop:{of:'frame',name:'Drop tank',group:'Tanks',w:.42,h:1.7,mass:.013,cost:.010,drag:.27,fuel:.34,hold:1.5,drop:true,research:'composite_isogrid_structures',about:'Burns first, then falls away, so its empty weight is not carried on. Fit them evenly, or the last one swings you round.'},
-  fin_shape:{of:'frame',name:'Shifting fin',group:'Fins',w:.09,h:1,mass:.009,cost:.03,drag:.06,fin:[1,.5,.56],move:1.1,tol:210,research:'advanced_composite_structures',about:'Bends its own skin to steer. Half the drag of a swept fin, and far stiffer.'},
-  jets_smart:{of:'wire',name:'Self-steering jets',group:'Steering',w:.2,h:.26,mass:.003,cost:.014,drag:.02,jets:.72,research:'autonomous_navigation',about:'Gas jets with their own star camera. They point the last stage better than any crew.'},
-  guide:{of:'wire',name:'Guidance box',group:'Steering',w:.26,h:.3,mass:.006,cost:.03,drag:.02,guide:.87,max:1,research:'redundant_avionics',about:'Three computers that outvote a faulty one. Goes on the last stage, which flies all the way.'},
-  atom:{of:'wire',name:'Cold-atom compass',group:'Steering',w:.3,h:.36,mass:.008,cost:.09,drag:.02,guide:.76,max:1,research:'quantum_navigation',about:'Knows where it is without looking out. Goes on the last stage, in place of a guidance box.'},
+  fin_shape:{of:'frame',name:'Morphing fin',group:'Fins',w:.09,h:1,mass:.009,cost:.03,drag:.06,fin:[1,.5,.56],move:1.1,tol:210,research:'advanced_composite_structures',about:'Bends its own skin to steer. Half the drag of a swept fin, and far stiffer.'},
+  jets_smart:{of:'wire',name:'Autonomous attitude thrusters',group:'Steering',w:.2,h:.26,mass:.003,cost:.014,drag:.02,jets:.72,research:'autonomous_navigation',about:'Gas jets with their own star camera. They point the last stage better than any crew.'},
+  guide:{of:'wire',name:'Triple-redundant computer',group:'Steering',w:.26,h:.3,mass:.006,cost:.03,drag:.02,guide:.87,max:1,research:'redundant_avionics',about:'Three computers that outvote a faulty one. Goes on the last stage, which flies all the way.'},
+  atom:{of:'wire',name:'Cold-atom inertial sensor',group:'Steering',w:.3,h:.36,mass:.008,cost:.09,drag:.02,guide:.76,max:1,research:'quantum_navigation',about:'Knows where it is without looking out. Goes on the last stage, in place of a guidance box.'},
   leg:{of:'frame',name:'Landing leg',group:'Return',w:.3,h:1.1,mass:.014,cost:.012,drag:.08,leg:true,care:.2,research:'propulsive_landing',about:'Wider and softer than the legs in the recovery kit, so the booster wears less. Three at least, evenly round.'},
   brake:{of:'frame',name:'Air brake',group:'Return',w:.36,h:.46,mass:.009,cost:.008,drag:.04,care:.15,research:'precision_edl',about:'Opens on the way down and takes the speed off gently. Less heat, less wear.'},
   gauge:{of:'wire',name:'Strain gauges',group:'Return',w:.2,h:.5,mass:.002,cost:.01,drag:.01,care:.15,gauge:true,research:'rapid_inspection',about:'Feels every load. Shows which parts of a returned booster need work, and why a hull failed.'},
-  tile:{of:'heat',name:'Heat tiles',group:'Return',w:.5,h:.6,mass:.008,cost:.02,drag:.01,care:.35,all:4,research:'reusable_upper_stage',about:'Takes the heat of coming home. Four round the bottom stage do the most.'},
+  tile:{of:'heat',name:'Ceramic heat tiles',group:'Return',w:.5,h:.6,mass:.008,cost:.02,drag:.01,care:.35,all:4,research:'reusable_upper_stage',about:'Takes the heat of coming home. Four round the bottom stage do the most.'},
 };
 const OUT_MAX=48, OUT_SIZES=[.5,1.6], OUT_TAIL=2.8, OUT_OVERHANG=.35, OUT_DRAG=.02, OUT_GUST=.07, OUT_SWIVEL=Math.sin(5*Math.PI/180);
 const outOpen=d=>!d.research||!!(state.research&&state.research[d.research]);
 const outNeeds=partNeeds, outMat=()=>partMat(state.outside&&state.outside.mat);
-const outName=(d,n)=>{ const t=d.name.toLowerCase(); return n>1?/(jets|gauges|tiles|box)$/.test(t)?t:t+'s':t; };
+const outName=(d,n)=>{ const t=partLow(d.name); return n>1&&!/s$/.test(t)?t+'s':t; };
 
 /* --- the hull they are fixed to --- */
 /* From a hangar layout: one entry a stage, bottom first. {y0, H, D, solid} */
@@ -143,7 +143,7 @@ function outRead(m){
   for(let i=0;i<H.length;i++){ const t=now.all.filter(e=>e.d.drop&&e.p.st===i); if(!t.length) continue; const sub=last?'separation':'structures'; if(t.length<2||hullLean(t.map(e=>e.a))>.3){ worse(sub,12,'The drop tanks let go on one side only, and swung the rocket round.'); note(`The drop tanks on ${stageWord(i)} let go on one side. That will swing it round. Space them evenly.`); } else worse(sub,1.12,'A drop tank did not fall clear.'); }
   if(joints.length) worse('separation',joints.reduce((a,b)=>a+b,0)/joints.length); const idle=new Set(now.all.filter(e=>e.d.joint&&!e.used).map(e=>e.p.def)); for(const id of idle) note(last?`${OUT_PARTS[id].name}: not where it can help. ${OUT_PARTS[id].side==='top'?'It goes near the top of a lower stage.':OUT_PARTS[id].side==='low'?'It goes low on an upper stage.':'Fix it close to a joint between stages.'}`:`${OUT_PARTS[id].name}: a rocket with one stage never comes apart, so it does nothing.`);
   /* pointing */
-  const jets=now.all.filter(e=>e.d.jets); if(jets.length){ const top=jets.filter(e=>e.p.st===last); if(top.length>1) worse('avionics',top.some(e=>e.d.jets===true)?.84:top[0].d.jets); else note('Gas jets help in pairs, on the top stage.'); } if(now.all.filter(e=>e.d.push).length>1) worse('avionics',.92); if(now.all.filter(e=>e.def==='aerial'||e.p.def==='aerial').length>1) worse('avionics',.95);
+  const jets=now.all.filter(e=>e.d.jets); if(jets.length){ const top=jets.filter(e=>e.p.st===last); if(top.length>1) worse('avionics',top.some(e=>e.d.jets===true)?.84:top[0].d.jets); else note('Attitude thrusters help in pairs, on the top stage.'); } if(now.all.filter(e=>e.d.push).length>1) worse('avionics',.92); if(now.all.filter(e=>e.def==='aerial'||e.p.def==='aerial').length>1) worse('avionics',.95);
   const box=now.all.filter(e=>e.d.guide), aloft=box.filter(e=>e.p.st===last); if(aloft.length) worse('avionics',1-(1-Math.min(...aloft.map(e=>e.d.guide)))*PART_ELECTRONICS[partWire()].good); if(box.length>aloft.length) note('Guidance goes on the last stage. Lower down it is dropped with the stage under it.'); else if(box.length>1) note('One guidance unit does the work. The other is only weight.');
   /* coming home */
   const back=outReturn(state.outside); if(back.fitted){ if(!recoveryActive(m)) note('This rocket is not set to come back, so the parts for its return do nothing. Turn recovery on at the bench.'); else { if(back.topple) note('The landing legs are too few or uneven. The booster will fall over when it lands, and you will lose it.'); if(back.high) note('Only the bottom stage comes back. Parts for the return do nothing higher up.'); } }
@@ -173,9 +173,9 @@ const outYs=(p,l)=>{ const h=Object.assign(l.hulls[p.st],{first:p.st===0}), [lo,
 const outUid=parts=>{ let i=1; while(parts.some(p=>p.uid==='o'+i)) i++; return 'o'+i; };
 /* Why this part cannot go here, or null. */
 function outRefuses(parts,p,hulls){
-  const d=OUT_PARTS[p.def], H=hulls[p.st]; if(!d) return 'There is no such part.'; if(!outOpen(d)) return outNeeds(d); if(!H) return 'There is no stage there.'; if(d.fuel&&H.solid) return 'A solid rocket has no use for a side tank.'; if(d.h*H.D*p.k>H.H*1.02+(d.fin&&p.st===0?outHang(H,p.k):d.fin||d.low?OUT_OVERHANG*H.D*p.k:0)) return `Too long for this stage: ${d.name.toLowerCase()}. Make it smaller.`;
-  const rest=parts.filter(q=>q.uid!==p.uid); if(rest.reduce((n,q)=>n+q.n,0)+p.n>OUT_MAX) return `A rocket carries ${OUT_MAX} of these at most.`; if(d.max&&rest.filter(q=>q.def===p.def).reduce((n,q)=>n+q.n,0)+p.n>d.max) return `${d.max} at most: ${d.name.toLowerCase()}.`;
-  const mine=outSpread([p],hulls), all=outSpread(rest,hulls); for(let i=0;i<mine.length;i++){ const m=mine[i]; for(const q of all.concat(mine.slice(i+1))) if(q.p.st===p.st&&!(m.d.brace&&q.d.fuel||q.d.brace&&m.d.fuel)&&hullMeet(m,q)) return `In the way: ${q.d.name.toLowerCase()}.`; if(boostersFitted()&&p.st===0&&!d.brace) for(const a of hullTurns(0,state.boosters.count)) if(hullTurn(a,m.a)<(d.fuel?28:16)) return 'In the way: strap-on booster.'; } return null;
+  const d=OUT_PARTS[p.def], H=hulls[p.st]; if(!d) return 'There is no such part.'; if(!outOpen(d)) return outNeeds(d); if(!H) return 'There is no stage there.'; if(d.fuel&&H.solid) return 'A solid rocket has no use for a side tank.'; if(d.h*H.D*p.k>H.H*1.02+(d.fin&&p.st===0?outHang(H,p.k):d.fin||d.low?OUT_OVERHANG*H.D*p.k:0)) return `Too long for this stage: ${partLow(d.name)}. Make it smaller.`;
+  const rest=parts.filter(q=>q.uid!==p.uid); if(rest.reduce((n,q)=>n+q.n,0)+p.n>OUT_MAX) return `A rocket carries ${OUT_MAX} of these at most.`; if(d.max&&rest.filter(q=>q.def===p.def).reduce((n,q)=>n+q.n,0)+p.n>d.max) return `${d.max} at most: ${partLow(d.name)}.`;
+  const mine=outSpread([p],hulls), all=outSpread(rest,hulls); for(let i=0;i<mine.length;i++){ const m=mine[i]; for(const q of all.concat(mine.slice(i+1))) if(q.p.st===p.st&&!(m.d.brace&&q.d.fuel||q.d.brace&&m.d.fuel)&&hullMeet(m,q)) return `In the way: ${partLow(q.d.name)}.`; if(boostersFitted()&&p.st===0&&!d.brace) for(const a of hullTurns(0,state.boosters.count)) if(hullTurn(a,m.a)<(d.fuel?28:16)) return 'In the way: strap-on booster.'; } return null;
 }
 /* A free place for it, as well balanced as possible, or null. */
 function outRoom(parts,def,n,hulls,st){

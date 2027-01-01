@@ -20,7 +20,7 @@ for(const id of ['v2','two']){ const m=ready(id), v=computeVehicle(), r=rel(m); 
 // ---------- certain faults, each said first ----------
 { const doom=(id,parts,re,part)=>{ const m=ready(id,parts), r=outRead(m); return !!r.doom&&r.doom.part.includes(part)&&said(m,re)&&r.warn.find(w=>re.test(w.text)).bad&&rel(m)<=.01; };
   check('no fins on a V-2: it turns over',doom('v2',[],/tips over/,'balance')); check('fins too small: the same',doom('v2',[P('fin_swept',0,0,0,4,.5)],/tips over/,'balance'));
-  check('one long side tank pulls it over',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,1,1.2)]),/lopsided/,'uneven')); check('plate fins shake off in a hard climb',doom('v2full',[P('fin_plate',0,0,0,4,1.4)],/shake loose/,'flat fin'));
+  check('one long side tank pulls it over',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,1,1.2)]),/lopsided/,'uneven')); check('plate fins shake off in a hard climb',doom('v2full',[P('fin_plate',0,0,0,4,1.4)],/shake loose/,'flat-plate fin'));
   check('long tanks tear off without braces',doom('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2)]),/tear off/,'side tank')); const m=ready('v2',outStockOf('v2').concat([P('tank_long',0,45,.6,2),P('brace',0,45,.5,2),P('brace',0,45,.75,2),P('brace',0,45,.65,2)])); check('with braces they hold',!outRead(m).doom&&!said(m,/mounts/));
   function outStockOf(id){ const m=ready(id); return outStock(outLayout(m)); } }
 

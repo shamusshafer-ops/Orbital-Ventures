@@ -62,7 +62,7 @@ function shipMats(S){ const k=S.body+S.accent; if(_shipMats[k]) return _shipMats
 const shipGeo=id=>landGeo(shipKitArt().parts[id]);
 function shipMesh(S,kind){
   const p=shipPlan(S,kind), look=p.look, mats=shipMats(look), at=n=>mats[shipKitArt().mats.findIndex(m=>m[0]===n)], G=new THREE.Group(), add=(g,m,x,y,z)=>{ const o=new THREE.Mesh(g,m); o.position.set(x||0,y||0,z||0); G.add(o); return o; }, round=(id,y,r,k,n,off)=>{ for(let i=0;i<n;i++){ const a=(i/n+(off||0))*Math.PI*2, o=add(shipGeo(id),mats,Math.cos(a)*r,y,Math.sin(a)*r); o.rotation.y=-a; o.scale.setScalar(k); } };
-  for(const q of p.parts){ const [id,y,w,h,over,to]=q;
+  for(const q of p.parts){ const [id,y,w,h,over,to]=q, first=G.children.length, info=shipInfoKey(id,look); 
     if(id==='neck'){ add(new THREE.CylinderGeometry(to,w,h,48),at('paint'),0,y+h/2); for(const [r,yy] of [[w,y+.03],[to,y+h-.03]]) add(new THREE.CylinderGeometry(r+.02,r+.02,.06,48),at('silver'),0,yy); }
     else if(id==='stripe') add(new THREE.CylinderGeometry(w*1.012,w*1.012,h,56,1,true),new THREE.MeshStandardMaterial({color:look.accent,roughness:.5,metalness:.1}),0,y);
     else if(id==='plate') add(new THREE.CylinderGeometry(w,w,h,40),at('grey'),0,y+h/2);
@@ -72,6 +72,7 @@ function shipMesh(S,kind){
     else if(id==='wings'||id==='atoms'){ const K=craftKitArt(); if(K){ const m=K.mats.map(craftMake); for(let i=0;i<2;i++){ const a=i*Math.PI, o=add(landGeo(K.parts[id==='wings'?'wing_big':'rtg']),m,Math.cos(a)*w,y,Math.sin(a)*w); o.rotation.y=-a; o.scale.setScalar(h); } } }
     else if(id==='load'){ const o=craftMesh(look.load,true,craftMats(partMat(look.load.mat))); o.position.y=y; G.add(o); }
     else { const o=add(shipGeo(id),mats,0,y); o.scale.set(w,h,w); if(over) o.rotation.x=Math.PI; }
+    if(info) for(const o of G.children.slice(first)) if(!o.userData.info) o.userData.info=info;
   }
   G.userData={nozzle:p.mouth,flame:p.flame,size:p.len,top:p.top}; return G;
 }

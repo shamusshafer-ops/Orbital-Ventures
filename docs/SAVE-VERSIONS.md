@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v141
+
+OV-G5, legs on a key. A lander or a Moon or Mars flight may keep `legState` {t, k, to, stuck}: how far folded (1 in, 0 out) at second t, and which way they go. One in `landed` keeps `fold` when it came down with its legs not out.
+
 ## v140
 
 OV-X7f, science and records from standing landers. One in `landed` keeps `worth` (all it can still learn there, fixed at the first look), `sci` (what it sent home) and `seen` (the second up to which that was counted). `standing` holds the records: id -> {abs, name, body}.

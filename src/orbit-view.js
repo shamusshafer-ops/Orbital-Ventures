@@ -92,7 +92,7 @@ function orbDraw(V,now){
   const mark=$('orbMark'), T=orbStands(), a=orbCraft(), seen={}; const show=(id,rel,nose)=>{ let m=V.others[id.id]; if(!m){ m=V.others[id.id]=hullLook(id,ocNow()).make(); V.near.add(m); } seen[id.id]=true; m.visible=true; m.position.copy(orbV(rel)); orbStand(m,nose,u); bentShow(m,id.asset); rackShow(m,id.asset); }; bentShow(V.craft,a); rackShow(V.craft,a);
   if(a.dockedTo){ const b=ocThing(a.dockedTo); if(b) show(b,ocTimes(O.nose,dockSize(a).nose+dockSize(b).nose),ocTimes(O.nose,-1)); }
   if(T){ const rel=ocLess(T.q.p,O.s.p), d=orbV(rel); if(T.gap<40000) show(T.b,rel,ocTimes(dockFrame(T.q).f,-1)); /* its port toward where arrivals wait */ const p=d.clone().clampLength(0,50000), ahead=p.clone().sub(V.cam.position).dot(new THREE.Vector3(0,0,-1).applyQuaternion(V.cam.quaternion))>0; p.project(V.cam); const on=ahead&&Math.abs(p.x)<.98&&Math.abs(p.y)<.96; mark.hidden=!on||!!D||!!O.walk; if(on&&!D&&!O.walk){ mark.style.left=(p.x*.5+.5)*w+'px'; mark.style.top=(.5-p.y*.5)*h+'px'; orbText('orbMark',`${T.b.name} · ${orbGap(T.gap)}`); } } else mark.hidden=true;
-  for(const id in V.others) if(!seen[id]) V.others[id].visible=false; walkDraw(V,now); V.gl.clear(); V.gl.render(V.sky,V.camE); V.gl.clearDepth(); V.gl.render(V.near,V.cam);
+  for(const id in V.others) if(!seen[id]) V.others[id].visible=false; { const dt=jointsClock(V), to=ocTimes(u,-1); dishesAim(V.craft,to,dt); for(const id in seen) dishesAim(V.others[id],to,dt); } walkDraw(V,now); V.gl.clear(); V.gl.render(V.sky,V.camE); V.gl.clearDepth(); V.gl.render(V.near,V.cam);
 }
 
 /* --- the map: its own orbit seen square on --- */

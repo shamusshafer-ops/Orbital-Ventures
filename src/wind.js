@@ -55,7 +55,7 @@ function skyMild(m,wx,sky){
   const day=skyDay(m,sky), f=dayFlight(m,computeVehicle(),null,day); if(!f||!f.broke&&f.ok||!flightPlanOk(m,computeVehicle(),null)) return wx;
   return Object.assign(wx,{id:'wind',adverse:true,breaks:true,penalty:.9,clear:1,label:'The wind is too much for this rocket',detail:`${windText(day)} That is an ordinary day, but flown by the autopilot this rocket ${f.broke?'breaks up':'is tipped off its course and falls short'}. ${WIND_TIP}`});
 }
-const WIND_TIP='Tail fins steady it in the air, gas jets while it coasts.', WIND_TRIALS=6;
+const WIND_TIP='Tail fins steady it in the air, attitude thrusters while it coasts.', WIND_TRIALS=6;
 /* How the rocket on the bench takes ordinary days: {n, ok}, or null when it does not fly in still air either. */
 let _windRead=null;
 function windRead(m){

@@ -6,7 +6,22 @@ SRC = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lander.py')
 def cut(a, b): i = SRC.index(a); return SRC[i:SRC.index(b, i)]
 exec(SRC[:SRC.index('# --- the descent stage')])
 a = bpy.data.materials.new('cell'); a.use_nodes = True; b = a.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.03, .06, .20, 1); b.inputs['Roughness'].default_value = .25; b.inputs['Metallic'].default_value = .4; M['cell'] = a; MATS.append(('cell', (.03, .06, .20), .25, .4))
-def part(name): global PART; PART = name
+def part(name): global PART, PIECE; PART = name; PIECE = 0
+def piece(i): global PIECE; PIECE = i
+# --- things that move. A piece keeps its number in the fourth byte of each normal; src/joints.js turns the pieces about the points noted in JOINTS ---
+def gpt(v): v = V(v); return [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]                  # Blender's way round to the game's
+def gimbal(c, d, r, bowl='white', az=180, el=(-10, 90), arm=.40):
+    """A dish of radius r that turns: a motor and a fork that swing round z at c (piece 1), and a bowl that nods between its arms (piece 2). d is how it is drawn, in the plane of x and z."""
+    c = V(c); D = V(d).normalized(); w = arm*r; back = D*r*.30
+    piece(1); lathe([(0, -.62*r), (.20*r, -.62*r), (.23*r, -.58*r), (.23*r, -.44*r), (.20*r, -.40*r), (0, -.40*r)], c, (0, 0, 1), 'grey', 24); box(c+V((0, 0, -.38*r)), (.26*r, 2*w+.10*r, .09*r), 'silver', bev=.012*r)
+    for s in (-1, 1): box(c+V((0, s*w, -.17*r)), (.17*r, .07*r, .50*r), 'silver', bev=.012*r); lathe([(0, -.06*r), (.11*r, -.06*r), (.11*r, .06*r), (0, .06*r)], c+V((0, s*w, 0)), (0, 1, 0), 'grey', 18)
+    piece(2); rod(c+V((0, -w, 0)), c+V((0, w, 0)), .045*r, 'silver', 12); rod(c, c+back, .10*r, 'grey', 14); lathe([(0, -.05*r), (.17*r, -.05*r), (.20*r, .0), (0, .01*r)], c+back, D, 'grey', 20)
+    lathe([(0, 0), (.30*r, .028*r), (.65*r, .125*r), (.98*r, .30*r), (r, .325*r), (.97*r, .325*r), (.64*r, .155*r), (.30*r, .055*r), (0, .022*r)], c+back, D, bowl, 40); lathe([(.985*r, .30*r), (1.015*r, .315*r), (.985*r, .335*r)], c+back, D, 'silver', 40)
+    u = V((0, 1, 0)); t = D.cross(u).normalized(); tip = c+back+D*r*.70; at = lambda a, k, h: c+back+D*h*r+(u*math.cos(a)+t*math.sin(a))*k*r
+    for i in range(8): a = math.radians(45*i+22.5); rod(at(a, .16, -.03), at(a, .62, .085), .020*r, 'silver', 6)        # ribs on its back
+    for i in range(3): a = math.radians(120*i+90); rod(at(a, .74, .19), tip, .016*r, 'silver', 6)
+    lathe([(0, .05*r), (.07*r, .05*r), (.11*r, -.05*r), (0, -.07*r)], tip, D, 'black', 16); rod(c+back, tip-D*.05*r, .012*r, 'grey', 6)
+    piece(0); JOINTS[PART] = {'k': 'dish', 'at': gpt(c), 'd': gpt(D), 'az': az, 'el': list(el)}
 # --- bases, cabins and the bell: these keep the lander's own coordinates ---
 part('base_oct'); exec(cut('oct8 = ', 'box((2.42, 0, 3.08)'))
 part('base_drum')
@@ -36,13 +51,36 @@ for s in (-1, 1):
     box((-.18, s*.5, 4.75), (.16, .46, 1.3), 'white', bev=.03); box((-.08, s*.5, 4.3), (.3, .46, .10), 'black', bev=.02)
 rod((1.25, -1.1, 5.0), (1.25, 1.1, 5.0), .022, 'silver', 8); box((1.12, 0, 4.72), (.16, .9, .42), 'black', (0, math.radians(-22), 0), .02); rod((1.18, 0, 3.98), (1.16, 0, 4.55), .06, 'silver')
 for y in (-.25, .0, .25): box((1.03, y, 4.76), (.02, .17, .22), 'glass', (0, math.radians(-22), 0), .004)
-# --- legs. Fixed 2.3 m up; the foot is `reach` out ---
-def leg(name, reach, r, metal, pad, twin=False):
-    part(name); k = reach/1.98; q = lambda x, y, z: (x*k, y, z-2.3)
-    for s in ((-.16, .16) if twin else (0,)):
-        rod(q(.06, s, 2.95), q(1.13, s*.7, 1.45), .105*r, metal, 14); rod(q(1.08, s*.7, 1.52), q(1.94, 0, .16), .075*r, 'silver', 14); rod(q(1.05, s*.7, 1.56), q(1.17, s*.7, 1.39), .125*r, 'black', 14)
-    for s in (-1, 1): rod(q(-.02, s*.85, 1.62), q(1.30, 0, 1.18), .05*r, metal); rod(q(0, s*.86, 2.92), q(.83, s*.12, 1.9), .038*r, 'black'); rod(q(-.02, s*.85, 1.62), q(.03, s*.86, 2.9), .03*r, 'silver', 6)
-    lathe([(.0, .17), (.10, .17), (.14, .10), (pad-.04, .10), (pad, .13), (pad+.01, .10), (pad-.09, .01), (.0, .0)], q(1.98, 0, 0), (0, 0, 1), metal, 30)
+# --- legs. Fixed 2.3 m up; the foot is `reach` out. They ride folded against the hull: the strut hangs from its hinge with its lower half pushed in,
+# and a hook holds it. Out: the hook drops, the strut swings, the braces draw out with it, and the lower half slides down and locks. ---
+HINGE = (.13, 0, 2.95)
+def leg(name, reach, r, metal, pad, twin=False, wide=.85, can=0):
+    part(name); q = lambda v: V(v)-V((0, 0, 2.3)); P = V(HINGE); F = V((reach-.04, 0, .15)); L = (F-P).length; D = (F-P)/L; sl = L*.55; slide = min(sl-.32, L-2.12); on = lambda t, y=0: P+D*t+V((0, y, 0)); ys = (-.17, .17) if twin else (0,); w = .17 if twin else 0
+    rib = lambda t, y, a, h, m: lathe([(a*.94, -h), (a, -h*.8), (a, h*.8), (a*.94, h)], q(on(t, y)), D, m, 20)
+    for y in (-(w+.15*r), w+.15*r): box(q((.05, y, 2.95)), (.26, .045, .26*max(1, r)), 'grey', bev=.012)              # the hinge
+    rod(q((HINGE[0], -(w+.21*r), 2.95)), q((HINGE[0], w+.21*r, 2.95)), .042*r, 'silver', 12); box(q((-.03, 0, 2.95)), (.10, 2*w+.44*r, .36), 'silver', bev=.012)
+    box(q((-.01, 0, 1.66)), (.07, 2*w+.36*r, .13), 'grey', bev=.01)
+    B = [((0, s*wide, 1.64), on(sl*.93, s*(w+.10*r))) for s in (-1, 1)]+[((0, s*wide*1.01, 2.90), on(sl*.50, s*(w+.10*r))) for s in (-1, 1)]
+    for R, _ in B: rod(q((-.22, R[1], R[2])), q(R), .040*r, 'silver', 8); box(q((-.01, R[1], R[2])), (.07, .15, .15), 'grey', bev=.012)
+    piece(4); hx = .30+.03*r                                                                                        # the hook round the folded strut
+    for s in (-1, 1): box(q((hx/2, s*(w+.145*r), 1.66)), (hx, .028, .055), 'amber', bev=.006)
+    box(q((hx, 0, 1.66)), (.032, 2*w+.31*r, .055), 'amber', bev=.006); rod(q((.02, -(w+.17*r), 1.66)), q((.02, w+.17*r, 1.66)), .022, 'silver', 8)
+    piece(1)
+    for y in ys:
+        ball(q(on(0, y)), .125*r, 'grey', n=16); rod(q(on(.04, y)), q(on(sl, y)), .105*r, metal, 20); rib(.16, y, .125*r, .05, 'silver'); rib(sl*.50, y, .122*r, .045, 'black'); rib(sl*.93, y, .128*r, .055, 'black'); rib(sl-.02, y, .135*r, .055, 'silver')
+        if can: rib(sl*.74, y, .165*r, .26, 'black'); rib(sl*.74, y, .172*r, .02, 'amber')
+        else: rib(sl*.30, y, .109*r, .035, 'amber'); rib(sl*.72, y, .109*r, .035, 'amber')
+        n = V((-D.z, 0, D.x)); rod(q(on(.2, y+.05*r))+n*.115*r, q(on(sl*.96, y+.05*r))+n*.115*r, .011, 'silver', 6)    # the line that works the lock
+    for _, T in B: box(q(T), (.09*r, .05*r, .09*r), 'grey', bev=.008)
+    piece(2)
+    for y in ys: rod(q(on(sl-.27, y)), q(on(L-.05, y)), .070*r, 'silver', 20); rib(L-.20, y, .088*r, .06, 'black'); ball(q(on(L, y)), .088*r, 'grey', n=16)
+    if twin: rod(q(on(L-.02, -w)), q(on(L-.02, w)), .05*r, 'silver', 12)
+    piece(3); C_ = q((F.x, 0, 0)); lathe([(0, .19), (.10*r, .19), (.15*r, .11), (pad-.05, .10), (pad, .135), (pad+.012, .11), (pad-.09, .012), (0, 0)], C_, (0, 0, 1), metal, 36); lathe([(pad*.45, .112), (pad*.47, .125), (pad*.49, .112)], C_, (0, 0, 1), 'silver', 30)
+    for i in range(6): a = math.radians(60*i+30); u = V((math.cos(a), math.sin(a), 0)); hull([C_+u*x+V((-u.y, u.x, 0))*s*.011+V((0, 0, z)) for x, z in ((.11*r, .10), (.11*r, .175), (pad-.07, .10)) for s in (-1, 1)], 'silver', 0)
+    if twin: box(C_+V((0, 0, .165)), (.13, 2*w+.18*r, .08), 'grey', bev=.012)
+    for i, (R, T) in enumerate(B):                                                                                  # braces: a tube on the hull and a rod on the strut, one inside the other
+        R, T = q(R), q(T); u = T-R; a = (.050 if i < 2 else .038)*r; m = metal if i < 2 else 'black'; piece(5+2*i); ball(R, a*1.25, 'silver', n=12); rod(R, R+u*.56, a, m, 14); lathe([(a, -.03), (a*1.25, -.02), (a*1.25, .02), (a, .03)], R+u*.55, u, 'silver', 14); piece(6+2*i); rod(T-u*.52, T, a*.70, 'silver', 12); ball(T, a*1.1, 'silver', n=12)
+    piece(0); JOINTS[name] = {'k': 'leg', 'P': gpt(q(P)), 'F': gpt(q(F)), 'slide': round(slide, 4), 'lean': .05, 'hook': gpt(q((.02, 0, 1.66))), 'B': [[gpt(q(R)), gpt(q(T))] for R, T in B]}
 leg('leg_std', 1.98, 1, 'foil', .47); leg('leg_light', 1.1, .62, 'silver', .34); leg('leg_wide', 3.0, 1.05, 'white', .52); leg('leg_heavy', 1.9, 1.25, 'grey', .66, True)
 # --- thrusters ---
 part('rcs_quad'); c = V((.72, 0, 0)); rod((0, 0, .27), c, .04, 'silver', 8); rod((0, 0, -.3), c, .04, 'silver', 8); box(c, (.24, .24, .26), 'grey', (0, 0, math.radians(45)), .03)
@@ -68,10 +106,12 @@ for i in range(3):
 part('radar'); box((.12, 0, 0), (.24, .3, .2), 'grey', bev=.02); box((.26, 0, -.14), (.36, .5, .05), 'white', (0, math.radians(34), 0), .01); [box((.27+.004, y, -.172), (.3, .012, .012), 'black', (0, math.radians(34), 0), 0) for y in (-.16, 0, .16)]
 part('camera'); rod((0, 0, 0), (.2, 0, -.04), .05, 'silver'); ball((.28, 0, -.08), .15, 'white'); 
 for y in (-.06, .06): lathe([(0, .10), (.045, .10), (.055, .2), (.045, .2), (.04, .13), (0, .13)], (.28, y, -.08), (.7, 0, -.7), 'black', 16); ball((.28+.105, y, -.185), .034, 'glass', n=12)
-part('dish'); rod((0, 0, 0), (0, 0, .62), .035, 'silver'); lathe([(.0, .02), (.12, .03), (.25, .09), (.38, .20), (.385, .20), (.25, .07), (.0, -.01)], (0, 0, .68), (.55, 0, .7), 'white', 28); rod((0, 0, .68), (.22, 0, .96), .012, 'silver', 6); ball((.22, 0, .96), .03, 'black', n=10)
-part('ladder')
-for s in (-1, 1): rod((.10, s*.2, .0), (.62, s*.2, -2.2), .02, 'silver', 6); rod((0, s*.2, -.02), (.12, s*.2, -.02), .02, 'silver', 6)
-for i in range(9): t = (i+.4)/9; rod((.10+.52*t, -.2, -2.2*t), (.10+.52*t, .2, -2.2*t), .015, 'silver', 6)
+part('dish'); lathe([(0, 0), (.13, 0), (.13, .03), (.05, .05), (.05, .47), (0, .47)], (0, 0, 0), (0, 0, 1), 'silver', 20); [rod((.12*math.cos(a), .12*math.sin(a), .02), (.04*math.cos(a), .04*math.sin(a), .30), .012, 'grey', 6) for a in (.5, 2.6, 4.7)]; gimbal((0, 0, .72), (.55, 0, .7), .385)
+part('ladder')                                                           # a porch that stands still, and a ladder on the front of a leg: it goes in and out with it
+Pl = V((HINGE[0], 0, .05)); Dl = V((1.94-HINGE[0], 0, .15-2.95)).normalized(); Nl = V((-Dl.z, 0, Dl.x)); al = lambda t, y: Pl+Nl*.185+Dl*t+V((0, y, 0)); piece(1)
+for s in (-1, 1): rod(al(.22, s*.2), al(2.35, s*.2), .021, 'silver', 8); [rod(al(t, s*.2), al(t, s*.09)-Nl*.09, .014, 'grey', 6) for t in (.55, 1.65)]
+for i in range(9): rod(al(.34+.235*i, -.2), al(.34+.235*i, .2), .016, 'silver', 8)
+piece(0); JOINTS['ladder'] = {'k': 'ladder', 'P': gpt(Pl), 'D': gpt(Dl), 'lean': .05}
 box((.36, 0, .02), (.72, .85, .05), 'silver', bev=.01); [rod((x, s*.42, .02), (x, s*.42, .5), .02, 'silver', 6) for s in (-1, 1) for x in (.06, .68)]; [rod((.06, s*.42, .5), (.68, s*.42, .5), .02, 'silver', 6) for s in (-1, 1)]
 part('lamp'); rod((0, 0, 0), (.18, 0, 0), .03, 'silver'); lathe([(0, 0), (.06, 0), (.13, .14), (.12, .14), (.05, .02)], (.2, 0, 0), (.6, 0, -.8), 'black', 18); ball((.25, 0, -.07), .075, 'white', n=12)
 part('science'); box((.24, 0, 0), (.48, .7, .56), 'white', bev=.03); box((.49, -.16, .06), (.02, .26, .3), 'foil', bev=.004); box((.49, .17, .06), (.02, .22, .3), 'grey', bev=.004); rod((.1, .3, .28), (.42, .3, .28), .02, 'black', 6); rod((.3, -.24, .28), (.3, -.24, .75), .012, 'silver', 6); ball((.3, -.24, .77), .035, 'white', n=10)
@@ -114,8 +154,7 @@ part('body_deck'); lathe([(0, 3.10), (1.32, 3.10), (1.40, 3.16), (1.40, 3.90), (
 for i in range(8): a = math.radians(45*i); box((1.31*math.cos(a), 1.31*math.sin(a), 3.53), (.03, .72, .5), 'foil' if i % 2 else 'black', (0, 0, a), .01)
 lathe([(.62, 0), (.62, .1), (0, .1)], (0, 0, 3.96), (0, 0, 1), 'grey', 24); rocket(4.02)
 # --- more legs, thrusters, fuel and power ---
-leg('leg_small', 1.25, .5, 'silver', .30); leg('leg_long', 2.05, 1.05, 'amber', .60)
-rod((.62, 0, -.50), (1.02, 0, -1.10), .15, 'black', 16)
+leg('leg_small', 1.25, .5, 'silver', .30, wide=.42); leg('leg_long', 2.05, 1.05, 'amber', .60, can=1)
 part('rcs_hot'); c = V((.78, 0, 0)); rod((0, 0, .3), c, .05, 'silver', 8); rod((0, 0, -.32), c, .05, 'silver', 8); box(c, (.3, .3, .32), 'foil', (0, 0, math.radians(45)), .03); BIG = [(r*1.5, z*1.35) for r, z in JET]
 for d in ((0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)): lathe(BIG, c, d, 'nozzle', 16)
 part('tank_big'); lathe([(0, -.74), (.36, -.68), (.58, -.48), (.66, -.2), (.66, .2), (.58, .48), (.36, .68), (0, .74)], (.70, 0, 0), (0, 0, 1), 'foil', 32); [lathe([(.665, -.04), (.685, 0), (.665, .04)], (.70, 0, z), (0, 0, 1), 'black', 32) for z in (-.18, .18)]; [rod((0, s*.45, z), (.45, s*.4, z*.9), .035, 'silver') for s in (-1, 1) for z in (-.5, .5)]

@@ -4728,7 +4728,7 @@ function cape3dSetOut(root,site){
   descriptors.forEach(d=>facilities.add(cape3dFacilityGroup(d,materials))); const vegetation=cape3dVegetation(root,materials,plan,coastX), extras=cape3dSiteExtras(root,plan,materials,coastX);
   // One continuous surface (land, beach, lagoon and sea) fades with the rest of the site during ascent.
   const tankFarm=cape3dTankFarm(root,plan,materials,descriptors);
-  if(materials.kit){ const tr=root.getObjectByName('cape3d_infra'); root.userData.dishHeads=tr&&tr.userData.dishHeads||[]; if(tankFarm) capeKitSteam(root,tankFarm.userData.steam); }
+  if(materials.kit){ const heads=[]; root.traverse(o=>{ if(o.userData.dishHeads&&o!==root) heads.push(...o.userData.dishHeads); }); root.userData.dishHeads=heads; if(tankFarm) capeKitSteam(root,tankFarm.userData.steam); }
   root.userData.siteObjects=[terrain,roads,facilities,vegetation,extras]; root.userData.siteObjects.push(root.userData.life); if(tankFarm) root.userData.siteObjects.push(tankFarm);
   // State-driven growth: extra pads use the full pad model, halls their own; operations buildings get simple massing plus detail.
   try{

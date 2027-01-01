@@ -87,8 +87,12 @@ for i in range(4):
     a = 90*i; slab(1.004, a, .5, (.012, .74, .62), 'white', 0, .004); [slab(1.012, a+d*4.6, .5, (.012, .012, .58), 'silver', 0, 0) for d in range(-4, 5)]   # the radiators
     slab(1.004, a+45, .30, (.012, .34, .36), 'grey', 0, .004); slab(1.004, a+45, .74, (.012, .34, .30), 'foil', 0, .004)
 part('work_jets'); quad(0, 0, 0, 1.25)
-part('mast'); rod(O0, (.55, 0, -.25), .022, 'silver', 10)               # a dish on an arm
-for i in range(4): p = V((.62, .17 if i % 2 else -.17, -.10 if i < 2 else -.44)); lathe([(0, 0), (.08, .01), (.15, .05), (.145, .06), (.07, .02), (0, .012)], p, (.6, 0, -.8), 'white', 24); rod(V((.55, 0, -.25)), p, .012, 'grey', 8)
+part('mast'); rod(O0, (.50, 0, -.02), .024, 'silver', 14); rod((0, 0, -.22), (.42, 0, -.03), .014, 'silver', 8); lathe([(0, 0), (.07, 0), (.07, .02), (0, .02)], O0, (1, 0, 0), 'grey', 18)   # four small dishes on an arm, that turn to the Earth
+piece(1); lathe([(0, -.07), (.05, -.07), (.056, -.05), (.056, .05), (.05, .07), (0, .07)], (.52, 0, 0), Z, 'grey', 22); [box((.60, s*.055, 0), (.15, .014, .05), 'silver', bev=.004) for s in (-1, 1)]
+piece(2); Dm = V((.6, 0, -.8)); um = V((0, 1, 0)); tm = Dm.cross(um); cm = V((.66, 0, 0)); rod((.66, -.075, 0), (.66, .075, 0), .02, 'grey', 12); rod(cm, cm+Dm*.10, .02, 'silver', 10); box(tuple(cm+Dm*.10), (.09, .09, .03), 'grey', (0, math.atan2(.6, -.8), 0), .006)
+for su in (-1, 1):
+    for st in (-1, 1): p = cm+Dm*.12+(um*su+tm*st)*.17; rod(cm+Dm*.10, p, .012, 'grey', 8); lathe([(0, 0), (.08, .01), (.155, .05), (.16, .056), (.15, .062), (.07, .024), (0, .014)], p, Dm, 'white', 26); rod(p, p+Dm*.085, .007, 'silver', 6); ball(p+Dm*.085, .012, 'black', n=8)
+piece(0); JOINTS['mast'] = {'k': 'dish', 'at': gpt((.66, 0, 0)), 'd': gpt(Dm), 'az': 115, 'el': [-90, 55], 'turn': gpt((.52, 0, 0))}
 
 # --- the living section for long trips ---
 part('home_1'); lathe([(0, -.10), (.45, -.10), (.80, -.05), (.98, .03), (1.0, .08), (1.0, .92), (.98, .97), (.80, 1.05), (.45, 1.10), (0, 1.10)], O0, Z, 'white', 56)

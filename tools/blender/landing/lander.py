@@ -9,9 +9,9 @@ MATS = [('foil', (.83, .52, .15), .34, 1), ('black', (.035, .036, .04), .62, .2)
 M = {}
 for n, c, r, m in MATS:
     a = bpy.data.materials.new(n); a.use_nodes = True; b = a.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = c+(1,); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = m; M[n] = a
-PART = 'descent'; PARTS = {}
+PART = 'descent'; PARTS = {}; PIECE = 0; JOINTS = {}                       # PIECE: which moving piece of a part the next shapes belong to (0 stands still); JOINTS: what they turn on
 def keep(o, m, bev=0, smooth=False):
-    o.data.materials.clear(); o.data.materials.append(M[m]); PARTS.setdefault(PART, []).append(o)
+    o['pc'] = PIECE; o.data.materials.clear(); o.data.materials.append(M[m]); PARTS.setdefault(PART, []).append(o)
     if bev: b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = 2; b.limit_method = 'ANGLE'
     if smooth: [setattr(p, 'use_smooth', len(p.vertices) < 5) for p in o.data.polygons]
     return o
@@ -91,15 +91,16 @@ for part, obs in PARTS.items():
         e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; N = W.to_3x3().inverted().transposed(); mi = names.index(o.data.materials[0].name); g = groups.setdefault(mi, ({}, [], [])); cn = me.corner_normals
         for t in me.loop_triangles:
             for l in t.loops:
-                p = W @ me.vertices[me.loops[l].vertex_index].co; n = (N @ cn[l].vector).normalized(); key = (round(p.x*2000), round(p.z*2000), round(-p.y*2000), round(n.x*120), round(n.z*120), round(-n.y*120))
+                p = W @ me.vertices[me.loops[l].vertex_index].co; n = (N @ cn[l].vector).normalized(); key = (round(p.x*2000), round(p.z*2000), round(-p.y*2000), round(n.x*120), round(n.z*120), round(-n.y*120), o.get('pc', 0))
                 if key not in g[0]: g[0][key] = len(g[0]); g[1].append(key)
                 g[2].append(g[0][key])
     pos = bytearray(); nor = bytearray(); idx = bytearray(); spans = []; base = at = 0
     for mi, (_, keys, ix) in sorted(groups.items()):
-        for k in keys: pos += struct.pack('<3h', *k[:3]); nor += struct.pack('<4b', *k[3:], 0)
+        for k in keys: pos += struct.pack('<3h', *k[:3]); nor += struct.pack('<4b', *k[3:])
         for i in ix: idx += struct.pack('<I', base+i)
         spans.append([at, len(ix), mi]); at += len(ix); base += len(keys)
     assert base < 65536; b = lambda x: base64.b64encode(bytes(x)).decode(); idx = b''.join(struct.pack('<H', i) for (i,) in struct.iter_unpack('<I', idx)); out['parts'][part] = {'p': b(pos), 'n': b(nor), 'i': b(idx), 'g': spans}; total += at//3
+    if part in JOINTS: out['parts'][part]['j'] = JOINTS[part]
 json.dump(out, open(os.path.join(OUT, 'lander.json'), 'w'), separators=(',', ':')); print('TRIS', total, 'KB', os.path.getsize(os.path.join(OUT, 'lander.json'))//1024)
 # --- pictures ---
 R = S.render; R.engine = 'CYCLES'; S.cycles.use_denoising = True
