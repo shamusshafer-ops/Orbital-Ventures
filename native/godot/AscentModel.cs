@@ -69,9 +69,10 @@ internal sealed class AscentModel
     readonly double[] areas=new double[2];
     readonly (double h,double slope,double cross)[][] aero=new (double,double,double)[2][];
     readonly double[] wind;
+    readonly CareerWeather? careerWeather;
     readonly double spin,initialHeight;
-    internal AscentModel(VehiclePackage vehicle,double[] wind,bool reference=false,bool windy=false){
-        Vehicle=vehicle;this.wind=wind;Reference=reference;UseWind=windy;spin=reference?0:AscentAir.Spin*Math.Cos(28.5*Deg);
+    internal AscentModel(VehiclePackage vehicle,double[] wind,bool reference=false,bool windy=false,CareerWeather? careerWeather=null){
+        Vehicle=vehicle;this.wind=wind;this.careerWeather=careerWeather;Reference=reference;UseWind=windy;spin=reference?0:AscentAir.Spin*Math.Cos(28.5*Deg);
         var m=vehicle.Mass(0,vehicle.Stages[0].Prop,true);initialHeight=m.Com.Y;
         State=new(new(m.Com.X,AscentAir.Radius+initialHeight),new(spin*(AscentAir.Radius+initialHeight),-spin*m.Com.X),0,spin,vehicle.Stages[0].Prop);
         var b=vehicle.Body;var hull=VehiclePackage.J(b,"hulls");
@@ -93,7 +94,11 @@ internal sealed class AscentModel
     internal MassSample Mass=>Vehicle.Mass(Stage,Math.Clamp(State.Fuel,0,Vehicle.Stages[Stage].Prop),Hood);
     internal A2 CenterOffset(MassSample m,double angle)=>Nose(angle)*m.Com.Y+Nose(angle).Right*m.Com.X;
     internal A2 Datum=>State.P-CenterOffset(Mass,State.Angle);
-    internal double Wind(double altitude){if(!UseWind||altitude>=60000)return 0;double f=Math.Max(0,altitude)/100;int i=Math.Min(wind.Length-2,(int)f);return wind[i]+(wind[i+1]-wind[i])*(f-i);}
+    internal double Wind(double altitude){if(careerWeather!=null)return careerWeather.Along(altitude);if(!UseWind||altitude>=60000)return 0;double f=Math.Max(0,altitude)/100;int i=Math.Min(wind.Length-2,(int)f);return wind[i]+(wind[i+1]-wind[i])*(f-i);}
+    internal void FrozenPropulsionFailure(){
+        VehiclePackage.Check(EngineOn&&StageWait==0&&!Ended,"G6c frozen propulsion failure must occur during firing");
+        EngineOn=false;AutoStage=false;Telemetry=Measure(State);Event("Frozen propulsion failure");Status="Propulsion failure · uncontrolled coast";
+    }
     internal void ToggleEngine(){
         if(Ended||StageWait>0||State.Fuel<=1e-7)return;
         EngineOn=!EngineOn;Event(EngineOn?"Ignition":"Cutoff");Status=EngineOn?"Engine firing":"Engine shut down";
