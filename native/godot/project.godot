@@ -1,15 +1,15 @@
 config_version=5
 
 [application]
-config/name="Orbital Ventures - Lunar Reference"
-run/main_scene="res://Range.tscn"
+config/name="Orbital Ventures - Lunar Replay"
+run/main_scene="res://Replay.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="OrbitalVentures-Study-G01"
+config/custom_user_dir_name="OrbitalVentures-Study-G2"
 
 [display]
-window/size/viewport_width=1080
-window/size/viewport_height=640
+window/size/viewport_width=1366
+window/size/viewport_height=768
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 

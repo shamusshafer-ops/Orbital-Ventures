@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.gz binary
+
+*.ovtrace binary
+*.ovpart binary

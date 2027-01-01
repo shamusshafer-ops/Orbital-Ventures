@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "source": "18016c8d0e6d2724a927f78b3f1f420989c7c5b9",
+  "kitSha256": "02bb61cea348693b6a14d397082508e7d5a0db1c6dde18000e31817a1ce3dd51",
+  "vertexErrorMeters": 3.6263650096756196e-7,
+  "cases": [
+    {
+      "mode": "map",
+      "id": "L1",
+      "samples": 165,
+      "maxComErrorMeters": 7.145499055071253e-7,
+      "maxAxisError": 8.334170406747683e-7,
+      "maxHeightErrorMeters": 4.999090205126677e-7,
+      "triangulationBoundMeters": 0.0018264521125514774,
+      "padErrorsMeters": [
+        0.0400001139999997,
+        0.001999941000000227,
+        0.0400001139999997,
+        0.0400001139999997
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.485,
+        "index": 1,
+        "at": [
+          -0.000287,
+          0.526776,
+          4.100853
+        ],
+        "depth": 0.013469
+      },
+      "grade": "soft"
+    },
+    {
+      "mode": "map",
+      "id": "L2",
+      "samples": 267,
+      "maxComErrorMeters": 8.249807465249562e-7,
+      "maxAxisError": 8.038908123282827e-7,
+      "maxHeightErrorMeters": 4.99969493250596e-7,
+      "triangulationBoundMeters": 0.0016912622846929379,
+      "padErrorsMeters": [
+        0.040001038150376436,
+        0.001999105707261448,
+        0.040001038150376436,
+        0.040001038150376436
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.74,
+        "index": 1,
+        "at": [
+          -0.000002,
+          0.374108,
+          2.395868
+        ],
+        "depth": 0.011342
+      },
+      "grade": "hard"
+    },
+    {
+      "mode": "map",
+      "id": "L3",
+      "samples": 282,
+      "maxComErrorMeters": 8.087154081142219e-7,
+      "maxAxisError": 7.731506631057154e-7,
+      "maxHeightErrorMeters": 4.99969493250596e-7,
+      "triangulationBoundMeters": 0.0016912622846929379,
+      "padErrorsMeters": [
+        0.04000819127808066,
+        0.001991935929345307,
+        0.04000819127808066,
+        0.04000819127808066
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.775,
+        "index": 1,
+        "at": [
+          -0.000002,
+          0.468231,
+          3.219379
+        ],
+        "depth": 0.006779
+      },
+      "grade": "hard"
+    },
+    {
+      "mode": "fallback",
+      "id": "L1",
+      "samples": 150,
+      "maxComErrorMeters": 7.629840481896463e-7,
+      "maxAxisError": 7.69725848835766e-7,
+      "maxHeightErrorMeters": 4.997334035472534e-7,
+      "triangulationBoundMeters": 0.0017178485740254107,
+      "padErrorsMeters": [
+        0.0400001139999997,
+        0.001999941000000227,
+        0.0400001139999997,
+        0.0400001139999997
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.525,
+        "index": 1,
+        "at": [
+          0,
+          0.397155,
+          4.1
+        ],
+        "depth": 0.014882
+      },
+      "grade": "soft"
+    },
+    {
+      "mode": "fallback",
+      "id": "L2",
+      "samples": 260,
+      "maxComErrorMeters": 7.468519755211596e-7,
+      "maxAxisError": 8.137674646995942e-7,
+      "maxHeightErrorMeters": 4.999123025262175e-7,
+      "triangulationBoundMeters": 0.0016913312616381306,
+      "padErrorsMeters": [
+        0.040001038150376436,
+        0.001999105707261448,
+        0.040001038150376436,
+        0.040001038150376436
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.76,
+        "index": 1,
+        "at": [
+          -0.000001,
+          0.305096,
+          2.395868
+        ],
+        "depth": 0.004981
+      },
+      "grade": "hard"
+    },
+    {
+      "mode": "fallback",
+      "id": "L3",
+      "samples": 304,
+      "maxComErrorMeters": 8.241199799881433e-7,
+      "maxAxisError": 8.309681196705069e-7,
+      "maxHeightErrorMeters": 4.999123025262175e-7,
+      "triangulationBoundMeters": 0.0016913312616381306,
+      "padErrorsMeters": [
+        0.04000819127808066,
+        0.001991935929345307,
+        0.04000819127808066,
+        0.04000819127808066
+      ],
+      "bellOffsetMeters": 0,
+      "firstLoaded": {
+        "t": 1.795,
+        "index": 16,
+        "at": [
+          0,
+          -0.016278,
+          0
+        ],
+        "depth": 0.016131
+      },
+      "grade": "hard"
+    }
+  ],
+  "samples": 1428
+}

@@ -1,10 +1,10 @@
 # Orbital Ventures · Lunar landing reference
 
-**1 January 2027 · G1 recorded. G0 awaits the Windows desktop check.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). Stop here for review before G2 playback.
+**1 January 2027 · G2 replay implemented. G0 and G2 await desktop visual checks.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G2 playback and desktop checklist](G2.md). Stop here for owner review before G3.
 
-Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic reads a bundled comparison and uses its own log directory. It has no campaign, save importer, asset generator or network integration.
+Claude can continue the HTML roadmap independently. Everything added by this experiment lives under `native/`. The HTML build has no new dependencies. The diagnostic and replay read bundled comparisons and uses its own log directory. It has no campaign, save importer, asset generator or network integration.
 
-## Try the Windows diagnostic
+## Try the original G0–G1 Windows diagnostic
 
 1. Extract the entire Windows x64 ZIP to a fresh directory. Keep the executable, PCK and data folder together. This is an unsigned development build.
 2. Run `LunarReference.exe` offline. Look for three rows and **Jolt startup check passed** at the bottom. The Jolt test drops a separate sphere under gravity. The landing figures come from the HTML game.
@@ -84,7 +84,8 @@ For the .NET editor build, use the versions above with the editor executable ava
 cd native/godot
 dotnet build Range.csproj
 godot --headless --editor --import --path .
-godot --headless --path . -- --smoke-test
+godot --headless --path . -- --g01 --smoke-test
 mkdir -p ../artifacts/windows
-godot --headless --path . --export-release "Windows Desktop" "$PWD/../artifacts/windows/LunarReference.exe"
+godot --headless --path . --export-release "Windows Desktop" "$PWD/../artifacts/windows/LunarReplay.exe"
+# Launch the diagnostic in this export with LunarReplay.exe -- --g01
 ```
