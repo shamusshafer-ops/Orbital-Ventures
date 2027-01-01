@@ -9725,3 +9725,21 @@ BEHAVIOR CHANGE: land under a capsule slopes, so it may tip over where it stood 
 Not modelled: a capsule hitting a tree, real heights of the Earth, a bag that tears on a sharp stone.
 
 Checked in Chrome with software drawing: landers on Mars (also by hand, with the keys), the Moon, Europa and Titan, and capsules on all four kinds of land. Not checked: a real graphics card, Firefox, the sounds.
+
+### 2027-01-01 · OV-E6a: landers through the air of other worlds (Claude)
+
+`src/descent.js`, `src/descent-view.js`, SAVE_VERSION 148.
+
+Measured with a 2 t lander, from the orbit a ship usually has there: Mars 4,500 m/s, 10 g, 1,010 °C, 68 s under its parachute; Venus 9,430 m/s, 19 g, 2,220 °C, no parachute needed; Titan 1,820 m/s, 0.6 g, no glow, 80 minutes down.
+
+The supersonic burn: a lander with 12 t of methane and a stiff shield brakes from 1,410 m/s with its engine and lands; without Precision Entry it hits the ground at over 700 m/s. Landers with too little thrust for their weight (20 t and more) still fail on a stiff shield and say so; an inflatable one, or a stronger engine, is the answer.
+
+Found on the way: a lander lost to its own shield was told "it needs a heat shield"; now the real reason shows. The panel broke for a lander that burns up in the air. The plan went in at one fixed angle, too steep for anything heavy.
+
+BEHAVIOR CHANGE: without Precision Entry an engine cannot burn into a wind over 1.5 times the speed of sound (over 300 Pa). Very high ground on Mars, where landers lit early, needs that research now.
+BEHAVIOR CHANGE: a crew in a lander of its own is lost over 15 g, as on the steepest way into Venus; the plan looks for a flatter one and names it first.
+BEHAVIOR CHANGE: landers that used to hit the ground may now find a flatter way in.
+
+Not modelled: lift on the way in, steering by it, an engine that burns through its own shield by hand.
+
+Checked in Chrome with software drawing: Mars with three shields and with the burn, Venus, Titan, and by hand. Not checked: a real graphics card, Firefox, the sound, a mission's own Mars lander with the new glow.

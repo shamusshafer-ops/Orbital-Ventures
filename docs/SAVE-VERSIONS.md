@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v148: down through the air of another world (OV-E6a)
+
+- A lander's figures (`landers[].k`) may have `fast` (made with Precision Entry known: its engine burns into a supersonic wind) and `crew` (people are aboard, who cannot bear more than 15 g). A lander already under way has neither.
+
 ## v147: a lander in air bags (OV-E5b)
 
 - `free.land.bags` and `bags` in a lander's figures (`landers[].k`): it comes down in air bags in place of on its legs. Missing: on its legs, as always.

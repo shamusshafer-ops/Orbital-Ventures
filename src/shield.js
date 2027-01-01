@@ -54,9 +54,13 @@ function gearHeat(b,X,S,rho,v,h){
 /* The way down through the air of a world, as from the orbit a ship usually has there. The autopilot flies it. {ok, why, soak, peak, torn, v: m/s where the engine or the parachute has it in hand} */
 const _gearTries=new Map();
 function gearTry(b,f){
-  const key=b+JSON.stringify(f), had=_gearTries.get(key); if(had) return had; const K=groundKOf(f), R=groundR(b), mu=moonMu(b), A=groundAir(b), T=TRIP_TO[b], r=b==='titan'?moonletLow(b):T.r, far=T?2*T.a-r:r, top=R+A[1]*15.9, low=R-2.5*A[1], h=Math.sqrt(2*mu*far*low/(far+low)), v=Math.sqrt(mu*(2/top-2/(far+low))), side=h/top, drop=-Math.sqrt(Math.max(0,v*v-side*side));
-  const t=ocNow(), u=groundDir(b,{lat:0,lon:0},t), e=ocUnit(ocCross(groundPole(b),u)), S={t,p:ocTimes(u,top),v:ocMix(ocTimes(e,side),u,drop),nose:ocTimes(e,-1),fuel:K.fuel,gear:K.gear>0,chute:0,wait:true,flat:true}, W=groundFly(b,K,S,[],true,true), o=W.out||{}, fast=o.grade==='soft'&&ocLen(ocLess(W.S.v,groundWind(b,W.S.p)))>25, x={ok:/soft|hard/.test(o.grade)&&!fast,why:fast?'it is still too fast near the ground: a bigger parachute, a wider shield or a stronger engine':o.grade==='burned'?o.why||'it burns up without a heat shield':W.dry?'it runs out of fuel on the way down':o.why||'it does not come down',soak:W.S.soak||0,peak:W.S.peak||0,torn:!!W.S.torn,left:Math.round(W.S.fuel)};
+  const key=b+(fastKnown()?'+':'')+JSON.stringify(f), had=_gearTries.get(key); if(had) return had; const K=groundKOf(f), R=groundR(b), mu=moonMu(b), A=groundAir(b), T=TRIP_TO[b], r=b==='titan'?moonletLow(b):T.r, far=T?2*T.a-r:r, x=airTry(b,K,far,airDip(b,K,far)).x;
   if(_gearTries.size>60) _gearTries.clear(); _gearTries.set(key,x); return x;
+}
+/* One way in, flown by the autopilot: from an orbit that reaches out to `far`, with its low point dip times the thickness of the air over the ground. */
+function airTry(b,K,far,dip){
+  const R=groundR(b), mu=moonMu(b), A=groundAir(b), top=R+A[1]*15.9, low=R+dip*A[1], h=Math.sqrt(2*mu*far*low/(far+low)), v=Math.sqrt(mu*(2/top-2/(far+low))), side=h/top, drop=-Math.sqrt(Math.max(0,v*v-side*side));
+  const t=ocNow(), u=groundDir(b,{lat:0,lon:0},t), e=ocUnit(ocCross(groundPole(b),u)), S={t,p:ocTimes(u,top),v:ocMix(ocTimes(e,side),u,drop),nose:ocTimes(e,-1),fuel:K.fuel,gear:K.gear>0,chute:0,wait:true,flat:true}, W=groundFly(b,K,S,[],true,true), o=W.out||{}, fast=o.grade==='soft'&&ocLen(ocLess(W.S.v,groundWind(b,W.S.p)))>25, x={ok:/soft|hard/.test(o.grade)&&!fast,why:fast?'it is still too fast near the ground: a bigger parachute, a wider shield or a stronger engine':o.grade==='burned'?o.why||'it burns up without a heat shield':W.dry?'it runs out of fuel on the way down':o.why||'it does not come down',soak:W.S.soak||0,peak:W.S.peak||0,torn:!!W.S.torn,left:Math.round(W.S.fuel),told:airTold(b,W.S)}; return {x,W};
 }
 /* A set that is right for a world: as wide as it must be, as thick as the heat asks, as much cloth as helps. */
 function gearFit(b,f,kind,cloth){
