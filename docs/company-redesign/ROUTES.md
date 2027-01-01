@@ -90,6 +90,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openWorld` | The world map (OV-W2): everything the company has, where it really is, from the Cape to the planets, on one clock. A craft is flown from it, and closing that comes back to it | Headquarters: the Tracking building, the World map button; Solar System |
 | `openPlan` | The world map at its trip planner (OV-W11) | Map, Up Next, the research page |
 | `openOrbit` | Flies or watches one craft in orbit round the Earth, from its own orders page or the registry (OV-P4d) | Operations |
+| `openHome` | The way home of a mission, flown by hand before it is settled (OV-E4). Opened by the flight itself | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showQuietAsk` | An engineer's one question about a small probe (OV-C6.5) | Headquarters, from Needs you |
 | `showQuietPlate` | The line for the probe's plate | Opened by `showQuietAsk` |

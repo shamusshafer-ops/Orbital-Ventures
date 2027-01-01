@@ -12,9 +12,9 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **Newest (2027-01-01):** OV-E3, heat shields, parachutes and landing motors as parts you choose (`src/shield.js`), built, for the owner to try. Before it OV-E2, heat and parts coming off (`src/heat.js`), on `main`, also for him to tick. Next is OV-E4: the way down by hand.
+- **Newest (2027-01-01):** OV-E4, the way down by hand (`src/home-hand.js`), built, for the owner to try. OV-E2 (heat) and OV-E3 (shields) are on `main`, also for him to tick. Next is OV-E5: meeting the water and the ground.
 - **Before it (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
-- **For the owner to try:** OV-E2 (`Orbital-Ventures-Burning-Up-1971.html`) and OV-E3 (`Orbital-Ventures-Shields-2001.html`).
+- **For the owner to try:** OV-E2, OV-E3 and OV-E4 (`Orbital-Ventures-By-Hand-1971.html`).
 - **Open in the roadmap:** the rest of the goals (OV-X6), re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), low orbits that decay (OV-P4d-4), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 

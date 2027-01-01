@@ -86,18 +86,18 @@ function fmConicPeri(p,v,trip){ const s={p,v}, k=ocWay(s); if(!k) return 0; let 
 /* --- flying --- */
 let _orb=null; // the craft on the screen: {id, s, t, point, nose, burn, gentle, speed, plan, target, watch, say}
 const ORB_SPEEDS=[1,10,100,1000,10000];
-const orbCraft=()=>_orb&&orbitAssetById(_orb.id);
+const orbCraft=()=>_orb&&(_orb.own||orbitAssetById(_orb.id)); // own: the capsule of a mission (home-hand.js)
 const orbCanFly=a=>!!a&&a.kind!=='satellite'&&a.status==='free'&&a.bodyId==='earth';
 function orbStart(id){ const a=orbitAssetById(id); if(!a||a.bodyId!=='earth') return null; const t=ocNow(), path=ocPathOf(a); _orb={id,s:ocAt(path,t-path.t),t,point:'forward',nose:null,burn:false,gentle:false,speed:0,plan:null,target:null,watch:!orbCanFly(a),spent:0,say:''}; _orb.nose=ocFrame(_orb.s).forward; airResume(_orb,a); return _orb; }
 /* Write down where it is. */
-function orbKeep(){ const O=_orb, a=orbCraft(); if(!O||!a) return false; state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); if(!O.moved) return true; if(O.fall){ airKeep(O,a); return true; } const F=ocFigures(O.s); a.path={t:O.t,p:O.s.p.slice(),v:O.s.v.slice()}; if(F) a.orbit={band:ocBand(F),inclination:Math.round(F.tilt*100)/100}; a.resources.rendezvousDv=round2(a.resources.rendezvousDv); if(a.dockedTo){ const b=orbitAssetById(a.dockedTo); if(b) ocTogether(b,a); } return true; }
+function orbKeep(){ const O=_orb, a=orbCraft(); if(!O||!a) return false; if(O.home) return true; state.orbitSec=Math.max(0,Math.min(OC_DAY-1,O.t-absDay()*OC_DAY)); if(!O.moved) return true; if(O.fall){ airKeep(O,a); return true; } const F=ocFigures(O.s); a.path={t:O.t,p:O.s.p.slice(),v:O.s.v.slice()}; if(F) a.orbit={band:ocBand(F),inclination:Math.round(F.tilt*100)/100}; a.resources.rendezvousDv=round2(a.resources.rendezvousDv); if(a.dockedTo){ const b=orbitAssetById(a.dockedTo); if(b) ocTogether(b,a); } return true; }
 /* One push: half the time free, then the change of speed, then the other half. */
 function orbPush(O,dir,sec,push){ const a=orbCraft(), dv=Math.min(push*sec,ocLeft(a)); if(!(dv>0)){ O.burn=false; return 0; } const x=ocAt(O.s,sec/2), was=O.s; x.v=ocMix(x.v,dir,dv); const F=ocFigures(x); if(!F||F.apo>OC_FAR){ O.burn=false; O.say='Any faster and it leaves the Earth.'; O.s=ocAt(was,sec); return 0; } O.s=ocAt(x,sec/2); ocSpend(a,dv); O.spent+=dv; O.moved=true; return dv; }
 /* Turn the nose toward a direction. True when it is there. */
 function orbTurn(O,to,sec){ const c=Math.max(-1,Math.min(1,ocDot(O.nose,to))), left=Math.acos(c), k=OC_TURN*Math.PI/180*sec; if(left<=k+1e-3){ O.nose=to.slice(); return true; } let side=ocLess(to,ocTimes(O.nose,c)); if(ocLen(side)<1e-6) side=ocFrame(O.s).out; side=ocUnit(side); O.nose=ocUnit(ocMix(ocTimes(O.nose,Math.cos(k)),side,Math.sin(k))); return false; }
 
 /* --- the autopilot: a list of jobs. Each says how long until it needs the engine, and what change of speed it still wants --- */
-const orbWord=j=>({shape:'Changing the orbit',plane:'Turning the plane',first:'Setting the timing',leave:'Leaving for the meeting',arrive:'Matching its speed',close:'Closing in'})[j.kind];
+const orbWord=j=>({brake:'Braking',shape:'Changing the orbit',plane:'Turning the plane',first:'Setting the timing',leave:'Leaving for the meeting',arrive:'Matching its speed',close:'Closing in'})[j.kind];
 function orbPlanShape(apo,peri){ const O=_orb, p=O&&ocShape(O.s,apo,peri); if(!p||!p.burns.length) return null; return {jobs:[{kind:'shape',apo,peri,tries:0}],cost:p.cost,when:p.burns[0].in,shape:p}; }
 function orbPlanPlane(){ const O=_orb, b=O&&O.target&&ocThing(O.target); if(!b) return null; const p=ocPlane(O.s,ocWay(ocThingAt(b,O.t)).n); return p.cost<.05?null:{jobs:[{kind:'plane',id:b.id,t:O.t+p.in,dv:p.dv}],cost:p.cost,when:p.in}; }
 function orbPlanMeet(x){ const O=_orb; if(!O||!O.target||!x) return null; const t=O.t, jobs=[]; if(x.first) jobs.push({kind:'first',t,dv:ocTimes(ocFrame(O.s).forward,x.first)}); jobs.push({kind:'leave',id:O.target,t:t+x.leave,to:t+x.arrive},{kind:'arrive',id:O.target,t:t+x.arrive},{kind:'close',id:O.target,tries:0}); return {jobs,cost:x.cost,when:x.first?0:x.leave,arrive:x.arrive}; }
@@ -105,8 +105,8 @@ const orbBehind=(q,m)=>ocMix(q.p,ocUnit(q.v),-m);
 /* What the job at hand wants now: {wait: seconds until its burn is due, go: the change of speed}, or null when it is done. */
 function orbWants(O,j){
   const at=(t,dv)=>({wait:t-ocLen(dv)/OC_PUSH/2-O.t,go:dv});
-  if(j.kind==='shape'){ if(j.dv) return at(j.t,j.dv); const F=ocFigures(O.s), hi=Math.max(j.apo,j.peri), lo=Math.min(j.apo,j.peri); if(Math.abs(F.apo-hi)<.6&&Math.abs(F.peri-lo)<.6||j.tries++>5) return null; const p=ocShape(O.s,hi,lo), b=p&&p.burns.find(x=>Math.abs(x.push)>.05); if(!b) return null; j.t=O.t+b.in; j.dv=ocTimes(ocUnit(ocAt(O.s,b.in).v),b.push); return at(j.t,j.dv); }
-  if(j.kind==='plane'||j.kind==='first') return j.did?null:at(j.t,j.dv);
+  if(j.kind==='shape'){ if(j.dv) return at(j.t,j.dv); const F=ocFigures(O.s), hi=Math.max(j.apo,j.peri), lo=Math.min(j.apo,j.peri); if(Math.abs(F.apo-hi)<.6&&Math.abs(F.peri-lo)<.6||j.tries++>5) return null; const p=ocShape(O.s,hi,lo), b=p&&p.burns.find(x=>Math.abs(x.push)>.05); if(!b) return null; j.t=O.t+b.in+(j.laps||0)*F.lap; j.laps=0; j.dv=ocTimes(ocUnit(ocAt(O.s,b.in).v),b.push); return at(j.t,j.dv); }
+  if(j.kind==='plane'||j.kind==='first'||j.kind==='brake') return j.did?null:at(j.t,j.dv);
   const b=ocThing(j.id); if(!b) return null;
   if(j.kind==='leave'){ if(j.did) return null; const wait=j.t-O.t, a=ocAt(O.s,Math.max(0,wait)), e=ocThingAt(b,j.to), L=ocLambert(a.p,orbBehind(e,200),j.to-Math.max(O.t,j.t),ocWay(O.s).n); if(!L) return null; const go=ocLess(L.v1,a.v); return {wait:j.lit?0:wait-ocLen(go)/OC_PUSH/2,go,live:true}; }
   const now=ocThingAt(b,O.t), gap=ocLen(ocLess(now.p,O.s.p));

@@ -8292,6 +8292,7 @@ function finalizeLaunch(ctx, ops){
     _pendingRescue={ctx, ops, outcome}; showRescueModal(ctx, outcome); return;
   }
   if(!ops.landing&&holdForLanding(ctx,ops,outcome)) return; // OV-F3: the last kilometre is flown before anything is paid
+  if(!ops.home&&holdForHome(ctx,ops,outcome)) return; // OV-E4: the player flies them home before anything is paid
   outcome=capsuleReturns(ctx,m,outcome,ops); // OV-P4b: and one that does not bring them home
   const _craft=craftArrives(m,outcome,ops,tx,ctx.hullId); outcome=_craft.outcome; ops=_craft.ops; // OV-B3: what the satellite you built can do once it is there
   outcome=rescueWrongOrbit(m,outcome,ops); /* OV-C5.3: a company tug may put a wrong orbit right */
@@ -10193,6 +10194,7 @@ function resumeLaunchTransactionUI(){
       showOrbitalManeuverDecision(ctx); return true;
     }
     if(d.kind==='landing'){ openLanding(ctx,d); return true; }
+    if(d.kind==='home'){ openHome(ctx,d); return true; } // OV-E4
     if(d.kind==='pilot'){ if(animEnabled&&flight3dAvailable()) openPad(ctx,d); else { selectLaunchDecision('pilot','auto',tx.id,d.revision); continueLaunch(ctx); } return true; }
     if(d.kind==='anomaly'){
       const ev=MISSION_ANOMALIES.find(x=>x.id===data.eventId);

@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v145: the way down by hand (OV-E4)
+
+`state.homeHand`: the player flies the next way down (absent: the autopilot does). While a craft falls, its `path` may carry `hand` (orders `[second, what, more]`, see `src/home-hand.js`) and `aim` {lat, lon, land}, where whoever fetches it waits. A mission whose way home is flown has the launch decision `home`. Absent, everything is as it was.
+
 ## v144: shields, parachutes and landing motors of your choice (OV-E3)
 
 A capsule design may carry `kind` (of shield), `cloth`, `drogue: false` and `soft` (m/s of landing motors); absent is what it always was. `free.land.gear` is nothing, `true` (the standard set) or `{kind, thick, wide, cloth, chute}`. `free.back` and, in orbit, `resources.back` {wide, thick, chute, kg} are what brings a ship home that has nobody aboard.

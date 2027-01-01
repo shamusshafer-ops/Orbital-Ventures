@@ -47,6 +47,7 @@ const capsuleDoom=m=>{ const r=state.capsule?capsuleRead(m):null; return r&&r.do
 /* The crew comes home in the capsule that was launched (ctx.capsule), from the orbit that was flown. `stuck` asks only whether it can leave orbit, before a rescue is offered.
    A crew that stays aboard a station has not come home yet, and one that was rescued came home in something else. */
 function capsuleReturns(ctx,m,outcome,ops,stuck){
+  if(ops.home&&!ops.home.auto) return stuck?outcome:homeOutcome(outcome,ops.home); // OV-E4: it has been flown
   const d=ctx.capsule; if(!d||!ctx.crewed||ops.rescueResolved||!(/^(success|partial)$/.test(outcome.kind)||outcome.kind==='scrub'&&outcome.failPhase!=='ascent')||m.free&&outcome.kind==='success'||m.stationVisit&&m.stationVisit.disposition==='remain') return outcome;
   const r=capsuleRead(m,d,m.profile?null:handPhysics(ctx)||handPhysicsFor(ctx)), x=r&&r.doom; if(!x||(x.kind==='stuck')!==!!stuck) return outcome;
   return Object.assign({},outcome,{kind:stuck?'strand':'loss',subsystem:x.sub,failPhase:stuck?'deep':'return',certain:x.part,capsule:x.kind,nearMiss:null,story:x.story});
@@ -59,15 +60,17 @@ function capsuleSet(k,v){
   if(k==='stock') state.capsule=null; else if(k==='own'||k==='fit') state.capsule=k==='fit'&&state.capsule?capFit(m,state.capsule):capsuleStock(m); else if(state.capsule){ const q=CAP_KNOBS[k]; if(k==='kind'&&!(SHIELDS[v]&&partOpen(SHIELDS[v]))||k==='cloth'&&!(CANOPIES[v]&&partOpen(CANOPIES[v]))||k==='soft'&&!softOpen()) return false; state.capsule=Object.assign({},state.capsule,{[k]:q?Math.max(q.min,Math.min(q.max,Number(v)||0)):/^(kind|cloth)$/.test(k)?v:!!v}); if(k==='kind') state.capsule=Object.assign({},state.capsule,{shield:capFit(m,state.capsule).shield}); }
   render(); return true;
 }
+/* Who flies them home. */
+const capsulePilot=()=>`<label class="home-auto"><input type="checkbox" ${state.homeHand?'checked':''} onchange="homePref(this.checked)"> I fly the way home by hand</label>`;
 function capsuleHTML(m){
-  if(!m||!(m.crew>0)) return ''; const head='<h3>The capsule</h3>'; if(!capsuleOpen(m)) return head+'<p class="dim">It comes home from too far, and too fast, for a capsule of your own. The stock capsule flies.</p>';
+  if(!m||!(m.crew>0)) return ''; const head='<h3>The capsule</h3>'; if(!capsuleOpen(m)) return head+'<p class="dim">It comes home from too far, and too fast, for a capsule of your own. The stock capsule flies.</p>'+capsulePilot();
   const d=state.capsule, h=homeWay(m), row=(k,x)=>`<div class="shop-row"><span>${k}</span><b>${x}</b></div>`, pick=(on,t,k)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="capsuleSet('${k}')">${t}</button>`, tabs=`<div class="shop-tabs">${pick(!d,'Stock','stock')}${pick(!!d,'Your own','own')}</div>`;
-  if(!d) return `<div id="capsuleBox">${head}${tabs}<p class="dim">The stock capsule is fit for every job. Build your own to save weight, or to make the way home gentler.</p></div>`;
+  if(!d) return `<div id="capsuleBox">${head}${tabs}<p class="dim">The stock capsule is fit for every job. Build your own to save weight, or to make the way home gentler.</p>${capsulePilot()}</div>`;
   const r=capsuleRead(m), w=capWeighs(d,m.crew), extra=Math.round(capsuleExtra(m)*1000), E=r.E, down=r.down, kg=x=>`${fI(Math.round(x))} kg`;
   const knob=k=>{ const q=CAP_KNOBS[k]; return `<div class="row"><label for="cap_${k}">${q.name}</label><input id="cap_${k}" type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${d[k]||0}" style="flex:1" onchange="capsuleSet('${k}',this.value)"><span class="val" style="min-width:118px;text-align:right">${+(d[k]||0)} ${q.unit} · ${kg(w[k])}</span></div>`; };
   return `<div id="capsuleBox">${head}${tabs}${shieldPick(SHIELDS,d.kind||'ablator','capKind')}<p class="dim">${shieldOf(d.kind).about}</p>${knob('shield')}${shieldPick(CANOPIES,d.cloth||'nylon','capCloth')}${knob('chute')}<div class="row"><label><input type="checkbox" ${d.drogue===false?'':'checked'} onchange="capsuleSet('drogue',this.checked)"> Small parachutes first</label><span class="dim" style="font-size:12px">They steady it and slow it down, so the large ones do not tear</span></div>${softOpen()||d.soft?knob('soft'):''}${h.far==null&&(!h.hop||d.brake)?knob('brake'):''}<div class="row"><label><input type="checkbox" ${d.lift?'checked':''} onchange="capsuleSet('lift',this.checked)"> Steers with lift</label><span class="dim" style="font-size:12px">${d.lift?`${kg(w.lift)} of jets and ballast. Gentler, but hotter for longer`:'Falls like a stone: harder on the crew, sooner over'}</span></div>`
     +(down?row('Strongest push',`${r.g.toFixed(1)} g of ${r.bears}`)+row('Shield needed',`${Math.round(r.need)} of ${d.shield} kg/m²`)+row('Meets the water at',`${r.touch.toFixed(1)} m/s`):'')+row('Against the stock capsule',extra?`${extra<0?'−':'+'}${kg(Math.abs(extra))}`:'the same weight')
-    +r.warn.map(x=>`<p class="shop-warn${x.bad?' bad':''}">${esc(x.text)}</p>`).join('')+(r.warn.length?'':'<p class="dim">It brings them home.</p>')+`<button class="btn ghost" type="button" onclick="capsuleSet('fit')">Fit it for this job</button>${shieldShut(Object.assign({},SHIELDS,CANOPIES,softOpen()?{}:{soft:{name:'Landing motors',needs:'landing_motors'}}))}</div>`;
+    +r.warn.map(x=>`<p class="shop-warn${x.bad?' bad':''}">${esc(x.text)}</p>`).join('')+(r.warn.length?'':'<p class="dim">It brings them home.</p>')+`<button class="btn ghost" type="button" onclick="capsuleSet('fit')">Fit it for this job</button>${capsulePilot()}${shieldShut(Object.assign({},SHIELDS,CANOPIES,softOpen()?{}:{soft:{name:'Landing motors',needs:'landing_motors'}}))}</div>`;
 }
 
 const capKind=k=>capsuleSet('kind',k), capCloth=k=>capsuleSet('cloth',k);

@@ -9683,3 +9683,15 @@ BEHAVIOR CHANGE: landings on Mars stay longer under the parachute and need less 
 Checked in Chrome with software drawing: both workshop cards, seven ways down to the Earth, two to Mars. Not checked: a real graphics card, Firefox, Venus and Titan by eye.
 
 Also repaired: `test-deep-hand.js` failed about once in thirty runs, before E3 too. It never answered the question about a rival's accident, which holds up a homecoming; the game asks it at once. The full sweep with E3: 323 of 326 passed, one skipped as always, and two to repair: this one and a count in `test-research-effect-gates.js`. Both pass now.
+
+### 2027-01-01: OV-E4, the way down by hand
+
+`src/home-hand.js`, SAVE_VERSION 145. The fall was worked out in one go before it was shown, so there was nothing to hold on to. Now each order of the pilot is written down with its second, and the fall is flown again from the top with all of them. That takes a few thousandths of a second, what has been flown stays as it was to the last digit, and the panel can always say how it ends "if you do nothing more".
+
+Measured from low orbit, three seats: autopilot 2.6 g; lift up 2.4 g and some 2,500 km farther than lift down, which pulls 23 g and kills; lift to the side 7.6 g. From the Moon lift up throws it back into space and lift down pulls 47 g. What is forgotten: the service section stays on until its straps burn through, and then the capsule turns by itself, as with Vostok 1 and Soyuz 5; from orbit they live, from the Moon they burn. No small parachutes: the large ones tear. No large ones: 84 m/s. Landing motors fired 60 m up do nothing any more; fired behind the shield they do nothing at all.
+
+A mission's capsule is flown on the orbit screen before the flight is settled, as the Moon landing is. It waits over the real orbit of that flight, turned so that the autopilot comes down by ships off Florida. Braking ten seconds late is 77 km too far.
+
+Left as it was: nothing is different for anyone who does not tick the box. Not modelled: turning out of the plane, so the lift only goes up, down or cancels out to the side. How far from the ships it lands costs nothing until E5.
+
+Checked in Chrome with software drawing: all five ways down with every step, the hand-over from the film, and a reload in the middle of a fall. Not checked: a real graphics card, Firefox, and how it feels at real speed.
