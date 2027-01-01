@@ -9709,3 +9709,19 @@ BEHAVIOR CHANGE: a capsule of one's own that comes down on land may hurt its cre
 Not modelled: leaning across the wind, slopes and trees on land, people drowning. Left for E5b: air bags for landers on other worlds.
 
 Checked in Chrome with software drawing: eight touchdowns in pictures. Not checked: a real graphics card, Firefox, the sea at night.
+
+### 2027-01-01 · OV-E5b: air bags for a lander, and real land under a capsule (Claude)
+
+`src/airbag.js`, `src/touch.js`, `src/splash.js`, `src/splash-view.js`, SAVE_VERSION 147. A lander with nobody aboard may come down in air bags: at 15 m twelve bags blow up round it, the engine stops, and it drops, bounces and rolls until it lies still. Then the bags go flat and it is turned upright on its legs. Flown by the same contact physics as every other lander, so slopes and boulders count.
+
+Measured: on Mars it meets the ground at 11 m/s, bounces 5 or 6 times, up to 7 m, and lies still within 5 to 40 m (Pathfinder: 14 m/s, 15 bounces, 15 m). On a canyon slope of 21 degrees it rolled 100 m. On the Moon 7.5 m/s and 6 bounces. The bags hold up to 26 m/s. They weigh 13% of the lander's empty weight and 25 kg, and cost $0.35M.
+
+Found on the way: without rolling resistance a lander rolled 4 km down that canyon. Soft bags now cost it a fifth of its weight.
+
+Land on the Earth: a capsule comes down on grassland, in a forest, in a desert or on snow, which the game reads from the colour of its Earth photograph. The hills are invented, but the same every time for one place. The capsule tips and slides on them.
+
+BEHAVIOR CHANGE: land under a capsule slopes, so it may tip over where it stood before; snow forgives 1.5 m/s and sand 0.5.
+
+Not modelled: a capsule hitting a tree, real heights of the Earth, a bag that tears on a sharp stone.
+
+Checked in Chrome with software drawing: landers on Mars (also by hand, with the keys), the Moon, Europa and Titan, and capsules on all four kinds of land. Not checked: a real graphics card, Firefox, the sounds.

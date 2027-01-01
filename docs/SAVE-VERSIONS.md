@@ -21,6 +21,11 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v147: a lander in air bags (OV-E5b)
+
+- `free.land.bags` and `bags` in a lander's figures (`landers[].k`): it comes down in air bags in place of on its legs. Missing: on its legs, as always.
+- A lander that came down so keeps `bagK` (its figures, for the picture of the flat bags) and `tip` (how it lay before it was turned upright) in `state.landed`.
+
 ## v146: meeting the water and the ground (OV-E5)
 
 A staff record may carry `hurtUntil` (day) and `hurtWhy`: an astronaut who came down hard is off duty until then. A capsule design may carry `bags` (air bags for land) and `right: false` (no righting balloons). Absent is what it always was.
