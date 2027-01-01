@@ -9597,3 +9597,13 @@ A ship of your own can go there, stay, come home and turn back, by autopilot or 
 ## OV-G5 and OV-UI2 · Parts that move, and what they are (2026-12-31)
 
 Six landing legs, the ladder, the lander's dish, the station's dish, the ship's four small dishes and the Cape's big ones were modelled again in Blender with joints. A leg was one stiff piece that tipped in at the hull. Now a hook drops, the strut swings out on its hinge, the braces draw out of their tubes, and the lower half slides down and locks. It takes 20 seconds; L raises and lowers them, and by hand a lander that comes down without them lands hard or falls over. The heat shield of a lander used to fall off with the legs already out; now they come out after it. The dishes at the Cape had stood still since the tracking station got a building of its own (the code looked for them under the old name); they move again, and follow what the company really has up. About 150 parts got their proper names, and a right-click on any of them, or on an engine, opens a card, in flight too, with its figures of that moment. `test-rise.js` could fail by chance, when the engine fault was drawn on the way home; it no longer can. Not checked: Firefox, and the speed on a real graphics card.
+
+### 2026-12-31: OV-X7g step 1, boulders
+
+Loose rocks on every solid world (`src/boulders.js`): three sizes, in cells of 60, 17 and 5 m, in fields with clearer ground between. Place, size, turn and model follow from a hash of the cell, so nothing is saved. Shares and shapes per world: pebbles and hardly more on Titan, flat slabs on Venus, stones everywhere on Mars, as the landers there saw; the rest is made to fit.
+
+In the touchdown (`touchRocks`) a boulder is an egg: feet with the width of their pads, hull corners, and the top of the boulder against belly and bell. Reasons such as "a leg broke on a boulder" and "the engine bell struck a boulder". `groundLevel` counts them as slope, so the autopilot keeps off them: 92 descents on four worlds in the suite, none onto one. `spotGrade`, the spot panel, the line above the hand controls and the colours of *Show steep ground* know them.
+
+The picture: models cut by planes, instanced, lit by the ground's own settings, with a shadow each. In software rendering 3% slower on the Moon, 10% on a stony part of Mars; not measured on a real graphics card. Laying them out takes 18 to 23 ms the first time and 4 to 9 ms after. The old stones of `RELIEF` (kind 4, cells under 50 m) are off. Boulders throw no shadow on the lander, nor the lander on them.
+
+`test-goals-ground`: from Mars the crew may now go by itself when no way up is open at the first look (a near thing with that lander; it came down 150 m from where it used to).
