@@ -118,6 +118,7 @@
   - [x] **OV-UI2 · Proper names, and a right-click that tells.** *Built 2026-12-31; the owner tried it and approved it.* `src/part-info.js`. Every part of landers, satellites, rockets and modules has its real name. A right-click on a part, in a list or in 3D, or on an engine menu opens a card: what it is, what it does in the game, its figures, and where a real one flew. In flight too, on the launch, the orbit screen and the map, with what the part is doing at that moment.
   - [ ] **OV-X7g · Boulders, ice and liquid.** In steps.
     - [x] **Boulders.** *Built 2026-12-31; reviewed in game by the owner 2026-12-31.* `src/boulders.js`. Loose rocks on all seventeen worlds, each world with its own share and shape. Legs break on them, hulls and engine bells come down on them, and a foot on one tilts the lander. The autopilot keeps off them, the spot panel warns, and *Show steep ground* paints them red.
+    - [x] **Footprints.** *Added 2026-12-31 as a small touch; the owner: "that's awesome".* `src/footprints.js`. A crew walks from its ladder to a boulder and back; the prints last as long as they would on that world. They pay nothing.
     - [ ] **Ice** at the poles of the Moon and Mercury, on the caps of Mars, on Europa, Pluto and Triton: slippery underfoot.
     - [ ] **Titan's methane lakes:** a lander sinks or floats.
   - [ ] **OV-X8 · Planned slingshots.** X8b chains, only if the search for dates stays quick.

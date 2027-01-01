@@ -6,7 +6,7 @@ Where the work stands, for whoever opens this next. Rewrite it at the end of a s
 
 ## Where we are
 
-Everything built so far is on `main`, and the owner has reviewed all of it in game (2026-12-31), up to and including the boulders (OV-X7g step 1, `src/boulders.js`). Nothing waits for his try.
+Everything built so far is on `main`, and the owner has reviewed all of it in game (2026-12-31), up to and including the boulders (OV-X7g step 1, `src/boulders.js`). Nothing waits for his try. The last thing added is a small touch he called awesome: the crew's footprints (`src/footprints.js`).
 
 Not checked by the agents, so look here first if something is odd: the right-click cards on the orbit screen; boulders with a landing by hand, in Firefox, and their frame rate on a real graphics card; Codex's rocket detail v1 (draft PR #3, left unmerged as its notes ask) in Firefox and its frame rate.
 
@@ -20,7 +20,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2026-12-31, with the boulders): 318 of 319 suites passed, none unexpected; `test-progress-unify.js` is always skipped.
+- Last full run (2026-12-31, with the boulders and footprints): 319 of 320 suites passed, none unexpected; `test-progress-unify.js` is always skipped.
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.

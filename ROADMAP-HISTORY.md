@@ -9607,3 +9607,7 @@ In the touchdown (`touchRocks`) a boulder is an egg: feet with the width of thei
 The picture: models cut by planes, instanced, lit by the ground's own settings, with a shadow each. In software rendering 3% slower on the Moon, 10% on a stony part of Mars; not measured on a real graphics card. Laying them out takes 18 to 23 ms the first time and 4 to 9 ms after. The old stones of `RELIEF` (kind 4, cells under 50 m) are off. Boulders throw no shadow on the lander, nor the lander on them.
 
 `test-goals-ground`: from Mars the crew may now go by itself when no way up is open at the first look (a near thing with that lander; it came down 150 m from where it used to).
+
+### 2026-12-31: Footprints (two-minute drill)
+
+`src/footprints.js`. From an hour after a crewed landing, prints go from the ladder round the lander to the nearest good boulder, round it and back. They stay on the Moon, fade on Mars in about three years and on Io in about six (both estimates), and the panel says what becomes of them. Worked out from where the lander stands; nothing saved, nothing earned. Seen in Chrome on the Moon and Mars beside landers put there by a script; not watched after a real landing, nor in Firefox or on a real graphics card.
