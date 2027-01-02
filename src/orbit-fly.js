@@ -29,10 +29,10 @@ const ocHash=id=>{ let h=2166136261; for(const ch of String(id)) h=Math.imul(h^c
 function ocPlaced(r,vr,vh,tilt,node,past){ const d=Math.PI/180, i=tilt*d, N=node*d, a=past*d, X=[Math.cos(N),Math.sin(N),0], Y=[-Math.sin(N)*Math.cos(i),Math.cos(N)*Math.cos(i),Math.sin(i)], u=ocMix(ocTimes(X,Math.cos(a)),Y,Math.sin(a)), f=ocMix(ocTimes(Y,Math.cos(a)),X,-Math.sin(a)); return {p:ocTimes(u,r),v:ocMix(ocTimes(u,vr),f,vh)}; }
 /* The orbit a record speaks of. The company launches into one plane, so its own craft can meet; a customer's satellite has a plane of its own. */
 function ocPathOf(a){
-  if(a.path) return a.path; const h=ocHash(a.id), high=(OC_BANDS[a.orbit.band]||350)*1000+(a.orbit.band==='low'?(h-.5)*60000:0), r=FM_RE+high; return Object.assign({t:0},ocPlaced(r,0,Math.sqrt(FM_MU/r),a.orbit.inclination,a.kind==='satellite'?ocHash(a.id+'n')*360:0,h*360));
+  if(a.path) return a.path; const h=ocHash(a.id), high=(a.kind==='satellite'&&a.orbit.band==='low'?560:OC_BANDS[a.orbit.band]||350)*1000+(a.orbit.band==='low'?(h-.5)*60000:0), r=FM_RE+high; return Object.assign({t:0},ocPlaced(r,0,Math.sqrt(FM_MU/r),a.orbit.inclination,a.kind==='satellite'?ocHash(a.id+'n')*360:0,h*360));
 }
 /* Something else in orbit by its id: a craft, or 'site:' and a station. */
-function ocThing(id){ if(String(id).startsWith('site:')){ const f=facilityById(id.slice(5)); return f&&facilityBuilt(f.id)?{id,name:f.name,kind:'station',path:Object.assign({t:0},ocPlaced(FM_RE+400000,0,Math.sqrt(FM_MU/(FM_RE+400000)),28.5,0,200))}:null; } const a=orbitAssetById(id); return a?{id,name:a.name,kind:a.kind,path:ocPathOf(a),asset:a}:null; }
+function ocThing(id){ if(String(id).startsWith('site:')){ const f=facilityById(id.slice(5)); return f&&facilityBuilt(f.id)?{id,name:f.name,kind:'station',path:(h=>Object.assign({t:0},ocPlaced(FM_RE+h*1000,0,Math.sqrt(FM_MU/(FM_RE+h*1000)),28.5,0,200)))(siteHigh(f.id))}:null; } const a=orbitAssetById(id); return a?{id,name:a.name,kind:a.kind,path:ocPathOf(a),asset:a}:null; }
 const ocThingAt=(x,t)=>ocAt(x.path,t-x.path.t);
 const ocThings=me=>orbitAssetList().filter(a=>a.id!==me&&a.bodyId==='earth').map(a=>a.id).concat(FACILITY_DEFS.filter(f=>f.body==='earth'&&facilityBuilt(f.id)).map(f=>'site:'+f.id)).map(ocThing).filter(Boolean);
 /* Two craft that are joined, or side by side, go the same way. */

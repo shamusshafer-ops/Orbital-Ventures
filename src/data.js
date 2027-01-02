@@ -399,6 +399,7 @@ function makeOrbitAsset(x){
     // doesn't need a per-kind branch; only satellites currently decay it.
     health:x.health==null?1:Math.max(0,Math.min(1,finiteRecordNumber(x.health,1))),
     path:x.path&&Array.isArray(x.path.p)&&Array.isArray(x.path.v)?plainRecord(x.path):null, // OV-P4d: its real orbit, once it has one (orbit-fly.js)
+    ...(x.hold===false?{hold:false}:null),...(x.told?{told:finiteRecordNumber(x.told)}:null), // OV-P4d-4: whether it holds its height, and what has been said of it
     bent:!!x.bent, // OV-P4d-2: its docking port was hit too hard
     ...(Array.isArray(x.guests)&&x.guests.length?{guests:x.guests.map(String)}:null), // OV-P4d-3: people of another crew that came aboard
     createdAbs:finiteRecordNumber(x.createdAbs)};

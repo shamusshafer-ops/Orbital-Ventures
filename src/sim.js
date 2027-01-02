@@ -930,7 +930,7 @@ function advanceDays(days){
     if(monthEnd) tickMonthlyBoundary(); // discrete monthly subsystems — same order as the old tick
     if(state.delegation){ const did=delegationDay(); if(did){ i+=did.days; if(did.stop) break; } } /* OV-C4.5: a delegated launch uses days of its own; a stop leaves the rest of the step */
     checkCareer(); /* OV-C5.1 */
-    freeDay(); /* OV-X1: air and cold propellant */ ocDay(); /* OV-P4d: orbits that dip into the air */
+    freeDay(); /* OV-X1: air and cold propellant */ thinTick(); /* OV-P4d-4: thin air */ ocDay(); /* OV-P4d: orbits that dip into the air */
     if(moonDay()) break; /* OV-W4: a flight at the Moon needs the player */
     // Outside a launch transaction, stop on the first unsafe day. Launch-owned
     // preparation/cruise keeps Gate 2's existing deferred terminal settlement.
@@ -3220,7 +3220,7 @@ function reactivateCost(id){ const at=(facilityState(id)||{}).closed; return rou
 function mothballFacility(id){
   if(!guardOrdinaryAction('Mothballing a facility')) return false;
   const fs=facilityState(id), def=facilityById(id); if(!fs||!facilityBuilt(id)||fs.mothballed) return false;
-  fs.mothballed=true; fs.lineWas=!!fs.autoResupply; fs.autoResupply=false; fs.starvedMonths=0; fs.closed=absDay(); fs.crewIds=[]; fs.crewManaged=false; crewStints(fs); /* OV-C7.3: your own people come home */
+  fs.mothballed=true; fs.lineWas=!!fs.autoResupply; fs.autoResupply=false; fs.starvedMonths=0; fs.closed=absDay(); fs.crewIds=[]; fs.crewManaged=false; crewStints(fs); /* OV-C7.3: your own people come home */ if(def.body==='earth'){ fs.high=STATION_PARK; fs.sank=0; } /* OV-P4d-4: the last thing they do is push it up */
   recordEvent('site','note',`${def.name} mothballed.`,[aboutSite(id)]);
   log('note',`${def.icon} ${def.name} mothballed — systems safed, crew stood down. No output and no carrying cost until you reactivate it (${fM(reactivateCost(id))}).`);
   render(); return true;

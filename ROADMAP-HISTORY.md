@@ -9805,3 +9805,19 @@ Measured over nine rockets: a first stage let go at 45 km and 2 km/s needs about
 Not modelled: wind, a landing back at the pad, strap-ons, and the kind of ground when the path goes over land (the picture shows a round of concrete there). Engines that only run at full thrust are taken to throttle to 60% for landing.
 
 Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, the sound, a flight by hand that brings its first stage home.
+
+### 2027-01-01 — OV-P4d-4, low orbits decay (Claude)
+
+BEHAVIOR CHANGE. Anything in a low orbit used to stay there for good. Now thin air slows it. The sum is averaged over each lap with the same air as everything else, and a test flies the same drag second by second: they agree within 6%.
+
+**How long.** With nobody pushing, a pod lasts about a day at 190 km, a few months at 350 and years at 500. Above 600 km nothing happens.
+
+**Craft.** One with something in its tanks holds its height by itself: 0.2 m/s a day at 350 km, about 12 at 190. Its page and the orbit screen say what that takes and how long it can go on, and offer to raise it to 350 km or let it sink. A capsule never spends what it needs to come home. Warnings come 30 and 7 days ahead. A dead satellite sinks over years; a working one keeps itself up, and low ones now fly near 560 km.
+
+**Stations.** In use, the crew pushes with propellant from the supplies, at no extra cost. Closing one leaves it at 470 km, good for about five years. It calls a year ahead, a tug raises it for a few million, and if nobody helps it comes down: 15 reputation, nobody aboard.
+
+**Last stages.** A flight that reaches orbit leaves its last stage there, at about 185 km, and it falls within days. The last-flight card says when and where, and it can be watched.
+
+Not modelled: the Sun, which makes this air several times thicker in some years; a picture of a station breaking up; the wreck of a station given up for want of supplies.
+
+Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, a long campaign by hand.

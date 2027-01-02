@@ -26,6 +26,7 @@ function fellOf(spec){
   const v=plainRecord(cape3dFlightVehicleSpec(Object.assign({},spec,{physics:null}))), Z=fellSizes(v), list=[], lost=spec.success?null:spec.failT, round=x=>Math.round(x*100)/100;
   const put=(k,i,n,e,kg,size)=>{ if(size&&kg>0&&!(lost!=null&&e.t>=lost)) list.push({k,i,n,t:round(e.t),alt:round(e.altitudeKm*1000),x:round(e.xKm),vx:round(e.vx),vy:round(e.vy),kg:Math.round(kg),size:plainRecord(size),...(k==='stage'&&i===0&&ph.stages[0].home?{home:{st:plainRecord(ph.stages[0]),e:{altitudeKm:e.altitudeKm,xKm:e.xKm,vx:e.vx,vy:e.vy,t:e.t},spin:ph.spin||0}}:null)}); };
   for(const e of P.stageEvents||[]){ if(e.kind==='stage') put('stage',e.index,1,e,ph.stages[e.index].dry*1000,Z.stages[e.index]); else if(e.kind==='booster'&&ph.boosters) put('booster',0,ph.boosters.count,e,ph.boosters.dry*1000/ph.boosters.count,Z.booster); }
+  /* OV-P4d-4: the last stage, left in the orbit it reached */ { const e=P.points[P.points.length-1], i=ph.stages.length-1, w=(ph.spin||flightSpinRate(ph)*FM_RE)/FM_RE; if(spec.success!==false&&lost==null&&i>0&&e&&e.altitudeKm>120&&Z.stages[i]){ const r=FM_RE+e.altitudeKm*1000, c=fmConic(r,e.vy,e.vx+w*r); if(c&&c.peri>FM_RE+12e4){ put('stage',i,1,e,ph.stages[i].dry*1000,Z.stages[i]); const q=list[list.length-1]; if(q&&q.i===i) q.last=true; } } }
   const tf=P.lidT; if(tf!=null&&P.lid){ const w=sepWhere(P,tf), e={t:tf,altitudeKm:w.alt/1000,xKm:w.x/1000,vx:w.vx*(1+w.alt/FM_RE),vy:w.vy}; if(P.lid==='tower') put('tower',0,1,e,CAPSULE.les*1000,{D:.9,len:4.6}); else if(Z.cover||ph.fairingMass>0) put('half',0,2,e,Math.max(120,(ph.fairingMass||.3)*500),Z.cover||{D:2.6,len:5}); }
   list.sort((a,b)=>a.t-b.t); return list.length?{night:!!spec.night,spin:round(ph.spin||flightSpinRate(ph)*FM_RE),vehicle:v,list}:null;
 }
@@ -53,21 +54,21 @@ const fellCraft=(R,n,day)=>({id:`fell:${day}:${n}:${R.list[n].kg}:${R.list[n].t}
 /* What becomes of it: {a, s, t0: when it was let go, F: as airFate(), stays: it is in orbit}. */
 const _fellSeen=new WeakMap();
 function fellFate(R,n,day){
-  const had=_fellSeen.get(R)||[]; if(had[n]&&had[n].day===day) return had[n]; const x=R.list[n], a=fellCraft(R,n,day), s=fellAt(R,x,fellWhen(R,day)), k=ocWay(s), stays=!!k&&k.c.peri>FM_RE+80000, out={a,x,s,day,t0:s.t,stays,F:stays?null:x.home?backFate(a,x,s):airFate(a,s)}; had[n]=out; _fellSeen.set(R,had); return out;
+  const had=_fellSeen.get(R)||[]; if(had[n]&&had[n].day===day) return had[n]; const x=R.list[n], a=fellCraft(R,n,day), s=fellAt(R,x,fellWhen(R,day)), k=ocWay(s), stays=!!k&&k.c.peri>FM_RE+80000, late=stays?thinLate(x,s):null, at=late?late.s:s, out={a,x,s:at,day,t0:at.t,stays:stays&&!late,late,F:late?airFate(a,at):stays?null:x.home?backFate(a,x,s):airFate(a,s)}; if(late) out.F.story=fellStory(out.F,x,true); had[n]=out; /* late: OV-P4d-4 */ _fellSeen.set(R,had); return out;
 }
 /* What it says of itself. off: what the air broke. */
-function fellStory(F,x){
-  const E=F.E, km=m=>`${fI(Math.round(m/1000))} km`, broke=F.body.off.find(q=>/^(upper|lower)$/.test(q.id)), wet=E.end==='water'&&airWet(homeSpot(F,F.t0||0)||{lat:28,lon:-75}), far=km(x.x*1000+E.range), on=`${wet?'the sea':'the ground'} ${far} from the pad at ${fI(Math.round(E.touch))} m/s`, many=x.n>1;
+function fellStory(F,x,late){ // late: it went round for days first, so a place says more than a distance
+  const E=F.E, km=m=>`${fI(Math.round(m/1000))} km`, broke=F.body.off.find(q=>/^(upper|lower)$/.test(q.id)), wet=E.end==='water'&&airWet(homeSpot(F,F.t0||0)||{lat:28,lon:-75}), far=km(x.x*1000+E.range), on=`${late&&!_airWater?'the surface':wet?'the sea':'the ground'} ${late?'near '+airPlace(airAt(F,E.t).p,(F.t0||0)+E.t):far+' from the pad'} at ${fI(Math.round(E.touch))} m/s`, many=x.n>1;
   if(E.end==='burnt') return `${many?'they':'it'} broke up and burned ${km((E.points[E.points.length-1]||{alt:0}).alt)} up`; if(!broke) return `${many?'they':'it'} came down whole and hit ${on}`;
   const all=F.body.off.some(q=>q.id==='lower'), how=broke.how==='heat'?'melted':broke.how==='burst'?'heated and burst':'broke', their=many?'their':'its'; return all?`the air ${how} ${their} tanks ${km(broke.alt)} up, and the ${F.body.single&&!many?'engine':'engines'} hit ${on}`:`the air ${how} ${their} upper tank ${km(broke.alt)} up, and the rest hit ${on}`;
 }
 /* One line for each thing that fell. */
 function fellLine(R,n,day){
-  const x=R.list[n], name=fellBig(fellName(x)), from=`let go ${fI(Math.round(x.alt/1000))} km up at ${speedText(Math.hypot(x.vx,x.vy))}`; const f=fellFate(R,n,day); return f.stays?`${name}: ${from}; it stays in orbit.`:`${name}: ${from}; ${f.F.story}.`;
+  const x=R.list[n], name=fellBig(fellName(x)), from=x.last?`left in orbit ${fI(Math.round(x.alt/1000))} km up`:`let go ${fI(Math.round(x.alt/1000))} km up at ${speedText(Math.hypot(x.vx,x.vy))}`; const f=fellFate(R,n,day); return f.stays?`${name}: ${from}; it stays in orbit.`:`${name}: ${from}; ${f.late?`it goes round for about ${thinSpan(f.late.days)}, and then `:''}${f.late?fellStory(f.F,x,true):f.F.story}.`;
 }
 /* In two or three words, for the debrief of the film. */
 function fellRows(spec){
-  try{ const R=fellOf(spec), day=absDay(); return R?R.list.filter(x=>x.k!=='half'&&x.k!=='tower').map(x=>{ const n=R.list.indexOf(x), f=fellFate(R,n,day), b=f&&f.F&&f.F.body.off.find(q=>/^(upper|lower)$/.test(q.id)); return [fellName(x).toUpperCase(),f.F&&f.F.ok?f.F.home.by==='legs'?'landed':'in the sea, whole':f.stays?'in orbit':b?`broke up ${Math.round(b.alt/1000)} km up`:f.F.E.end==='burnt'?'burned up':`hit at ${Math.round(f.F.E.touch)} m/s`]; }):[]; }catch(e){ return []; }
+  try{ const R=fellOf(spec), day=absDay(); return R?R.list.filter(x=>x.k!=='half'&&x.k!=='tower').map(x=>{ const n=R.list.indexOf(x), f=fellFate(R,n,day), b=f&&f.F&&f.F.body.off.find(q=>/^(upper|lower)$/.test(q.id)); return [fellName(x).toUpperCase(),f.F&&f.F.ok?f.F.home.by==='legs'?'landed':'in the sea, whole':f.stays?'in orbit':f.late?`falls in ${thinSpan(f.late.days)}`:b?`broke up ${Math.round(b.alt/1000)} km up`:f.F.E.end==='burnt'?'burned up':`hit at ${Math.round(f.F.E.touch)} m/s`]; }):[]; }catch(e){ return []; }
 }
 /* On the last-flight card. */
 function fellHTML(d){

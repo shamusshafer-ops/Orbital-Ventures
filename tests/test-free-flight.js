@@ -49,7 +49,7 @@ for(let i=0;i<12;i++) advanceDays(1); check('twelve days on',airLeft(a)===8&&a.r
 
 /* without a crew */
 m=freeStart(); check('the next one is another',m.id!=='fl_1'&&m.name==='Ship 2'); freeChange('seats',0); freeChange('eng',E0); freeChange('prop',6); rocket(curMission()); const h2=hull('x2'); quietFlight(()=>finalizeLaunch(ctxOf(curMission(),h2),null)); const b=orbitAssetList().find(x=>x.hullId===h2.id); check('a pod with a stage',b&&b.kind==='pod'&&airLeft(b)===null&&b.resources.fuel===6&&!!shipOf(b).go); const n0=orbitAssetList().length; advanceDays(200); check('it needs no air',orbitAssetList().length===n0);
-b.resources.eng=Object.keys(ENGINES).find(e=>/LH₂/.test(ENGINES[e].prop||'')); const f0=b.resources.fuel; advanceDays(30); check('cold propellant boils away',b.resources.fuel<f0*.997&&b.resources.fuel>f0*.98,[f0,b.resources.fuel]);
+b.resources.eng=Object.keys(ENGINES).find(e=>/LH₂/.test(ENGINES[e].prop||'')); b.hold=false; /* OV-P4d-4: it would spend some on holding its height */ if(b.path) b.path=null; const f0=b.resources.fuel; advanceDays(30); check('cold propellant boils away',b.resources.fuel<f0*.997&&b.resources.fuel>f0*.98,[f0,b.resources.fuel]);
 
 /* one that fails, and one that is given up */
 m=freeStart(); freeChange('seats',0); rocket(curMission()); const n=orbitAssetList().length; quietFlight(()=>finalizeLaunch(ctxOf(curMission(),hull('x3'),'loss'),null)); check('a lost one leaves nothing up',orbitAssetList().length===n); check('and may be tried again',!!missionById(m.id)); check('giving up',freeDrop(m.id)&&!missionById(m.id)&&!isFree(missionById(state.activeMission)));

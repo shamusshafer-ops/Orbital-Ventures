@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v152 — low orbits decay (OV-P4d-4)
+
+A craft in orbit may have `hold: false` (it is let sink) and `told` (what was said of it). A station may have `high`, its height in km when it is not 400, and `sank`, how far it was warned about. `lastDebrief.fell` also holds the last stage of a flight that reached orbit, with `last`.
+
 ## v151 — how the first stage comes back (OV-E7b)
 
 `landBy` {by, keep} on the company, in an order's `spec`, in a saved design and in a hardware `config`; null is what it was. A hull has `cameBack` once its first stage did or did not make it. A flight's `ctx.stageHome` says what its first stage did, and an item of `lastDebrief.fell` may have `home`, its part of the flight record.
