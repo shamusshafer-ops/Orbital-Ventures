@@ -97,6 +97,97 @@ def engine_methalox_vac(w, h):
     torus(.30, .235, .015, STEEL()); torus(.505, .10, .018, STEEL()); pump(-.15, -.1, .47, .055, .14, ALU()); pump(.15, -.11, .475, .05, .13); pipe([(-.15, -.15, .55), (-.07, -.18, .575), (0, -.13, .535)], .020, STEEL()); pipe([(.15, -.15, .41), (.12, -.19, .37), (.05, -.13, .41)], .016, COPPER())
     [pipe([(x, -.17, .54), (x*1.3, -.2, .48), (x*.8, -.16, .43)], .006, RUBBER()) for x in (-.05, .02, .06)]
 
+# ---------- OV-F2: engines added 2027-01-02 ----------
+def steel(name, top=0xb9bcbd, low=0x8a7f72, rough=.32): return mat(name, top, 1, rough, .5, .15, 1, tint=[(0, low), (.15, low+0x0f0f10), (.4, top)])
+def shifted(fn, x, y=0., s=1.):
+    # one chamber drawn by fn about the axis, moved aside (and scaled) to stand in a cluster
+    n = len(OBJ); fn()
+    for ob in OBJ[n:]: ob.location.x = ob.location.x*s+x; ob.location.y = ob.location.y*s+y; ob.scale = [q*s for q in ob.scale]; ob.location.z *= s
+def chambers(n, R, one):
+    # n chambers on a ring of radius R, the back ones first
+    at = sorted(((math.sin((i+.5)/n*tau)*R, math.cos((i+.5)/n*tau)*R) for i in range(n)), key=lambda q: -q[1])
+    for x, y in at: shifted(one, x, y)
+def plumbing(z, x, m=None):
+    # one central turbopump with its lines to both sides
+    pump(0, -x*.55, z, .07, .2, ALU()); [pipe([(0, -x*.6, z+.06), (s*x*.5, -x*.75, z+.07), (s*x, -x*.45, z-.04)], .024, m or STEEL()) for s in (-1, 1)]
+
+@part(48, 34)
+def engine_corporal(w, h):
+    # Corporal E: a plain helical-tube steel chamber, pressure-fed, nothing but valves above it
+    r = w/2; mount(w, h, .15, OLIVE()); bell(.055, r*.78, .15, mat('corp', 0x8a8d86, .9, .42, .5, .2, 1, tint=[(0, 0x5e5a52), (.15, 0x8f928b)]), .085, .25, hoops=(.02, .045, .07, .095, .12), hoopm=STEEL())
+    cyl(0, 0, .25, .28, .088, OLIVE(), n=32); [pipe([(s*.05, -.06, .28), (s*.12, -.09, .30), (s*.15, -.08, .33)], .012, ALU()) for s in (-1, 1)]; ball((.1, -.08, .22), .03, YELLOW()); box((-.09, -.09, .24), (.05, .03, .05), BLACK())
+
+@part(82, 58)
+def engine_redstone(w, h):
+    # Redstone: V-2 lines grown smoother, flat injector, turbopump and peroxide tank on a ring above
+    r = w/2; mount(w, h, .28, WHITE()); bell(.13, r*.90, .27, mat('red', 0x9a9c98, .95, .36, .5, .16, 1, tint=[(0, 0x6f675c), (.12, 0x8f8c84), (.27, 0xabaeac)]), .20, .42, hoops=(.05, .11, .17, .23), hoopm=STEEL())
+    cyl(0, 0, .42, .455, .205, STEEL(), n=64); torus(.30, .155, .018, COPPER()); pump(.17, -.15, .47, .06, .13, ALU()); ball((-.18, -.15, .47), .06, GREY()); pipe([(.17, -.2, .42), (.27, -.2, .34), (.33, -.15, .22), (.36, -.12, .06)], .024, mat('duct', 0x8a7f73, 1, .36, .5, .2)); pipe([(-.16, -.2, .5), (0, -.24, .51), (.12, -.2, .5)], .010, COPPER())
+    for a in (-60, -20, 20, 60): onwall(.20, a, .40, (.03, .04, .05), IRON())
+
+def gammabell(): bell(.032, .095, .15, mat('gam', 0xb7bbbd, 1, .26, .5, .1, 1, tint=[(0, 0x9a948a), (.15, 0xc8cbcc)]), .05, .22, hoops=(.05, .1), hoopm=STEEL()); cyl(0, 0, .22, .25, .05, BRASS(), n=32)
+@part(52, 34)
+def engine_gamma2(w, h):
+    mount(w, h, .2, ALU()); [shifted(gammabell, s*.125, 0, 1.05) for s in (-1, 1)]; pump(0, -.06, .26, .035, .09, ALU()); [pipe([(0, -.09, .29), (s*.07, -.1, .30), (s*.12, -.05, .27)], .011, STEEL()) for s in (-1, 1)]; cyl(0, -.07, .15, .215, .03, GOLD())
+@part(90, 46)
+def engine_gamma8(w, h):
+    mount(w, h, .36, WHITE()); chambers(8, .31, lambda: shifted(gammabell, 0, 0, 1.25)); plumbing(.36, .22); torus(.325, .30, .016, STEEL()); [pipe([(x, -.3, .33), (x*.7, -.33, .38), (x*.3, -.26, .40)], .010, COPPER()) for x in (-.2, .2)]
+
+@part(112, 66)
+def engine_rd107(w, h):
+    # four copper-lined chambers on one turbopump, two small steering engines outboard
+    def one(): bell(.065, .205, .29, steel('rd107'), .10, .44, ribs=60, amp=.004, hoops=(.03, .10, .17, .23), hoopm=STEEL()); cyl(0, 0, .44, .47, .10, mat('rdh', 0x5c6a58, .4, .5), n=40)
+    mount(w, h, .42, mat('rdg', 0x66745f, .2, .6, .5, .2)); chambers(4, .27, one); plumbing(.52, .26, COPPER()); cyl(-.12, -.22, .44, .56, .05, GREY())
+    for s in (-1, 1): shifted(lambda: (bell(.02, .06, .11, DARK(), .032, .17), cyl(0, 0, .17, .24, .03, STEEL())), s*.49, -.1); rod((s*.49, -.1, .23), (s*.30, -.05, .46), .016, STEEL()); rod((s*.49, -.1, .2), (s*.33, -.02, .36), .010, STEEL())
+@part(92, 54)
+def engine_rd0110(w, h):
+    def one(): bell(.035, .175, .27, steel('rd0110', 0xa9a7a2, 0x6b5f52), .06, .38, hoops=(.05, .11, .17, .22), hoopm=IRON(), curve=.52); cyl(0, 0, .38, .405, .06, GREY(), n=32)
+    mount(w, h, .34, mat('rdg', 0x66745f, .2, .6, .5, .2)); chambers(4, .235, one); plumbing(.44, .2)
+    for s in (-1, 1): shifted(lambda: (bell(.014, .04, .09, IRON(), .022, .13),), s*.41, -.08); rod((s*.41, -.08, .13), (s*.25, -.05, .37), .012, STEEL())
+@part(48, 48)
+def engine_rd119(w, h):
+    # very long nozzle for its size
+    r = w/2; mount(w, h, .15, ALU()); bell(.03, r*.92, .33, mat('rd119', 0xb6b2aa, 1, .28, .5, .12, 1, tint=[(0, 0x6e6a78), (.1, 0x8e8790), (.2, 0xb0a590), (.33, 0xc9c8c4)]), .055, .41, hoops=(.06, .12, .18, .24, .29), hoopm=ALU(), curve=.5)
+    torus(.40, .058, .010, STEEL()); pump(.10, -.06, .36, .032, .09, ALU()); pipe([(.1, -.09, .41), (.05, -.1, .43), (0, -.06, .415)], .010, COPPER()); [pipe([(s*.06, -.06, .34), (s*.17, -.08, .30), (s*.2, -.07, .22)], .008, STEEL()) for s in (-1, 1)]
+@part(116, 76)
+def engine_lr87(w, h):
+    # Titan: two chambers side by side on one frame, each with its own turbopump
+    def one(): bell(.085, .262, .36, mat('lr87', 0xa3a19a, 1, .33, .55, .17, 1, tint=[(0, 0x7e7263), (.18, 0x9c968b), (.36, 0xb6b5b0)]), .13, .54, ribs=80, amp=.005, hoops=(.05, .12, .19, .26, .31), hoopm=STEEL()); torus(.53, .13, .02, STEEL()); pump(.02, -.17, .47, .055, .16, ALU()); pipe([(.02, -.2, .55), (-.05, -.21, .58), (-.03, -.12, .56)], .02, COPPER()); pipe([(.03, -.22, .39), (.09, -.25, .28), (.15, -.22, .12)], .024, mat('duct', 0x8a7f73, 1, .36, .5, .2))
+    mount(w, h, .46, ALU()); [shifted(one, s*.285) for s in (-1, 1)]; rod((-.28, -.12, .60), (.28, -.12, .60), .018, STEEL()); [rod((s*.1, -.1, .58), (s*.3, -.16, .72), .014, STEEL()) for s in (-1, 1)]
+@part(78, 68)
+def engine_lr91(w, h):
+    r = w/2; mount(w, h, .28, ALU()); bell(.06, r*.95, .46, mat('lr91', 0x8a8479, .7, .5, .5, .2, 1, tint=[(0, 0x3f3b37), (.17, 0x4b4640), (.175, 0xa39e93), (.46, 0xb8b6b0)]), .095, .57, hoops=(.175, .25, .32, .39), hoopm=STEEL(), curve=.54)
+    torus(.56, .10, .018, STEEL()); pump(.18, -.12, .50, .05, .15, ALU()); pipe([(.18, -.17, .57), (.09, -.2, .60), (0, -.14, .58)], .020, COPPER()); pipe([(.18, -.17, .43), (.24, -.19, .33), (.3, -.17, .22)], .022, mat('duct', 0x8a7f73, 1, .36, .5, .2)); ball((-.17, -.13, .50), .045, YELLOW())
+@part(100, 78)
+def engine_rd253(w, h):
+    r = w/2; mount(w, h, .36, mat('rdg', 0x66745f, .2, .6, .5, .2)); bell(.085, r*.86, .42, steel('rd253', 0xa7a9a8, 0x7a6b5b), .125, .60, ribs=100, amp=.005, hoops=(.04, .10, .16, .22, .28, .35), hoopm=STEEL())
+    torus(.42, .12, .026, STEEL()); cyl(0, 0, .60, .67, .12, GREY(), .09); pump(.24, -.14, .52, .08, .26, GREY()); pipe([(.24, -.2, .66), (.14, -.24, .71), (.03, -.16, .68)], .045, STEEL()); pipe([(-.1, -.14, .58), (-.22, -.2, .5), (-.3, -.19, .34)], .022, COPPER()); ball((-.22, -.15, .57), .05, ALU())
+@part(104, 80)
+def engine_nk33(w, h):
+    r = w/2; mount(w, h, .36, ALU()); bell(.09, r*.88, .42, mat('nk', 0xb2aca0, 1, .27, .55, .12, 1, tint=[(0, 0xa08a66), (.16, 0xb3a68f), (.42, 0xc8c5bd)]), .135, .60, ribs=90, amp=.007, hoops=(.035, .36), hoopm=STEEL())
+    torus(.41, .125, .024, STEEL()); cyl(0, 0, .60, .66, .13, STEEL(), .10); cyl(.23, -.13, .40, .70, .075, ALU(), n=48); torus(.48, .078, .014, STEEL(), (.23, -.13)); torus(.60, .078, .014, STEEL(), (.23, -.13)); pipe([(.23, -.17, .71), (.13, -.21, .75), (.02, -.12, .68)], .05, mat('hot', 0x8b6f4e, 1, .34, .5, .15)); pipe([(-.1, -.14, .56), (-.2, -.2, .46), (-.27, -.2, .3)], .020, COPPER()); box((-.2, -.16, .55), (.10, .05, .09), BLACK())
+@part(146, 92)
+def engine_rd180(w, h):
+    # two chambers, one vertical turbopump between them
+    def one(): bell(.10, .335, .45, mat('rd180', 0xa9a49b, 1, .3, .55, .14, 1, tint=[(0, 0x8f7a5e), (.2, 0xa4998a), (.45, 0xbdbab3)]), .15, .66, ribs=100, amp=.006, hoops=(.05, .12, .2, .28, .36), hoopm=STEEL()); torus(.65, .15, .028, STEEL()); cyl(0, 0, .66, .73, .15, GREY(), .11)
+    mount(w, h, .58, ALU()); [shifted(one, s*.36) for s in (-1, 1)]; cyl(0, -.1, .30, .82, .105, ALU(), n=56); [torus(z, .108, .016, STEEL(), (0, -.1)) for z in (.38, .52, .66, .78)]; [pipe([(s*.06, -.16, .80), (s*.18, -.22, .84), (s*.33, -.12, .74)], .05, mat('hot', 0x8b6f4e, 1, .34, .5, .15)) for s in (-1, 1)]; [pipe([(s*.08, -.2, .36), (s*.17, -.24, .30), (s*.26, -.24, .34)], .022, COPPER()) for s in (-1, 1)]
+@part(74, 62)
+def engine_merlin1d(w, h):
+    r = w/2; mount(w, h, .28, WHITE()); bell(.085, r*.88, .33, mat('mer', 0x8f8f90, 1, .32, .5, .15, 1, tint=[(0, 0x4c4642), (.13, 0x746c66), (.33, 0xa9aaab)]), .13, .47, hoops=(.05, .12, .19, .26), hoopm=STEEL())
+    torus(.46, .13, .02, STEEL()); cyl(0, 0, .47, .52, .05, STEEL()); pump(.19, -.13, .42, .06, .18, ALU()); pipe([(.19, -.18, .51), (.1, -.21, .54), (.02, -.1, .51)], .022, STEEL()); pipe([(.2, -.18, .33), (.25, -.19, .22), (.27, -.16, .08)], .034, mat('mexh', 0x3f3a38, .8, .45)); box((-.15, -.13, .43), (.09, .05, .10), BLACK()); pipe([(-.1, -.14, .48), (-.05, -.17, .5), (0, -.12, .48)], .009, COPPER())
+@part(112, 88)
+def engine_rs25(w, h):
+    r = w/2; mount(w, h, .40, ALU()); bell(.085, r*.90, .50, mat('rs25', 0xb0b2b3, 1, .28, .55, .13, 1, tint=[(0, 0x9c8d7a), (.2, 0xaaa69f), (.5, 0xc3c6c8)]), .13, .68, ribs=140, amp=.005, hoops=(.04, .10, .16, .22, .28, .34, .40), hoopm=STEEL(), curve=.56)
+    torus(.50, .115, .028, STEEL()); cyl(0, 0, .68, .76, .16, ALU(), .13); [cyl(s*.2, -.08, .62, .80, .075, ALU(), n=40) for s in (-1, 1)]; pump(-.33, -.12, .62, .06, .2, STEEL()); pump(.33, -.12, .62, .06, .2, STEEL()); FOAM = mat('foam', 0xd9c59a, 0, .75, .4, .2, bump=.8); pipe([(-.33, -.18, .74), (-.24, -.24, .80), (-.1, -.2, .77)], .034, FOAM); pipe([(.33, -.18, .74), (.24, -.24, .80), (.1, -.2, .77)], .030, STEEL()); pipe([(-.33, -.18, .52), (-.36, -.2, .38), (-.42, -.2, .22)], .026, FOAM); box((.1, -.24, .68), (.14, .06, .09), BLACK())
+@part(140, 96)
+def engine_rs68(w, h):
+    r = w/2; mount(w, h, .52, WHITE()); bell(.15, r*.90, .50, mat('rs68', 0x6c5a49, .05, .8, .5, .25, .5, tint=[(0, 0x3c332b), (.25, 0x705d4b), (.48, 0x7d6a57), (.5, 0xa7a9aa)]), .21, .74, hoops=(.03, .5), hoopm=STEEL())
+    torus(.72, .21, .034, STEEL()); cyl(0, 0, .74, .80, .2, ALU(), .15); pump(-.38, -.16, .64, .10, .26, ALU()); pump(.38, -.16, .64, .085, .24, ALU()); [pipe([(s*.38, -.24, .50), (s*.46, -.26, .36), (s*.52, -.22, .12)], .055, mat('mexh', 0x3f3a38, .8, .45)) for s in (-1, 1)]; FOAM = mat('foam', 0xd9c59a, 0, .75, .4, .2, bump=.8); pipe([(-.38, -.24, .78), (-.24, -.3, .84), (-.06, -.24, .80)], .05, FOAM); pipe([(.38, -.24, .77), (.24, -.3, .83), (.06, -.24, .80)], .04, STEEL())
+@part(50, 48)
+def engine_rl10b2(w, h):
+    # RL10 with the carbon extension slid down
+    r = w/2; mount(w, h, .15); bell(.028, r*.95, .33, mat('rlb', 0x26272a, .2, .62, .3, .14, .4, tint=[(0, 0x1b1c1e), (.19, 0x2b2c30), (.195, 0xc6beb0), (.33, 0xd5dadd)]), .05, .40, hoops=(.19, .24, .29), hoopm=ALU(), curve=.5)
+    torus(.39, .052, .010, STEEL()); cyl(.09, -.055, .32, .41, .03, ALU()); cyl(-.085, -.055, .34, .405, .027, GOLD()); [rod((s*.13, -.08, .19), (s*.11, -.07, .37), .006, STEEL()) for s in (-1, 1)]; pipe([(.09, -.08, .415), (.045, -.1, .435), (0, -.06, .405)], .011, mat('foam', 0xd9c59a, 0, .75, .4, .2, bump=.8))
+
 # ---------- tanks ----------
 def rolls(R, z0, z1, m, spans):
     for a0, a1 in spans: panel(R, a0, a1, z0, z1, m)
@@ -228,6 +319,7 @@ def booster_srb(w, h):
     [ball((x, -R*.72, 1.235), .016, IRON()) for x in (-.05, 0, .05)]; [onwall(R, 0, z, (.07, .02, .035), STEEL()) for z in (.33, 1.055)]; text('ORBITAL', R, -8, .72, .135, RED(), True)
 
 # Secondary hardware for the bench. Everything here bakes into the original RGBA rectangle.
+PLATE = {'engine_'+k: v for k, v in dict(redstone='A-7', gamma2='GAMMA 2', gamma8='GAMMA 8', rd107='RD-107', rd0110='RD-0110', rd119='RD-119', rd253='RD-253', nk33='NK-33', rd180='RD-180', merlin1d='MERLIN', rs25='RS-25', rs68='RS-68', rl10b2='RL10B', ma3='LR105', lr79='LR89', methalox='RAPTOR').items()}
 def fittings(pid, w, h):
     R = w/2
     if pid.startswith('engine_'):
@@ -240,7 +332,7 @@ def fittings(pid, w, h):
                 ball(point(x,z),R*.054,ALU())
             pipe([point(.4,.94),point(.62,.89),point(.71,.74),point(.59,.60),point(.46,.61)],R*.014,COPPER())
         onwall(.53*R,0,.84*h,(.31*R,.04*R,.105*h),IRON())
-        text(pid[7:].split('_')[0].upper(),.58*R,0,.84*h,min(.073*R,.38*R/len(pid[7:])),WHITE())
+        text(PLATE.get(pid, pid[7:].split('_')[0].upper()),.58*R,0,.84*h,min(.073*R,.38*R/len(pid[7:])),WHITE())
     elif pid.startswith('tank_') or pid.startswith('booster_') or pid=='stage_solid_scout':
         r=R-({'booster_solid':.026,'booster_srb':.016}.get(pid,.012))
         for z in (.31*h,.69*h):

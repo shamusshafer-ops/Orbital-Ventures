@@ -14,7 +14,7 @@ const byId={}; for(const n of RESEARCH) byId[n.id]=n;
 // ---------- 1. the seven-node chain is now four nodes ----------
 {
   const track=RESEARCH.filter(n=>n.track==='structures');
-  check('the structures track is now 4 nodes (was 7)', track.length===4);
+  check('the structures track is those four and the three that open tank construction (OV-F2b)', track.length===7&&['machined_walls','common_bulkhead','isogrid_walls'].every(id=>track.some(n=>n.id===id)));
   check('the four survivors are alloy_tanks, balloon_tanks, composite_isogrid_structures, advanced_composite_structures',
     !!byId.alloy_tanks && !!byId.balloon_tanks && !!byId.composite_isogrid_structures && !!byId.advanced_composite_structures);
 }

@@ -5,7 +5,7 @@ rollMissionEvents=()=>null; rollWeather=()=>({id:'clear',adverse:false,pen:0}); 
 const clear=()=>{ _pendingSetback=null; _pendingRivalDisaster=null; hideModal(); }, day=()=>{ advanceDays(1); clear(); }, near=(a,b,t)=>Math.abs(a-b)<=(t||0.011), text=h=>String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const leak=h=>(h.match(/.{40}(undefined|NaN|\[object|\$-|Infinity).{20}/)||[])[0], JOB='first_sat';
 function fresh(){ newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); state.money=400; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=999; state.uiLayer='advanced'; state.flownArchs={earlier:true}; state.engineHeritage={kerolox_mk3:8};
-  state.stages=[{eng:'kerolox_mk3',count:2,prop:110},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
+  state.stages=[{eng:'kerolox_mk3',count:3,prop:140},{eng:'hydrolox_up',count:1,prop:24}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
   for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='modular_design'){ state.research[r.id]=true; for(const e of [].concat(r.effect.engine||[],r.effect.engines||[])) state.unlocked[e]=true; } state.activeMission=JOB; }
 const build=()=>{ state.money=400; state.activeMission=JOB; const o=queueBuild(true,'q'+(state.orderSeq||0)+absDay()); if(!o) throw new Error('no order: '+JSON.stringify(canQueue(curMission(),computeVehicle(),null))); let g=0; while(!hangarList().some(h=>h.id===o.id)&&g++<900) day(); return hangarList().find(h=>h.id===o.id); };
 const fly=(h,kind)=>{ _devForceOutcome=kind||'success'; launchFromHangar(h.id,h.hullId,'f'+h.id+absDay()); clear(); state.activeMission=JOB; return flightLog()[flightLog().length-1]; };
@@ -14,9 +14,9 @@ const figures=(fam,key)=>{ const d=designByKey(key), m=curMission(), s=designSta
 
 const CASES={
   paint:{edit(){ state.livery=Object.assign(curLivery(),{name:'Bluebird',body:'#224466'}); }, relation:'same', keeps:5, says:/All its experience applies.*Nothing that flies/},
-  stretch:{edit(){ state.stages[1].prop=16; }, relation:'minor', keeps:5, says:/still OV-1 and keeps all its experience.*Stage 2 propellant 14\.8 → 16\.0 t/},
+  stretch:{edit(){ state.stages[1].prop=26; }, relation:'minor', keeps:5, says:/still OV-1 and keeps all its experience.*Stage 2 propellant 24\.0 → 26\.0 t/},
   'upper stage':{edit(){ state.stages[1]={eng:'vernier_v',count:1,prop:10}; }, relation:'derivative', keeps:2, says:/Register it as its own family and it keeps 2 of 5 flights.*Stage 2: .*→/},
-  unrelated:{edit(){ state.stages=[{eng:'kerolox_mk1',count:8,prop:110},{eng:'hydrolox_up',count:1,prop:16}]; }, relation:'unrelated', keeps:0, says:/different rocket.*nothing carries over/i},
+  unrelated:{edit(){ state.stages=[{eng:'kerolox_mk1',count:5,prop:170},{eng:'hydrolox_up',count:1,prop:24}]; }, relation:'unrelated', keeps:0, says:/different rocket.*nothing carries over/i},
 };
 for(const [name,c] of Object.entries(CASES)){
   const fam=proven(5); state.money=400; c.edit(); const before=JSON.stringify(state), {s,f}=figures(fam,'bench'), h=page(fam);
@@ -34,12 +34,12 @@ for(const [name,c] of Object.entries(CASES)){
 { const fam=proven(3); state.research.digital_computer=true; const adv=Object.keys(AVIONICS).find(k=>AVIONICS[k].adv); state.parts=Object.assign({},curParts(),{avionics:adv}); const r=figures(fam,'bench').e.find(x=>x.part); check('an advanced part needs its own flights', r&&(r.proven||r.have<r.need)&&r.need===PART_QUAL_FLIGHTS,r); }
 
 // revisions, drawings, retired types
-{ const fam=proven(5); state.stages[1].prop=16; const h=build(); check('a built change becomes revision 2', fam.revisions.length===2); fly(h); state.stages[1].prop=15.4; setRevisionCompare('a',fam.id+':1'); setRevisionCompare('b',fam.id+':2'); check('two revisions compare', /14\.8 → 16\.0 t/.test(page(fam))&&/still OV-1/.test(page(fam)),page(fam).slice(0,500));
+{ const fam=proven(5); state.stages[1].prop=26; const h=build(); check('a built change becomes revision 2', fam.revisions.length===2); fly(h); state.stages[1].prop=25; setRevisionCompare('a',fam.id+':1'); setRevisionCompare('b',fam.id+':2'); check('two revisions compare', /24\.0 → 26\.0 t/.test(page(fam))&&/still OV-1/.test(page(fam)),page(fam).slice(0,500));
   setRevisionCompare('a',fam.id+':2'); check('picking the same one twice swaps them', _revPick.a!==_revPick.b); const bench=JSON.stringify(benchSpecSnapshot()); page(fam); check('the bench is untouched', JSON.stringify(benchSpecSnapshot())===bench);
-  const go=setTab; setTab=()=>{}; benchDesign(fam.id+':2'); setTab=go; check('a revision can go back on the bench, as its family', state.stages[1].prop===16&&activeFamily()===fam&&findRevision(fam,hardwareConfig(state,curMission())).n===2);
+  const go=setTab; setTab=()=>{}; benchDesign(fam.id+':2'); setTab=go; check('a revision can go back on the bench, as its family', state.stages[1].prop===26&&activeFamily()===fam&&findRevision(fam,hardwareConfig(state,curMission())).n===2);
   saveBlueprint(); const bp=blueprints()[0]; resetRevisionCompare(); setRevisionCompare('b',bp.id); check('a drawing can be compared', page(fam).includes(bp.name)&&!leak(revisionCompareHTML(fam))); retireFamily(fam.id); resetRevisionCompare(); check('so can a retired type', /OV-1/.test(page())&&/Retired/.test(revisionCompareHTML())); check('…and its hardware is still its own', figures(fam,'bench').s.own===fam); }
 { const a=proven(5); CASES['upper stage'].edit(); registerFrom(a.id); const b=selectedFamily(); b.successes=b.flights=4; loadFamily(a.id); state.activeMission=JOB; const s=figures(a,b.id+':1').s; check('another family keeps its own record, not a share', s.own===b&&s.carried===familyExperience(b)&&s.carried===6,[s.carried]); setRevisionCompare('b',b.id+':1'); check('…and the card says so', /This is OV-2, a different family/.test(page(a))); }
-{ const fam=proven(5), d=saveAsFamily; state.stages[1].prop=20; const n1=figures(fam,'bench').s; check('a stretch past the range is a new rocket', n1.relation==='derivative'&&n1.fit.major.length===1); }
+{ const fam=proven(5), d=saveAsFamily; state.stages[1].prop=32; const n1=figures(fam,'bench').s; check('a stretch past the range is a new rocket', n1.relation==='derivative'&&n1.fit.major.length===1); }
 { const fam=proven(5); check('only the Fleet page carries the link target', /id="revisionCompare"/.test(revisionCompareHTML(fam))&&!/id="revisionCompare"/.test(revisionCompareHTML())); }
 { const fam=proven(5); CASES['upper stage'].edit(); const h=page(fam); check('the note on proving reads right', /static fire counts as 3 flights, an uncrewed test flight as 6 flights\. Your testing research already counts as/.test(h),h.slice(-700)); check('it says when the team is what limits the odds', /hold every flight to \d+% at most/.test(h)===(figures(fam,'bench').f.odds>=teamRelCeiling()-1e-6)); }
 fresh(); check('nothing to compare with no family', revisionCompareHTML()==='');

@@ -10,7 +10,7 @@ const load=s=>{ applyLoadedSave(JSON.parse(JSON.stringify({v:SAVE_VERSION,state:
 function flyHand(h,kind){ _devForceOutcome=kind||null; const ok=launchFromHangar(h.id,h.hullId,'h'+(++rid)); clear(); return ok; }
 function orderHand(spec){ const o=offers()[0]; state.activeMission=o.id; loadOrderSpec(spec); const r=queueBuild(false,'q'+(++rid)); if(!r) throw new Error('no order: '+canQueue(curMission(),computeVehicle(),null).why); return r; }
 function fresh(){ newGame('engineer'); state.randomState=11; animEnabled=false; _gameStarted=true; hideModal(); state.money=400; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=9999; state.uiLayer='advanced'; state.launchPolicy='bold';
-  for(const r of RIVALS) rivalStateFor(r).prevYear=9999; state.stages=[{eng:'kerolox_mk3',count:2,prop:80},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding','first_sat']) state.completed[m]=true;
+  for(const r of RIVALS) rivalStateFor(r).prevYear=9999; state.stages=[{eng:'kerolox_mk3',count:3,prop:110},{eng:'hydrolox_up',count:1,prop:16}]; for(const m of ['first_flight','sounding','first_sat']) state.completed[m]=true;
   for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='modular_design'){ state.research[r.id]=true; for(const e of [].concat(r.effect.engine||[],r.effect.engines||[])) state.unlocked[e]=true; }
   state.activeMission='first_sat'; const fam=saveAsFamily(); fam.successes=6; fam.flights=6; startLedger(); if(!signPassiveContract(C)) throw new Error('not signed'); return fam; }
 function manualTry(){ return manual(3).flights.every(f=>f[2]==='success'); }

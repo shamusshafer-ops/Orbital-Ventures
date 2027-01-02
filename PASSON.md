@@ -2,7 +2,7 @@
 
 Where the work stands, for whoever opens this next. Rewrite it at the end of a session; do not add a second one. The work list itself is [ROADMAP.md](ROADMAP.md), and the rules for each system are in [CLAUDE.md](CLAUDE.md).
 
-**Last updated: January 1, 2027.**
+**Last updated: January 2, 2027.**
 
 ## Where we are
 
@@ -12,9 +12,10 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **Newest (2027-01-02):** OV-F1, one table of fuels (`src/fuels.js`), and the choice of a fuel with drop-downs for every choice (`src/pick.js`), both on `main`, for the owner to try; next in that line is F2, the engines of the early years. Before it: OV-G7, the small jets, and OV-G8, stations and bases (`ccf14a1`). Known: a first stage on legs can land hard when it holds back too much propellant, and its tip is then wrong (`backFly` in `src/stage-home.js`).
+- **Newest (2027-01-02):** OV-F2, true figures for every engine and sixteen new ones, and OV-F2b, how tanks are built (walls and bulkheads), both opened by research, on `main`, still to be tried by the owner; the landing-legs fault is mended (`backFly`), and a coasting upper stage no longer tumbles. On `main` before it: F1 and the drop-downs (`5c2e93f`). Next: proper terms on the flight, orbit and outpost screens, then F3, the small jets.
+- **Godot (2027-01-02):** ChatGPT's native flight is on `experiment/godot-flight`, draft PR #5. Our review and the changes it must inherit are in `docs/godot/HANDOFF-FROM-MAIN.md`; keep that file up to date, do not merge the branch. F2 is on `main`, so it can take its next snapshot.
 - **Before it (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
-- **For the owner to try:** OV-F1 and the drop-downs (`Orbital-Ventures-Fuel-Choice.html`), OV-G7 and OV-G8 (`Orbital-Ventures-Stations-and-Jets.html`), OV-X6 second group, OV-E2 to OV-E8 and OV-P4d-4.
+- **For the owner to try:** OV-F2 and F2b (`Orbital-Ventures-Engines.html`), OV-G7 and OV-G8 (`Orbital-Ventures-Stations-and-Jets.html`), OV-X6 second group, OV-E2 to OV-E8 and OV-P4d-4.
 - **Open in the roadmap:** re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), worlds with almost no gravity (OV-P4f, next: P4f-1), real propellants (OV-F, when he says yes), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 
@@ -22,7 +23,7 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 - Build: `node build.js`. It writes `orbital-ventures.html`, which is not in the repo; open that file to play.
 - All tests: `node tests/run-gate0-evidence.js --jobs 8 --output FILE` (about 3 minutes, needs several GB of memory; use fewer jobs on a small computer).
-- Last full run (2027-01-01, with heat and breaking up): 323 of 325 suites pass; `test-one-builder.js` ran out of time on a busy computer and passes alone (it takes about a minute); `test-progress-unify.js` is always skipped.
+- Last full run (2027-01-02, with F2 and F2b): 341 of 342 suites pass; `test-progress-unify.js` is always skipped. On a computer with 8 GB use `--jobs 2` (11 minutes).
 - `test-far-flights.js` fails by chance now and then (titan_landing home on day 3258, not 3250), on `main` as well: something on the way draws a random number. Not looked into yet.
 - `test-throttle.js` is a stopwatch and can fail only because the computer is busy. Run it alone before believing it.
 - The browser test scripts and ready-made test pages are only on the owner's main computer, not in the repo.

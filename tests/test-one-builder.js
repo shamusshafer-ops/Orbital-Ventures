@@ -22,7 +22,7 @@ sound('sounding'); sound('high_alt'); know(r=>(r.eraMin||0)<=1); sound('first_sa
 
 // ---------- a chosen part offers all the sliders did ----------
 { const m=job('luna_orbit'), b=benchBuild(), L=hangarLayout(b,{}), eng=L.items.filter(t=>t.kind==='engine'), tank=L.items.find(t=>t.kind==='tank'), n=state.stages.length; check('stages count from the bottom',eng.every(t=>{ const i=hangarStageOf(b,t.uid); return state.stages[i].eng===t.eng&&state.stages[i].count===t.count; })&&eng.length===n);
-  check('an engine can be swapped',/<select/.test(hangarStageHTML(b,eng[0]))); check('a tank has a width',/Width/.test(hangarStageHTML(b,tank))); check('and says what its stage does',/Speed it adds/.test(hangarStageHTML(b,tank)));
+  check('an engine can be swapped',/<select/.test(hangarStageHTML(b,eng[0]))); check('a tank has a width',/Width/.test(hangarStageHTML(b,tank))); check('and says what its stage does',/Stage Δv/.test(hangarStageHTML(b,tank)));
   const i=hangarStageOf(b,eng[0].uid); hangarSwap(eng[0].uid,'kerolox_le'); check('the swap reaches the rocket',state.stages[i].eng==='kerolox_le'); const was=js(state.stages); hangarSwap(eng[0].uid,'no_such'); check('only a real engine',js(state.stages)===was);
   const j=hangarStageOf(b,tank.uid); hangarWidth(tank.uid,1.2); check('so does a new width',near(state.stages[j].dia,1.2)); benchUndo(); check('and undo',!near(state.stages[j].dia,1.2)); }
 

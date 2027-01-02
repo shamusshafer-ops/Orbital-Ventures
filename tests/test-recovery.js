@@ -5,7 +5,7 @@ rollMissionEvents=()=>null; rollWeather=()=>({id:'clear',adverse:false,pen:0}); 
 const clear=()=>{ _pendingSetback=null; _pendingRivalDisaster=null; hideModal(); }, day=()=>{ advanceDays(1); clear(); }, days=n=>{ for(let i=0;i<n&&!state.over;i++) day(); }, near=(a,b,t)=>Math.abs(a-b)<=(t||0.011);
 const svc=()=>state.contractOffers.find(o=>o.service), text=h=>String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), body=()=>text($('modalBody').innerHTML), logs=re=>(state.log||[]).filter(e=>re.test(e.msg||'')).length;
 function bare(){ newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); }
-function rich(){ bare(); state.money=600; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=0; state.stages=[{eng:'kerolox_mk3',count:2,prop:60},{eng:'hydrolox_up',count:1,prop:12}];
+function rich(){ bare(); state.money=600; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=0; state.stages=[{eng:'kerolox_mk3',count:3,prop:110},{eng:'hydrolox_up',count:1,prop:16}];
   for(const m of ['first_flight','sounding','first_sat']) state.completed[m]=true; for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='crew_capsule') state.research[r.id]=true; PROGRAMS.find(p=>p.id==='pioneer').missions.forEach(m=>{ state.completed[m]=true; });
   if(!signPassiveContract('sat_weather')) throw new Error('not signed'); days(20);
   state.specialContract={missionId:'first_sat',modId:'rush',bonus:5,deadlineAbs:absMonth()+8,title:'Rush: sat',flavor:''}; state.mandate={missionId:'crew_orbit',name:'Crew orbit',bonus:9,deadlineAbs:absMonth()+9,offeredAbs:absMonth(),accepted:true};

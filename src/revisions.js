@@ -10,7 +10,7 @@ function setRevisionCompare(side,key){ const other=side==='a'?'b':'a'; if(_revPi
 function specFromConfig(c){
   const t=x=>x?{eng:x.eng,count:x.count,prop:x.prop,dia:x.dia}:null, s={stages:c.stages.map(t),boosters:t(c.boosters)||Object.assign({},state.boosters,{count:0}),recovery:c.recovery,landBy:c.landBy?plainRecord(c.landBy):null,engineOut:c.engineOut};
   for(const k of ['transfer','descent','ascent']) if(c[k]) s[k]=t(c[k]); if(c.eclss) s.eclss=c.eclss; if(c.power) s.powerSource=c.power;
-  s.parts=Object.assign({},curParts(),{tank:c.tank,avionics:c.avionics},c.fairing?{fairing:c.fairing}:{}); if(c.fairing){ if(c.size) s.parts.size=plainRecord(c.size); else delete s.parts.size; if(c.release) s.parts.release=c.release; else delete s.parts.release; } return s;
+  s.parts=Object.assign({},curParts(),{tank:c.tank,wall:c.wall||'stringer',dome:c.dome||'separate',avionics:c.avionics},c.fairing?{fairing:c.fairing}:{}); if(c.fairing){ if(c.size) s.parts.size=plainRecord(c.size); else delete s.parts.size; if(c.release) s.parts.release=c.release; else delete s.parts.release; } return s;
 }
 const revKey=(fam,n)=>`${fam.id}:${n}`;
 function designByKey(key){
@@ -34,14 +34,14 @@ function designStanding(fam,b,m){
 function designFigures(d,m,standing,proven){
   const fam=standing.own||makeFamilyRecord({id:'compare',name:'compare',inherited:standing.carried,config:standing.config,spec:d.spec}), use=proven?Object.assign({},fam,{successes:Math.max(fam.successes||0,FAM_EXP_CAP)}):fam;
   const change=Object.assign({},plainRecord(d.spec),{hangar:[],activeVehicle:fam.id,vehicles:[...vehicleFamilies().filter(f=>f.id!==fam.id),use],retiredVehicles:retiredFamilies().filter(f=>f.id!==fam.id)});
-  if(proven){ const eng={}, part={}; whatIf(change,()=>{ for(const id of vehicleEngineIds(m)) eng[id]=Math.max(engineHeritageFlights(id),QUAL_FLIGHTS); for(const s of ['tank','avionics','fairing']) part[`${s}:${curParts()[s]}`]=PART_QUAL_FLIGHTS; }); change.engineHeritage=Object.assign({},state.engineHeritage,eng); change.partHeritage=Object.assign({},state.partHeritage,part); }
+  if(proven){ const eng={}, part={}; whatIf(change,()=>{ for(const id of vehicleEngineIds(m)) eng[id]=Math.max(engineHeritageFlights(id),QUAL_FLIGHTS); for(const s of ['tank','wall','dome','avionics','fairing']) part[`${s}:${curParts()[s]}`]=PART_QUAL_FLIGHTS; }); change.engineHeritage=Object.assign({},state.engineHeritage,eng); change.partHeritage=Object.assign({},state.partHeritage,part); }
   return whatIf(change,()=>{ const v=computeVehicle(), sim=m.profile?simulateMission(m):null, j=jobView(m); return {j,odds:shownOdds(m,v,sim),cost:round2(v.buildCost),days:Math.ceil(buildMonths(m)*DAYS_PER_MONTH-1e-6),limit:benchLimit(m,v,sim),maiden:!!(j&&j.maiden)}; });
 }
 /* Engines and advanced parts are proven by any rocket that flies them, so this is the same whatever the family. */
 function designEvidence(d,m){
   return whatIf(Object.assign({},plainRecord(d.spec),{testLevel:0}),()=>{
     const p=curParts(), rows=vehicleEngineIds(m).map(id=>({name:ENGINES[id].name,have:engineQualFlights(id),need:QUAL_FLIGHTS,flown:engineHeritageFlights(id),safe:engineNewRisk(id)===0}));
-    for(const slot of ['tank','avionics',...(m.crew?[]:['fairing'])]){ const x=PART_TABLES[slot][p[slot]]; if(x&&x.adv) rows.push({part:true,name:x.name,have:partQualFlights(slot,p[slot]),need:PART_QUAL_FLIGHTS,flown:(state.partHeritage||{})[`${slot}:${p[slot]}`]||0,safe:false}); }
+    for(const slot of ['tank','wall','dome','avionics',...(m.crew?[]:['fairing'])]){ const x=PART_TABLES[slot][p[slot]]; if(x&&x.adv) rows.push({part:true,name:x.name,have:partQualFlights(slot,p[slot]),need:PART_QUAL_FLIGHTS,flown:(state.partHeritage||{})[`${slot}:${p[slot]}`]||0,safe:false}); }
     return rows.map(r=>Object.assign(r,{proven:r.safe||r.have>=r.need}));
   });
 }

@@ -1,12 +1,15 @@
 /* OV-E7b: first stages that come back by parachute or on legs. */
 let n=0, bad=0; const check=(t,ok,x)=>{ n++; if(!ok){ bad++; console.log('FAIL:',t,x===undefined?'':JSON.stringify(x)); } };
-const ROCKETS={crew:['crew_orbit',[['kerolox_mk1',6,95],['hydrolox_up',1,24]]],fast:['first_sat',[['kerolox_mk1',6,95],['hyper_storable',1,14]],{count:3,prop:6,eng:'solid_castor'}],big:['crew_orbit',[['f1_class',5,1900],['hydrolox_up',5,400]]],meth:['crew_orbit',[['methalox',5,300],['methalox_vac',1,90]]],solid:['first_sat',[['solid_srb',1,300],['hydrolox_up',1,40]]]};
+const ROCKETS={crew:['crew_orbit',[['kerolox_mk1',6,150],['hydrolox_up',1,56]]],fast:['first_sat',[['kerolox_mk1',6,160],['hyper_storable',1,14]],{count:3,prop:6,eng:'solid_castor'}],big:['crew_orbit',[['f1_class',5,1900],['hydrolox_up',5,400]]],meth:['crew_orbit',[['methalox',5,300],['methalox_vac',1,90]]],solid:['first_sat',[['solid_srb',1,300],['hydrolox_up',1,40]]]};
 function bench(key,by,keep){ const [id,st,b]=ROCKETS[key]; for(const q of MISSIONS) if(q.id!==id) state.completed[q.id]=true; delete state.completed[id]; state.activeMission=id; state.stages=st.map(([eng,count,prop])=>({eng,count,prop})); state.boosters=b||{count:0,prop:0,eng:'solid_srb'}; state.outside=null; state.recovery=!!by; state.landBy=by?{by,keep:keep==null?.1:keep}:null; return curMission(); }
 newGame('engineer'); hideModal(); RESEARCH.forEach(r=>state.research[r.id]=true); for(const e in ENGINES) state.unlocked[e]=true;
 
+/* More held back than it needs must not lose it: it is heavier, so it opens its engines sooner. */
+for(const [k,L] of [['crew',[.03,.05,.06,.08,.1,.12]],['fast',[.08,.1,.12,.15,.2,.3,.5]],['meth',[.06,.1,.12,.15,.2,.4]],['big',[.15,.3,.5]]]){ const bad=L.filter(q=>{ const R=backRead(bench(k,'legs',q)); return !R.ok||R.touch>3; }); check(`${k}: holding back more still lands softly`,!bad.length,bad); }
+
 /* weight */
 { const m=bench('crew'), v0=computeVehicle(); bench('crew','legs',.05); const v1=computeVehicle(), a=v0.sm[0], b=v1.sm[0]; check('legs weigh 11% of the empty stage',Math.abs(b.home.kit-a.dry*.11)<1e-9);
-  check('what is held back is not burned',Math.abs(b.prop-(a.prop-95*.05))<1e-9&&Math.abs(b.home.keep-4.75)<1e-9); check('the whole weight only grows by the kit',Math.abs(v1.liftoff-v0.liftoff-b.home.kit)<1e-6); check('so the rocket carries less',v1.totalDv<v0.totalDv-50,[v0.totalDv,v1.totalDv]);
+  check('what is held back is not burned',Math.abs(b.prop-(a.prop-150*.05))<1e-9&&Math.abs(b.home.keep-7.5)<1e-9); check('the whole weight only grows by the kit',Math.abs(v1.liftoff-v0.liftoff-b.home.kit)<1e-6); check('so the rocket carries less',v1.totalDv<v0.totalDv-50,[v0.totalDv,v1.totalDv]);
   const keep2=(bench('crew','legs',.1),computeVehicle().totalDv); check('and more held back costs more',keep2<v1.totalDv-30); bench('crew','chute'); const c=computeVehicle(); check('parachutes cost less than legs',c.totalDv>v1.totalDv&&c.totalDv<v0.totalDv); check('nothing is held back for them',c.sm[0].home.keep===0);
   bench('crew'); check('without it the rocket is what it was',JSON.stringify(computeVehicle().sm)===JSON.stringify(v0.sm)&&!('home' in flightPhysicsSpec(m,v0,{}).stages[0])); }
 

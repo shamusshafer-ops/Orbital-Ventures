@@ -25,7 +25,7 @@ const moon=dv=>freeReach(dv,1,30).find(r=>r.name==='The Moon'); check('too littl
 check('air is counted',freeReach(5000,1,3).find(r=>r.name==='The Moon').air===5); const far=freeReach(1e5,2,30).find(r=>r.name==='Mars'); check('Mars needs far more air',far.air>300,far); check('one way is said to be one way',freeReach(4400,1,900).some(r=>r.stuck),freeReach(4400,1,900));
 
 /* the card */
-freeChange('seats',1); freeChange('days',20); let html=freeCardHTML(); check('the card says what is left and where it reaches',/Left in orbit/.test(html)&&/The Moon/.test(html)&&/Give up/.test(html)); check('no undefined on it',!/undefined|NaN/.test(html)); selectMission('first_sat'); check('a mission on the bench: the way in',/No mission: just to orbit/.test(freeCardHTML())); selectMission(m.id);
+freeChange('seats',1); freeChange('days',20); let html=freeCardHTML(); check('the card says what is left and where it reaches',/Δv in orbit/.test(html)&&/The Moon/.test(html)&&/Give up/.test(html)); check('no undefined on it',!/undefined|NaN/.test(html)); selectMission('first_sat'); check('a mission on the bench: the way in',/No mission: just to orbit/.test(freeCardHTML())); selectMission(m.id);
 
 /* a capsule that would not bring them home */
 state.capsule=Object.assign(capsuleStock(m),{shield:15}); check('it stays on the ground',/would not get home/.test(freeWhy(m))&&!canLaunch(computeVehicle(),curMission(),null,false).ok); state.capsule=null; check('the stock one is fine',freeWhy(m)==='');

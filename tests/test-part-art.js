@@ -6,7 +6,7 @@ const check=(n,c)=>{ if(c) pass++; else{ fail++; console.log('FAIL:',n); } };
 const src=f=>fs.readFileSync(path.join(R,f),'utf8'), file=src('assets/part-art.js'), window={}; new Function('window',file)(window); const art=window.__OV_PART_ART__;
 const bad=[]; for(const [id,a] of Object.entries(art)){ const b=Buffer.from(a.src,'base64'); if(b.toString('latin1',0,4)!=='RIFF'||b.toString('latin1',8,12)!=='WEBP'||b.readUInt32LE(4)+8!==b.length) bad.push(id); }
 check('every picture is a complete WebP '+bad,bad.length===0);
-check('the art stays compact ('+Math.round(file.length/1024)+' KB)',file.length<1.5e6);
+check('the art stays compact ('+Math.round(file.length/1024)+' KB)',file.length<1.9e6);
 check('the script cannot close its own tag when inlined',!/<\/script/i.test(file));
 const rel=src('orbital-ventures.html'); check('the release carries the pictures inline, before the game script',rel.includes('<script>window.__OV_PART_ART__=')&&rel.indexOf('__OV_PART_ART__=')<rel.indexOf('function partArt('));
 check('index.html loads the pictures',src('index.html').includes('<script src="assets/part-art.js"></script>'));

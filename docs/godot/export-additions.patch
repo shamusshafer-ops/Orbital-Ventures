@@ -1,0 +1,26 @@
+--- a/native/integration/export-engineering.cjs
++++ b/native/integration/export-engineering.cjs
+@@ -26,9 +26,13 @@
+  assert(density>0&&room>0&&tank>=1&&f.of.length>0);
+  return [id,{name:f.name,components:f.of.map(([name,massParts,densityKgM3])=>({name,massParts,densityKgM3})),densityKgM3:density,volumeFactor:room,tankMassFactor:tank,boiloffRelative:f.boil,priceUsdPerKg:f.price*1000,stored:!!f.stored,hypergolic:!!f.lights,toxic:!!f.poison,skin:f.skin,bell:f.bell,flame:f.flame}];
+ })));
++const gate={};for(const r of RESEARCH)for(const e of r.effect?(r.effect.engines||(r.effect.engine?[r.effect.engine]:[])):[])(gate[e]=gate[e]||[]).push(r.id);
++const research=sorted(Object.fromEntries(RESEARCH.map(r=>[r.id,{name:r.name,track:r.track,era:r.eraMin??0,requires:r.req||[],effect:toPlain(r.effect||{})}])));
++const choice=T=>sorted(Object.fromEntries(Object.entries(T).map(([id,q])=>[id,{name:q.name,dryMassFactor:q.sigmaMult,costFactor:q.costMult,hazardFactor:q.haz,onlyMaterials:q.only??null,requires:q.research??null}])));
++const tankStructure={materials:choice(TANK_MATERIALS),walls:choice(TANK_WALLS),domes:choice(TANK_DOMES)};
+ const engines=sorted(Object.fromEntries(Object.entries(ENGINES).map(([id,e])=>{
+  assert.equal(e.id,id);assert(Object.hasOwn(propellants,e.fuel),'unknown explicit fuel '+id);
+- return [id,{name:e.name,fuelId:e.fuel,massKg:e.mass*1000,thrustSeaLevelN:e.thrustSL*1000,thrustVacuumN:e.thrustVac*1000,ispSeaLevelS:e.ispSL,ispVacuumS:e.ispVac,gimbalRad:(e.swing||0)*Math.PI/180,minThrottle:e.minThrottle??null,deepThrottle:e.deepThrottle??null,nominalReliability:e.rel,priceUsd:e.cost*1e6,solid:!!e.solid,noThrottle:!!e.noThrottle,transferOnly:!!e.transferOnly,lowThrust:!!e.lowThrust,solarElectric:!!e.solarElectric,selfPowered:!!e.selfPowered,vanes:!!e.vanes,modeledSpec:!!e.modeledSpec,truth:e.truth??null,sources:e.sources??[]}];
++ return [id,{name:e.name,fuelId:e.fuel,massKg:e.mass*1000,thrustSeaLevelN:e.thrustSL*1000,thrustVacuumN:e.thrustVac*1000,ispSeaLevelS:e.ispSL,ispVacuumS:e.ispVac,gimbalRad:(e.swing||0)*Math.PI/180,minThrottle:e.minThrottle??null,deepThrottle:e.deepThrottle??null,nominalReliability:e.rel,priceUsd:e.cost*1e6,solid:!!e.solid,noThrottle:!!e.noThrottle,chambers:e.chambers||1,vacuumNozzle:!!e.wide,requiresAnyOf:gate[id]||[],availableAtStart:!!e.base,transferOnly:!!e.transferOnly,lowThrust:!!e.lowThrust,solarElectric:!!e.solarElectric,selfPowered:!!e.selfPowered,vanes:!!e.vanes,modeledSpec:!!e.modeledSpec,truth:e.truth??null,sources:e.sources??[]}];
+ })));
+ const materials=sorted(Object.fromEntries(Object.entries(HEAT_METAL).map(([id,[specificHeatJkgK,softeningC,latentHeatJkg]])=>[id,{specificHeatJkgK,softeningC,latentHeatJkg}])));
+ const pieces=sorted(Object.fromEntries(Object.entries(HEAT_PIECES).map(([id,p])=>{
+@@ -45,7 +49,7 @@
+ });
+ const rcs={shortestPulseS:RCS_PULSE,referenceTranslationMps2:RCS_FULL,referenceAngularAccelerationDegS2:RCS_SPIN,maxNozzles:RCS_MOST,layouts:nozzleLayouts};
+ const atmosphericGases=toPlain(AIR_GAS);
+-const catalog={protocol:'ov-engineering-catalog-v1',schema:1,sourceCommit:revision,sourceSaveVersion:SAVE_VERSION,sourceModuleSha256:moduleSha,sourceFiles:sourceHashes,units:{length:'m',mass:'kg',force:'N',time:'s',pressure:'Pa',heatFlux:'W/m2',temperature:'C (absolute radiation uses original 273 K offset)',currency:'USD',angle:'rad except RCS reference angular acceleration; sourcePhys/definition are explicitly original game units'},referenceFuelId:FUEL_MEASURE,boiloff:{basePerMonth:BOILOFF_RATE_BASE,controlledPerMonth:BOILOFF_RATE_CONTROLLED},propellants,engines,thermal:{materials,pieces,tankBurstC:HEAT_BURST,tankWetHeatCapacityJm2K:HEAT_WET,shields,canopies,atmosphericGases},benchParts,outsideParts,rcs,assetFiles:assetHashes};
++const catalog={protocol:'ov-engineering-catalog-v1',schema:1,sourceCommit:revision,sourceSaveVersion:SAVE_VERSION,sourceModuleSha256:moduleSha,sourceFiles:sourceHashes,units:{length:'m',mass:'kg',force:'N',time:'s',pressure:'Pa',heatFlux:'W/m2',temperature:'C (absolute radiation uses original 273 K offset)',currency:'USD',angle:'rad except RCS reference angular acceleration; sourcePhys/definition are explicitly original game units'},referenceFuelId:FUEL_MEASURE,boiloff:{basePerMonth:BOILOFF_RATE_BASE,controlledPerMonth:BOILOFF_RATE_CONTROLLED},propellants,engines,thermal:{materials,pieces,tankBurstC:HEAT_BURST,tankWetHeatCapacityJm2K:HEAT_WET,shields,canopies,atmosphericGases},benchParts,outsideParts,research,tankStructure,rcs,assetFiles:assetHashes};
+ const dip=peri=>{const A=FM_RE+350e3,P=FM_RE+peri*1e3;return ocPlaced(A,0,Math.sqrt(2*FM_MU*P/(A*(A+P))),28.5,20,0);};
+ function thermalCase(id,kind,crew,engine,fuel,peri,rest=false){
+  const a={id:'fixture_'+id,kind,bodyId:'earth',vehicleSnapshot:{ship:ship(crew,engine)},resources:{dry:5,fuel,seats:crew}};

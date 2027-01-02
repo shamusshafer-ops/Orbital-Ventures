@@ -3477,7 +3477,7 @@ function cape3dFacilityGroup(d, materials){
 //   steel   stainless tankage with weld rings (Atlas balloon tanks, Starship)
 //   titan   bare aluminium/olive-drab storable stages (Titan II, Proton, R-7 lineage)
 //   solid   segmented motor casings with field joints (UA1205, Shuttle SRB)
-const CAPE3D_ENGINE_HULL={a4:'v2',kerolox_mk1:'white',kerolox_le:'white',kerolox_mk2:'steel',vernier_v:'titan',kerolox_mk3:'saturn',f1_class:'saturn',hydrolox_up:'cryo',hydrolox_rl10:'cryo',hyper_storable:'titan',methalox:'steel',methalox_vac:'steel',solid_castor:'solid',solid_scout:'solid',solid_srb:'solid'};
+const CAPE3D_ENGINE_HULL={a4:'v2',kerolox_mk1:'white',kerolox_le:'white',kerolox_mk2:'steel',vernier_v:'titan',kerolox_mk3:'saturn',f1_class:'saturn',hydrolox_up:'cryo',hydrolox_rl10:'cryo',hyper_storable:'titan',methalox:'steel',methalox_vac:'steel',solid_castor:'solid',solid_scout:'solid',solid_srb:'solid',corporal:'white',redstone_a7:'white',gamma2:'steel',gamma8:'steel',rd107:'titan',rd0110:'titan',rd119:'titan',lr87:'titan',lr91:'titan',rd253:'titan',nk33:'titan',rd180:'steel',merlin1d:'white',rs25:'cryo',rs68:'cryo',rl10b2:'cryo'};
 function cape3dHullStyle(engineId){ return CAPE3D_ENGINE_HULL[String(engineId||'')]||'white'; }
 const _cape3dHullTextures={};
 /* OV-B2c: main tanks in the look of what they are made of. `ink` is for checks and lettering. Ordinary aluminium is painted, as it always was. */

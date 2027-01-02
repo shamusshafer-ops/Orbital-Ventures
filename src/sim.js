@@ -181,7 +181,7 @@ function appendAnnal(kind,summary,more){ // OV-C6.1: `more` is {type,about,day,k
   list.splice(at,0,makeCampaignAnnal({...more,day,when:dayToDate(day),y:absDayToParts(day).y,kind,msg:summary}));
   if(list.length>ANNALS_CAP) dropAnnal(list);
 }
-function curSigma(){return clampA(state.sigma * tankMaterial().sigmaMult, 0.02, 0.9);} // BC2: tank material scales structural coefficient
+function curSigma(){return clampA(state.sigma * tankBuild().sigma, 0.02, 0.9);} // BC2: tank material scales structural coefficient
 function curRel(){
   let base=0.65+0.025*Math.min(state.successes,12); // heritage: green company is genuinely unreliable
   // sum every completed node that buys reliability — now spread across the Testing & Reliability and Guidance & Avionics tracks (test_program, telemetry, QA, vibration, redundant avionics); track-agnostic so the split is balance-neutral
@@ -6188,7 +6188,7 @@ function unprovenParts(parts,testLevel){ const p=Object.assign(defaultParts(),pa
 /* success odds and delta-v the bench rocket would have with each option of one slot (same authority as the go/no-go block) */
 function partOptions(slot,m){
   const keep=state.parts, base=curParts(), out={};
-  try{ for(const id in PART_TABLES[slot]){ state.parts=Object.assign({},base,{[slot]:id}); const v=computeVehicle(), sim=m.profile?simulateMission(m):null;
+  try{ for(const id in PART_TABLES[slot]){ const fit=Object.assign({},base,{[slot]:id}); if(slot==='wall'&&!wallFits(id,fit.tank)) fit.tank=TANK_WALLS[id].only[0]; if(slot==='tank'&&!wallFits(fit.wall,id)) fit.wall='stringer'; state.parts=fit; const v=computeVehicle(), sim=m.profile?simulateMission(m):null;
     out[id]={odds:effectiveReliability(m,v,sim,m.crew>0), dv:v.totalDv, cost:v.buildCost}; } }
   finally{ state.parts=keep; }
   return out;
@@ -6328,7 +6328,7 @@ function computeVehicle(){
   buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m)+freeCost(m)+capsuleCost(m); totalProp+=outProp()+freeProp(m); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
   const enginePenalty=Math.pow(0.975,totalEng-1);
   const testBonus=TEST_LEVELS[state.testLevel].rel;
-  buildCost*=tankMaterial().costMult; // BC2: tank material cost factor
+  buildCost*=tankBuild().cost; // BC2: tank material, OV-F2b: walls and bulkheads
   buildCost*=diff().buildCostMult; // difficulty: hardware-cost scaling
   buildCost*=eraCostMult(); // step 5b: hardware costs grow with the era
   buildCost*=(1-facilityBonus((m&&m.body)||missionBody(m&&m.id)).buildDiscount); // M17: home-field build discount from a base at the destination
@@ -9070,7 +9070,9 @@ function renderBlueprints(){
 }
 // BC2: performance-parts controls
 function ensureParts(){ if(!state.parts) state.parts=defaultParts(); return state.parts; }
-function setPart(slot,value){ if(!guardOrdinaryAction('Vehicle redesign')) return false; if(!partUnlocked(slot,value)) return false; ensureParts()[slot]=value; render(); }
+function setPart(slot,value){ if(!guardOrdinaryAction('Vehicle redesign')) return false; if(!partUnlocked(slot,value)) return false; const p=ensureParts(); p[slot]=value;
+  if(slot==='wall'&&!wallFits(value,p.tank)){ p.tank=TANK_WALLS[value].only.find(t=>partUnlocked('tank',t))||TANK_WALLS[value].only[0]; announceAction(`${TANK_WALLS[value].name} tanks are made of ${TANK_MATERIALS[p.tank].name.toLowerCase()}, so that is fitted too.`); } /* some walls exist in one material only */
+  if(slot==='tank'&&!wallFits(p.wall,value)){ p.wall='stringer'; announceAction(`${TANK_MATERIALS[value].name} tanks are not built that way: back to skin-and-stringer walls.`); } render(); }
 function partHazardText(slot,id){
   const p=PART_TABLES[slot][id], k=partHazard(slot,id), pct=Math.round((k-1)*100), sub=(SUBSYS_LABEL[PART_SUBSYS[slot]]||'').toLowerCase();
   const now=pct===0?'':`${pct>0?'+':'−'}${Math.abs(pct)}% ${sub} failure risk.`;
@@ -9092,6 +9094,8 @@ function renderParts(){
   };
   el.innerHTML=`<h2>🔧 Performance Parts</h2>
     ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material'})}
+    ${group('wall', TANK_WALLS, p.wall, {label:'Tank construction'})}
+    ${group('dome', TANK_DOMES, p.dome, {label:'Tank bulkheads'})}
     ${group('avionics', AVIONICS, p.avionics, {label:'Avionics and guidance'})}
     ${group('fairing', FAIRINGS, p.fairing, {label:'Payload fairing', note:crewed?`<div class="dim" style="font-size:12px;color:var(--warn)">Crewed flight — flies a capsule; fairing choice is ignored this mission.</div>`:coverNote(m)})}`;
 }

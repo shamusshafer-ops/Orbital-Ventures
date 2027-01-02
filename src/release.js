@@ -4,10 +4,10 @@
    What is seen is worked out from two moments of the flight (P.ev): `pull`, when the ship has hold of its lander, and `part`, when the lander lets go at the Moon. pullAt() and partAt() are the only judges of what is where.
    By hand the ship docks with the sums of orbit-dock.js. Metres, seconds. Meshes: tools/blender/landing/release_kit.py. */
 const RELEASES={
-  springs:{name:'Springs',mass:0,cost:0,gain:0,about:'Four springs push it off. Simple and light. It tips a little and has to steady itself.'},
+  springs:{name:'Separation springs',mass:0,cost:0,gain:0,about:'Four springs push it off. Simple and light. It tips a little and has to steady itself.'},
   spin:{name:'Spin table',mass:.06,cost:.4,gain:12,about:'Turns it like a top before it goes, so it holds its aim. It has to stop turning before it lands.'},
-  jets:{name:'Small thrusters',mass:.03,cost:.9,gain:20,about:'It backs away under its own control and starts down from exactly the right place.'},
-  pull:{name:'Pulled out by the ship',mass:0,cost:0,gain:0,crew:true,about:'The ship lets go of the rocket, turns round, docks with the lander and pulls it out.'}}; // tonnes, $M, m/s more for the last kilometre
+  jets:{name:'Cold-gas thrusters',mass:.03,cost:.9,gain:20,about:'It backs away under its own control and starts down from exactly the right place.'},
+  pull:{name:'Transposition and docking',mass:0,cost:0,gain:0,crew:true,about:'The ship lets go of the rocket, turns round, docks with the lander and pulls it out.'}}; // tonnes, $M, m/s more for the last kilometre
 const releaseKitArt=()=>typeof window!=='undefined'&&window.__OV_RELEASE_KIT__||null;
 /* Does this job have a lander that has to come out of something? One put together in orbit was never inside. */
 const releaseUsed=m=>landerFlown(m)&&!(m.crew>0&&(m.modules||[]).includes('assembly'));
@@ -18,7 +18,7 @@ function releaseGain(m,spec){ const s=spec||{}, k=s.release||(s.parts||s.descent
 function setRelease(id){ if(!RELEASES[id]||RELEASES[id].crew||!guardOrdinaryAction('Vehicle redesign')) return false; const p=ensureParts(); if(id==='springs') delete p.release; else p.release=id; render(); if(hangar&&hangar.layout){ outRedraw(); outNoseLook(); } return true; }
 function releaseHTML(m){
   m=asFlown(m); if(!releaseUsed(m)) return m&&m.crew>0&&landerFlown(m)?'<p class="dim">The lander is joined to the ship in orbit, so it never rides inside this rocket.</p>':''; const at=releaseOf(m), crew=m.crew>0, kg=t=>`${Math.round(t*1000)} kg`;
-  return `${pickHTML(Object.entries(RELEASES).filter(([,r])=>!!r.crew===crew).map(([id,r])=>[id,`${r.name}: ${[r.mass?'+'+kg(r.mass):'',r.cost?'+'+fM(r.cost):'',r.gain?`about ${Math.round(r.gain/MOON_G)} s more to hover`:''].filter(Boolean).join(', ')||'no extra cost'}`]),at,'setRelease(this.value)',{label:'How the lander comes out'})}<p class="dim">${RELEASES[at].about}${crew?' It happens in orbit round the Earth, before the burn for the Moon. You can watch, or dock by hand.':''}</p>`;
+  return `${pickHTML(Object.entries(RELEASES).filter(([,r])=>!!r.crew===crew).map(([id,r])=>[id,`${r.name}: ${[r.mass?'+'+kg(r.mass):'',r.cost?'+'+fM(r.cost):'',r.gain?`about ${Math.round(r.gain/MOON_G)} s more to hover`:''].filter(Boolean).join(', ')||'no extra cost'}`]),at,'setRelease(this.value)',{label:'Lander separation'})}<p class="dim">${RELEASES[at].about}${crew?' It happens in orbit round the Earth, before the burn for the Moon. You can watch, or dock by hand.':''}</p>`;
 }
 
 /* For the film and the pad: your robot lander, or null. */

@@ -9873,3 +9873,21 @@ The owner asked whether a player can choose a fuel and see what it costs and wei
 Now drop-downs: tank and part materials, cover, its size and nose, how the lander comes out, how many of a part, heat shields, parachutes, capsule, crew, orbit and lander of your own ship, part groups in all workshops, avionics and fairing on the bench, power source, livery nose, crew tours, tenants, supply line, meals, the record's filter, kept look backs. Still buttons: pages, cards with a picture, the speed of time, controls in flight, Design it for me.
 
 Full sweep 339 of 341, one known skip; `test-one-builder` runs out of time beside others and passes alone (94). Checked in Chrome: hangar, outside, payload, own ship; the station page was opened but its picture not looked at. Not checked: Firefox.
+
+### 2027-01-02 — OV-F2 true engines, OV-F2b tank construction, the landing legs (Claude)
+
+Every liquid engine now has the published thrust, Isp and mass of a real one, and sixteen are new: Corporal, Redstone A-7, Gamma 2 and 8, RD-107, RD-0110, RD-119, LR87, LR91, RD-253, NK-33, RD-180, Merlin 1D, RS-25, RS-68 and RL10B-2. Propellants have a research line of their own (nitric acid, alcohol, peroxide, UDMH with oxygen, nitrogen tetroxide, storable staged combustion). Each engine has a Blender picture, a card with its history and the right number of chambers in the hangar, the film and the flame. Sources: Wikipedia, Purdue, Encyclopedia Astronautica. Estimated: the Isp of the Corporal and sea-level figures of engines made for vacuum.
+
+Tanks (F2b): eight wall constructions, from tanks hung in a frame (V-2) over balloon tanks (Atlas) to isogrid, orthogrid and wound shells, and two kinds of bulkhead, beside the material. They multiply dry mass, price and risk, and open by research. The usual choice changes nothing. SAVE_VERSION 154.
+
+Landing legs: a stage that held back much propellant was heavy and came down hard. `backFly` now opens the engine fully when the distance left runs out; all test rockets land softly at every reserve. Found by the new light engines: an upper stage tumbled while it coasted. On the computer it now has attitude-control jets.
+
+Words: the design screens use the terms of the industry. Flight, orbit and outpost screens are still to do.
+
+BEHAVIOR CHANGE: rockets with liquid engines fly and cost differently. Measured with the automatic designer: First Satellite $3.90M to $3.48M, Crewed Orbit $9.55M to $7.77M, Lunar Landing $52.3M to $43.7M in 1969. Three careers to 1975 (seeds 2, 3, 5): cash $1,619M to $1,260M, $905M to $1,072M, $1,745M to $1,504M; failed flights 26 to 35, 56 to 39, 18 to 35; none went bankrupt. First satellite: 1943-11 to 1944-10, 1948-1 to 1944-3, 1943-12 to 1944-5. New engines start unproven, so two of the three careers lost more flights.
+
+Full sweep 341 of 342, one known skip. Checked in Chrome. Not checked: Firefox. Known: the nozzles of a cluster of RD-107s are drawn in one ring; research on cooling lifts engines above their real figures; a common bulkhead does not shorten the rocket.
+
+### 2027-01-02 — Beside the Godot flight (Claude)
+
+ChatGPT builds a native flight in Godot on `experiment/godot-flight` and asked for a review of its shared contract. Its exporter was run unchanged on F2 and works; no ID was lost. Nine findings, answers for its next gates, a tested patch for its exporter and the list of changes to inherit are in `docs/godot/`. Found on our side and mended: kerosene with peroxide was called hypergolic; it is lit by the hot gas of the peroxide. `test-shared-ids.js` guards the IDs. Not done: their C# was read, not run; the branch was not changed.

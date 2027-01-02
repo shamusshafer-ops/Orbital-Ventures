@@ -20,7 +20,7 @@ function hangarLayout(build,opts){
   const look=(i,s)=>{ for(let j=i+s;items[j];j+=s){ if(items[j].D&&/tank|solid/.test(items[j].kind)) return items[j].D; if(/capsule|core|nose/.test(items[j].kind)) return 0; } return 0; };
   items.forEach((t,i)=>{ const up=look(i,-1), dn=look(i,1), above=items[i-1]; t.r0=t.r1=(t.D||0)/2; // r1 top, r0 bottom
     if(t.kind==='tank'||t.kind==='solid'){ t.h=t.L; if(above&&/tank|solid/.test(above.kind)&&above.D<t.D-.05){ t.r1=above.D/2; t.shoulder=(t.D-above.D)*.45; t.h+=t.shoulder; } if(t.kind==='solid') t.bell=t.D*.3, t.h+=t.bell*2; }
-    else if(t.kind==='engine'){ t.r0=t.r1=(up||nominal(t.def,'top'))/2; const n=t.count, fit=n===1?t.r1*.8:t.r1*.94/(1+1/Math.sin(Math.PI/(n>=5&&n%2?n-1:n))); t.bell=Math.min(hangarBell(t.eng),fit); t.mount=t.r1*.36; t.h=t.mount+t.bell*3.1; }
+    else if(t.kind==='engine'){ t.r0=t.r1=(up||nominal(t.def,'top'))/2; const ch=(ENGINES[t.eng]||{}).chambers||1, n=t.jets=t.count*ch, fit=n===1?t.r1*.8:t.r1*.94/(1+1/Math.sin(Math.PI/(n>=5&&n%2?n-1:n))); t.bell=Math.min(hangarBell(t.eng)/Math.sqrt(ch),fit); t.mount=t.r1*.36; t.h=t.mount+t.bell*3.1; }
     else if(t.kind==='ring'){ t.r1=(up||dn||1.7)/2; t.r0=(dn||up||1.7)/2; t.h=Math.max(.45,Math.max(t.r0,t.r1)*.3)+Math.abs(t.r0-t.r1)*.9; if(above&&above.kind==='engine') t.cage=above.h; }
     else if(t.kind==='adapter'){ t.r1=(up||nominal(t.def,'top'))/2; t.r0=(dn||nominal(t.def,'bottom'))/2; t.h=.5+Math.abs(t.r0-t.r1)*1.1; }
     else if(t.kind==='nose'){ t.r0=t.r1=(dn||look(i+1,1)||1.7)/2; t.h=t.r0*4.4; }
@@ -77,9 +77,9 @@ function rocketLines(b,P,x,y,z,r,h,solid=false){
   }
 }
 /* The nozzles of an engine section as HANGAR_PART_DRAW.engine sets them: {r: of each, R: of their ring, n: in the ring, ph: where the first stands, mid}. */
-function hangarJets(t,U){ const n=t.kind==='solid'?1:t.count||1, mid=n>=5&&n%2===1, ring=mid?n-1:n; return {r:t.bell*U,R:n===1?0:(t.r1*.94-t.bell)*U,n:ring,ph:mid?Math.PI/4:0,mid:mid||n===1}; }
+function hangarJets(t,U){ const n=t.kind==='solid'?1:t.jets||t.count||1, mid=n>=5&&n%2===1, ring=mid?n-1:n; return {r:t.bell*U,R:n===1?0:(t.r1*.94-t.bell)*U,n:ring,ph:mid?Math.PI/4:0,mid:mid||n===1}; }
 function hangarBellAt(b,P,x,y,z,r,id='solid'){
-  const solid=id==='solid', vac=/hydrolox|vac|hyper/.test(id), early=id==='a4', heavy=id==='f1_class';
+  const solid=id==='solid', vac=/hydrolox|vac|hyper/.test(id)||!!(ENGINES[id]||{}).wide, early=id==='a4', heavy=id==='f1_class';
   const H=solid?1.82:vac?2.38:early?1.55:1.98, throat=solid?.38:vac?.17:early?.46:.29;
   const radius=q=>throat+(1-throat)*Math.pow(1-q,early?.86:vac?.49:.64);
   const path=[new THREE.Vector2(.96*r,0)];
@@ -120,7 +120,7 @@ const HANGAR_PART_DRAW={
     if(t.style!=='steel'){ rocketBand(b,P.corr(r),0,skirt/2,0,r*1.012,skirt); rocketBand(b,P.corr(r),0,h-skirt*.28,0,r*1.012,skirt*.55); } rocketBand(b,P.accent,0,h*.83,0,r*1.014,Math.max(.12,h*.035));
     rocketLines(b,P,0,0,0,r,h); },
   solid(b,P,t){ const r=t.D/2, y=t.bell*2, h=t.h-y-(t.shoulder||0); hangarBellAt(b,P,0,0,0,t.bell); b.cyl(r*.7,y*.5,P.dark,0,y*.8,0,28,r); b.cyl(r,h,P.hull('solid',r,h),0,y+h/2,0,40); if(t.shoulder) b.cyl(r,t.shoulder,P.corr(r),0,y+h+t.shoulder/2,0,40,t.r1); rocketLines(b,P,0,y,0,r,h,true); rocketBand(b,P.accent,0,y+h*.86,0,r*1.012,h*.04); },
-  engine(b,P,t){ const r=t.r1, n=t.count, top=t.h-t.mount, mid=n>=5&&n%2===1, ring=mid?n-1:n, orbit=n===1?0:r*.94-t.bell; b.cyl(r*(n===1?.62:.95),t.mount,P.dark,0,top+t.mount/2,0,32,r*.99); const at=(x,z)=>hangarBellAt(b,P,x,0,z,t.bell,t.eng);
+  engine(b,P,t){ const r=t.r1, n=t.jets||t.count, top=t.h-t.mount, mid=n>=5&&n%2===1, ring=mid?n-1:n, orbit=n===1?0:r*.94-t.bell; b.cyl(r*(n===1?.62:.95),t.mount,P.dark,0,top+t.mount/2,0,32,r*.99); const at=(x,z)=>hangarBellAt(b,P,x,0,z,t.bell,t.eng);
     if(mid) at(0,0); for(let i=0;i<ring;i++){ const a=i*Math.PI*2/ring+(mid?Math.PI/4:0); at(Math.cos(a)*orbit,Math.sin(a)*orbit); } if(t.tail) b.cyl(Math.max(t.bell*1.06,r*.62),t.h*.72,P.dark,0,t.h*.64,0,32,r); },
   ring(b,P,t){ rocketJoint(b,P,t); b.cyl(t.r0*1.005,t.h,P.corr(Math.max(t.r0,t.r1)),0,t.h/2,0,40,t.r1*1.005);
     if(t.cage){ const n=Math.max(8,Math.round(t.r1*7))&~1, T=Math.max(.05,t.r1*.035), r=t.r1*.98; for(let k=0;k<n;k++){ const a=k*Math.PI*2/n, e=(k+(k%2?-1:1))*Math.PI*2/n; hangarStrut(b,P.detail,Math.cos(a)*r,t.h,Math.sin(a)*r,Math.cos(e)*r,t.h+t.cage,Math.sin(e)*r,T); } } },

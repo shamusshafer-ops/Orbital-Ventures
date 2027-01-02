@@ -30,7 +30,7 @@ const legsClose=m=>{ const sim=simulateMission(m); return sim.ok; };
 }
 {
   lateGame(); state.activeMission='luna_flyby'; const m=curMission();
-  state.stages=[{eng:'kerolox_mk3',count:6,prop:80},{eng:'hydrolox_up',count:1,prop:12}]; state.transfer={eng:'hydrolox_up',prop:2};
+  state.stages=[{eng:'kerolox_mk3',count:6,prop:150},{eng:'hydrolox_up',count:1,prop:30}]; state.transfer={eng:'hydrolox_up',prop:2};
   check('precondition: both the ascent and the injection are short', !simulateMission(m).legs[0].pass && !simulateMission(m).legs[1].pass);
   const p=autoSizePlan(m);
   check('two short legs: size the transfer stage for its burn, then the launch vehicle that lifts it', p.ok && p.changes.length===2 && p.changes[0].module==='transfer' && p.changes[1].stage!=null);

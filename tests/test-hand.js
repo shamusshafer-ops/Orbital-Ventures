@@ -2,7 +2,7 @@
 let pass=0, fail=0; const check=(n,c,x)=>{ if(c) pass++; else{ fail++; console.log('FAIL:',n,x===undefined?'':JSON.stringify(x)); } }, near=(a,b,e)=>Math.abs(a-b)<=e;
 flight3dAvailable=()=>true; flight3dOwnsFrame=()=>true; drawScene=()=>{}; animLoop=()=>{}; showFlight3DDecision=p=>{ panel=p; return true; }; updateFlight3DSession=()=>{}; let panel=null, rq=0; // a stand-in for the screen
 const store={}; Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v);},removeItem:k=>{delete store[k];}}});
-const S2=[['kerolox_mk1',6,95],['hyper_storable',1,14]];
+const S2=[['kerolox_mk1',6,160],['hyper_storable',1,14]];
 const set=(id,st,out)=>{ handReset(); animState=null; newGame('engineer'); hideModal(); RESEARCH.forEach(r=>state.research[r.id]=true); for(const e in ENGINES) state.unlocked[e]=true; state.money=900; state.rep=500; state.padLevel=9; state.launchPolicy='bold'; MISSIONS.forEach(m=>{ if(m.id!==id) state.completed[m.id]=true; }); state.activeMission=id; state.stages=st.map(([eng,count,prop])=>({eng,count,prop})); state.boosters={count:0,prop:0,eng:'solid_srb'}; state.outside=out?{parts:out}:null; };
 /* The pad at the moment the launch has been resolved, with the outcome given. */
 const pad=(o)=>{ const m=curMission(), v=computeVehicle(), id='t'+(++rq), ctx={m,v,sim:null,windowQuality:1,flightExpense:1,routine:false,crewed:m.crew>0,outcome:Object.assign({kind:'success',rel:.9,failPhase:null,subsystem:null,phases:[],shown:{rel:.9,phases:[]}},o),transactionId:id,crewId:null,ab:{rel:0,payoutMult:1}};

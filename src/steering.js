@@ -79,7 +79,7 @@ function steerFix(m){
 }
 
 /* --- what the hangar says about it --- */
-const engineSwingText=e=>e.swing?`It leans ${e.swing}° each way to steer${e.vanes?', with vanes in the exhaust':''}.`:'Its nozzle is fixed: it cannot steer.';
+const engineSwingText=e=>e.swing?`Thrust vectoring: ${e.vanes?'jet vanes':'gimbal'}, ±${e.swing}°.`:'Its nozzle is fixed: it cannot steer.';
 /* What stage i steers with, in words. */
 function steerWith(m,i){ const s=state.stages[i], e=s&&ENGINES[s.eng]; if(!e) return ''; const l=outLayout(m), P=(state.outside?state.outside.parts:l?outStock(l):[]).filter(p=>OUT_PARTS[p.def]), on=f=>P.some(p=>f(OUT_PARTS[p.def],p)), out=[];
   if(e.swing) out.push(`its engine, ${e.swing}°`); if(on((d,p)=>d.push&&p.st===i)) out.push('vernier engines'); if(on((d,p)=>d.fin&&d.move&&p.st>=i)) out.push('moving fins, in air'); if(on((d,p)=>d.jets&&p.st===i)) out.push('attitude thrusters'); if(i>0&&!e.swing&&on((d,p)=>d.spin&&p.st===i)) out.push('its spin, held still'); return out.length?out.join(', '):'nothing'; }

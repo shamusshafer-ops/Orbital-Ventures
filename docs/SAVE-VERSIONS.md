@@ -21,6 +21,8 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v154 — OV-F2b how tanks are built: `parts.wall` and `parts.dome`; a recorded configuration has `wall` and `dome` only when they are not the usual ones. Engines kept their ids, but have their true figures, so a saved rocket may be stronger or weaker than it was
+
 ## v153 — the days of a crew in space (OV-X6)
 
 `resources.from` of a craft in orbit: {n: day}, when the n-th person came aboard, for those who joined its crew later. `resources.spent` now goes with the crew when it moves to another craft, and the days docked at a station are added to it.
