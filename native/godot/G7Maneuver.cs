@@ -29,6 +29,7 @@ internal sealed class G7Maneuver
     internal G7ManeuverPhase Phase=G7ManeuverPhase.Coast;
     internal G7ManeuverGoal Goal;
     internal G7BurnDirection Direction=G7BurnDirection.Prograde;
+    internal D3? FixedAim;
     internal string Status="Orbital maneuver lab · coast";
     internal bool GoalMet;
     internal int Restarts,Completed;
@@ -60,6 +61,7 @@ internal sealed class G7Maneuver
         Record("Maneuver handoff");
     }
     internal D3 Aim(G7State s){
+        if(FixedAim is D3 fixedAim)return fixedAim;
         var radial=s.P.Unit;var normal=s.P.Cross(s.V).Unit;var tangent=normal.Cross(radial).Unit;
         return Direction switch{
             G7BurnDirection.Prograde=>s.V.Unit,G7BurnDirection.Retrograde=>s.V.Unit*(-1),
@@ -69,15 +71,21 @@ internal sealed class G7Maneuver
     }
     void Record(string kind){var c=Conic;Events.Add(new(kind,Time,State.Fuel,c.Peri-AscentAir.Radius,c.Apo-AscentAir.Radius,Inclination));}
     bool Reject(string reason){Status=reason;return false;}
-    bool Start(G7BurnDirection dir,double maxSeconds,G7ManeuverGoal goal,double target=0,double sign=0){
+    bool Start(G7BurnDirection dir,double maxSeconds,G7ManeuverGoal goal,double target=0,double sign=0,D3? fixedAim=null){
         if(Busy)return Reject("Maneuver already active");
         if(!double.IsFinite(maxSeconds)||maxSeconds<=0||maxSeconds>MaxBurn)return Reject("Burn duration must be 0–120 s");
         if(!Safe(Conic)||State.Fuel<=1e-5)return Reject("No safe orbit or propellant");
-        Direction=dir;Goal=goal;TargetValue=target;TargetSign=sign;
+        Direction=dir;FixedAim=fixedAim;Goal=goal;TargetValue=target;TargetSign=sign;
         RequestedSeconds=maxSeconds;BurnSeconds=AlignSeconds=0;GoalMet=false;Phase=G7ManeuverPhase.Align;Status="Aligning with balanced reaction couples";
-        Record("Command "+goal+" "+dir);return true;
+        Record("Command "+goal+" "+(fixedAim.HasValue?"Inertial vector":dir.ToString()));return true;
     }
     internal bool Timed(G7BurnDirection dir,double seconds)=>Start(dir,seconds,G7ManeuverGoal.Timed);
+    // G7f only: a fixed inertial aim vector, not an applied velocity impulse.
+    // All attitude, nozzle, mass and safety dynamics use the same Step().
+    internal bool TimedVector(D3 vector,double seconds){
+        if(!double.IsFinite(vector.Len)||vector.Len<1e-9||seconds<StepSize)return Reject("Invalid finite vector burn");
+        return Start(G7BurnDirection.Prograde,seconds,G7ManeuverGoal.Timed,fixedAim:vector.Unit);
+    }
     internal bool NearApsis(bool apo){
         var c=Conic;return c.Bound&&Math.Abs(c.RadialSpeed)<15&&Math.Abs(State.P.Len-(apo?c.Apo:c.Peri))<1500;
     }

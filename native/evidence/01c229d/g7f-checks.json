@@ -1,0 +1,329 @@
+{
+  "gate": "G7f",
+  "date": "2027-01-02",
+  "parent": "9b06245515f53cc8ab8e00709191d1253a82c3ab",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "prior_archive_sha256": "cd173f3ec2e5daea48c59790c2c1c98c7c2b21f7e175c1966090f58637601f7e",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 8,
+  "ui_check": "PASS",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "4639aa2e8f78d94eaa4ad93f0f179eab7a18fecfa5aa40012a98cf07cb18c920",
+  "dll_sha256": "106cb66501f6d01c2cec0a5dd737f67b651dee419aeba2cc52cc09fd7e757d4a",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "numerical_checks": [
+    {
+      "check": "G7F_FRAME",
+      "record": {
+        "Range": 24999.968897319693,
+        "RangeRate": -0.007695876794141485,
+        "RtnP": {
+          "X": -55.80753215137694,
+          "Y": -24999.906607551704,
+          "Z": 3.650768576335395e-11
+        },
+        "RtnV": {
+          "X": -0.0008826399519450776,
+          "Y": 0.0076978662948396295,
+          "Z": -6.09402298221854
+        },
+        "derivative": 2.1389688371470013e-08,
+        "closure": 3.786033637929192e-09,
+        "planeDeg": 0.045000000000003246
+      }
+    },
+    {
+      "check": "G7F_ARRIVAL",
+      "record": {
+        "name": "stock inclined transfer",
+        "hull": "first_sat",
+        "mode": "Intercept",
+        "Evaluations": 6,
+        "Epoch": 482.4999999997062,
+        "ArrivalTime": 2282.4999999997062,
+        "CoastSeconds": 1786.4065696344935,
+        "Align": 13.079999999999766,
+        "Duration": 0.5134303655188452,
+        "Main": 16.903164131084623,
+        "Rcs": 2.952150422845307,
+        "Dv": 14.176788967092513,
+        "Error": 1.3893436627416764,
+        "LowerBound": 1948.3977858054125,
+        "Range": 2001.0139304092465,
+        "RangeRate": -3.5388393234540603,
+        "RtnP": {
+          "X": 0.949118604319725,
+          "Y": -2001.013704854012,
+          "Z": -0.04303669465688742
+        },
+        "RtnV": {
+          "X": 12.327470178622093,
+          "Y": 3.544684505765717,
+          "Z": 0.11012884471496151
+        },
+        "inertialRelativeSpeed": 15.09365817180224,
+        "rotatingRelativeSpeed": 12.827448601053556,
+        "remainingFuel": 1711.1176399213964,
+        "exactCutoff": true,
+        "exactArrival": true
+      }
+    },
+    {
+      "check": "G7F_ARRIVAL",
+      "record": {
+        "name": "stock arrival velocity match",
+        "hull": "first_sat",
+        "mode": "MatchVelocity",
+        "Evaluations": 6,
+        "Epoch": 2282.4999999997062,
+        "ArrivalTime": 2294.2626990735125,
+        "CoastSeconds": 0,
+        "Align": 11.299999999999804,
+        "Duration": 0.46269907354946643,
+        "Main": 15.232987584604416,
+        "Rcs": 1.5808672076141193,
+        "Dv": 12.83084679093403,
+        "Error": 0.0013672273675654236,
+        "LowerBound": 1967.3154777157708,
+        "Range": 1967.316285501852,
+        "RangeRate": 0.0009062909570247018,
+        "RtnP": {
+          "X": 143.65158730321338,
+          "Y": -1962.0642410190974,
+          "Z": 1.2258793679541728
+        },
+        "RtnV": {
+          "X": 0.0002929318100249581,
+          "Y": -0.0008878933240082962,
+          "Z": -0.0009975705862127642
+        },
+        "inertialRelativeSpeed": 2.3041497611483783,
+        "rotatingRelativeSpeed": 0.0013672273675654236,
+        "remainingFuel": 1694.3037851291779,
+        "exactCutoff": true,
+        "exactArrival": true
+      }
+    },
+    {
+      "check": "G7F_ARRIVAL",
+      "record": {
+        "name": "asymmetric co-orbital transfer",
+        "hull": "asymmetric",
+        "mode": "Intercept",
+        "Evaluations": 6,
+        "Epoch": 498.58999999969154,
+        "ArrivalTime": 2298.5899999996914,
+        "CoastSeconds": 1786.0999025294095,
+        "Align": 13.399999999999759,
+        "Duration": 0.5000974706028783,
+        "Main": 16.464218314387573,
+        "Rcs": 2.2509223435275,
+        "Dv": 12.828831114266658,
+        "Error": 0.6391910911900248,
+        "LowerBound": 1945.836949829096,
+        "Range": 1999.5630078541367,
+        "RangeRate": -3.552902875626929,
+        "RtnP": {
+          "X": -0.46613304554446594,
+          "Y": -1999.5629534533577,
+          "Z": -0.016599728197139285
+        },
+        "RtnV": {
+          "X": 12.32885975962698,
+          "Y": 3.5500288996709553,
+          "Z": 1.1055592651888768e-05
+        },
+        "inertialRelativeSpeed": 15.093792104882402,
+        "rotatingRelativeSpeed": 12.829789092622319,
+        "remainingFuel": 2025.9062929823122,
+        "exactCutoff": true,
+        "exactArrival": true
+      }
+    },
+    {
+      "check": "G7F_ARRIVAL",
+      "record": {
+        "name": "engine-out insertion inclined transfer",
+        "hull": "first_sat",
+        "mode": "Intercept",
+        "Evaluations": 6,
+        "Epoch": 511.8699999996791,
+        "ArrivalTime": 2311.8699999996793,
+        "CoastSeconds": 1786.5347299184948,
+        "Align": 12.999999999999767,
+        "Duration": 0.4652700815175276,
+        "Main": 15.31763035718859,
+        "Rcs": 2.8442572696017123,
+        "Dv": 14.175230006152582,
+        "Error": 2.591054828537672,
+        "LowerBound": 1949.7394861960665,
+        "Range": 2001.8919766519111,
+        "RangeRate": -3.5326358612269755,
+        "RtnP": {
+          "X": 1.77082918582188,
+          "Y": -2001.8911931545426,
+          "Z": -0.03343009633374017
+        },
+        "RtnV": {
+          "X": 12.326127383292729,
+          "Y": 3.5435388425842063,
+          "Z": 0.10923005379562382
+        },
+        "inertialRelativeSpeed": 15.092781764737968,
+        "rotatingRelativeSpeed": 12.825833891124352,
+        "remainingFuel": 1325.0494075750457,
+        "exactCutoff": true,
+        "exactArrival": true
+      }
+    },
+    {
+      "check": "G7F_GUARD",
+      "record": {
+        "LowerBound": 0,
+        "ClosestSample": 0,
+        "betweenSampleCrossing": true
+      }
+    },
+    {
+      "check": "G7F_INTERLOCKS",
+      "record": {
+        "cancelled": true,
+        "stale": true,
+        "aborted": true,
+        "RcsUsed": 0.1916190032115992
+      }
+    }
+  ],
+  "prior_regressions": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    },
+    "g7c-ui": {
+      "matching_records": 1,
+      "sha256": "8dd2b0d93753b6962c95097ec7c06e52d63f623f4158ab39688f167440c11778"
+    },
+    "g7c": {
+      "matching_records": 13,
+      "sha256": "a8827dcfd4582e6ab70c309ec862b98dd4102eac614630269c7d0c9687c3587c"
+    },
+    "g7d": {
+      "matching_records": 17,
+      "sha256": "93ffaa16102b8ce0752c883d5e2f0f9bb29f920408418a8813aadbeddcb0ed2c"
+    },
+    "g7d-ui": {
+      "matching_records": 1,
+      "sha256": "411f69e6e710d53cb5cc41d2c8916b688b4a773e33fdccd1caff598c8cde8b11"
+    },
+    "g7e-ui": {
+      "matching_records": 1,
+      "sha256": "4d96b8f5b0d19c8e9c2e4da2f9dc0fb55355c012397d2c4275eb244e7d676dd9"
+    },
+    "g7e": {
+      "matching_records": 9,
+      "sha256": "2a5535b1b67638b65a7666174193e3ddf6fdbdf51ed5fe310831e568ef25da36"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ]
+}

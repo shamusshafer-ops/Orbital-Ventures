@@ -34,8 +34,8 @@ public partial class AscentRange : Node3D
     public override void _Ready(){
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         var args=OS.GetCmdlineUserArgs();
-        if(args.Contains("--g7d-check")||args.Contains("--g7e-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7ManeuverRange.tscn");return;}
-        if(args.Contains("--g7c")||args.Contains("--g7d-ui-check")||args.Contains("--g7e-ui-check")||args.Contains("--g7c-ui-check")||args.Contains("--g7c-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7OrbitRange.tscn");return;}
+        if(args.Contains("--g7d-check")||args.Contains("--g7e-check")||args.Contains("--g7f-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7ManeuverRange.tscn");return;}
+        if(args.Contains("--g7c")||args.Contains("--g7d-ui-check")||args.Contains("--g7e-ui-check")||args.Contains("--g7f-ui-check")||args.Contains("--g7c-ui-check")||args.Contains("--g7c-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7OrbitRange.tscn");return;}
         if(args.Contains("--g7b")||args.Contains("--g7b-ui-check")||args.Contains("--g7b-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7StagingRange.tscn");return;}
         if(args.Contains("--g7")||args.Contains("--g7-ui-check")||args.Contains("--g7-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7Range.tscn");return;}
         if(args.Contains("--g5b")||args.Contains("--g5b-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://RendezvousRange.tscn");return;}

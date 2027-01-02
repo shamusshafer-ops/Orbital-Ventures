@@ -7,6 +7,7 @@ public partial class G7ManeuverRange : Node3D
 {
     static readonly Color Ink=new("edf4f7"),Cyan=new("74e3d8"),Muted=new("a9bcc8"),Amber=new("ffcc80");
     G7Maneuver flight=null!;
+    internal static (G7Maneuver Flight,G7State State,double Time)? G7fReturnCheck;
     G7ManeuverMap map=null!;
     Node3D body=null!,craft=null!;
     Camera3D camera=null!;
@@ -15,7 +16,7 @@ public partial class G7ManeuverRange : Node3D
     ProgressBar fuel=null!;
     OptionButton direction=null!,warp=null!;
     SpinBox duration=null!;
-    Button start=null!,abort=null!,raise=null!,circularize=null!,incPlus=null!,incMinus=null!,ape=null!,per=null!,asc=null!,desc=null!,one=null!,pause=null!,view=null!;
+    Button start=null!,abort=null!,raise=null!,circularize=null!,incPlus=null!,incMinus=null!,ape=null!,per=null!,asc=null!,desc=null!,one=null!,pause=null!,view=null!,rendezvous=null!;
     bool ready,paused=true,showMap=true,planning;
     VBoxContainer manualPanel=null!,plannerPanel=null!;
     Button manualTab=null!,plannerTab=null!,previewBtn=null!,executeBtn=null!,cancelBtn=null!;
@@ -29,6 +30,7 @@ public partial class G7ManeuverRange : Node3D
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         try{
             var args=OS.GetCmdlineUserArgs();
+            if(args.Contains("--g7f-check")){G7RendezvousChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g7e-check")){G7PlannerChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g7d-check")){G7ManeuverChecks.Run();GetTree().Quit();return;}
             if(G7Maneuver.Pending is not { } incoming){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7OrbitRange.tscn");return;}
@@ -36,6 +38,15 @@ public partial class G7ManeuverRange : Node3D
             BuildWorld();BuildUI();ready=true;Paint();Refresh();
             if(args.Contains("--g7d-ui-check"))Callable.From(VerifyUI).CallDeferred();
             if(args.Contains("--g7e-ui-check"))Callable.From(VerifyPlannerUI).CallDeferred();
+            if(args.Contains("--g7f-ui-check")){
+                if(G7fReturnCheck is {} returned){
+                    VehiclePackage.Check(flight==returned.Flight&&flight.State==returned.State&&flight.Time==returned.Time&&!flight.Busy&&!start.Disabled,"G7f return full state and manual controls");
+                    G7fReturnCheck=null;
+                    GD.Print("G7F_UI PASS live scene handoff, preview maps, burn interlocks, coast to waypoint, velocity match, full state return");
+                    GetTree().Quit();return;
+                }
+                Callable.From(OpenRendezvous).CallDeferred();
+            }
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
     void VerifyUI(){
@@ -102,7 +113,7 @@ public partial class G7ManeuverRange : Node3D
         map=new G7ManeuverMap{Flight=flight,MouseFilter=Control.MouseFilterEnum.Ignore};root.AddChild(map);map.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);map.OffsetLeft=316;map.OffsetRight=-344;map.OffsetTop=70;map.OffsetBottom=-101;
         var top=Panel();root.AddChild(top);top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);top.OffsetLeft=8;top.OffsetRight=-8;top.OffsetTop=8;
         var header=new HBoxContainer();top.AddChild(header);header.AddChild(L("ORBITAL VENTURES  /  MANEUVER CONTROL",23,Ink));header.AddChild(Spacer());header.AddChild(L("G7e · LIVE ORBIT",15,Cyan));
-        view=B("Craft view [O]",ToggleView);header.AddChild(view);header.AddChild(B("New launch · G7c",()=>GetTree().ChangeSceneToFile("res://G7OrbitRange.tscn")));header.AddChild(B("Career launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));
+        view=B("Craft view [O]",ToggleView);header.AddChild(view);rendezvous=B("Rendezvous lab",OpenRendezvous);header.AddChild(rendezvous);header.AddChild(B("New launch · G7c",()=>GetTree().ChangeSceneToFile("res://G7OrbitRange.tscn")));header.AddChild(B("Career launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));
         var left=Panel();root.AddChild(left);left.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopLeft);left.OffsetLeft=8;left.OffsetTop=70;left.CustomMinimumSize=new(300,0);
         var lc=new VBoxContainer();left.AddChild(lc);clock=L("",22,Cyan);lc.AddChild(clock);status=L("",15,Amber,true);status.CustomMinimumSize=new(270,0);lc.AddChild(status);lc.AddChild(L("LIVE OSCULATING ELEMENTS",13,Muted));orbitText=L("",16,Ink);lc.AddChild(orbitText);lc.AddChild(L("UPPER-STAGE PROPELLANT",13,Muted));fuel=new ProgressBar{MinValue=0,MaxValue=100,ShowPercentage=true,CustomMinimumSize=new(270,22)};lc.AddChild(fuel);engineText=L("",15,Ink);lc.AddChild(engineText);
         var right=Panel();root.AddChild(right);right.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.RightWide);right.OffsetRight=-8;right.OffsetLeft=-335;right.OffsetTop=70;right.OffsetBottom=-101;
@@ -126,6 +137,11 @@ public partial class G7ManeuverRange : Node3D
         var bottom=Panel();root.AddChild(bottom);bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);bottom.OffsetLeft=8;bottom.OffsetRight=-8;bottom.OffsetTop=-92;bottom.OffsetBottom=-8;
         var bc=new VBoxContainer();bottom.AddChild(bc);var row=new HBoxContainer();bc.AddChild(row);
         pause=B("Resume [Space]",TogglePause);row.AddChild(pause);warp=O("1×","5×","10×","20×","40×","100× coast","600× coast","1200× coast");warp.Select(3);warp.ItemSelected+=i=>factor=new[]{1d,5d,10d,20d,40d,100d,600d,1200d}[i];row.AddChild(warp);row.AddChild(Spacer());row.AddChild(L("100 Hz powered / analytic vacuum coast",14,Muted));order=L("",15,Cyan);bc.AddChild(order);
+    }
+    void OpenRendezvous(){
+        if(flight.Busy)return;
+        ForgetPlan("Rendezvous lab · preview again");
+        G7RendezvousRange.Pending=flight;GetTree().ChangeSceneToFile("res://G7RendezvousRange.tscn");
     }
     void BuildPlanner(VBoxContainer tabs){
         plannerPanel=new VBoxContainer{Visible=false};tabs.AddChild(plannerPanel);var pc=plannerPanel;
@@ -223,6 +239,7 @@ public partial class G7ManeuverRange : Node3D
         fuel.Value=s.Fuel/Math.Max(1e-6,flight.EntryFuel)*100;
         engineText.Text=$"Fuel                 {s.Fuel,7:0.00} kg\nMass                 {flight.Mass.M,7:0.00} kg\nRemaining Δv        {flight.DeltaV,7:0.0} m/s\nMain used            {flight.MainUsed,7:0.00} kg\nRCS used             {flight.RcsUsed,7:0.00} kg\nThrust               {flight.LastThrust/1000,7:0.0} kN\nNose error           {flight.NoseError,7:0.00}°\nRestarts             {flight.Restarts}\nMass ledger Δ        {Math.Abs(flight.MassError):0.000000} kg";
         bool busy=flight.Busy;
+        rendezvous.Disabled=busy;
         RefreshPlanner();
         foreach(var b in new[]{start,raise,circularize,incPlus,incMinus,ape,per,asc,desc,one})b.Disabled=busy;
         abort.Disabled=!busy;direction.Disabled=busy;duration.Editable=!busy;

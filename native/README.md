@@ -1,5 +1,7 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7f physics increment:** [live 3D rendezvous and velocity matching](G7F.md). Independent training target, finite intercept and matching burns on actual upper-stage state; all G7d/e and G6d systems preserved.
+
 **G7e physics increment:** [scheduled finite-burn planner](G7E.md). Non-mutating forecasts and actual scheduled execution; all G7d controls and G6d bridge preserved.
 
 **Owner distribution preference (2 January 2027):** Windows x64 only, personal use on one PC. Prioritize physical fidelity and stable performance over download size; other platforms may be used for internal verification only.
