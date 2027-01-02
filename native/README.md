@@ -1,5 +1,7 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7d physics increment:** [finite orbital maneuver control](G7D.md). The actual G7c cutoff enters a separate optional maneuver lab; G7a–c and G6d remain available.
+
 **G7c physics increment:** [live 3D orbital insertion and continuous vacuum coast](G7C.md). G7a/b and G6d remain available.
 
 **G7b physics increment:** [3D staging, fairing and debris lab](G7B.md). G7a and G6d remain available.

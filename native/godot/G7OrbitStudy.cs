@@ -124,9 +124,9 @@ internal sealed class G7OrbitCoast
     internal readonly D3 Spin;
     internal G7State State;
     internal double Time;
-    internal G7OrbitCoast(G7State state,double t,G7Mass mass,D3 spin){
+    internal G7OrbitCoast(G7State state,double t,G7Mass mass,D3 spin,bool requireInsertionTarget=true){
         Initial=State=state;Time=Epoch=t;Mass=mass;Spin=spin;Conic=G7OrbitStudy.Elements(state);
-        VehiclePackage.Check(G7OrbitStudy.TargetReached(Conic),"G7c invalid coast handoff");
+        VehiclePackage.Check(requireInsertionTarget?G7OrbitStudy.TargetReached(Conic):Conic.Bound&&Conic.Peri>=AscentAir.Radius+G7OrbitStudy.VacuumFloor,"G7 invalid coast handoff");
     }
     internal double Elapsed=>Time-Epoch;
     internal int Revolutions=>(int)Math.Floor(Elapsed/Conic.Period+1e-10);

@@ -11,7 +11,7 @@ public partial class G7OrbitRange : Node3D
     G7StagingStudy study=>orbit.Flight;
     G7OrbitMap map=null!;
     Label orbitText=null!;
-    Button coastOrbit=null!,mapBtn=null!;
+    Button coastOrbit=null!,mapBtn=null!,maneuverBtn=null!;
     bool showMap;
     G7FlightModel sim=>study.Active;
     readonly System.Collections.Generic.Dictionary<VehiclePart,MeshInstance3D> parts=new();
@@ -41,6 +41,14 @@ public partial class G7OrbitRange : Node3D
         try{
             if(OS.GetCmdlineUserArgs().Contains("--g7c-check")){G7OrbitChecks.Run();GetTree().Quit();return;}
             BuildWorld();BuildUI();Reset();ready=true;
+            if(OS.GetCmdlineUserArgs().Contains("--g7d-ui-check")){
+                VehiclePackage.Check(maneuverBtn.Disabled,"G7d no preorbit access");
+                orbit.ToggleEngine();while(!orbit.Ended&&!orbit.Success)orbit.Step(.01);
+                VehiclePackage.Check(orbit.Success,"G7d actual orbit acquired");
+                EnterCoast();Paint();UpdateData();
+                VehiclePackage.Check(!maneuverBtn.Disabled,"G7d opened only at orbit");
+                Callable.From(OpenManeuvers).CallDeferred();return;
+            }
             if(OS.GetCmdlineUserArgs().Contains("--g7c-ui-check")){
                 VehiclePackage.Check(!map.Visible&&coastOrbit.Disabled&&stageBtn.Disabled,"G7c initial UI");
                 orbit.ToggleEngine();
@@ -92,7 +100,7 @@ public partial class G7OrbitRange : Node3D
         var bottom=Panel();root.AddChild(bottom);bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);bottom.OffsetLeft=12;bottom.OffsetRight=-12;bottom.OffsetTop=-111;bottom.OffsetBottom=-10;
         var bc=new VBoxContainer();bottom.AddChild(bc);var br=new HBoxContainer();bc.AddChild(br);
         ignite=B("Ignite [E]",Engine);br.AddChild(ignite);pause=B("Pause [Space]",()=>{paused=!paused;UpdateData();});br.AddChild(pause);
-        mode=B("Programmed [A]",ToggleAssist);br.AddChild(mode);stageBtn=B("Stage [X]",()=>Release(false));br.AddChild(stageBtn);fairingBtn=B("Fairing [J]",()=>Release(true));br.AddChild(fairingBtn);warp=O("1×","5×","10×","20×","40×","100× coast","600× coast","1200× coast");warp.ItemSelected+=i=>factor=new[]{1d,5d,10d,20d,40d,100d,600d,1200d}[i];br.AddChild(warp);coastOrbit=B("+1 orbit",OneOrbit);br.AddChild(coastOrbit);br.AddChild(Spacer());br.AddChild(L("100 Hz ascent",14,Cyan));
+        mode=B("Programmed [A]",ToggleAssist);br.AddChild(mode);stageBtn=B("Stage [X]",()=>Release(false));br.AddChild(stageBtn);fairingBtn=B("Fairing [J]",()=>Release(true));br.AddChild(fairingBtn);warp=O("1×","5×","10×","20×","40×","100× coast","600× coast","1200× coast");warp.ItemSelected+=i=>factor=new[]{1d,5d,10d,20d,40d,100d,600d,1200d}[i];br.AddChild(warp);coastOrbit=B("+1 orbit",OneOrbit);br.AddChild(coastOrbit);maneuverBtn=B("Maneuver lab",OpenManeuvers);br.AddChild(maneuverBtn);br.AddChild(Spacer());br.AddChild(L("100 Hz ascent",14,Cyan));
         orders=L("",15,Cyan);bc.AddChild(orders);bc.AddChild(L("W/S pitch • D/F tilt • Q/Z roll • X stage • J fairing • T track • O orbit map • C camera • R reset",14,Muted));
     }
     void Reset(){
@@ -112,6 +120,7 @@ public partial class G7OrbitRange : Node3D
     void Track(){if(orbit.Success)return;focus=(focus+1)%(study.Debris.Count+1);showMap=false;Paint();UpdateData();}
     void ToggleMap(){showMap=!showMap;Paint();UpdateData();}
     void Engine(){bool before=orbit.Success;orbit.ToggleEngine();if(!before&&orbit.Success)EnterCoast();Paint();UpdateData();}
+    void OpenManeuvers(){if(!orbit.Success)return;G7Maneuver.Pending=new(orbit);GetTree().ChangeSceneToFile("res://G7ManeuverRange.tscn");}
     void EnterCoast(){paused=true;focus=0;showMap=true;accumulator=0;warp.Select(4);factor=40;}
     void OneOrbit(){
         if(orbit.Coast is not { } coast)return;
@@ -178,7 +187,7 @@ public partial class G7OrbitRange : Node3D
         if(flying&&study.Debris.Count>0)debrisText.Text+="\n"+string.Join(" · ",study.Debris.Select(d=>$"{d.Name} {d.Altitude/1000:0.0} km"));
         stageBtn.Disabled=!flying||!study.CanSeparate;fairingBtn.Disabled=!flying||!study.CanFairing;trackBtn.Disabled=!flying||study.Debris.Count==0;trackBtn.Text=focus==0?"Track [T]":$"{study.Debris[focus-1].Name} [T]";
         ignite.Text=sim.EngineOn?"Cutoff [E]":"Ignite [E]";ignite.Disabled=!flying||(!sim.EngineOn&&!study.CanIgnite);pause.Text=paused?"Resume [Space]":"Pause [Space]";pause.Disabled=orbit.Ended;mode.Text=sim.Auto?"Guided [A]":"Manual [A]";mode.Disabled=!flying;
-        coastOrbit.Disabled=flying;mapBtn.Text=showMap?"Craft view [O]":"Orbit map [O]";
+        coastOrbit.Disabled=flying;maneuverBtn.Disabled=flying;mapBtn.Text=showMap?"Craft view [O]":"Orbit map [O]";
         for(int i=5;i<8;i++)warp.SetItemDisabled(i,flying);
         orders.Text=orbit.Success?"Target met · coast maintains actual cutoff state · +1 orbit or choose warp":orbit.Ended?orbit.Result:sim.Auto?"Guidance · target 250 × 250 km · must achieve both apsides":$"Manual · pitch {sim.PitchCommand/G7FlightModel.Deg:0.0}°   tilt {sim.YawCommand/G7FlightModel.Deg:0.0}°   roll {sim.RollCommand/G7FlightModel.Deg:0.0}°";
         if(flying&&study.Notice.Contains("interlock"))orders.Text=study.Notice;
