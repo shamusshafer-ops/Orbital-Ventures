@@ -1,5 +1,9 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7e physics increment:** [scheduled finite-burn planner](G7E.md). Non-mutating forecasts and actual scheduled execution; all G7d controls and G6d bridge preserved.
+
+**Owner distribution preference (2 January 2027):** Windows x64 only, personal use on one PC. Prioritize physical fidelity and stable performance over download size; other platforms may be used for internal verification only.
+
 **G7d physics increment:** [finite orbital maneuver control](G7D.md). The actual G7c cutoff enters a separate optional maneuver lab; G7a–c and G6d remain available.
 
 **G7c physics increment:** [live 3D orbital insertion and continuous vacuum coast](G7C.md). G7a/b and G6d remain available.
