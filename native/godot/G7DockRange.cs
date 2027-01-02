@@ -10,7 +10,7 @@ public partial class G7DockRange:Control
     static readonly Color Ink=new("edf4f7"),Cyan=new("74e3d8"),Muted=new("a9bcc8"),Gold=new("ffcc80");
     G7Docking dock=null!;
     Label clock=null!,state=null!,fuel=null!,status=null!,gates=null!,warpText=null!;
-    Button a100=null!,a20=null!,capture=null!,hold=null!,manual=null!,armManual=null!,retreat=null!,back=null!,pause=null!,restart=null!;
+    Button a100=null!,a20=null!,capture=null!,hold=null!,manual=null!,armManual=null!,retreat=null!,back=null!,pause=null!,restart=null!,operations=null!;
     OptionButton warp=null!;
     G7DockMap map=null!;
     Node3D craft=null!;
@@ -22,7 +22,7 @@ public partial class G7DockRange:Control
         try{
             if(Pending is not {} incoming){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://OrbitLaunch.tscn");return;}
             Pending=null;dock=new(incoming.Flight,incoming.Target);BuildUI();ready=true;Refresh();
-            if(OS.GetCmdlineUserArgs().Contains("--g7g-ui-check"))Callable.From(VerifyUI).CallDeferred();
+            if(OS.GetCmdlineUserArgs().Any(x=>x=="--g7g-ui-check"||x=="--g7h-ui-check"))Callable.From(VerifyUI).CallDeferred();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
     Label L(string s,int size,Color color,bool wrap=false){
@@ -53,6 +53,7 @@ public partial class G7DockRange:Control
         armManual=B("Arm manual capture",()=>Run(dock.ArmManual));right.AddChild(armManual);
         retreat=B("Abort / retreat [X]",()=>Run(dock.Retreat));right.AddChild(retreat);
         restart=B("New launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn"));right.AddChild(restart);restart.Visible=false;
+        operations=B("Open docked operations",OpenOperations);right.AddChild(operations);operations.Visible=false;
         right.AddChild(L("W/S along-track · A/D radial\nQ/E normal · attitude auto-tracks",14,Muted,true));
         right.AddChild(new HSeparator());gates=L("",14,Ink,true);gates.CustomMinimumSize=new(278,0);right.AddChild(gates);
         var center=new VBoxContainer();AddChild(center);center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);center.OffsetLeft=315;center.OffsetRight=-339;center.OffsetTop=64;center.OffsetBottom=-86;
@@ -81,6 +82,10 @@ public partial class G7DockRange:Control
     double ActualWarp()=>Math.Min(factor,dock.Mode==G7DockMode.Manual?1:dock.Read().Gap<6?2:dock.Read().Gap<35?10:80);
     void Run(Func<bool> a){if(a()){paused=false;accum=0;}Refresh();}
     void Toggle(){if(!dock.Terminal){paused=!paused;Refresh();}}
+    void OpenOperations(){
+        if(dock.Contact is not {Captured:true})return;
+        G7CoupledRange.Pending=dock;GetTree().ChangeSceneToFile("res://G7CoupledRange.tscn");
+    }
     void Return(){
         if(!dock.CanReturn)return;
         dock.Sync();G7RendezvousRange.Pending=dock.Flight;G7RendezvousRange.PendingTarget=dock.Target;GetTree().ChangeSceneToFile("res://G7RendezvousRange.tscn");
@@ -106,9 +111,9 @@ public partial class G7DockRange:Control
         clock.Text=$"T+{Math.Floor(dock.Time/60):00}:{dock.Time%60:00.0}";
         state.Text=$"{dock.Target.Name}\nCentre range  {r.Center.Len,9:0.00} m\nPort gap      {r.Gap,9:0.00} m\nClosing (+)   {r.Closing,9:0.000} m/s\nOffset        {r.Offset,9:0.000} m\nTilt          {r.Tilt,9:0.00}°\nRoll          {r.Roll,9:0.00}°\nSpin error    {r.AngularError,9:0.000} rad/s\n\nRadial port   {r.Port.X,9:0.00} m\nNormal port   {r.Port.Z,9:0.00} m\nRadial speed  {r.PortVelocity.X,9:0.000} m/s\nNormal speed  {r.PortVelocity.Z,9:0.000} m/s";
         fuel.Text=$"Remaining     {s.Fuel,9:0.00} kg\nTranslation   {dock.TranslationUsed,9:0.00} kg\nAttitude      {dock.AttitudeUsed,9:0.00} kg\nForce         {dock.LastForce.Len,9:0.0} N\nTorque        {dock.LastTorque.Len,9:0.0} Nm\nLedger Δ      {Math.Abs(dock.Flight.FuelError):0.000000} kg";
-        a100.Disabled=!dock.CanApproach(100);a20.Disabled=!dock.CanApproach(20);capture.Disabled=!dock.CanDock()||dock.Armed;armManual.Disabled=dock.Mode!=G7DockMode.Manual||dock.Armed||!dock.CanDock();hold.Disabled=manual.Disabled=retreat.Disabled=dock.Terminal;back.Disabled=!dock.CanReturn;restart.Visible=dock.Terminal;
+        a100.Disabled=!dock.CanApproach(100);a20.Disabled=!dock.CanApproach(20);capture.Disabled=!dock.CanDock()||dock.Armed;armManual.Disabled=dock.Mode!=G7DockMode.Manual||dock.Armed||!dock.CanDock();hold.Disabled=manual.Disabled=retreat.Disabled=dock.Terminal;back.Disabled=!dock.CanReturn;restart.Visible=dock.Terminal;operations.Visible=dock.Contact is {Captured:true};
         pause.Disabled=warp.Disabled=dock.Terminal;pause.Text=paused?"Resume [Space]":"Pause [Space]";warpText.Text=$"Actual {ActualWarp():0}×";
-        gates.Text=c is {} hit?$"CONTACT RESULT\n{hit.Verdict}\nImpulse {hit.Impulse.Len:0.00} N·s\nPoint residual {hit.RelativeAfter:0.000000} m/s\nLinear Δ {hit.LinearError:E2}\nAngular Δ {hit.AngularError:E2}\nSimulation stops at first contact.":$"CAPTURE LIMITS\nOffset ≤ 0.25 m\nTilt / roll ≤ 5°\nClosing 0.02–0.25 m/s\nLateral speed ≤ 0.08 m/s\nRelative spin ≤ 0.02 rad/s\n\n{(dock.Armed?"CAPTURE ARMED":dock.CanDock()?"Capture assist available":"Capture inhibited")}\nTraining target · 18 t\n6-axis translation / attitude RCS";
+        gates.Text=c is {} hit?$"CONTACT RESULT\n{hit.Verdict}\nImpulse {hit.Impulse.Len:0.00} N·s\nPoint residual {hit.RelativeAfter:0.000000} m/s\nLinear Δ {hit.LinearError:E2}\nAngular Δ {hit.AngularError:E2}\n{(hit.Captured?"Continue in docked operations.":"Simulation stops at first contact.")}":$"CAPTURE LIMITS\nOffset ≤ 0.25 m\nTilt / roll ≤ 5°\nClosing 0.02–0.25 m/s\nLateral speed ≤ 0.08 m/s\nRelative spin ≤ 0.02 rad/s\n\n{(dock.Armed?"CAPTURE ARMED":dock.CanDock()?"Capture assist available":"Capture inhibited")}\nTraining target · 18 t\n6-axis translation / attitude RCS";
         status.Text=dock.Status+(dock.Terminal?"":paused?" · PAUSED":"");
         var f=Rtn.At(dock.Target.At(dock.Time));var q=s.Q;
         craft.Position=V(r.Center);craft.Basis=new Basis(V(f.ToLocal(q.Rotate(G7FlightModel.East))),V(f.ToLocal(q.Rotate(G7FlightModel.Up))),V(f.ToLocal(q.Rotate(G7FlightModel.South))));
@@ -129,6 +134,7 @@ public partial class G7DockRange:Control
             capture.EmitSignal(Button.SignalName.Pressed);VehiclePackage.Check(dock.Armed,"G7g armed");
             for(int i=0;i<10000&&!dock.Terminal;i++)dock.Step();paused=true;Refresh();
             VehiclePackage.Check(dock.Contact is {Captured:true}&&capture.Disabled&&manual.Disabled&&armManual.Disabled&&back.Disabled&&restart.Visible,"G7g terminal controls");
+            if(OS.GetCmdlineUserArgs().Contains("--g7h-ui-check")){VehiclePackage.Check(operations.Visible,"G7h operations available");G7CoupledRange.EntryCheck=(dock.State,dock.Time,dock.Contact!.Value);operations.EmitSignal(Button.SignalName.Pressed);return;}
             GD.Print("G7G_UI PASS actual ascent to rendezvous to close approach; 100 m and 20 m holds, live capture, terminal interlocks and actual asset viewport");GetTree().Quit();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }

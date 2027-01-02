@@ -1,5 +1,7 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7h physics increment:** [rigid docked flight, aggregate inertia and physical separation](G7H.md). Actual G7g contact states, locked relative transform, combined RCS/coast, equal-and-opposite undock impulse and independent retreat. All previous native and career systems preserved.
+
 **G7g physics increment:** [close approach and physical soft capture](G7G.md). Finite translation RCS, stationkeeping, guarded staged approach, manual translation, abort and contact momentum; retains actual G7f state and all previous native and career systems.
 
 **G7f physics increment:** [live 3D rendezvous and velocity matching](G7F.md). Independent training target, finite intercept and matching burns on actual upper-stage state; all G7d/e and G6d systems preserved.

@@ -26,7 +26,7 @@ public partial class G7RendezvousRange : Control
             flight=incoming;Pending=null;VehiclePackage.Check(!flight.Busy,"G7f handoff requires coast");
             target=PendingTarget??G7Target.Create(flight,1);PendingTarget=null;
             BuildUI();ready=true;Refresh();
-            if(OS.GetCmdlineUserArgs().Any(x=>x=="--g7f-ui-check"||x=="--g7g-ui-check"))Callable.From(VerifyUI).CallDeferred();
+            if(OS.GetCmdlineUserArgs().Any(x=>x=="--g7f-ui-check"||x=="--g7g-ui-check"||x=="--g7h-ui-check"))Callable.From(VerifyUI).CallDeferred();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
     PanelContainer Panel(){
@@ -155,7 +155,7 @@ public partial class G7RendezvousRange : Control
             execute.EmitSignal(Button.SignalName.Pressed);
             while(flight.Busy)flight.Step(.01);paused=true;OnCutoff();Refresh();
             VehiclePackage.Check(plan!.ArrivalMatches&&target.Relative(flight.State,flight.Time).RtnV.Len<=G7RendezvousPlan.MatchTolerance&&!back.Disabled,"G7f match and return");
-            if(OS.GetCmdlineUserArgs().Contains("--g7g-ui-check")){VehiclePackage.Check(!dock.Disabled,"G7g entry enabled after match");G7DockRange.EntryCheck=(flight.State,flight.Time,target);dock.EmitSignal(Button.SignalName.Pressed);return;}
+            if(OS.GetCmdlineUserArgs().Any(x=>x=="--g7g-ui-check"||x=="--g7h-ui-check")){VehiclePackage.Check(!dock.Disabled,"G7g entry enabled after match");G7DockRange.EntryCheck=(flight.State,flight.Time,target);dock.EmitSignal(Button.SignalName.Pressed);return;}
             var last=flight.State;var time=flight.Time;G7ManeuverRange.G7fReturnCheck=(flight,last,time);Back();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
