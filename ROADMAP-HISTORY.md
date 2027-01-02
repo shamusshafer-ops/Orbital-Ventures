@@ -9787,3 +9787,21 @@ Now the nose warms as thin metal does, toward what the readouts say it would set
 Only the picture changed. Not modelled: that the heat or the push of the air could break such a rocket on its way down; the record still brings it down whole.
 
 Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, the sound, a flight by hand and one at night.
+
+### 2027-01-01 — OV-E7b, first stages that come back (Claude)
+
+BEHAVIOR CHANGE. Recovery used to be a switch: $1.2M, no weight, and it always worked. Now it is flown.
+
+**Weight.** Legs, grid fins and a cover for the heat weigh 11% of the empty first stage; parachutes, a float and a cover 5%. With legs the player says how much of the first stage's propellant is held back. It is not burned on the way up, so the rocket carries less. "Fit it for me" finds the least that brings it home, with a tenth over.
+
+**The way down.** From the second it is let go the stage coasts, turns its engines forward within ten seconds, and falls engines first. If the air would break it, it first slows down with as many engines as give about five times its weight, at the height where that costs least. The landing burn starts as late as it can and ends at about 2 m/s. Parachutes open at 7.5 and 3 km. What it bears is measured against real stages: about 110 kPa on its engine end, like a Falcon 9.
+
+Measured over nine rockets: a first stage let go at 45 km and 2 km/s needs about 2% held back, one at 70 km and 2.8 km/s 6%, a giant one (1,900 t) 15%. Falcon 9 keeps about 6 to 10%. Parachutes work up to about 2.3 km/s; faster ones break up 23 to 37 km up.
+
+**What it means.** A stage that runs dry, is broken by the air or tears its parachutes is lost, and the bench says so first. There is no chance in it. Wear depends on the flight (push, heat, salt water) in place of a flat 1, and a refit after salt water costs 15 points more. Parachutes need Parachute Recovery, legs Propulsive Landing. A rocket with one stage cannot have either, which also keeps the opening as it was.
+
+**The picture.** Legs and fins are on the rocket in the hangar, on the pad and in the film. In the film the dropped stage turns round; the old burn back toward the pad is gone, because it was never counted. From the last-flight card the way down can be watched: burns, legs, the ship, parachutes, or the break-up.
+
+Not modelled: wind, a landing back at the pad, strap-ons, and the kind of ground when the path goes over land (the picture shows a round of concrete there). Engines that only run at full thrust are taken to throttle to 60% for landing.
+
+Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, the sound, a flight by hand that brings its first stage home.

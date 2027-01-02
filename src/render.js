@@ -2459,7 +2459,7 @@ function cape3dFlightVehicleSpec(source){
   const cv=crewed?null:raw.cover||raw.physics&&raw.physics.cover, cover=cv&&cv.r>0?{r:+cv.r,l:+cv.l,n:+cv.n,nose:String(cv.nose)}:null; // OV-W5b: metres; null is the one that follows the rocket
   const outside=raw.outside&&Array.isArray(raw.outside.parts)?Object.assign({parts:raw.outside.parts},raw.outside.mat?{mat:raw.outside.mat}:null):null; // OV-B2: null keeps the fins it always had
   const craft=raw.craft&&raw.craft.body?raw.craft:null; // OV-B3: your own satellite under the nose cover
-  return {stages,outside,craft,robot:!crewed&&raw.robot||null,adapter:crewed&&raw.adapter||null,tower:crewed&&!!raw.tower,build:raw.build&&raw.build.parts?raw.build:null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
+  return {stages,outside,craft,robot:!crewed&&raw.robot||null,adapter:crewed&&raw.adapter||null,tower:crewed&&!!raw.tower,kit:raw.kit||null,build:raw.build&&raw.build.parts?raw.build:null,craftOpen:!!raw.craftOpen,boosters,transferProp:Math.max(0,Number(raw.transferProp)||0),transferEng:String(raw.transferEng||''),crewed,fairing,cover,livery:raw.livery||outer.livery?Object.assign(defaultLivery(),raw.livery||outer.livery):curLivery()};
 }
 // Orbit/transfer presentation starts after every disposable launch element has done its job.
 // Keep the final core stage (the insertion stage), transfer segment and payload/capsule, but never
@@ -2471,7 +2471,7 @@ function cape3dPostAscentVehicleSpec(source){
 }
 function cape3dVehicleVisualKey(source){
   const v=cape3dFlightVehicleSpec(source);
-  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,adapter:v.adapter,tower:v.tower,build:v.build,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
+  return JSON.stringify({stages:v.stages.map(s=>[s.prop,s.count,s.dia,s.eng]),boosters:v.boosters?[v.boosters.count,v.boosters.prop,v.boosters.dia,v.boosters.solid,v.boosters.eng]:null,transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:v.fairing,cover:v.cover,outside:v.outside,craft:v.craft,robot:v.robot,adapter:v.adapter,tower:v.tower,kit:v.kit,build:v.build,craftOpen:v.craftOpen,paint:[v.livery.body,v.livery.accent,v.livery.nose,v.livery.tank,state&&state.company||'']});
 }
 function cape3dCurrentVehicleSpec(){
   try{
@@ -3546,7 +3546,6 @@ function cape3dResetStaging(rocket){
   sepRestore(rocket);
   rocket.userData.separatedKeys={};
   (rocket.userData.hotBells||[]).forEach(m=>{ if(m){ m.userData.heat=0; m.emissiveIntensity=0; } });
-  for(const sg of (rocket.userData.stageGroups||[])){ const fx=sg.group.userData.recoveryFx; if(fx){ fx.visible=false; } sg.group.userData.recoveryBurn=0; }
 }
 function cape3dLaunchBaseY(rocket){
   const nozzleY=(rocket&&rocket.userData&&Number.isFinite(rocket.userData.nozzleY))?rocket.userData.nozzleY:0;
@@ -3917,18 +3916,10 @@ function cape3dFairingJettisonTime(plan,fairingType){
   for(let i=iMax;i<plan.points.length;i++){ const p=plan.points[i]; if(p.t>B) break; const y=p.altitudeKm*1000; if(y<60000) continue; if(.5*1.225*Math.exp(-y/8500)*Math.pow(p.speedMps||0,3)<FAIRING_HEAT_LIMIT){ out=p.t; break; } }
   if(fairingType===undefined) plan._fairingT=out; return out;
 }
-// A RECOVERED first stage (sim disposition 'recovered') flies itself back instead of tumbling: it holds
-// attitude while it clears the stack, flips engines-first with cold-gas control, then lights a boostback
-// burn that kills and slightly reverses its downrange speed. Vertical motion stays ballistic. Shown only
-// when the sim says the stage was recovered; t is seconds since separation, a pure presentation profile.
-const RECOVERY_FLIP_START=1.4, RECOVERY_FLIP_END=7, RECOVERY_BURN_ACCEL=3*9.80665;
-function cape3dRecoveryProfile(t,vx,vy){
-  const T=Math.max(0,Number(t)||0), v0=Number(vx)||0, w0=Number(vy)||0, u=Math.max(0,Math.min(1,(T-RECOVERY_FLIP_START)/(RECOVERY_FLIP_END-RECOVERY_FLIP_START)));
-  const a=RECOVERY_BURN_ACCEL*Math.sign(v0||1), Tb=Math.abs(v0)*1.15/RECOVERY_BURN_ACCEL, tb=Math.max(0,Math.min(T-RECOVERY_FLIP_END,Tb)), coast=Math.max(0,T-RECOVERY_FLIP_END-tb);
-  const dx=T<=RECOVERY_FLIP_END?v0*T:v0*RECOVERY_FLIP_END+v0*tb-.5*a*tb*tb+coast*(v0-a*tb);
-  const burning=T>RECOVERY_FLIP_END&&T<RECOVERY_FLIP_END+Tb, burn=burning?Math.min(1,(T-RECOVERY_FLIP_END)/.6)*Math.min(1,(RECOVERY_FLIP_END+Tb-T)/.6):0;
-  return {dx,dy:w0*T-.5*9.80665*T*T,flip:Math.PI*u*u*(3-2*u),burn,vxNow:T<=RECOVERY_FLIP_END?v0:v0-a*tb,cold:u>0&&u<1};
-}
+// OV-E7b: a first stage with legs or parachutes holds still while it clears the stack, then turns its engines forward. Its burns
+// come minutes later, far down range: stage-home.js flies them, and the last-flight card shows them.
+const RECOVERY_FLIP_START=1.4, RECOVERY_FLIP_END=11;
+function cape3dRecoveryFlip(t){ const u=clampA(((Number(t)||0)-RECOVERY_FLIP_START)/(RECOVERY_FLIP_END-RECOVERY_FLIP_START),0,1); return Math.PI*u*u*(3-2*u); }
 function cape3dAscentWarpTable(plan){
   if(!plan) return null; if(plan._cineWarp) return plan._cineWarp;
   const B=Math.max(1e-6,Number(plan.burnoutTime)||0), Tl=Math.min(B*.45,Math.max(6,Math.min(30,B*.08)));
@@ -4203,12 +4194,6 @@ function setGfxQualityPref(v){
   _gfxPref=GFX_QUALITY_TIERS.includes(v)?v:'auto'; try{ localStorage.setItem('ov_gfx_quality',_gfxPref); }catch(e){}
   try{ if(typeof cape3d!=='undefined'&&cape3d&&cape3d.renderer){ const dpr=(typeof window!=='undefined'&&window.devicePixelRatio)||1; cape3d.renderer.setPixelRatio(Math.min(dpr,cape3dGraphicsTier(_gfxPref).pixelRatio)); const el=cape3d.renderer.domElement, host=el&&el.parentElement; if(host&&host.clientWidth) resizeCape3D(host.clientWidth,host.clientHeight); } }catch(e){}
   return _gfxPref;
-}
-// The recovered stage's own engine plume for its boostback burn (lazy; lives on the detached stage group).
-function cape3dRecoveryBurnFx(part,burn,clock,sg){
-  if(!part) return; let fx=part.userData.recoveryFx;
-  if(!fx&&burn>0){ const r=Math.max(3,(sg&&sg.radius)||6); fx=new THREE.Group(); fx.name='cape3d_recovery_plume'; fx.position.y=-.5; const env=cape3dPlumeEnvelope(10,r*1.4,r*9); fx.add(env); fx.userData={env,engine:(sg&&sg.engine)||''}; fx.traverse(o=>{ if(o.isSprite) o.renderOrder=CINE_AIR_ORDER; }); part.add(fx); part.userData.recoveryFx=fx; }
-  if(!fx) return; fx.visible=burn>.01; if(fx.visible) cape3dApplyPlumeEnvelope(fx.userData.env,cape3dPlumeProfile(burn,.85,fx.userData.engine,false),clock);
 }
 // Nozzle heat with thermal lag: bells warm over ~0.6 s of burn and cool over ~3 s after cutoff.
 function cape3dNozzleHeatStep(heat,target,dtS){ const h=Number(heat)||0, tg=Math.max(0,Math.min(1,Number(target)||0)), tau=tg>h?.6:3.0; return h+(tg-h)*(1-Math.exp(-Math.max(0,Number(dtS)||0)/tau)); }
@@ -4589,7 +4574,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
   if(snapshot&&snapshot.effects) root.userData.flightNight=!!snapshot.effects.night;
   if(!q.failed) flightTorn(root,rocket,q);
   // What has come off so far, and where it is: separation.js.
-  sepUpdate(root,rocket,q,base,!!(snapshot&&snapshot.effects&&snapshot.effects.recovering),reducedMotion()?0:(typeof performance!=='undefined'?performance.now():Date.now())/1000,e=>{ // the flame moves up to the next stage
+  sepUpdate(root,rocket,q,base,!!(snapshot&&(snapshot.effects&&snapshot.effects.recovering||snapshot.vehicle&&snapshot.vehicle.kit)),reducedMotion()?0:(typeof performance!=='undefined'?performance.now():Date.now())/1000,e=>{ // the flame moves up to the next stage
     const next=rocket.userData.stageGroups[e.index+1]; if(next) fx.group.position.y=next.baseY+(rocket.userData.nozzleY||0); });
   if(q.failed){ if(failure&&!failure.active) cape3dStartFailure(failure,rocket,snapshot&&snapshot.effects&&snapshot.effects.crewEscaped); rocket.visible=false; fx.group.visible=false; if(failure) cape3dUpdateFailure(failure,q.failureProgress); }
   else { rocket.visible=!(q.phase==='suborbital'&&(q.trajectory?q.after>.06:q.progress>=.999)); if(failure&&failure.active) cape3dResetFailure(failure); fx.group.visible=rocket.visible&&q.plume>0.01; }
@@ -4616,7 +4601,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
   const cine=root.userData.cinematic||(root.userData.cinematic={trail:cape3dSmokeTrail(root),decks:cape3dCloudDecks(root,base)});
   { const hb=rocket.userData.hotBells||[], sgs=rocket.userData.stageGroups||[], now=wallS, dtH=Math.min(.25,Math.max(0,now-(rocket.userData.heatWall||now))); rocket.userData.heatWall=now;
     const live=sgs.filter(sg=>sg.kind==='stage'&&sg.group.parent===rocket).sort((a,b)=>a.baseY-b.baseY)[0];
-    hb.forEach((m,i)=>{ if(!m) return; const sg=sgs[i], burning=live&&sg===live?plumeLevel:(sg&&sg.group.userData.recoveryBurn||0); const target=q.failed?0:burning*(i>0?1:.4);
+    hb.forEach((m,i)=>{ if(!m) return; const sg=sgs[i], burning=live&&sg===live?plumeLevel:0; const target=q.failed?0:burning*(i>0?1:.4);
       m.userData.heat=cape3dNozzleHeatStep(m.userData.heat,target,dtH); m.emissiveIntensity=m.userData.heat*(i>0?1.1:.8); }); }
   // Transonic condensation collar, riding the upper body where the shoulder shock sits.
   if(!rocket.userData.vapor){ try{ rocket.userData.vapor=cape3dVaporCone(); rocket.add(rocket.userData.vapor); }catch(e){ rocket.userData.vapor=null; } }
@@ -5677,18 +5662,18 @@ function recoveryStageHTML(m){
   else if(old){
     const wear=refurbWear(), mult=refurbCostMult(), pen=refurbRelPenalty();
     const wearNote = wear>0
-      ? ` · <span style="color:${wear>=REFLY_WEAR_MAX?'var(--warn)':'var(--ink)'}">wear ${wear}/${REFLY_WEAR_MAX} · −${(pen*100).toFixed(1)}% rel${wear>=REFLY_WEAR_MAX?' (build a new one instead)':''}</span>`
+      ? ` · <span style="color:${wear>=REFLY_WEAR_MAX?'var(--warn)':'var(--ink)'}">wear ${wear.toFixed(1)} of ${REFLY_WEAR_MAX} · −${(pen*100).toFixed(1)}% rel${wear>=REFLY_WEAR_MAX?' (build a new one instead)':''}</span>`
       : '';
-    econ=`<span style="color:var(--ok)">Your next order refits ${esc(old.serial)}: build ×${mult.toFixed(2)}, a month sooner</span> · <span class="dim">+${fM(RECOVERY_HARDWARE)} recovery hardware/flight</span>${wearNote}`;
+    econ=`<span style="color:var(--ok)">Your next order refits ${esc(old.serial)}: build ×${mult.toFixed(2)}, a month sooner</span> · <span class="dim">+${fM(BACK_KITS[backBy()].price)} for what brings it back</span>${wearNote}`;
   }
-  else econ=`<span style="color:var(--warn)">+${fM(RECOVERY_HARDWARE)} hardware/flight</span> · <span class="dim">no recovered rocket is free to refit, so the next one is new</span>`;
-  return `<div class="flag" style="margin-top:8px;${on?'border-color:#2f6b4e':''}">
+  else econ=`<span style="color:var(--warn)">+${fM(BACK_KITS[backBy()].price)} each flight</span> · <span class="dim">no recovered rocket is free to refit, so the next one is new</span>`;
+  return `<div class="flag" style="margin-top:8px;flex-wrap:wrap;${on?'border-color:#2f6b4e':''}">
       <span style="display:flex;align-items:center;gap:8px">
         <button class="btn" style="font-size:12px;padding:4px 10px;${on?'border-color:var(--ok);color:var(--ok)':''}" onclick="toggleRecovery()">${on?'✓ Recovery ON':'Recovery OFF'}</button>
         <b style="color:${on?'var(--ok)':'var(--ink)'}">Reusable first stage</b>
       </span>
       <span style="font-size:12px;margin-top:4px">${econ}</span>
-    </div>`;
+    </div>${on?backCardHTML(m):''}`;
 }
 // #27: stage role by position in the bottom→top stack (≤3 stages)
 function stageRole(i, n){ if(i===0) return n>1?'1st stage · booster':'single stage'; if(i===n-1) return 'upper stage'; return 'core stage'; }
@@ -5700,7 +5685,7 @@ function renderStages(){
   const thrusts=state.stages.map(s=>{ const e=ENGINES[s.eng]; return e?e.thrustVac*s.count:0; });
   const maxThrust=Math.max(1, ...thrusts);
   state.stages.forEach((st,i)=>{
-    const sm=stageMasses(st);
+    const sm=stageMasses(st,i);
     const eng=ENGINES[st.eng]||{};
     const collapsed=!!collapsedStages[i];
     const opts=Object.values(ENGINES).filter(e=>state.unlocked[e.id] && !e.transferOnly)
@@ -7465,7 +7450,8 @@ function renderReadout(){
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
   { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Prices drift back over the months.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on every order placed now.</div>`; }
   if(v.crewed && v.twr>1.2 && meets && !state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
-  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(RECOVERY_HARDWARE)} hardware. No recovered rocket is free to refit, so this one is new`}.</div>`;
+  { const R=backRead(m); if(R&&!R.ok) flags+=`<div class="flag bad"><span>The first stage will be lost. ${R.why} ${R.tip}</span></div>`; }
+  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear().toFixed(1)} of ${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(BACK_KITS[backBy()].price)}. No recovered rocket is free to refit, so this one is new`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
   { const _el=earlyLessonRel(); if(_el>0) flags+=`<div class="flag ok">📓 Lessons from ${state.earlyLessons} failed flight${state.earlyLessons>1?'s':''}: +${Math.round(_el*100)}% reliability on the next attempt (a young program learns fast; spent on the next success).</div>`; }
@@ -7551,7 +7537,8 @@ function renderProfileReadout(m){
   if(investorConfidenceBuildPenalty()>0) flags+=`<div class="flag warn">△ Investor confidence shaken — ${Math.round(recentLossSeverity()*10)/10} recent loss severity, +${Math.round(investorConfidenceBuildPenalty()*100)}% build cost, government funding down ${Math.round((1-investorConfidenceFundMult())*100)}%. Confidence rebuilds as losses age out or you fly a success.</div>`;
   { const _mb=materialCostMult(); if(_mb>1.05) flags+=`<div class="flag warn">△ Raw-material market hot — +${Math.round((_mb-1)*100)}% on this build. Prices drift back over the months.</div>`; else if(_mb<0.95) flags+=`<div class="flag ok">📦 Raw-material market favorable — −${Math.round((1-_mb)*100)}% on every order placed now.</div>`; }
   if(!state.research.launch_escape) flags+=`<div class="flag warn">△ No escape system — a failure at ${100-Math.round(rel*100)}% odds loses the crew.</div>`;
-  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear()}/${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(RECOVERY_HARDWARE)} hardware. No recovered rocket is free to refit, so this one is new`}.</div>`;
+  { const R=backRead(m); if(R&&!R.ok) flags+=`<div class="flag bad"><span>The first stage will be lost. ${R.why} ${R.tip}</span></div>`; }
+  if(recoveryActive(m)) flags+=`<div class="flag ok">♻ Reusable booster fitted — ${recoveryRefly(m)?`the next order refits ${esc((refitCandidate(m)||{}).serial||'a recovered rocket')}: build ×${refurbCostMult().toFixed(2)}, turnaround −1 mo${refurbWear()>0?`, wear ${refurbWear().toFixed(1)} of ${REFLY_WEAR_MAX} (−${(refurbRelPenalty()*100).toFixed(1)}% rel)`:''}`:`+${fM(BACK_KITS[backBy()].price)}. No recovered rocket is free to refit, so this one is new`}.</div>`;
   if(ispMult()>1||thrustMult()>1) flags+=`<div class="flag ok">⚙ Propulsion R&D on the launch vehicle: +${Math.round((ispMult()-1)*100)}% Isp · +${Math.round((thrustMult()-1)*100)}% thrust.</div>`;
   { const _hw=hardwareMaturity(curMission()); _hw.rows.forEach(r=>{ if(r.qual<0.9999) flags+=`<div class="flag warn">△ New engine — ${r.name}: ${r.qualFlights}/${QUAL_FLIGHTS} qualification flights, −${((1-r.qual)*100).toFixed(1)}% reliability. Each success qualifies it further; a static fire counts ${TEST_QUAL_CREDIT[1]}, an uncrewed test flight ${TEST_QUAL_CREDIT[2]}${researchQualCredit()<5?', Testing research up to '+(5-researchQualCredit())+' more':''}.</div>`; else if(r.rating<0.99) flags+=`<div class="flag warn">△ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — −${((1-r.rating)*100).toFixed(1)}% reliability vs the fleet norm. Raw power at a price in dependability.</div>`; else if(r.rating>1.005) flags+=`<div class="flag ok">✓ ${r.name} is rated ${(ENGINES[r.id].rel*100).toFixed(1)}% — +${((r.rating-1)*100).toFixed(1)}% reliability over the fleet norm.</div>`; }); }
   { const _el=earlyLessonRel(); if(_el>0) flags+=`<div class="flag ok">📓 Lessons from ${state.earlyLessons} failed flight${state.earlyLessons>1?'s':''}: +${Math.round(_el*100)}% reliability on the next attempt (a young program learns fast; spent on the next success).</div>`; }

@@ -23,7 +23,7 @@ const expendable=makeHull(spec,'rollout'); expendable.status='in-flight';
 settleHullFlight(expendable.id,mission,'scrub','txn-expended');
 check('safe abort without fitted recovery expends the hull',expendable.status==='expended');
 check('hull disposition history carries transaction identity',expendable.history.some(e=>e.outcome==='expended'&&e.transactionId==='txn-expended'));
-const recoverSpec=queueSpecSnapshot(); recoverSpec.recovery=true;
+const recoverSpec=queueSpecSnapshot(); recoverSpec.recovery=true; if(recoverSpec.stages.length<2) recoverSpec.stages.push({eng:'a4',count:1,prop:4}); // OV-E7b: only a first stage comes back
 const recoverable=makeHull(recoverSpec,'rollout'); recoverable.status='in-flight';
 settleHullFlight(recoverable.id,mission,'scrub','txn-recovered');
 check('safe abort with fitted recovery recovers the hull',recoverable.status==='recovered');

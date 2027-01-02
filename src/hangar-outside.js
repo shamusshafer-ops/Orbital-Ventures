@@ -9,15 +9,15 @@ function outMat1([n,r,g,b,rough,metal],liv){ return new THREE.MeshStandardMateri
 const outGeo=q=>landGeo(outKit().parts[q.p.def]).applyMatrix4(new THREE.Matrix4().makeRotationY(-q.a*Math.PI/180).scale(new THREE.Vector3(q.s,q.s,q.s)).setPosition(q.r*Math.cos(q.a*Math.PI/180),q.Y,q.r*Math.sin(q.a*Math.PI/180)));
 /* Add the parts to a drawn rocket. `into(st)` gives the group of a stage, so in flight they leave with it. */
 function outDraw(into,parts,hulls,mats,sel,glow){
-  if(!outKit()) return; let j=0; for(const q of outSpread(parts,hulls)){ const g=outGeo(q), o=new THREE.Mesh(g,q.d.of!=='frame'||!mats.frame?mats:/^(tank_drop|canard)$/.test(q.p.def)?mats.body:mats.frame); o.userData.away=q.a*Math.PI/180; o.castShadow=o.receiveShadow=true; o.userData.out=q.p.uid; o.userData.info='rocket:'+q.p.def; o.userData.outAt=j++; into(q.p.st,!!q.d.drop).add(o); if(sel&&q.p.uid===sel&&glow){ const e=new THREE.Mesh(g.clone(),glow); e.geometry.clearGroups(); e.userData.out=q.p.uid; into(q.p.st).add(e); } }
+  if(!outKit()) return; let j=0; for(const q of outSpread(parts,hulls)){ const g=outGeo(q), o=new THREE.Mesh(g,q.d.of!=='frame'||!mats.frame?mats:/^(tank_drop|canard)$/.test(q.p.def)?mats.body:mats.frame); o.userData.away=q.a*Math.PI/180; o.castShadow=o.receiveShadow=true; if(q.p.kit) o.userData.kit=q.p.def; else o.userData.out=q.p.uid; o.userData.info='rocket:'+q.p.def; o.userData.outAt=j++; into(q.p.st,!!q.d.drop).add(o); if(sel&&q.p.uid===sel&&glow){ const e=new THREE.Mesh(g.clone(),glow); e.geometry.clearGroups(); e.userData.out=q.p.uid; into(q.p.st).add(e); } }
 }
 /* The parts on the rocket being shown: the player's, or the fins it was always drawn with. Settled inside the stages it has now. */
 const outShown=l=>(state.outside?state.outside.parts:outStock(l)).filter(p=>OUT_PARTS[p.def]&&l.hulls[p.st]).map(p=>Object.assign({},p,{y:outYs(p,l)}));
 const outMade=()=>state.outside?outMat():partMat(hangar&&hangar.outMat); // a choice made before anything is fixed on waits here
 const outTab=()=>!!(hangar&&hangar.mode==='build'&&hangar.tab==='out');
-function outDress(l){ if(!outKit()||(!state.outside&&!outTab())) return l; l.hulls=outHulls(l); const H=hangar&&hangar.outHold; l.outside=outShown(l).filter(p=>!(H&&H.moving&&p.uid===H.p.uid)); return l; }
+function outDress(l){ if(!outKit()||(!state.outside&&!outTab()&&!backKitOf())) return l; l.hulls=outHulls(l); l.kit=backKitParts(backKitOf(),l.hulls,state.outside&&state.outside.parts).map(p=>Object.assign({},p,{y:outYs(p,l)})); if(!state.outside&&!outTab()) return l; const H=hangar&&hangar.outHold; l.outside=outShown(l).filter(p=>!(H&&H.moving&&p.uid===H.p.uid)); return l; }
 let _outMats=null;
-function outOnRig(g,l,P){ const mat=outMade(), k=P.liv.body+P.liv.accent+mat; if(!_outMats||_outMats.k!==k) _outMats={k,m:outMats(P.liv,mat)}; if(!_outMats.glow) _outMats.glow=new THREE.MeshBasicMaterial({color:0x63d2ff,transparent:true,opacity:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); const G=new THREE.Group(); outDraw(()=>G,l.outside,l.hulls,_outMats.m,hangar&&hangar.outSel,_outMats.glow); g.add(G); }
+function outOnRig(g,l,P){ const mat=outMade(), k=P.liv.body+P.liv.accent+mat; if(!_outMats||_outMats.k!==k) _outMats={k,m:outMats(P.liv,mat)}; if(!_outMats.glow) _outMats.glow=new THREE.MeshBasicMaterial({color:0x63d2ff,transparent:true,opacity:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); const G=new THREE.Group(); outDraw(()=>G,(l.outside||[]).concat(l.kit||[]),l.hulls,_outMats.m,hangar&&hangar.outSel,_outMats.glow); g.add(G); }
 
 /* --- editing --- */
 const outList=()=>outShown(hangar.layout);

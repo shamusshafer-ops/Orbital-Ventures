@@ -27,7 +27,7 @@ function createFreshState(difficulty){
     transfer:{eng:'hyper_storable', prop:10.0},
     descent:{eng:'hyper_storable', prop:6.0},
     ascent:{eng:'hyper_storable', prop:2.5},
-    eclss:'open', testLevel:0, engineOut:false,
+    eclss:'open', testLevel:0, engineOut:false, landBy:null, /* OV-E7b: how the first stage comes back: {by, keep} */
     windows:{}, committedWindow:null, selectedBody:'moon', mapZoom:null,
     depot:0, depotUse:0,
     tab:'command', won:false, wonM2:false, wonM3a:false, wonM3aii:false, wonM3b:false, wonM3bii:false, over:false,
@@ -2359,7 +2359,7 @@ function returnOrbitAsset(assetId,requestId){
   const asset=orbitAssetById(assetId); if(!asset) return {ok:false,why:'The orbital spacecraft no longer exists.'};
   if(asset.status!=='free') return {ok:false,why:'The spacecraft must be free before return.'}; if(ownTrip(asset)) return {ok:false,why:'It is away from the Earth. Change its plan on the world map.'};
   const hull=hullById(asset.hullId); if(!hull) return {ok:false,why:'The spacecraft no longer owns a physical hull.'};
-  const disposition=(asset.kind==='capsule'||asset.resources&&asset.resources.back||hull.recoveryFitted)?'recovered':'expended';
+  const disposition=(asset.kind==='capsule'||asset.resources&&asset.resources.back||(hull.cameBack!=null?hull.cameBack:hull.recoveryFitted))?'recovered':'expended';
   const appended=appendOrbitOperationRecord({requestId,kind:'return',phase:'returned',actor:{type:'orbit-asset',id:asset.id},target:{type:'facility',id:`${asset.bodyId}:recovery`},
     services:[],payload:{hullId:hull.id,crewId:asset.crewId,disposition,orbit:plainRecord(asset.orbit)},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
@@ -3666,7 +3666,7 @@ function auditLifecycleState(snapshot){
 function addHullEvent(h,outcome,missionId,transactionId){ if(h){ h.history=Array.isArray(h.history)?h.history:[]; if(transactionId&&h.history.some(e=>e&&e.transactionId===transactionId&&e.outcome===outcome)) return; h.history.push(makeHullHistoryEvent({abs:absDay(),outcome,missionId:missionId||null,transactionId:transactionId||null})); if(h.history.length>24) h.history=h.history.slice(-24); } }
 function makeHull(spec,source,m=curMission(),number,config){ /* `number`: a serial reserved when the rocket was ordered */
   const n=number||(state.hullSeq=(state.hullSeq||0)+1), fam=familyForSpec(spec,m,config);
-  const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:fam?fam.id:null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery),history:[]});
+  const h=makeHullRecord({id:'hull_'+n,serial:hullSerial(n),familyId:fam?fam.id:null,familyName:fam?fam.name:'Untracked vehicle',builtAbs:absDay(),status:'hangar',flights:0,reuseCount:0,recoveryFitted:!!(spec&&spec.recovery&&!(spec.stages&&spec.stages.length<2)),history:[]});
   h.back=spec&&spec.outside?outReturn(spec.outside):null; addHullEvent(h,source||'rollout'); hullList().push(h); return h;
 }
 function assignHullToHangar(rec){
@@ -3684,7 +3684,7 @@ function recoveryDispositionText(hullId,crewed,crewCanEscape){
   if(crewed) return crewCanEscape?'the launch-escape system protects the crew, but this launch vehicle will be expended':'no launch-escape system is fitted; the crew cannot separate safely and the launch vehicle will be lost';
   return 'this launch vehicle has no fitted recovery system and will be expended';
 }
-function settleHullFlight(id,m,outcome,transactionId,disposition){ const h=hullById(id); if(!h) return; const survived=/^(success|partial|scrub)$/.test(outcome||''); const fell=survived&&h.recoveryFitted&&!!(h.back&&h.back.topple), recoverable=survived&&h.recoveryFitted&&!fell; if(recoverable&&h.back) h.spared=round2((h.spared||0)+h.back.care); if(fell) log('bad',`${h.serial} came down and fell over: its landing legs were too few or uneven. The booster is lost.`); h.status=disposition==='docked'&&survived?'docked':(disposition==='orbit'&&survived?'in-orbit':(recoverable?'recovered':(survived?'expended':'lost'))); addHullEvent(h,h.status,m&&m.id,transactionId); }
+function settleHullFlight(id,m,outcome,transactionId,disposition,home){ /* home: what its first stage did, OV-E7b */ const h=hullById(id); if(!h) return; const survived=/^(success|partial|scrub)$/.test(outcome||''); const fell=survived&&h.recoveryFitted&&!!(h.back&&h.back.topple)&&!(home&&home.by==='chute'), gone=survived&&h.recoveryFitted&&!fell&&!!home&&!home.ok, recoverable=survived&&h.recoveryFitted&&!fell&&!gone, wear=home&&home.ok&&home.wear||1; if(recoverable) h.spared=round2((h.spared||0)+1-wear+(h.back?h.back.care*wear:0)); if(survived&&h.recoveryFitted) h.cameBack=recoverable; if(gone) log('bad',`${h.serial}: the first stage did not make it back. ${home.why}${home.tip?' '+home.tip:''}`); if(fell) log('bad',`${h.serial} came down and fell over: its landing legs were too few or uneven. The booster is lost.`); h.status=disposition==='docked'&&survived?'docked':(disposition==='orbit'&&survived?'in-orbit':(recoverable?'recovered':(survived?'expended':'lost'))); addHullEvent(h,h.status,m&&m.id,transactionId); }
 // snapshot the full bench design (incl. boosters/recovery/family/docking fitment) so a queued order builds
 // the design as it was when ordered, even if the bench changes afterward. Also carries
 // testLevel/rehearsal — irrelevant to the original build-ahead-of-time use, but load-bearing
@@ -3694,7 +3694,7 @@ function settleHullFlight(id,m,outcome,transactionId,disposition){ const h=hullB
 function queueSpecSnapshot(m){
   m=m||curMission();
   return JSON.parse(JSON.stringify({stages:state.stages, transfer:state.transfer, descent:state.descent,
-    ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, activeVehicle:state.activeVehicle,
+    ascent:state.ascent, eclss:state.eclss, boosters:state.boosters, recovery:!!state.recovery, landBy:state.recovery?state.landBy||null:null, activeVehicle:state.activeVehicle,
     parts:curParts(), powerSource:state.powerSource, engineOut:!!state.engineOut, livery:curLivery(),
     docking:dockingBuildCapability(m),testLevel:state.testLevel, rehearsal:!!state.rehearsal, cutoff:state.cutoff||null, rider:state.rider||0, lander:state.lander||null, robot:state.robot||null, outside:state.outside||null, capsule:state.capsule||null, craft:craftSpec(m), build:buildKept()}));
 }
@@ -3706,7 +3706,7 @@ function loadOrderSpec(s){
   if(s.ascent) state.ascent=JSON.parse(JSON.stringify(s.ascent));
   if(s.eclss) state.eclss=s.eclss;
   if(s.boosters) state.boosters=JSON.parse(JSON.stringify(s.boosters));
-  if(typeof s.recovery==='boolean') state.recovery=s.recovery;
+  if(typeof s.recovery==='boolean') state.recovery=s.recovery; if('landBy' in s&&(s.recovery||s.landBy)) state.landBy=s.landBy?plainRecord(s.landBy):null;
   if('activeVehicle' in s) state.activeVehicle=s.activeVehicle;
   if(s.parts) state.parts=Object.assign(defaultParts(),plainRecord(s.parts));
   if(s.powerSource) state.powerSource=s.powerSource;
@@ -5313,6 +5313,7 @@ function tankStruct(prop, dia){const s=curSigma();return s/(1-s)*prop*geoStructM
 function stageMasses(st,i){ // i: which stage of the rocket, for what is fixed to its outside (OV-B2)
   const e=ENGINES[st.eng], o=i>=0&&state.outside?outStage(i):null, prop=st.prop+(o?o.prop:0);
   const dry=Math.max(e.mass*st.count, e.mass*st.count + tankStruct(st.prop, stageDia(st))+(o?o.dry:0));
+  const h=i===0?backMasses(st,dry):null; if(h) return Object.assign({dry:dry+h.kit+h.keep,wet:dry+h.kit+prop,eng:e,prop:prop-h.keep,home:h},o&&o.drop?{drop:o.drop}:null); // OV-E7b: what brings it home, and the propellant held back for it
   return Object.assign({dry, wet:dry+prop, eng:e, prop},o&&o.drop?{drop:o.drop}:null); // OV-B2b: tanks that fall away before the stage is spent
 }
 // Parallel strap-on boosters (a "stage 0"): `count` identical liquid units, each with its
@@ -6270,9 +6271,9 @@ function buildCostBreakdown(m){
     if(recoveryRefly(m)){
       const r=refurbCostMult();
       const wear=refurbWear();
-      mult(`Refly refurbishment${wear>0?` (wear ${wear}/${REFLY_WEAR_MAX})`:''} (×${r.toFixed(2)})`, r);
+      mult(`Refly refurbishment${wear>0?` (wear ${wear.toFixed(1)} of ${REFLY_WEAR_MAX})`:''} (×${r.toFixed(2)})`, r);
     }
-    add(`Recovery hardware (legs/fins/reserve)`, RECOVERY_HARDWARE);
+    add(`Bringing the first stage back (${BACK_KITS[backBy()].short.toLowerCase()})`, BACK_KITS[backBy()].price);
   }
   return {rows, total: cost};
 }
@@ -6361,7 +6362,7 @@ function computeVehicle(){
   buildCost*=doctrineMult('build'); // CE3(a): Heavy-Lift doctrine builds cheaper
   if(recoveryActive(m)){ // M5: reusability — recovery hardware every flight; reflown booster on routine missions
     if(recoveryRefly(m)) buildCost*=refurbCostMult(); // refurbish a recovered booster: 45% of new, rising with wear (each refly chips +8%)
-    buildCost+=RECOVERY_HARDWARE; // legs, grid fins, reserved propellant — fitted on every recovery flight
+    buildCost+=BACK_KITS[backBy()].price; // OV-E7b: legs and grid fins, or parachutes and a float
   }
   const processRel=Math.min(diff().relCap,Math.max(diff().relFloor,(curRel()+testBonus+geoRelBonus()+benchRelBonus(m,buildCost)+doctrineRelMod()+fleetHeritageRelBonus()+earlyLessonRel())*enginePenalty*boosterRelPenalty()*(crewed?(state.research.orbital_eva?0.95:0.92):1)*(1-solidInsertionTax(m))+productionRelMod(m)+((state.engineOut&&state.stages[0].count>=3)?0.025:0))); // Phase 3 engine-out: a stage-1 engine failure becomes survivable; #7: QA bonus − bay-overstretch penalty + bench-tested sub-assembly heritage; #16: booster failure-point penalty; BC2 parts + BC3 geometry reliability; CE3(a) doctrine early-reliability delta
   const hardware=hardwareMaturity(m); const reliability=Math.max(diff().relFloor*0.85, Math.min(diff().relCap, processRel*hardware.factor)); /* Phase 3: hardware maturity applies AFTER the company-process cap, so engine choice and engine experience matter all game */
@@ -6381,7 +6382,7 @@ function flightPhysicsSpec(m, vehicle, flown){
   const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
     const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st,i), dia=stageDia(st);
-    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),count:st.count,diameterM:hangarTankSize(st.prop,'small',dia).D,thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
+    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),...(masses.home?{home:masses.home}:null),count:st.count,diameterM:hangarTankSize(st.prop,'small',dia).D,thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
   });
   const bm=boosterMasses(), boosters=bm?{engine:bm.eng.id,count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:hangarBoosterSize(bm.propEach).D,thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
@@ -6465,7 +6466,6 @@ function flightReport(m, vehicle, sim, outcome, dockingCapability){
 // campaign months from TEST_LEVELS.
 const BASE_BUILD_MONTHS=2;
 // M5: reusability & rapid cadence — first-stage recovery economics
-const RECOVERY_HARDWARE=1.2;   // $M of legs/grid-fins/reserve propellant fitted on every recovery flight
 const RECOVERY_REFLY_MULT=0.45;// a reflown (routine-mission) booster costs 45% of building new (1st refly)
 // #7 slice 4 — refurbishment wear: each refly costs more and chips reliability; bounded so old boosters
 // stay flyable but eventually want retirement. Foundry/QA still apply (foundryCostMult discounts
@@ -6475,14 +6475,14 @@ const REFLY_WEAR_COST_PER=0.08;// cost mult rises +0.08/refly (0.45 → 0.85 at 
 const REFLY_WEAR_COST_CAP=0.85;
 const REFLY_WEAR_REL_PER=0.008;// reliability hit per refly (0 → −4% at full wear)
 const REFLY_WEAR_REL_CAP=0.04;
-function recoveryAvailable(){ return !!state.research.propulsive_landing; }
-function recoveryActive(m){ return recoveryAvailable() && !!state.recovery; } // recovery fitted to this design
+function recoveryAvailable(){ return backCan('legs')||backCan('chute'); }
+function recoveryActive(m){ return backFitted(); } // recovery fitted to this design
 /* OV-C4.4: the lower price needs a real recovered rocket. An order holds its own; the bench shows the one the next order would get. */
 function recoveryRefly(m){ const f=orderFit(); return f?!!f.reflown:recoveryActive(m)&&!!refitCandidate(m); }
 // #7 slice 4: wear is the rocket's own: none on its first refit, one more for each flight after that
 function hullWear(h){ return h?Math.min(REFLY_WEAR_MAX,Math.max(0,(h.flights||0)-1-(h.spared||0))):0; } // OV-B2b: parts for the return spare it some
 function refurbWear(){ const f=orderFit(); return f?f.wear||0:hullWear(refitCandidate(curMission())); }
-function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_MULT + REFLY_WEAR_COST_PER*refurbWear()); }
+function refurbCostMult(){ return Math.min(REFLY_WEAR_COST_CAP, RECOVERY_REFLY_MULT + (backBy()==='chute'?.15:0) /* rinsed of salt, and dried */ + REFLY_WEAR_COST_PER*refurbWear()); }
 function refurbRelPenalty(){ return Math.min(REFLY_WEAR_REL_CAP, REFLY_WEAR_REL_PER*refurbWear()); }
 function buildMonths(m){
   const extra=vehicleUnits(m)-1; // stages beyond the first + profile modules + assembly flights
@@ -8116,6 +8116,7 @@ function proceedLaunch(m,v,sim,windowQuality,weatherPenalty,prebuilt,hullId){
              depotUse:state.depotUse||0,assembleOrbit:!!state.assembleOrbit,localFuel:localFuelUsed(sim), /* OV-C7.3 */
              transactionId:tx&&tx.id||null, famId:(activeFamily(m)||{}).id||null, maiden:maidenEligible(m), hullId:hullId||null,
              crewId:crewed?state.assignedAstronaut:null, ab:crewed?astroBonus():{rel:0,payoutMult:1}}; // 1.2b/S1: snapshot crew + bonus at launch; store famId (not the object) so a mid-cruise save round-trips cleanly
+  if(hullRecoveryFitted(hullId)) ctx.stageHome=backOfFlight(m,v,outcome); // OV-E7b: settled as it leaves
   recordLiftoff(m,tx,hullId,ctx);
   (state.flownArchs=state.flownArchs||{})[designArchKey(hardwareConfig(state,m))]=true; // after ctx froze its maiden status
   if(tx){
@@ -8193,7 +8194,7 @@ function buildDepartSpec(m, crewed, transitDays, etaAbs){
     boosters: boosterSpec(),
     transferProp: (rideStage(m)||{prop:0}).prop,
     transferEng: (rideStage(m)||{eng:''}).eng,
-    recovering: recoveryActive(m) && state.stages.length>1,
+    recovering: recoveryActive(m)&&(backRead(m)||{ok:true}).ok,
     hasCapsule: !!(state.research.crew_capsule || crewed),
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
     reqDv: m.reqDv||9400, physics:flightPhysicsSpec(m,null,flownBy(state.launchTxn&&state.launchTxn.outcome)),
@@ -8206,13 +8207,13 @@ function resolvedLaunchDisposition(tx,ctx,outcome){
   const survived=/^(success|partial|scrub)$/.test(outcome&&outcome.kind||'');
   const prior=tx&&tx.resolution||{};
   const recovery=tx&&tx.resolution?!!prior.vehicleRecoveryFitted:hullRecoveryFitted(ctx&&ctx.hullId);
-  const vehicle=survived?(recovery?'recovered':'expended'):'lost';
+  const home=ctx&&ctx.stageHome, hull=ctx&&hullById(ctx.hullId), back=recovery&&(!home||home.ok)&&!(hull&&hull.back&&hull.back.topple&&!(home&&home.by==='chute')), vehicle=survived?(back?'recovered':'expended'):'lost';
   const earlyLiveAbort=prior.command==='live-abort'&&['pad','ascent','staging'].includes(prior.stage);
   const liveAbortWithoutEscape=ctx&&ctx.crewed&&outcome&&outcome.kind==='scrub'&&earlyLiveAbort&&!prior.launchEscapeFitted;
   const crew=ctx&&ctx.crewed?((/^(loss|strand)$/.test(outcome&&outcome.kind||'')||liveAbortWithoutEscape)?'lost':'safe'):'not-applicable';
   const crewRecovery=crew==='safe'?(earlyLiveAbort?'launch-escape':'capsule'):null;
   return Object.assign({},prior, {vehicleDisposition:vehicle,crewDisposition:crew,
-    recoveryMethod:vehicle==='recovered'?'propulsive':crewRecovery});
+    recoveryMethod:vehicle==='recovered'?(home&&home.by==='chute'?'parachute':'propulsive'):crewRecovery});
 }
 function finishLaunchTransaction(tx,success,outcome,pendingCelebration){
   if(state&&state.onboarding&&state.onboarding.seen){ state.onboarding.seen.debrief=true; // #4: runs once the debrief is closed (or at once with animation off)
@@ -8304,6 +8305,7 @@ function finalizeLaunch(ctx, ops){
     // restricted-funding and administrative-arrival tags) when the richer
     // flight context replaces the preparation snapshot at settlement.
     tx.context=mergedLaunchTransactionContext(tx,Object.assign({},ctx,{outcome}));
+    if(ctx.stageHome&&handPhysics(ctx)) ctx.stageHome=backOfFlight(m,v,outcome,handPhysics(ctx))||ctx.stageHome; // flown by hand
     tx.resolution=resolvedLaunchDisposition(tx,ctx,outcome);
   }
   if(ops.log) log(/strand|loss|abort/.test(ops.outcomeOverride||'')?'bad':'note', `${m.name}: ${ops.log}`);
@@ -8431,7 +8433,7 @@ function finalizeLaunch(ctx, ops){
       const rep=Math.min(state.rep, crewed?8:5); state.rep-=rep;
       addSupport(supportDelta('abort'), 'abort'); // a controlled abort dents mood less than a catastrophic loss
       const crewText=crewed?' Crew returned safely.':'';
-      const vehicleText=disposition.vehicleDisposition==='recovered'?' Fitted recovery hardware returned the launch vehicle.':' The launch vehicle was expended.';
+      const vehicleText=disposition.vehicleDisposition==='recovered'?' The first stage came back.':' The launch vehicle was expended.';
       log('note',`${m.name}: ABORTED IN FLIGHT — ${outcome.story}${crewText}${vehicleText} The mission is forfeit, −${rep} rep.`);
     }
   }else if(outcome.kind==='abort'){
@@ -8489,7 +8491,7 @@ function finalizeLaunch(ctx, ops){
   if(crewed && (outcome.kind==='success'&&!m.free||outcome.kind==='partial')) applyCrewDose(m.free?Object.assign({},m,{days:1}):m, ctx.crewId); // surviving crew take a radiation dose
   if(crewed && ctx.crewId && !(m.free&&outcome.kind==='success')) logAstronautFlight(ctx.crewId, m.name, outcome.kind); // E1.4: per-astronaut flight log, survives the person leaving state.staff
   const persistentDisposition=stationSettlement&&stationSettlement.remained?'docked':(orbitSettlement&&orbitSettlement.ok?'orbit':null);
-  settleHullFlight(ctx.hullId, m, outcome.kind,tx&&tx.id,persistentDisposition);
+  settleHullFlight(ctx.hullId, m, outcome.kind,tx&&tx.id,persistentDisposition,ctx.stageHome);
   if(tx&&stationSettlement&&stationSettlement.remained) tx.resolution=Object.assign({},tx.resolution,{vehicleDisposition:'docked',recoveryMethod:null});
   if(tx&&orbitSettlement&&orbitSettlement.ok) tx.resolution=Object.assign({},tx.resolution,{vehicleDisposition:'in-orbit',recoveryMethod:null,orbitAssetId:orbitSettlement.asset.id});
   if(tx) tx.applied.hull=true;
@@ -8553,6 +8555,7 @@ function finalizeLaunch(ctx, ops){
     transferEng: (rideStage(m,launchSpec.transfer?launchSpec:null)||{eng:''}).eng, stays:!!(m.free&&success)||undefined,
     recovering: resolution.vehicleDisposition==='recovered' && snapStages.length>1 && failPhase!=='ascent',
     hasCapsule: resolution.crewCapsuleFitted!=null?resolution.crewCapsuleFitted:!!(state.research.crew_capsule || crewed),
+    stageHome:ctx.stageHome||undefined,
     isCislunar: !!m.profile, isOrbital: (!m.profile && m.reqDv>=9000),
     reqDv: m.reqDv||9400, failT:endedInClimb(outcome)?outcome.failAt!=null?outcome.failAt:outcome.fault?outcome.fault.t:null:null, physics:handPhysics(ctx)||flightPhysicsSpec(m,v,flownBy(outcome)), report:flightReport(m,v,sim,outcome,ctx.docking), orbitOps:ctx.orbitOps||null,
     docking:plainRecord(ctx.docking||null),rendezvous:plainRecord(ctx.docking&&ctx.docking.presentation||[]),
@@ -9128,7 +9131,7 @@ function setTransferEng(v){if(!guardOrdinaryAction('Vehicle redesign')) return f
 function setTransferProp(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.transfer.prop=Math.max(0.1,Math.min(400,parseFloat(v)||0.1));render();}
 function setDepotUse(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.depotUse=Math.max(0,Math.min(state.depot,parseFloat(v)||0));render();}
 function setAssembleOrbit(on){ if(!guardOrdinaryAction('Vehicle redesign')) return false;state.assembleOrbit=!!on; render(); } // #6: orbital-assembly route toggle
-function toggleRecovery(){ if(!guardOrdinaryAction('Vehicle redesign')) return false;if(!recoveryAvailable()) return; state.recovery=!state.recovery; render(); } // M5: fit/remove first-stage recovery
+function toggleRecovery(){ if(!guardOrdinaryAction('Vehicle redesign')) return false;if(!recoveryAvailable()) return; state.recovery=!state.recovery; if(state.recovery&&!(state.landBy&&backCan(state.landBy.by))) state.landBy={by:backBy(),keep:.1}; render(); } // M5: fit/remove first-stage recovery
 function setDescentEng(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.descent.eng=v;render();}
 function setDescentProp(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.descent.prop=Math.max(0.1,Math.min(60,parseFloat(v)||0.1));render();}
 function setAscentEng(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.ascent.eng=v;render();}

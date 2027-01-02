@@ -16,7 +16,7 @@ check('launch transitions the exact hull to in-flight and records its flight', h
 settleHullFlight(hull.id,m,'loss');
 check('failed hull remains in history as lost', hull.status==='lost' && hull.history.slice(-1)[0].outcome==='lost');
 
-state.research.propulsive_landing=true; state.recovery=true;
+state.research.propulsive_landing=true; state.recovery=true; if(state.stages.length<2) state.stages.push({eng:'a4',count:1,prop:4}); // OV-E7b: only a first stage comes back
 const reusableSpec=queueSpecSnapshot(), reusable={id:'ready2',missionId:m.id,missionName:m.name,spec:reusableSpec};
 const r=assignHullToHangar(reusable); markHullLaunched(r.id,m.id); settleHullFlight(r.id,m,'success');
 check('successful recovery leaves the physical hull available', r.status==='recovered' && r.flights===1);

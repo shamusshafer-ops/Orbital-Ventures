@@ -1,7 +1,7 @@
 /* OV-E5: the touchdown on the orbit screen: waves, air bags, balloons, and the capsule as splash.js says it lies. Everything is made with the screen and hidden until then. */
 const MEET_PATCH=420, MEET_GRID=110; // m across, cells: small ones in the middle
 /* How high the middle of the picture stands over the foot of the craft. */
-const meetLow=K=>K.capsule&&K.tall?K.tall*(K.turned?.4:.42):.3;
+const meetLow=K=>K.back?K.backLow+(K.deck&&K.deck.visible?7.5:0):K.capsule&&K.tall?K.tall*(K.turned?.4:.42):.3;
 function meetKit(V,K){
   const g=new THREE.PlaneGeometry(2,2,MEET_GRID,MEET_GRID), u=g.attributes.uv, p=g.attributes.position, far=x=>Math.sign(x)*(.12*Math.abs(x)+.88*Math.abs(x)**2.6)*MEET_PATCH/2; g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(p.count*3).fill(1),3)); for(let i=0;i<p.count;i++) p.setXY(i,far(p.getX(i)),far(p.getY(i))); for(let i=0;i<p.count;i++) u.setXY(i,p.getX(i)/480000+.5,p.getY(i)/480000+.5); const W=K.waves=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x2a6f8f,map:K.sea.material.map,vertexColors:true,roughness:.26,metalness:.1,side:THREE.DoubleSide})); W.frustumCulled=false; W.renderOrder=1.5; W.visible=false; V.near.add(W);
   meetLandKit(V,K); const ball=new THREE.SphereGeometry(1,20,14), mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}); K.balloons=[0,1,2].map(()=>{ const m=new THREE.Mesh(ball,mat(0xd8641f)); m.visible=false; m.userData.info='air:balloons'; V.near.add(m); return m; }); K.bags=[0,1,2,3,4,5].map(()=>{ const m=new THREE.Mesh(ball,mat(0xcfc8b6)); m.visible=false; m.userData.info='air:bags'; V.near.add(m); return m; });

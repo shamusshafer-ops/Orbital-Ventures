@@ -257,7 +257,7 @@ function hangarSync(msg){
   return true;
 }
 function hangarHallId(year){ const p=hangarPlan(year,[]); return [p.index,p.h,...p.fittings.map(f=>f.id)].join(); }
-function hangarRocketKey(now){ return JSON.stringify([now.build.parts.map(p=>[p.uid,p.defId,p.sym,p._engOverride,p._propOverride,p._countOverride,p._diaOverride]),now.build.links,state.outside,outTab(),hangarDress(),curLivery(),state.company]); }
+function hangarRocketKey(now){ return JSON.stringify([now.build.parts.map(p=>[p.uid,p.defId,p.sym,p._engOverride,p._propOverride,p._countOverride,p._diaOverride]),now.build.links,state.outside,backKitOf(),outTab(),hangarDress(),curLivery(),state.company]); }
 function hangarLabels(now){ const m=curMission(); $('hangarTitle').textContent=(curLivery().name||'').trim()||(m?m.name:'Your rocket'); $('hangarWhere').textContent=`${now.plan.name}, ${state.year}`; $('hangarNote').innerHTML=hangarCaptionHTML(now); }
 function hangarFull(on){ // the same hall, moved between the bench page and the whole window
   const h=hangar, v=$('hangarView'); if(!h||h.full===!!on) return; if(h.hold){ if(h.end) h.end(); hangarCancel(); } h.full=!!on; if(on) closeOtherPopouts(null);

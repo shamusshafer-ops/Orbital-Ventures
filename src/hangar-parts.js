@@ -160,5 +160,5 @@ function hangarTailFins(p,t,layout,P){ const e=layout.items.find(x=>x.tail), k=o
 function hangarRocketGroup(layout,P){
   const g=new THREE.Group(); for(const t of layout.items){ const b=cape3dBatch(), p=new THREE.Group(); HANGAR_PART_DRAW[t.kind](b,P,t); b.flush(p); p.position.y=t.y; p.userData.uid=t.uid; if(t.kind==='core'&&t.fairing) hangarCover(p,t,P); if(t.adapter) hangarAdapter(p,t,P);
     if(t.fins&&!layout.outside) hangarTailFins(p,t,layout,P); g.add(p); }
-  if(layout.outside) outOnRig(g,layout,P); return g;
+  if(layout.outside||layout.kit&&layout.kit.length) outOnRig(g,layout,P); return g;
 }

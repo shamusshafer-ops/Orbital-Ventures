@@ -168,5 +168,5 @@ function orbTick(wall){
 function orbBall(){ const cv=$('orbBall'), g=cv&&cv.getContext&&cv.getContext('2d'), O=_orb; if(!g||!g.ellipse) return; if(O.dock) return orbDockGauge(g,cv.width); stateDraw('orbBall',orbState(O).S); }
 function orbFrame(now){
   const V=orbView; if(!V) return; const wall=Math.min(.1,V.last?(now-V.last)/1000:.016); V.last=now; V.n=(V.n||0)+1; if(V.ease&&!modalOpen()){ V.dist+=(V.ease-V.dist)*Math.min(1,wall*1.2); if(Math.abs(V.dist-V.ease)<.05) V.ease=0; } try{ orbTick(wall); }catch(e){ console.warn('orbit',e); closeOrbit(); return; } if(orbView!==V||!_orb) return;
-  orbSound(V,_orb.burn); if(V.gl&&V.ready&&!V.big) orbDraw(V,now); if(V.n%2===0) orbMapDraw(V); if(V.n%2) orbBall(); if(V.n%6===0) orbShow(); V.raf=requestAnimationFrame(orbFrame);
+  orbSound(V,_orb.burn||V.backOn); if(V.gl&&V.ready&&!V.big) orbDraw(V,now); if(V.n%2===0) orbMapDraw(V); if(V.n%2) orbBall(); if(V.n%6===0) orbShow(); V.raf=requestAnimationFrame(orbFrame);
 }

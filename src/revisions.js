@@ -8,7 +8,7 @@ function setRevisionCompare(side,key){ const other=side==='a'?'b':'a'; if(_revPi
 
 /* A recorded configuration as something the bench can hold. Parts the job does not use are left as they are. */
 function specFromConfig(c){
-  const t=x=>x?{eng:x.eng,count:x.count,prop:x.prop,dia:x.dia}:null, s={stages:c.stages.map(t),boosters:t(c.boosters)||Object.assign({},state.boosters,{count:0}),recovery:c.recovery,engineOut:c.engineOut};
+  const t=x=>x?{eng:x.eng,count:x.count,prop:x.prop,dia:x.dia}:null, s={stages:c.stages.map(t),boosters:t(c.boosters)||Object.assign({},state.boosters,{count:0}),recovery:c.recovery,landBy:c.landBy?plainRecord(c.landBy):null,engineOut:c.engineOut};
   for(const k of ['transfer','descent','ascent']) if(c[k]) s[k]=t(c[k]); if(c.eclss) s.eclss=c.eclss; if(c.power) s.powerSource=c.power;
   s.parts=Object.assign({},curParts(),{tank:c.tank,avionics:c.avionics},c.fairing?{fairing:c.fairing}:{}); if(c.fairing){ if(c.size) s.parts.size=plainRecord(c.size); else delete s.parts.size; if(c.release) s.parts.release=c.release; else delete s.parts.release; } return s;
 }

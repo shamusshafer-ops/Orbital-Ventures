@@ -97,7 +97,7 @@ function fleetBack(id,label){ return `<div class="page-actions fleet-back">${id=
 function configText(c){
   const u=t=>`${esc((ENGINES[t.eng]||{}).name||t.eng)} ×${t.count}, ${t.prop.toFixed(1)} t${Math.abs(t.dia-1)>1e-6?`, ×${t.dia.toFixed(2)} wide`:''}`, out=c.stages.map((t,i)=>[`Stage ${i+1}`,u(t)]);
   if(c.boosters) out.push(['Strap-ons',u(c.boosters)]); for(const [k,l] of [['transfer','Transfer stage'],['descent','Descent stage'],['ascent','Ascent stage']]) if(c[k]) out.push([l,u(c[k])]);
-  const part=(k,id)=>esc((PART_TABLES[k][id]||{}).name||id||''); out.push(['Fitted with',[part('tank',c.tank),part('avionics',c.avionics),c.fairing?part('fairing',c.fairing):'',c.recovery?'recovery system':'',c.engineOut?'engine-out control':'',c.crewed?'crew systems':''].filter(Boolean).join(', ')]); return out;
+  const part=(k,id)=>esc((PART_TABLES[k][id]||{}).name||id||''); out.push(['Fitted with',[part('tank',c.tank),part('avionics',c.avionics),c.fairing?part('fairing',c.fairing):'',c.recovery?c.landBy&&c.landBy.by==='chute'?'parachutes on the first stage':'legs on the first stage':'',c.engineOut?'engine-out control':'',c.crewed?'crew systems':''].filter(Boolean).join(', ')]); return out;
 }
 function fleetFactsHTML(rows){ return `<dl class="job-facts">${rows.filter(Boolean).map(([k,v,c])=>`<div><dt>${k}</dt><dd${c?` style="color:var(${c})"`:''}>${v}</dd></div>`).join('')}</dl>`; }
 function flightRowHTML(f,shown){
@@ -142,7 +142,7 @@ function fleetRocketHTML(h){
   const fam=h.familyId&&familyById(h.familyId), b=hullBuild(h), rev=fam&&b?familyRevisions(fam).find(r=>r.n===b.rev):null, config=rev?rev.config:h.config, log=flightLog().filter(f=>f.hull===h.id), early=Math.max(0,(h.flights||0)-log.length);
   const words={rollout:'Built',refurbished:'Refitted',launched:'Launched',recovered:'Recovered',expended:'Used up',lost:'Lost',scrapped:'Scrapped',docked:'Docked','in-orbit':'Left in orbit','legacy rollout':'Built',assigned:'Given a job'}, name=id=>(id&&(log.find(f=>f.missionId===id)||missionById(id))||{}).name||'';
   return `${fleetBack(fam?fam.id:null,fleetProductName(fam&&fam.id))}${pageHeadHTML(h.serial,`${fam?`${fam.name}${b&&b.rev?`, revision ${b.rev}`:''}`:'A one-off rocket'}.`,'--dom-engineering')}
-    <div class="fin-grid"><div class="card">${fleetFactsHTML([['Where',esc(hullPlace(h))],['Condition',hullConditionText(h)],['Recovery system',h.recoveryFitted?'Fitted':'None, it flies once'],...(h.builds||[]).map((x,i)=>[i?`Refitted ${dayToDate(x.day)}`:`Built ${dayToDate(x.day)}`,`${fM(x.cost)}${x.mission?`, for ${esc(x.mission)}`:''}`])])}
+    <div class="fin-grid"><div class="card">${fleetFactsHTML([['Where',esc(hullPlace(h))],['Condition',hullConditionText(h)],['Recovery system',h.recoveryFitted?h.cameBack===false?'Fitted, and lost on the way down':'Fitted':'None, it flies once'],...(h.builds||[]).map((x,i)=>[i?`Refitted ${dayToDate(x.day)}`:`Built ${dayToDate(x.day)}`,`${fM(x.cost)}${x.mission?`, for ${esc(x.mission)}`:''}`])])}
       ${h.status==='hangar'?`<div class="page-actions">${pageButton('Decide whether to fly',`goToHull('${h.id}')`,true)}</div>`:''}<p>${recordLinkHTML('rocket',h.id)}</p></div>
       <div class="card"><h3>As built</h3>${config?fleetFactsHTML(configText(config)):'<p class="muted">Built before these records began.</p>'}</div>
       <div class="card"><h3>Flights</h3>${fleetFlightsHTML(log,early,'rocket')}</div>

@@ -21,7 +21,7 @@ function buildTop(b){
 function vehicleExtras(m,s){
   const o=s||{build:buildKept(),lander:state.lander,robot:state.robot,parts:curParts()}, f=asFlown(m), L=f&&landerFlown(f)&&releaseUsed(f), crew=!!(f&&f.crew>0); let adapter=null;
   if(L&&crew&&releaseKitArt()&&landerKitArt()&&coverKitArt()){ const d=landerOf(f,o.lander||null)||null; adapter={design:d?landerCopy(d):null,z:landerSizes(d,false)}; }
-  return {build:o.build||null,robot:robotRides(m,s),adapter,tower:crew&&towerFitted()};
+  return {build:o.build||null,kit:s?s.recovery&&s.stages&&s.stages.length>1?(s.landBy||{by:'legs'}).by:null:backKitOf(),robot:robotRides(m,s),adapter,tower:crew&&towerFitted()};
 }
 /* --- the drawing --- */
 function vehicleLayout(v){
@@ -52,7 +52,7 @@ function cape3dVehicleMesh(source){
   }
   stages.forEach((s,i)=>{ if(!Number.isFinite(s.baseY)) s.baseY=s.topY=i?stages[i-1].topY:0; delete s.paint; });
   let boosterGroup=null; if(v.boosters){ boosterGroup=new THREE.Group(); boosterGroup.name='cape3d_boosters'; for(const t of layout.items.filter(q=>q.kind==='booster')) for(let j=0;j<t.n;j++){ const b=cape3dBatch(), p=part(); HANGAR_PART_DRAW.booster(b,P,Object.assign({},t,{only:j})); b.flush(p); p.userData.info=rocketInfoKey(t); p.userData.booster=true; p.position.y=t.y*U; { const a=j*Math.PI*2/t.n; p.userData.away=a; p.userData.nozzle={x:Math.cos(a)*t.off,z:Math.sin(a)*t.off,r:t.D/2}; } /* where its flame starts */ boosterGroup.add(p); } g.add(boosterGroup); }
-  if(v.outside&&outKit()) outDraw((st,drop)=>{ const s=stages[Math.min(st,n-1)]; if(!drop) return s.at; if(!s.drops) s.group.add(s.drops=part()); return s.drops; },v.outside.parts.filter(p=>OUT_PARTS[p.def]&&layout.hulls[p.st]).map(p=>Object.assign({},p,{y:outYs(p,layout)})),layout.hulls,outMats(v.livery,v.outside.mat)); /* they leave with their stage */
+  const kit=backKitParts(v.kit,n>1?layout.hulls:null,v.outside&&v.outside.parts); if((v.outside||kit.length)&&outKit()) outDraw((st,drop)=>{ const s=stages[Math.min(st,n-1)]; if(!drop) return s.at; if(!s.drops) s.group.add(s.drops=part()); return s.drops; },(v.outside?v.outside.parts:[]).concat(kit).filter(p=>OUT_PARTS[p.def]&&layout.hulls[p.st]).map(p=>Object.assign({},p,{y:outYs(p,layout)})),layout.hulls,outMats(v.livery,v.outside&&v.outside.mat)); /* they leave with their stage */
   const shape=buildVehicleShape(v); u.vehicleClass=cape3dVehicleDetailProfile(shape,{methane:v.stages.some(s=>s.eng.includes('methalox'))}).kind; if(fair) u.fairing=fair; if(tower) u.tower=tower;
   Object.assign(u,{vehicleVisualKey:cape3dVehicleVisualKey(v),vehicleSpec:v,coreStageCount:n,boosterCount:v.boosters?v.boosters.count:0,boosterSolid:!!(v.boosters&&v.boosters.solid),hotBells:hot,stageGroups:stages,boosterGroup,nozzleY:-.01,totalHeight:stages[stages.length-1].topY,fullHeight:layout.height*U,maxRadius:layout.R*U}); return g;
 }

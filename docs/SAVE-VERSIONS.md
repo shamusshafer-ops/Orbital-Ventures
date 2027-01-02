@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v151 — how the first stage comes back (OV-E7b)
+
+`landBy` {by, keep} on the company, in an order's `spec`, in a saved design and in a hardware `config`; null is what it was. A hull has `cameBack` once its first stage did or did not make it. A flight's `ctx.stageHome` says what its first stage did, and an item of `lastDebrief.fell` may have `home`, its part of the flight record.
+
 ## v150: what a rocket dropped (OV-E7a)
 
 - `lastDebrief.fell` {night, spin, vehicle, list}: where each stage, strap-on, half of the cover and escape tower was let go on the last flight, and what the rocket looked like. What became of it is worked out from that. Missing on older flights.

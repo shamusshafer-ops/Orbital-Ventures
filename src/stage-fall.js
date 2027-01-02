@@ -24,7 +24,7 @@ function fellSizes(v){
 function fellOf(spec){
   const ph=spec&&spec.physics; if(!ph||!ph.stages) return null; const P=cape3dTrajectoryPlan(ph,{isOrbital:!!spec.isOrbital||!!spec.isCislunar,reqDv:spec.reqDv||0}); if(!P||!P.airborne) return null;
   const v=plainRecord(cape3dFlightVehicleSpec(Object.assign({},spec,{physics:null}))), Z=fellSizes(v), list=[], lost=spec.success?null:spec.failT, round=x=>Math.round(x*100)/100;
-  const put=(k,i,n,e,kg,size)=>{ if(size&&kg>0&&!(lost!=null&&e.t>=lost)) list.push({k,i,n,t:round(e.t),alt:round(e.altitudeKm*1000),x:round(e.xKm),vx:round(e.vx),vy:round(e.vy),kg:Math.round(kg),size:plainRecord(size),...(k==='stage'&&i===0&&spec.recovering?{back:true}:null)}); };
+  const put=(k,i,n,e,kg,size)=>{ if(size&&kg>0&&!(lost!=null&&e.t>=lost)) list.push({k,i,n,t:round(e.t),alt:round(e.altitudeKm*1000),x:round(e.xKm),vx:round(e.vx),vy:round(e.vy),kg:Math.round(kg),size:plainRecord(size),...(k==='stage'&&i===0&&ph.stages[0].home?{home:{st:plainRecord(ph.stages[0]),e:{altitudeKm:e.altitudeKm,xKm:e.xKm,vx:e.vx,vy:e.vy,t:e.t},spin:ph.spin||0}}:null)}); };
   for(const e of P.stageEvents||[]){ if(e.kind==='stage') put('stage',e.index,1,e,ph.stages[e.index].dry*1000,Z.stages[e.index]); else if(e.kind==='booster'&&ph.boosters) put('booster',0,ph.boosters.count,e,ph.boosters.dry*1000/ph.boosters.count,Z.booster); }
   const tf=P.lidT; if(tf!=null&&P.lid){ const w=sepWhere(P,tf), e={t:tf,altitudeKm:w.alt/1000,xKm:w.x/1000,vx:w.vx*(1+w.alt/FM_RE),vy:w.vy}; if(P.lid==='tower') put('tower',0,1,e,CAPSULE.les*1000,{D:.9,len:4.6}); else if(Z.cover||ph.fairingMass>0) put('half',0,2,e,Math.max(120,(ph.fairingMass||.3)*500),Z.cover||{D:2.6,len:5}); }
   list.sort((a,b)=>a.t-b.t); return list.length?{night:!!spec.night,spin:round(ph.spin||flightSpinRate(ph)*FM_RE),vehicle:v,list}:null;
@@ -53,7 +53,7 @@ const fellCraft=(R,n,day)=>({id:`fell:${day}:${n}:${R.list[n].kg}:${R.list[n].t}
 /* What becomes of it: {a, s, t0: when it was let go, F: as airFate(), stays: it is in orbit}. */
 const _fellSeen=new WeakMap();
 function fellFate(R,n,day){
-  const had=_fellSeen.get(R)||[]; if(had[n]&&had[n].day===day) return had[n]; const x=R.list[n], a=fellCraft(R,n,day), s=fellAt(R,x,fellWhen(R,day)), k=ocWay(s), stays=!!k&&k.c.peri>FM_RE+80000, out={a,x,s,day,t0:s.t,stays,F:stays?null:airFate(a,s)}; had[n]=out; _fellSeen.set(R,had); return out;
+  const had=_fellSeen.get(R)||[]; if(had[n]&&had[n].day===day) return had[n]; const x=R.list[n], a=fellCraft(R,n,day), s=fellAt(R,x,fellWhen(R,day)), k=ocWay(s), stays=!!k&&k.c.peri>FM_RE+80000, out={a,x,s,day,t0:s.t,stays,F:stays?null:x.home?backFate(a,x,s):airFate(a,s)}; had[n]=out; _fellSeen.set(R,had); return out;
 }
 /* What it says of itself. off: what the air broke. */
 function fellStory(F,x){
@@ -63,14 +63,14 @@ function fellStory(F,x){
 }
 /* One line for each thing that fell. */
 function fellLine(R,n,day){
-  const x=R.list[n], name=fellBig(fellName(x)), from=`let go ${fI(Math.round(x.alt/1000))} km up at ${speedText(Math.hypot(x.vx,x.vy))}`; if(x.back) return `${name}: ${from}; it flew back and landed.`; const f=fellFate(R,n,day); return f.stays?`${name}: ${from}; it stays in orbit.`:`${name}: ${from}; ${f.F.story}.`;
+  const x=R.list[n], name=fellBig(fellName(x)), from=`let go ${fI(Math.round(x.alt/1000))} km up at ${speedText(Math.hypot(x.vx,x.vy))}`; const f=fellFate(R,n,day); return f.stays?`${name}: ${from}; it stays in orbit.`:`${name}: ${from}; ${f.F.story}.`;
 }
 /* In two or three words, for the debrief of the film. */
 function fellRows(spec){
-  try{ const R=fellOf(spec), day=absDay(); return R?R.list.filter(x=>x.k!=='half'&&x.k!=='tower').map(x=>{ const n=R.list.indexOf(x), f=x.back?null:fellFate(R,n,day), b=f&&f.F&&f.F.body.off.find(q=>/^(upper|lower)$/.test(q.id)); return [fellName(x).toUpperCase(),x.back?'flew back':f.stays?'in orbit':b?`broke up ${Math.round(b.alt/1000)} km up`:f.F.E.end==='burnt'?'burned up':`hit at ${Math.round(f.F.E.touch)} m/s`]; }):[]; }catch(e){ return []; }
+  try{ const R=fellOf(spec), day=absDay(); return R?R.list.filter(x=>x.k!=='half'&&x.k!=='tower').map(x=>{ const n=R.list.indexOf(x), f=fellFate(R,n,day), b=f&&f.F&&f.F.body.off.find(q=>/^(upper|lower)$/.test(q.id)); return [fellName(x).toUpperCase(),f.F&&f.F.ok?f.F.home.by==='legs'?'landed':'in the sea, whole':f.stays?'in orbit':b?`broke up ${Math.round(b.alt/1000)} km up`:f.F.E.end==='burnt'?'burned up':`hit at ${Math.round(f.F.E.touch)} m/s`]; }):[]; }catch(e){ return []; }
 }
 /* On the last-flight card. */
 function fellHTML(d){
-  const R=d&&d.fell; if(!R||!R.list||!R.list.length) return ''; try{ return `<details class="fell" ${fellOpen?'open':''} ontoggle="fellOpen=this.open"><summary>What fell: ${R.list.map(fellName).join(', ')}</summary>${R.list.map((x,n)=>{ const f=x.back?null:fellFate(R,n,d.abs); return `<div class="cb-line">${esc(fellLine(R,n,d.abs))}${f&&!f.stays?` <button class="link-btn" type="button" onclick="openFell(${n})">Watch</button>`:''}</div>`; }).join('')}</details>`; }catch(e){ return ''; }
+  const R=d&&d.fell; if(!R||!R.list||!R.list.length) return ''; try{ return `<details class="fell" ${fellOpen?'open':''} ontoggle="fellOpen=this.open"><summary>What fell: ${R.list.map(fellName).join(', ')}</summary>${R.list.map((x,n)=>{ const f=fellFate(R,n,d.abs); return `<div class="cb-line">${esc(fellLine(R,n,d.abs))}${!f.stays?` <button class="link-btn" type="button" onclick="openFell(${n})">Watch</button>`:''}</div>`; }).join('')}</details>`; }catch(e){ return ''; }
 }
 let fellOpen=false;

@@ -35,6 +35,6 @@ function hangarAutoHTML(){ const m=curMission(); if(!m) return ''; if(benchOwnPr
 
 /* ---- saved designs: does each one do the job on the bench? ---- */
 function designFits(spec,m){ // null when there is no job, else {ok, text}
-  if(!m||!spec||!spec.stages) return null; const pick={}; for(const k of ['stages','boosters','transfer','descent','ascent','powerSource','recovery','engineOut','parts']) if(spec[k]!==undefined) pick[k]=spec[k]; pick.outside=spec.outside||null; pick.build=null;
+  if(!m||!spec||!spec.stages) return null; const pick={}; for(const k of ['stages','boosters','transfer','descent','ascent','powerSource','recovery','landBy','engineOut','parts']) if(spec[k]!==undefined) pick[k]=spec[k]; pick.outside=spec.outside||null; pick.build=null;
   try{ return whatIf(pick,()=>{ const v=computeVehicle(), sim=m.profile?simulateMission(m):null, l=benchLimit(m,v,sim), power=m.profile&&!m.tanker?powerViable(m).ok:true, light=v.liftoff<=padMassCap(), ok=!!(l&&l.ok&&v.twr>1&&power&&light); return {ok,text:ok?`Does this job: ${fM(v.buildCost)}, ${Math.round(effectiveReliability(m,v,sim,m.crew>0)*100)}% odds`:!light?'Too heavy for your pad':l&&!l.ok?`Falls short: ${l.title}`:'Not enough power'}; }); }catch(e){ return null; }
 }

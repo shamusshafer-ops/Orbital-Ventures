@@ -219,10 +219,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
 }
 // ---------- 13. recovery + nozzle heat ----------
 {
-  const r0=cape3dRecoveryProfile(0,1500,900), r5=cape3dRecoveryProfile(5,1500,900), r20=cape3dRecoveryProfile(20,1500,900), rEnd=cape3dRecoveryProfile(200,1500,900);
-  check('recovered stage holds attitude, then flips engines-first',r0.flip===0&&r5.flip>0&&r5.flip<Math.PI&&r20.flip===Math.PI);
-  check('boostback burn runs after the flip and kills downrange speed (slight reversal)',r20.burn>0&&rEnd.burn===0&&rEnd.vxNow<0&&rEnd.vxNow>-0.2*1500);
-  check('vertical motion stays ballistic',Math.abs(r20.dy-(900*20-.5*9.80665*400))<1e-6);
+  check('a stage that comes home holds still, then turns engines first',cape3dRecoveryFlip(0)===0&&cape3dRecoveryFlip(6)>0&&cape3dRecoveryFlip(6)<Math.PI&&cape3dRecoveryFlip(20)===Math.PI);
   let h=0; for(let i=0;i<30;i++) h=cape3dNozzleHeatStep(h,1,.05); const hot=h; for(let i=0;i<30;i++) h=cape3dNozzleHeatStep(h,0,.05);
   check('nozzles heat within about a second of burn and cool more slowly',hot>.8&&h>.4&&h<hot);
   check('snapshot carries the sim recovery disposition',flight3dPresentationSnapshot(Object.assign({},spec,{recovering:true}),timing,5000).effects.recovering===true&&flight3dPresentationSnapshot(spec,timing,5000).effects.recovering===false);
@@ -261,7 +258,7 @@ check('fixture has a booster and a core-stage event',!!stageEv&&!!boostEv); cons
 
 // ---------- 15. hygiene ----------
 {
-  const pure=[cape3dReentryProfile,enFly,enFromOrbit,enFromFar,cape3dFlightSunDir,cape3dRecoveryProfile,cape3dNozzleHeatStep,cape3dFlightSkyClock,cape3dShimmerStrength,cape3dFairingJettisonTime,cape3dInsertionBurn,cape3dGroundTrackerFov,cape3dAscentWarpTable,cape3dWarpAscentTime,cape3dStagingThrottle,cape3dIgnitionFlicker,cape3dLaunchShake,cape3dSkyProfile,cape3dTrailSamples,cape3dUpdateSmokeTrail,cape3dApplyShaderPlume];
+  const pure=[cape3dReentryProfile,enFly,enFromOrbit,enFromFar,cape3dFlightSunDir,cape3dRecoveryFlip,cape3dNozzleHeatStep,cape3dFlightSkyClock,cape3dShimmerStrength,cape3dFairingJettisonTime,cape3dInsertionBurn,cape3dGroundTrackerFov,cape3dAscentWarpTable,cape3dWarpAscentTime,cape3dStagingThrottle,cape3dIgnitionFlicker,cape3dLaunchShake,cape3dSkyProfile,cape3dTrailSamples,cape3dUpdateSmokeTrail,cape3dApplyShaderPlume];
   check('cinematic helpers are deterministic (no Math.random)',pure.every(f=>!f.toString().includes('Math.random')));
   // A '//' comment pasted mid-line once silently disabled the Cape cloud update (and a puff hide) in a one-line statement.
   const tickSrc=cape3dTick.toString().split('\n').find(l=>l.includes('clouds.forEach'))||'';
