@@ -138,3 +138,62 @@ propellant and docking graph. Main also requested post-contact settling;
 G7h ideal rigid latch is not validated flexible-contact settling. Deliver
 a separate qualified benchmark rather than equating them. No native save
 writer before owner gate.
+
+## I2 — resolved spacecraft asset snapshot (schema 2)
+
+The native-only I2 manifest and six gzip JSON `.ovvehicle` bundles
+(`native/godot/integration/i2/`) are read-only inspection snapshots, not
+career launch jobs and not schema-1 G4a vehicles. The loader binds source
+commit, save version, asset hashes and each compressed and expanded digest
+to the I1b catalog; unknown/changed data must be regenerated, not silently
+substituted. The exact owner revision is required. The native importer uses
+the current owner draw functions, not a new model or hard-coded part meshes.
+
+- Rocket groups: `vehicleBuild`, `vehicleLayout`, `cape3dVehicleMesh`;
+  scale 3 removed exactly once. Each part has a scoped `hull id + source
+  revision + local part id`, stage ownership, physical-space anchor, mesh
+  material surface indices, and source matrix (column-major). A matrix
+  describes the draw, not a second transform to apply to baked vertices.
+  External geometry already contains the owner rotation and scale; use
+  `attachmentMatrix` and source `extern` for its attachment pivot and mass
+  centre. Preserve the separate browser graph definition and engine design id
+  (e.g. generic engine graph node vs RD-107 actual whole engine).
+- Ship groups: `shipMesh` partitions each canonical `shipPlan` row; owner
+  row ordinals are snapshot-local, not globally durable. Whole-ship and row
+  hierarchies agree. Station `stationMesh` uses module index and
+  `stationPlan` transform: `x=2*(node.x-front.x)`,
+  `y=2*(front.z-node.z)`, `z=2*(node.y-front.y)`. The module's generator
+  is along X; these equations capture the owner orbital pose. Docking
+  datum +Y is stored in mesh coordinates. Raw `shipDock` boxes are retained
+  in owner docking coordinates, not applied as Godot collision shapes.
+- Positions (m) and normal vectors are in a right-handed +Y-up frame.
+  Surface vertices are world-baked relative to their part anchor; Godot
+  triangle winding is reversed from Three.js (taking account of reflected
+  transforms) and normals are inverse-transpose transformed and normalized.
+  Base-color textures/UV, material roughness, metalness, opacity,
+  emissive and double-sided flags are carried. Source material support is
+  deliberately limited to the captured standard-material channels (fail
+  closed on unknown map/vertex features); lighting/rendering is not a
+  pixel-parity promise. Static mesh joint IDs/pivots, where present, are
+  retained separately from XYZ normals, with source matrices. They are
+  metadata only; current import does not animate joints.
+- `flightPhysicsSpec` / `fmVehicleOf` remains the whole-stage engineering
+  authority: kg, N, s, physical diameter, original body, stage propellant
+  and fairing ledgers, owner `fbMass` references at 3 fuel fractions for each
+  stage with/without hood. C# validates all 36 mass/COM/pitch/roll samples.
+  This is the owner's lumped mass model, not a full inertia tensor from
+  geometry. RD-107 2 engines -> 8 visual chambers, RD-0110 1 -> 4; do not
+  multiply the already-resolved thrust by number of mouths. The source
+  visual layout does not establish which chamber belongs to which whole
+  engine for engine-out behavior.
+- `rcsNozzles` positions/exhaust directions are visual references only;
+  no force, resource, flight or collision authority. Orbital snapshots have
+  no resolved mass/inertia because no actual flight record is bound.
+  Do not infer mass from material colors or geometric volume, or execute
+  orbital burns on these assets yet.
+
+I2 intentionally leaves all G0–G7h solvers, previous fixtures, and V4
+career bridge unchanged. The I2 inspector is a static reconstruction; I3
+binds current job/save data on disposable copies, I4 connects actual thermal
+and dynamic part behavior, and I5 binds persistent mass/inertia and docking
+state. This is not a basis to settle a career result yet.

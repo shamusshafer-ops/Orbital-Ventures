@@ -1,0 +1,167 @@
+{
+  "schema": 2,
+  "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+  "sourceSaveVersion": 154,
+  "htmlSha256": "d053a8630c398ea2e4c5b1e9168d2f765a52e9a8801f4b5fd7f4c44234635378",
+  "assetHashes": {
+    "rocket-kit": "99ed3315a5d1ed8265dabb0d6b2c254aabd2799ddcd93f31e81f8b75372811d1",
+    "fairing-kit": "4cbaaef342c48d50c36fabc3914b76f95ef188fc659a218bc52c8cd9d47b4944",
+    "craft-kit": "470b7931f7f1cec1a2f8d9dfa65a3a7384d2b27313c65e012bcc168aad0b1eb3",
+    "ship-kit": "8047a4fd4764c126cfb80bc6c74b4cec20603b89db57280b36c847839fefec95",
+    "station-kit": "d80281b358d8e88b1f36f61fe3488e4550e7a1d741665f5f70e0e6e6342e9968",
+    "outpost-kit": "b6b0439da3b44422dd1da9f7d4b2ee2873be27dcecfe501cc24d01422f32768a",
+    "lander-kit": "d219c75d855dbd8d797834da0c34bb4e5776b5527eaf76ac8bc1380bb2c84aa3"
+  },
+  "cases": [
+    {
+      "id": "basic",
+      "name": "RD-107 / RD-0110 · basic tank",
+      "type": "rocket",
+      "sha256": "c56e3e3c05e06fe906ad0ccd97048b0a736b4c5c7c90e6a2d84dbfdb24d8d8b7",
+      "compressedSha256": "dc6110dd59bd25feef4382d64ba2dd7197e10e704e9d9af1cd9292f5e92c73eb",
+      "bytes": 362731,
+      "partCount": 9,
+      "meshCount": 39,
+      "triangleCount": 23898,
+      "vertexCount": 45798,
+      "textureCount": 2,
+      "baseBounds": {
+        "min": [
+          -1.6423165798187256,
+          0,
+          -1.6423165798187256
+        ],
+        "max": [
+          1.6423165798187256,
+          27.229451245745842,
+          1.6423165798187256
+        ]
+      }
+    },
+    {
+      "id": "advanced",
+      "name": "RD-107 / RD-0110 · Al-Li isogrid",
+      "type": "rocket",
+      "sha256": "b906619b658b0c17830e2af85c299d04ad570ae5d2a9ad88057b18c554844d8f",
+      "compressedSha256": "98a3c8a5f4b473538bb323cf8907e5b00adf113424e6be5866767619bba8c0f8",
+      "bytes": 421282,
+      "partCount": 9,
+      "meshCount": 39,
+      "triangleCount": 23898,
+      "vertexCount": 45798,
+      "textureCount": 2,
+      "baseBounds": {
+        "min": [
+          -1.6423165798187256,
+          0,
+          -1.6423165798187256
+        ],
+        "max": [
+          1.6423165798187256,
+          27.229451245745842,
+          1.6423165798187256
+        ]
+      }
+    },
+    {
+      "id": "exterior",
+      "name": "RD-107 / RD-0110 · exterior equipment",
+      "type": "rocket",
+      "sha256": "aed88540689eba0b417afc6dfd3aaf395f55f7fe32bed317a87f24dfdcd52508",
+      "compressedSha256": "230e103feeda8f897086ece4d39dd9ed11aa78c3d245b7231ab7be22cd0f9f2b",
+      "bytes": 449416,
+      "partCount": 13,
+      "meshCount": 52,
+      "triangleCount": 26442,
+      "vertexCount": 48024,
+      "textureCount": 2,
+      "baseBounds": {
+        "min": [
+          -1.6423165798187256,
+          0,
+          -1.987269639968872
+        ],
+        "max": [
+          3.8085873126983643,
+          27.229451245745842,
+          1.987269639968872
+        ]
+      }
+    },
+    {
+      "id": "capsule",
+      "name": "Crew capsule · 3 seats / carbon shield",
+      "type": "orbital",
+      "sha256": "4f06c7ac259fb9777425ca672181cb52e6db9addd8147aca51ecf69592e10415",
+      "compressedSha256": "7e659717c78ceb23b1356e380b0dd9d410cfb5d65041ad05021c347968fd3c8c",
+      "bytes": 373661,
+      "partCount": 12,
+      "meshCount": 49,
+      "triangleCount": 33688,
+      "vertexCount": 36761,
+      "textureCount": 0,
+      "baseBounds": {
+        "min": [
+          -2.3454599994421006,
+          -4.46471676516912,
+          -3.348149554186466
+        ],
+        "max": [
+          1.9500000476837158,
+          4.598384295307613,
+          1.9500000476837158
+        ]
+      }
+    },
+    {
+      "id": "pod",
+      "name": "Transfer pod · storable propulsion / solar wings",
+      "type": "orbital",
+      "sha256": "fc81e459d37a033a54b329a6980a67833db5d53e32b6b58dd12e67d143e2b5ea",
+      "compressedSha256": "122dce4bc20a6a6c7325452787fdd94a2a2d052bbd50ac4a89afb75fd1c439da",
+      "bytes": 209825,
+      "partCount": 9,
+      "meshCount": 39,
+      "triangleCount": 21420,
+      "vertexCount": 23049,
+      "textureCount": 0,
+      "baseBounds": {
+        "min": [
+          -4.368000090122223,
+          -3.827895994875446,
+          -1.1557928323745728
+        ],
+        "max": [
+          4.368000090122223,
+          3.9200968586079017,
+          1.1557928323745728
+        ]
+      }
+    },
+    {
+      "id": "station",
+      "name": "LEO station · four-module assembly",
+      "type": "orbital",
+      "sha256": "020c8f9b440e81325163555db144462bb70aa598a9bc5b768310fabfd5bb3bea",
+      "compressedSha256": "c86e0c1195f1cb00fa34d5fbf30589dd87c3aec40204a92a4605fb7a7727eea8",
+      "bytes": 2375524,
+      "partCount": 7,
+      "meshCount": 197,
+      "triangleCount": 207966,
+      "vertexCount": 272988,
+      "textureCount": 0,
+      "baseBounds": {
+        "min": [
+          -13.356923134143535,
+          -11.422857044764925,
+          -8.436410313630715
+        ],
+        "max": [
+          14.975166663030784,
+          13.22800000280142,
+          1.268499996364117
+        ]
+      }
+    }
+  ]
+}

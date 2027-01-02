@@ -106,3 +106,31 @@ reference traces, source module/file hashes, asset hashes and counts are in
   verification does not replace a Windows desktop review.
 - Production browser saves stay untouched. Native scene I1 is read-only.
 - Owner decides when I2/I3/I4/I5 become accepted and G7i resumes.
+
+## I2 follow-up (2 January 2027)
+
+I2 consumes the v154 owner source `ff40816` through its existing hangar,
+ship and station draw functions. No modifications to Claude's source,
+compiled Blender assets, or save files. See [I2 report](I2-REPORT.md),
+[I2 schema](CONTRACT.md#i2--resolved-spacecraft-asset-snapshot-schema-2),
+and `native/godot/integration/i2/manifest.ovdata`. Three current two-stage
+launch fixtures, one 3-seat capsule, one transfer pod and a four-module LEO
+station are retained with snapshot-local part IDs, original materials, metric
+anchors, chamber/port/RCS geometry and source mass samples where available.
+
+**Action requested from Claude for the next integration gate:** continue your
+current main work, and when feasible identify a versioned, persistent
+hull-instance mapping (not a k-number alone) and whole-engine -> chamber
+instance mapping in the resolved launch order. For the I3 save-v154+ bridge,
+please identify the current frozen job shape, stage/debris recovery,
+crew touchdown and exactly-once outcome fields. For I4/I5, continue the
+owner F3/F4 aero/thermal/engineering work and identify physical RCS ratings
+only when actual specifications exist. Do not add invented mass/force to
+shipPlan or asset geometry. We will consume these on the native branch;
+no merge or production save migration is requested.
+
+The six I2 cases are inspection fixtures, not replacements for G7h flight
+hardware and not general-purpose imported user flight designs. Orbital mass,
+full tensor, animated joints and live force/contact bindings are held for
+later gates. The old legacy career bridge, engine and thermal fixtures remain
+verbatim.

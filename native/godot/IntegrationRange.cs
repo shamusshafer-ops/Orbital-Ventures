@@ -57,6 +57,7 @@ public partial class IntegrationRange:Control
         var root=new VBoxContainer();root.AddThemeConstantOverride("separation",12);margin.AddChild(root);
         var title=new HBoxContainer();root.AddChild(title);title.AddChild(L("ORBITAL VENTURES  /  INTEGRATION LAB",24,Ink));title.AddChild(new Control{SizeFlagsHorizontal=SizeFlags.ExpandFill});title.AddChild(L(catalog.HasExtensions?"I1b · SHARED ENGINEERING":"I1 · SHARED ENGINEERING",16,Cyan));
         var back=new Button{Text="Back to launch"};back.Pressed+=()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn");title.AddChild(back);
+        var assets=new Button{Text="I2 · Current spacecraft / Blender assets"};assets.Pressed+=()=>GetTree().ChangeSceneToFile("res://I2Range.tscn");title.AddChild(assets);
         root.AddChild(L($"Claude main · save v{catalog.SaveVersion} · {catalog.Commit[..12]}  |  verified snapshot / SHA-256",17,Cyan));
         root.AddChild(L(catalog.Summary(),16,Muted,true));
         root.AddChild(L($"Thermal reference: {results.Sum(x=>x.Steps):N0} owner steps · {results.Sum(x=>x.Events)} matched removals · all three scenarios pass",16,Ink,true));
