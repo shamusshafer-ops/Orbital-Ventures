@@ -6,6 +6,7 @@ using Godot;
 public partial class G7RendezvousRange : Control
 {
     internal static G7Maneuver? Pending;
+    internal static G7Target? PendingTarget;
     static readonly Color Ink=new("edf4f7"),Cyan=new("74e3d8"),Muted=new("a9bcc8"),Gold=new("ffcc80");
     G7Maneuver flight=null!;
     G7Target target=null!;
@@ -14,7 +15,7 @@ public partial class G7RendezvousRange : Control
     Label clock=null!,relative=null!,ledger=null!,info=null!,prediction=null!,order=null!;
     OptionButton targets=null!,warp=null!;
     SpinBox horizon=null!;
-    Button transfer=null!,match=null!,execute=null!,arrive=null!,cancel=null!,coast60=null!,coast600=null!,back=null!,pause=null!,show=null!;
+    Button transfer=null!,match=null!,execute=null!,arrive=null!,cancel=null!,coast60=null!,coast600=null!,back=null!,pause=null!,show=null!,dock=null!;
     string status="Choose a target and preview an intercept.";
     bool ready,paused=true;
     double factor=20,accumulator,refresh;
@@ -23,9 +24,9 @@ public partial class G7RendezvousRange : Control
         try{
             if(Pending is not {} incoming){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7OrbitRange.tscn");return;}
             flight=incoming;Pending=null;VehiclePackage.Check(!flight.Busy,"G7f handoff requires coast");
-            target=G7Target.Create(flight,1);
+            target=PendingTarget??G7Target.Create(flight,1);PendingTarget=null;
             BuildUI();ready=true;Refresh();
-            if(OS.GetCmdlineUserArgs().Contains("--g7f-ui-check"))Callable.From(VerifyUI).CallDeferred();
+            if(OS.GetCmdlineUserArgs().Any(x=>x=="--g7f-ui-check"||x=="--g7g-ui-check"))Callable.From(VerifyUI).CallDeferred();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }
     PanelContainer Panel(){
@@ -53,10 +54,11 @@ public partial class G7RendezvousRange : Control
         map=new G7RendezvousMap{MouseFilter=MouseFilterEnum.Ignore,ClipContents=true};root.AddChild(map);map.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);map.OffsetLeft=313;map.OffsetRight=-347;map.OffsetTop=66;map.OffsetBottom=-84;
         var right=Panel();root.AddChild(right);right.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);right.OffsetTop=66;right.OffsetBottom=-84;right.OffsetLeft=-339;right.OffsetRight=-8;
         var rc=ScrollPanel(right);rc.AddChild(L("RENDEZVOUS PLANNER",16,Cyan));
-        targets=O("Co-orbital satellite","Inclined satellite");targets.Select(1);rc.AddChild(targets);targets.ItemSelected+=i=>SelectTarget((int)i);
+        targets=O("Co-orbital satellite","Inclined satellite");targets.Select(target.Name.StartsWith("Co-orbital",StringComparison.OrdinalIgnoreCase)?0:1);rc.AddChild(targets);targets.ItemSelected+=i=>SelectTarget((int)i);
         var row=new HBoxContainer();rc.AddChild(row);row.AddChild(L("Intercept horizon (s)",14,Muted));horizon=new SpinBox{MinValue=600,MaxValue=3600,Step=60,Value=1800,SizeFlagsHorizontal=SizeFlags.ExpandFill};row.AddChild(horizon);horizon.ValueChanged+=_=>{if(ready&&!flight.Busy){Clear("Horizon changed · preview again");Refresh();}};
         transfer=B("Preview intercept · 2 km trailing",()=>Preview(G7RendezvousMode.Intercept));rc.AddChild(transfer);
         match=B("Preview velocity match",()=>Preview(G7RendezvousMode.MatchVelocity));rc.AddChild(match);
+        dock=B("Open close-approach lab",OpenDocking);rc.AddChild(dock);
         var action=new HBoxContainer();rc.AddChild(action);execute=B("Execute burn",Execute);execute.SizeFlagsHorizontal=SizeFlags.ExpandFill;action.AddChild(execute);cancel=B("Cancel / abort",Cancel);action.AddChild(cancel);
         arrive=B("Coast to waypoint",Arrive);rc.AddChild(arrive);
         var coast=new HBoxContainer();rc.AddChild(coast);coast60=B("Coast +60 s",()=>Coast(60));coast600=B("Coast +600 s",()=>Coast(600));coast60.SizeFlagsHorizontal=coast600.SizeFlagsHorizontal=SizeFlags.ExpandFill;coast.AddChild(coast60);coast.AddChild(coast600);
@@ -90,6 +92,10 @@ public partial class G7RendezvousRange : Control
         if(scan.LowerBound<G7Target.KeepOut){status="Coast blocked · predicted keep-out crossing";Refresh();return;}
         Clear($"Guarded coast complete · nearest sample {scan.ClosestSample:0} m");flight.CoastFor(dt);paused=true;Refresh();
     }
+    void OpenDocking(){
+        if(!G7Docking.CanEnter(flight,target))return;
+        Clear("Close approach handoff");G7DockRange.Pending=(flight,target);GetTree().ChangeSceneToFile("res://G7DockRange.tscn");
+    }
     void Back(){
         if(flight.Busy)return;
         flight.FixedAim=null;flight.Direction=G7BurnDirection.Prograde;
@@ -117,6 +123,7 @@ public partial class G7RendezvousRange : Control
         ledger.Text=$"Pe         {(c.Peri-AscentAir.Radius)/1000,8:0.00} km\nAp         {(c.Apo-AscentAir.Radius)/1000,8:0.00} km\nFuel       {flight.State.Fuel,8:0.00} kg\nMain used  {flight.MainUsed,8:0.00} kg\nRCS used   {flight.RcsUsed,8:0.00} kg\nThrust     {flight.LastThrust/1000,8:0.0} kN\nNose error {flight.NoseError,8:0.00}°\nLedger Δ   {Math.Abs(flight.FuelError):0.000000} kg";
         bool busy=flight.Busy;info.Text=status;
         targets.Disabled=busy;horizon.Editable=!busy;transfer.Disabled=busy||r.Range<G7Target.KeepOut;
+        dock.Disabled=!G7Docking.CanEnter(flight,target);
         match.Disabled=busy||r.Range<G7Target.KeepOut||r.Range>10000||r.RtnV.Len<.1||r.RangeRate<-60;
         execute.Disabled=plan==null||!plan.Approved||!plan.Current;arrive.Disabled=plan==null||!plan.CutoffMatches||plan.Arrived;
         cancel.Disabled=plan==null&&!busy;coast60.Disabled=coast600.Disabled=back.Disabled=busy;pause.Disabled=!busy;pause.Text=paused?"Resume [Space]":"Pause [Space]";show.Text=map.ShowForecast?"Hide forecast":"Show forecast";
@@ -148,6 +155,7 @@ public partial class G7RendezvousRange : Control
             execute.EmitSignal(Button.SignalName.Pressed);
             while(flight.Busy)flight.Step(.01);paused=true;OnCutoff();Refresh();
             VehiclePackage.Check(plan!.ArrivalMatches&&target.Relative(flight.State,flight.Time).RtnV.Len<=G7RendezvousPlan.MatchTolerance&&!back.Disabled,"G7f match and return");
+            if(OS.GetCmdlineUserArgs().Contains("--g7g-ui-check")){VehiclePackage.Check(!dock.Disabled,"G7g entry enabled after match");G7DockRange.EntryCheck=(flight.State,flight.Time,target);dock.EmitSignal(Button.SignalName.Pressed);return;}
             var last=flight.State;var time=flight.Time;G7ManeuverRange.G7fReturnCheck=(flight,last,time);Back();
         }catch(Exception ex){GD.PushError(ex.ToString());GetTree().Quit(1);}
     }

@@ -30,6 +30,7 @@ public partial class G7ManeuverRange : Node3D
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         try{
             var args=OS.GetCmdlineUserArgs();
+            if(args.Contains("--g7g-check")){G7DockingChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g7f-check")){G7RendezvousChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g7e-check")){G7PlannerChecks.Run();GetTree().Quit();return;}
             if(args.Contains("--g7d-check")){G7ManeuverChecks.Run();GetTree().Quit();return;}
@@ -38,7 +39,7 @@ public partial class G7ManeuverRange : Node3D
             BuildWorld();BuildUI();ready=true;Paint();Refresh();
             if(args.Contains("--g7d-ui-check"))Callable.From(VerifyUI).CallDeferred();
             if(args.Contains("--g7e-ui-check"))Callable.From(VerifyPlannerUI).CallDeferred();
-            if(args.Contains("--g7f-ui-check")){
+            if(args.Contains("--g7f-ui-check")||args.Contains("--g7g-ui-check")){
                 if(G7fReturnCheck is {} returned){
                     VehiclePackage.Check(flight==returned.Flight&&flight.State==returned.State&&flight.Time==returned.Time&&!flight.Busy&&!start.Disabled,"G7f return full state and manual controls");
                     G7fReturnCheck=null;

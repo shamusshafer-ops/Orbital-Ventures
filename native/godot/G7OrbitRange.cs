@@ -41,7 +41,7 @@ public partial class G7OrbitRange : Node3D
         try{
             if(OS.GetCmdlineUserArgs().Contains("--g7c-check")){G7OrbitChecks.Run();GetTree().Quit();return;}
             BuildWorld();BuildUI();Reset();ready=true;
-            if(OS.GetCmdlineUserArgs().Contains("--g7d-ui-check")||OS.GetCmdlineUserArgs().Contains("--g7e-ui-check")||OS.GetCmdlineUserArgs().Contains("--g7f-ui-check")){
+            if(OS.GetCmdlineUserArgs().Contains("--g7d-ui-check")||OS.GetCmdlineUserArgs().Contains("--g7e-ui-check")||OS.GetCmdlineUserArgs().Contains("--g7f-ui-check")||OS.GetCmdlineUserArgs().Contains("--g7g-ui-check")){
                 VehiclePackage.Check(maneuverBtn.Disabled,"G7d no preorbit access");
                 orbit.ToggleEngine();while(!orbit.Ended&&!orbit.Success)orbit.Step(.01);
                 VehiclePackage.Check(orbit.Success,"G7d actual orbit acquired");
