@@ -1,5 +1,7 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7b physics increment:** [3D staging, fairing and debris lab](G7B.md). G7a and G6d remain available.
+
 **G7a physics-only increment:** [3D first-stage flight lab](G7A.md), alongside the unchanged [G6d career bridge](G6D.md).
 
 **1 January 2027 · G5b owner-verified; G6d unified multi-hull weather/propulsion fault bridge implemented; owner desktop/browser review required.** This is the first experiment in the [flight study](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/e96548eedc51c6cdc1d581bc7b11bd7e313aa55a/docs/godot-migration/ROADMAP.md). See [G6d unified career bridge](G6D.md), [G6c weather and propulsion fault](G6C.md), [G6b two-hull bridge](G6B.md), [G6a single-hull bridge](G6.md), [G5b rendezvous and docking](G5B.md), [G5a orbital flight and checklist](G5.md), [G4b powered ascent and checklist](G4B.md), [G4a rocket lab and checklist](G4A.md), [G3 flight range](G3.md) and [G2 playback](G2.md). Stop here for owner review prior to further development.

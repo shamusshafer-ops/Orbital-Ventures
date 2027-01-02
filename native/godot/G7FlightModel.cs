@@ -47,36 +47,47 @@ internal sealed class G7Assembly
     readonly (int stage,double dry,double fuel,D3 at)[] external;
     readonly (double y0,double H,double r,double foot,double eng)[] hull;
     readonly double ly,ll,noseR;
-    internal readonly (D3 at,double slope,double cross)[] Aero;
+    readonly (D3 at,double slope,double cross)[] hoodAero,bareAero;
+    internal (D3 at,double slope,double cross)[] Aero=>Hood?hoodAero:bareAero;
     internal readonly D3[] Nozzles;
     internal readonly double Area,Hold;
+    internal readonly int Stage;
+    internal bool Hood=true;
     internal static D3 V(Godot.Vector3 v)=>new(v.X,v.Y,v.Z);
     static D3 JsonV(JsonElement v)=>new(v[0].GetDouble(),v[1].GetDouble(),v[2].GetDouble());
-    internal G7Assembly(VehiclePackage p){
-        this.p=p;var b=p.Body;
+    internal G7Assembly(VehiclePackage p,int stage=0){
+        this.p=p;Stage=stage;var b=p.Body;
         double N(JsonElement e,string k)=>VehiclePackage.N(e,k);
         var l=b.GetProperty("load");ly=N(l,"y");ll=N(l,"len");noseR=N(b,"noseD")/2;
         hull=b.GetProperty("hulls").EnumerateArray().Select(h=>(N(h,"y0"),N(h,"H"),N(h,"D")/2,N(h,"foot"),N(h,"eng"))).ToArray();
         // Stage totals already INCLUDE side equipment. Move these masses out of
         // the core cylinders before adding their exact exported attachment centres.
         external=p.Root.GetProperty("extern").EnumerateArray().Select(e=>(VehiclePackage.I(e,"stage"),N(e,"dry"),N(e,"fuel"),JsonV(e.GetProperty("massCenter")))).ToArray();
-        Nozzles=p.Stages[0].Nozzles.Select(n=>V(n.At)).ToArray();
+        Nozzles=p.Stages[stage].Nozzles.Select(n=>V(n.At)).ToArray();
         var fs=p.Fm.GetProperty("stages").EnumerateArray().ToArray();
-        double a=fs.Max(s=>N(s,"area")),side=fs.Sum(s=>N(s,"side"));Area=Math.Max(.7*a,a*N(p.Fm,"dragK")+side);
+        double a=stage==0?fs.Max(s=>N(s,"area")):N(fs[1],"area"),side=stage==0?fs.Sum(s=>N(s,"side")):N(fs[1],"side");Area=Math.Max(.7*a,a*N(p.Fm,"dragK")+side);
         Hold=N(b,"hold");double A(double r)=>Math.PI*r*r;
-        double top=N(b,"top"),foot=hull[0].foot;
+        double top=N(b,"top"),foot=hull[stage].foot;
         var list=new List<(D3,double,double)>{(new(0,top-N(b,"noseLen")*.55,0),2*A(noseR),0)};
         double old=noseR;
-        for(int k=1;k>=0;k--){var h=hull[k];if(Math.Abs(h.r-old)>.005)list.Add((new(0,h.y0+h.H,0),2*(A(h.r)-A(old)),0));old=h.r;}
+        for(int k=1;k>=stage;k--){var h=hull[k];if(Math.Abs(h.r-old)>.005)list.Add((new(0,h.y0+h.H,0),2*(A(h.r)-A(old)),0));old=h.r;}
         double dy=(top-foot)/8;
         for(int j=0;j<8;j++){double y=foot+dy*(j+.5),r=y<hull[0].y0+hull[0].H?hull[0].r:y<hull[1].y0+hull[1].H?hull[1].r:noseR;list.Add((new(0,y,0),0,1.5*r*dy));}
         // Lumped attachment crossflow area at physical locations, proportional to
         // external exported side area (not CFD; per-component projected area unavailable).
         var s0=external.Where(e=>e.stage==0).ToArray();
-        if(s0.Length>0){double share=N(fs[0],"side")/s0.Length;foreach(var x in s0)list.Add((x.at,0,share));}
+        if(stage==0&&s0.Length>0){double share=N(fs[0],"side")/s0.Length;foreach(var x in s0)list.Add((x.at,0,share));}
         var s1=external.Where(e=>e.stage==1).ToArray();
         if(s1.Length>0){double share=N(fs[1],"side")/s1.Length;foreach(var x in s1)list.Add((x.at,0,share));}
-        Aero=list.ToArray();
+        hoodAero=list.ToArray();bareAero=hoodAero;
+        if(stage==1){
+            double exposedTop=p.Parts.Where(x=>x.Stage==1&&x.Half<0).Max(x=>(double)(x.Anchor.Y+x.Mesh.GetAabb().End.Y));
+            double step=(exposedTop-foot)/8;
+            var bare=new List<(D3,double,double)>{(new(0,exposedTop,0),2*A(hull[1].r),0)};
+            for(int j=0;j<8;j++)bare.Add((new(0,foot+step*(j+.5),0),0,1.5*hull[1].r*step));
+            if(s1.Length>0){double share=N(fs[1],"side")/s1.Length;foreach(var x in s1)bare.Add((x.at,0,share));}
+            bareAero=bare.ToArray();
+        }
     }
     internal G7Mass Mass(double left){
         double m=0;D3 moment=default;G7Tensor i0=default;
@@ -84,8 +95,8 @@ internal sealed class G7Assembly
             if(kg<=0)return;double tr=kg*(len*len/12+r*r/4);
             m+=kg;moment+=at*kg;i0+=new G7Tensor(tr,kg*r*r/2,tr,0,0,0)+G7Tensor.Shift(kg,at);
         }
-        for(int k=0;k<2;k++){
-            var h=hull[k];var s=p.Stages[k];double f=k==0?Math.Clamp(left/s.Prop,0,1):1;
+        for(int k=Stage;k<2;k++){
+            var h=hull[k];var s=p.Stages[k];double f=k==Stage?Math.Clamp(left/s.Prop,0,1):1;
             var ex=external.Where(e=>e.stage==k).ToArray();
             double dry=s.Dry-ex.Sum(e=>e.dry),prop=s.Prop-ex.Sum(e=>e.fuel),eng=Math.Min(dry*.7,h.eng);
             Put(eng,new(0,(h.foot+h.y0)/2,0),h.y0-h.foot,h.r*.5);
@@ -96,7 +107,7 @@ internal sealed class G7Assembly
             Put(prop*f/2,new(0,h.y0+h.H*(.5+f/4),0),h.H*f/2,h.r);
             foreach(var x in ex)Put(x.dry+x.fuel*f,x.at,0,0);
         }
-        Put(p.Payload+p.Hood,new(0,ly,0),ll,noseR);
+        Put(p.Payload+(Hood?p.Hood:0),new(0,ly,0),ll,noseR);
         var com=moment/m;return new(m,com,i0+G7Tensor.Shift(-m,com));
     }
 }
@@ -109,6 +120,7 @@ internal sealed class G7FlightModel
     internal static readonly D3 Up=new(0,1,0),East=new(1,0,0),South=new(0,0,1);
     internal readonly VehiclePackage Vehicle;
     internal readonly G7Assembly Assembly;
+    internal int Stage=>Assembly.Stage;
     internal readonly D3 Spin;
     readonly bool reference;
     readonly Func<double,(double along,double across)> wind;
@@ -119,12 +131,12 @@ internal sealed class G7FlightModel
     internal int Failed=-1;
     internal string Status="On pad · ready";
     internal D3[] Deflections;
-    internal G7FlightModel(VehiclePackage p,Func<double,(double,double)>? weather=null,bool fixedEarth=false,bool reference=false){
-        Vehicle=p;Assembly=new(p);Deflections=new D3[Assembly.Nozzles.Length];
+    internal G7FlightModel(VehiclePackage p,Func<double,(double,double)>? weather=null,bool fixedEarth=false,bool reference=false,int stage=0,G7State? initial=null,double initialTime=0){
+        Vehicle=p;Assembly=new(p,stage);Deflections=new D3[Assembly.Nozzles.Length];
         this.reference=reference;wind=weather??(_=>(0,0));Spin=fixedEarth?default:new D3(0,Math.Sin(28.5*Deg),-Math.Cos(28.5*Deg))*AscentAir.Spin;
-        var m=Assembly.Mass(p.Stages[0].Prop);
+        var m=Assembly.Mass(p.Stages[stage].Prop);
         D3 pos=Up*AscentAir.Radius+m.Com;
-        State=new(pos,Spin.Cross(pos),G7Q.Identity,Spin,p.Stages[0].Prop);T=Evaluate(State).telemetry;
+        State=initial??new(pos,Spin.Cross(pos),G7Q.Identity,Spin,p.Stages[stage].Prop);Time=initialTime;Lifted=initial.HasValue;T=Evaluate(State).telemetry;
     }
     internal void ToggleEngine(){if(!Ended){EngineOn=!EngineOn;Status=EngineOn?"Engines firing":"Engine cutoff · coast";}}
     internal void CutNozzle(int i){if(i>=0&&i<Assembly.Nozzles.Length){Failed=i;Status="Engine "+(i+1)+" failed · thrust imbalance";}}
@@ -143,7 +155,7 @@ internal sealed class G7FlightModel
             gram+=G7Tensor.Outer(arm.Cross(East))+G7Tensor.Outer(arm.Cross(South));
         }
         D3 lambda=per>0?gram.Solve((wanted-baseTorque)/per):default;
-        D3 f=default,t=default;double max=0,limit=Math.Tan(Vehicle.Stages[0].Swing);
+        D3 f=default,t=default;double max=0,limit=Math.Tan(Vehicle.Stages[Stage].Swing);
         for(int k=0;k<n.Length;k++){
             if(k==failed||per<=0){if(output!=null)output[k]=default;continue;}
             var r=n[k]-m.Com;
@@ -172,7 +184,7 @@ internal sealed class G7FlightModel
                 force+=q.Rotate(f);torque+=arm.Cross(f);
             }
         }
-        var stage=Vehicle.Stages[0];double level=stage.MinThrottle is float min?Math.Clamp(Throttle,min,1):1;
+        var stage=Vehicle.Stages[Stage];double level=stage.MinThrottle is float min?Math.Clamp(Throttle,min,1):1;
         var (full,flow)=EngineOn&&s.Fuel>0?AscentAir.Engine(stage,air.P,level):(0d,0d);
         int alive=Assembly.Nozzles.Length-(Failed>=0?1:0);double per=full/Assembly.Nozzles.Length;flow*=alive/(double)Assembly.Nozzles.Length;
         // Attitude command: hold a relative pitch/crossrange tilt and roll, or
@@ -225,12 +237,12 @@ internal sealed class G7FlightModel
                 State=Advance(State,k,h) with {Fuel=Math.Max(0,State.Fuel-k.Flow*h)};
             }
             Time+=h;remain-=h;T=Evaluate(State,true).telemetry;MaxQ=Math.Max(MaxQ,T.Q);PeakAlt=Math.Max(PeakAlt,T.Alt);MaxLoad=Math.Max(MaxLoad,T.Load);
-            var datum=State.P-State.Q.Rotate(T.Com);
+            var datum=State.P-State.Q.Rotate(T.Com-Up*Vehicle.Stages[Stage].Base);
             if(!double.IsFinite(State.P.Len+State.W.Len+State.Q.Norm)){Ended=true;Status="Numerical limit";}
-            else if(EngineOn&&State.Fuel<1e-5){State=State with {Fuel=0};Ended=true;Status="First-stage burnout · study complete";}
+            else if(EngineOn&&State.Fuel<1e-5){State=State with {Fuel=0};Ended=true;Status=Stage==0?"First-stage burnout · study complete":"Upper-stage burnout · study complete";}
             else if(!reference&&Lifted&&T.Load>Assembly.Hold){Ended=true;Status="Hull load envelope exceeded";}
             else if(Lifted&&datum.Len<AscentAir.Radius-1&&T.Vertical<0){Ended=true;Status="Ground impact";}
-            else if(Time>=240){Ended=true;Status="240 s study limit";}
+            else if(Time>=(Stage==0?240:800)){Ended=true;Status=Stage==0?"240 s study limit":"800 s study limit";}
             if(Ended){EngineOn=false;T=Evaluate(State,true).telemetry;}
             if(h<1e-10)break;
         }
