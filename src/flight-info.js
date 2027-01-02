@@ -24,7 +24,7 @@ function flightInfo(snapshot){
   if(phase==='pad'||phase==='ascent'||phase==='suborbital'){
     let q=null; try{ q=cape3dLaunchProfile(snapshot); }catch(e){} I.state=phase==='pad'?'COUNTDOWN':phase==='suborbital'?'SUBORBITAL ARC':'ASCENT';
     if(fx.crewEscaped) I.state='LAUNCH ESCAPE — CREW CLEAR'; else if(fx.ascentFailure) I.state='VEHICLE LOSS';
-    else if(phase==='ascent'&&q&&q.coast) I.state='IN ORBIT · LAP '+q.coast.lap; else if(phase==='ascent'&&q&&q.trajectory){ I.state=q.plume<=.02?'MECO · STAGE COAST':q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'; const w=(q.trajectory.waits||[]).find(w=>q.t>=w.a&&q.t<w.b); if(w){ I.state='COASTING UP'; I.note='ENGINE LIGHTS IN · '+flightTimeText(Math.ceil(w.b-q.t)); } } // powered or coasting is said, not implied
+    else if(phase==='ascent'&&q&&q.coast) I.state='IN ORBIT · REV '+q.coast.lap; else if(phase==='ascent'&&q&&q.trajectory){ I.state=q.plume<=.02?'MECO · STAGE COAST':q.relight>.05?'UPPER STAGE IGNITION':'POWERED ASCENT'; const w=(q.trajectory.waits||[]).find(w=>q.t>=w.a&&q.t<w.b); if(w){ I.state='COAST TO APOAPSIS'; I.note='IGNITION IN · '+flightTimeText(Math.ceil(w.b-q.t)); } } // powered or coasting is said, not implied
     if(!q) return I; if(phase!=='pad'&&q.trajectory&&q.t!=null) I.clock='T+ '+flightTimeText(q.t); if(q.coast) I.bar=null; const km=q.altitudeKm||0;
     cell('ALTITUDE',infoKm(Math.max(0,km))); cell(q.coast?'ORBITAL SPEED':'SPEED',speedText(q.coast?q.coast.orbitMps:phase==='pad'?0:q.speedMps||0)); path(phase==='pad'||q.failed?null:flightPathNow(snapshot,q)); cell('DOWNRANGE',infoKm(Math.max(0,q.downrangeKm||0))); air(km);
   } else if(phase==='orbit'){
@@ -33,14 +33,14 @@ function flightInfo(snapshot){
   } else if(phase==='transfer') I.state=deep?'SPACECRAFT LOST':'CISLUNAR TRANSFER';
   else if(phase==='reentry'){
     let r=null; try{ r=cape3dReentryProfile(snapshot); }catch(e){} I.state='ATMOSPHERIC ENTRY'; if(!r) return I;
-    I.state=r.lost?'CAPSULE LOST':r.wreck?'HIT THE WATER TOO HARD':r.splash?'SPLASHDOWN':r.mains>0?'MAIN CHUTES':r.drogue>0?'DROGUE DEPLOY':r.blackout?'PEAK HEATING · COMMS BLACKOUT':r.altitudeKm>95?'ENTRY INTERFACE':'ATMOSPHERIC ENTRY'; if(r.silent) I.note='NO REPLY FROM THE CREW';
-    cell('ALTITUDE',infoKm(Math.max(0,r.altitudeKm))); cell('SPEED',speedText(r.speedMps||0)); if(!r.splash&&!r.lost){ cell('G LOAD',r.g.toFixed(1)+' g'); if(!(r.drogue>0)) cell('SHIELD',fI(Math.round(r.shieldC/10)*10)+' °C'); } if(r.toGoKm>=1) cell('TO LANDING',infoKm(r.toGoKm)); cell('TIME IN THE AIR',flightTimeText(r.t)); air(r.altitudeKm);
+    I.state=r.lost?'CAPSULE LOST':r.wreck?'HARD SPLASHDOWN':r.splash?'SPLASHDOWN':r.mains>0?'MAIN CHUTES':r.drogue>0?'DROGUE DEPLOY':r.blackout?'PEAK HEATING · COMMS BLACKOUT':r.altitudeKm>95?'ENTRY INTERFACE':'ATMOSPHERIC ENTRY'; if(r.silent) I.note='NO REPLY FROM THE CREW';
+    cell('ALTITUDE',infoKm(Math.max(0,r.altitudeKm))); cell('SPEED',speedText(r.speedMps||0)); if(!r.splash&&!r.lost){ cell('G LOAD',r.g.toFixed(1)+' g'); if(!(r.drogue>0)) cell('HEAT SHIELD',fI(Math.round(r.shieldC/10)*10)+' °C'); } if(r.toGoKm>=1) cell('TO LANDING',infoKm(r.toGoKm)); cell('TIME SINCE ENTRY',flightTimeText(r.t)); air(r.altitudeKm);
   } else return null;
   return I;
 }
 /* The rocket and its job: the same for the whole flight. */
 function flightInfoMore(snapshot){
-  const r=snapshot.report||{}, L=[]; if(r.payload!=null) L.push(['PAYLOAD',r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg']); if(r.liftoff) L.push(['LIFTOFF MASS',r.liftoff.toFixed(1)+' t']); if(r.totalDv) L.push(['ΔV',Math.round(r.totalDv).toLocaleString()+' m/s']); if(r.twr) L.push(['THRUST TO WEIGHT',r.twr.toFixed(2)]); if(r.stages) L.push(['STAGES',r.stages]); if(r.days) L.push(['DURATION',r.days+' d']); if(r.planKm||r.distanceKm) L.push(['PLANNED DISTANCE',(r.planKm||r.distanceKm).toLocaleString()+' km']); L.push(['FLIGHT',(snapshot.crewed?'crewed':'no crew')+', '+(snapshot.effects&&snapshot.effects.night?'night':'day')]); return L;
+  const r=snapshot.report||{}, L=[]; if(r.payload!=null) L.push(['PAYLOAD',r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg']); if(r.liftoff) L.push(['LIFTOFF MASS',r.liftoff.toFixed(1)+' t']); if(r.totalDv) L.push(['ΔV',Math.round(r.totalDv).toLocaleString()+' m/s']); if(r.twr) L.push(['THRUST-TO-WEIGHT',r.twr.toFixed(2)]); if(r.stages) L.push(['STAGES',r.stages]); if(r.days) L.push(['DURATION',r.days+' d']); if(r.planKm||r.distanceKm) L.push(['PLANNED DISTANCE',(r.planKm||r.distanceKm).toLocaleString()+' km']); L.push(['FLIGHT',(snapshot.crewed?'crewed':'no crew')+', '+(snapshot.effects&&snapshot.effects.night?'night':'day')]); return L;
 }
 function updateFlight3DReadout(snapshot){
   const host=$('flight3dReadout'); if(!host||!snapshot) return false; const I=flightInfo(snapshot); if(!I) return clearFlight3DReadout();

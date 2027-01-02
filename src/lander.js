@@ -29,12 +29,12 @@ const LANDER_PARTS={
   leg_wide: {of:'frame',group:'Legs',name:'Wide-stance landing leg',mass:.11,cost:.3,on:['base'],w:1.7,h:1.5,out:1.5,reach:3.0,holds:5,research:'composite_isogrid_structures',about:'Reaches 1 m farther out, for slopes. Holds 5 t.'},
   leg_long: {of:'frame',group:'Legs',name:'Long-stroke landing leg',mass:.09,cost:.45,on:['base'],w:1.7,h:1.5,out:1,reach:2.05,holds:5,cushion:1.3,research:'precision_edl',about:'Holds 5 t and takes a touchdown 30% faster.'},
   leg_light:{of:'frame',group:'Legs',name:'Composite landing leg',mass:.03,cost:.25,on:['base'],w:1.7,h:1.5,out:.7,reach:1.1,holds:3.5,research:'advanced_composite_structures',about:'Half the weight. Holds 3.5 t, on a narrower stance.'},
-  rcs_quad: {group:'Thrusters',name:'RCS thruster quad',mass:.045,cost:.12,on:['base','cabin'],w:.8,h:.7,out:.72,jet:1,about:'Turns the lander. The farther out from the middle, the better.'},
-  rcs_pod:  {group:'Thrusters',name:'Flush RCS pod',mass:.02,cost:.06,on:['base','cabin'],w:.45,h:.55,out:.13,jet:.45,about:'Small and flush. Under half the push of a block.'},
-  rcs_hot:  {group:'Thrusters',name:'High-thrust RCS quad',mass:.06,cost:.4,on:['base','cabin'],w:.95,h:.95,out:.78,jet:1.7,research:'chamber_pressure',about:'70% more push than a block, for a heavy lander.'},
-  tank_side:{of:'frame',group:'Fuel',name:'Spherical propellant tank',hull:.5,mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more fuel, to hover for longer.'},
-  tank_long:{of:'frame',group:'Fuel',name:'Slim propellant tank',hull:.5,mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more fuel in a narrow space.'},
-  tank_big: {of:'frame',group:'Fuel',name:'Large propellant tank',hull:1.2,mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more fuel. Fit them in pairs, or it pulls to one side.'},
+  rcs_quad: {group:'RCS',name:'RCS thruster quad',mass:.045,cost:.12,on:['base','cabin'],w:.8,h:.7,out:.72,jet:1,about:'Turns the lander. The farther out from the middle, the better.'},
+  rcs_pod:  {group:'RCS',name:'Flush RCS pod',mass:.02,cost:.06,on:['base','cabin'],w:.45,h:.55,out:.13,jet:.45,about:'Small and flush. Under half the push of a block.'},
+  rcs_hot:  {group:'RCS',name:'High-thrust RCS quad',mass:.06,cost:.4,on:['base','cabin'],w:.95,h:.95,out:.78,jet:1.7,research:'chamber_pressure',about:'70% more push than a block, for a heavy lander.'},
+  tank_side:{of:'frame',group:'Propellant',name:'Spherical propellant tank',hull:.5,mass:.06,fuel:.6,cost:.1,on:['base','cabin'],w:1.05,h:1.05,out:.52,about:'0.6 t more propellant, to hover for longer.'},
+  tank_long:{of:'frame',group:'Propellant',name:'Slim propellant tank',hull:.5,mass:.07,fuel:.8,cost:.14,on:['base'],w:.72,h:1.45,out:.38,about:'0.8 t more propellant in a narrow space.'},
+  tank_big: {of:'frame',group:'Propellant',name:'Large propellant tank',hull:1.2,mass:.11,fuel:1.6,cost:.35,on:['base'],w:1.35,h:1.5,out:.7,research:'alloy_tanks',about:'1.6 t more propellant. Fit them in pairs, or it pulls to one side.'},
   battery:  {group:'Power',name:'Silver-zinc battery',mass:.12,cost:.05,on:['base','cabin'],w:.68,h:.5,out:.16,power:36,about:'Stores 36 kWh.'},
   battery_li:{group:'Power',name:'Lithium-ion battery',mass:.07,cost:.4,on:['base','cabin'],w:.5,h:.4,out:.11,power:50,research:'flight_automation',about:'Stores 50 kWh. Smaller and lighter.'},
   fuel_cell:{group:'Power',name:'Hydrogen-oxygen fuel cell',mass:.16,cost:.3,on:['base'],w:.9,h:1,out:.2,power:75,research:'eclss_partial',about:'Stores 75 kWh as hydrogen and oxygen.'},
@@ -125,7 +125,8 @@ const landerSum=(design,k)=>design.parts.reduce((n,p)=>n+((landerPart(design,p.d
 /* The structure under the parts, base and cabin walls: [t, $M]. Its material is the design's too. */
 const LANDER_SHELL={crew:[1,.7],robot:[.2,.25]};
 const landerShell=(design,k)=>{ const M=PART_MATERIALS[partMat(design.mat)], [t,c]=LANDER_SHELL[landerRobot(design)?'robot':'crew']; return k==='dry'?t*(M.mass-1):k==='cost'?c*(partPrice(design.mat)-1):0; };
-const landerKit=(design,k)=>landerSum(design,k==='dry'?'mass':k)+landerShell(design,k)+(k==='fuel'?0:LANDER_BASES[design.base][k]+LANDER_CABINS[design.cabin][k]);
+const landerRcs=(design,k)=>{ const t=landerRobot(design)?1.5:8; return k==='dry'?rcsOver(design.gas,RCS_LANDER,t)/1000:k==='cost'?rcsPrice(design.gas):0; }; // OV-F3
+const landerKit=(design,k)=>landerRcs(design,k)+landerSum(design,k==='dry'?'mass':k)+landerShell(design,k)+(k==='fuel'?0:LANDER_BASES[design.base][k]+LANDER_CABINS[design.cabin][k]);
 function landerExtra(m,design){ const L=landerOf(m,design), S=landerStockOf(L); return L?{dry:landerKit(L,'dry')-landerKit(S,'dry'),fuel:landerSum(L,'fuel'),cost:landerKit(L,'cost')-landerKit(S,'cost')}:{dry:0,fuel:0,cost:0}; }
 
 /* --- what the design does --- */
@@ -166,7 +167,7 @@ function landerTouch(b,place,zone,v,h,tilt){
   if(lean>b.tip){ grade='crash'; why=b.feet.length<3?'it had too few legs to stand on':'it tipped over on the slope'; }
   else if(v>b.hard||h>3||tilt>18){ grade='crash'; why=v>b.hard&&v<=6?'the legs gave way under the weight':''; }
   else if(v<=b.soft&&h<=1.5&&tilt<=8) grade='soft'; else { grade='hard'; why=v>b.soft&&v<=3?'the legs buckled under the weight':''; }
-  if(grade==='soft'&&b.bell){ grade='hard'; why='the engine bell struck the ground'; } if(grade==='soft'&&zone==='rocks'&&!b.camera) grade='hard';
+  if(grade==='soft'&&b.bell){ grade='hard'; why='the engine nozzle struck the ground'; } if(grade==='soft'&&zone==='rocks'&&!b.camera) grade='hard';
   const dark=place==='pole'&&!b.lamp; return {grade,why,work:b.ladder?round2(b.work*(dark?.85:1)):0,flag:grade!=='crash'&&b.ladder?b.flag:0,own:[!b.ladder?b.robot?'It had nothing to dig with, so no sample came home.':'There was no ladder, so nobody set foot on the Moon.':'',b.real<b.stay-.05?`${LANDER_SUPPLIES[b.first]} ran out after ${landDays(b.real)}, so ${b.robot?'the work stopped':'they left'} early.`:'',!b.dish?'With no dish, no pictures came home.':'',dark?'With no lamp, work in the polar dark was slow.':''].filter(Boolean)};
 }
 /* Failure odds: few thrusters leave nothing in hand, a second power source does, and an open deck is no shelter. */
@@ -195,7 +196,7 @@ function landerFuel(design){
 function landerWarnings(design,env){
   const b=env.build, out=[], add=(bad,text)=>out.push({bad,text}), n=b.feet.length, f=x=>x.toFixed(1), side=(v,p,q)=>v>0?p:q;
   if(n<3) add(true,`${n?`Only ${n} leg${n>1?'s':''}`:'No legs'}. It needs three to stand.`); else if(b.edge<=0) add(true,'The weight is outside the feet. It will fall over.'); else if(b.tip<14) add(true,`It tips over at ${Math.round(b.tip)}° in all. Even the plains slope 3 to 5°.`); else if(b.tip<21) add(false,`It tips over at ${Math.round(b.tip)}° in all. The bonus spots slope 8 to 10° before any lean or drift of yours.`);
-  if(n>2&&b.crooked>1) add(b.crooked>4,`The feet are not level: it stands ${Math.round(b.crooked)}° crooked.`); if(n&&b.soft<2.75) add(b.soft<1.7,`The legs are weak for its weight: they hold ${f(b.holds)} t and it weighs ${f(b.mass)} t. Touch down below ${f(b.soft)} m/s, not 3.0.`); if(n&&b.bell) add(true,'The engine bell hangs too low and will strike the ground. Fix the legs lower down.');
+  if(n>2&&b.crooked>1) add(b.crooked>4,`The feet are not level: it stands ${Math.round(b.crooked)}° crooked.`); if(n&&b.soft<2.75) add(b.soft<1.7,`The legs are weak for its weight: they hold ${f(b.holds)} t and it weighs ${f(b.mass)} t. Touch down below ${f(b.soft)} m/s, not 3.0.`); if(n&&b.bell) add(true,'The engine nozzle hangs too low and will strike the ground. Fix the legs lower down.');
   const bias=Math.hypot(...b.bias); if(bias>.3) add(bias>3,`Lopsided: the weight is ${Math.round(Math.hypot(...b.off)*100)} cm off centre, towards the ${Math.abs(b.off[0])>Math.abs(b.off[1])?side(b.off[0],'front','back'):side(b.off[1],'right','left')}. It drifts whenever the engine burns.`);
   const slow=Math.min(...b.turn); if(slow<(b.robot?8:11)) add(slow<(b.robot?4:6),`It turns only ${Math.round(slow)}° a second ${b.turn[0]<b.turn[1]?'forward and back':'side to side'}. The stock lander does ${b.robot?Math.round(Math.min(...landerFacts(ROBOT_STOCK,b.mass).turn)):20}.`); if(b.jets<4) add(false,'Fewer than four thruster blocks. One failure costs more: propulsion trouble is 30% more likely.');
   if(b.blind) add(true,'No landing radar. Height readings are 12 m out, for you and the autopilot.'); if(!b.ladder) add(true,b.robot?'No arm or drill. It has nothing to bring home, and the flight is only a partial success.':'No ladder. Nobody walks on the Moon, and the flight is only a partial success.');

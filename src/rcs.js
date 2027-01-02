@@ -3,6 +3,7 @@
    rcsNozzles() says where the thrusters of a craft are and which way each one blows, from the same plan that draws the craft. rcsSet() picks those that give the push and the turn that are asked for. rcsTurning() works out that turn from the picture itself: a craft fires as it starts to turn and again as it stops, not in between.
    Without air a jet is not a flame. The gas runs straight out from the nozzle and thins with the square of the distance; what is seen along one line of sight falls with the distance at which that line passes the nozzle. RCS_FRAG is that sum, so nothing has to be marched through. Metres, in the frame of the craft's mesh. Nothing in the simulation depends on it. */
 const RCS_GAS={ // the gas: [its light near the nozzle, further out], how much light of its own, how much it throws back of the Sun's, how wide it opens, how far it is seen in radii of the nozzle
+  mono:{hot:0xfff6ea,far:0xe4ecf6,glow:.35,sun:1.0,wide:.50,len:50}, green:{hot:0xffe9d2,far:0xe6eef4,glow:.6,sun:1.1,wide:.50,len:50},
   hyper:{hot:0xffe2c4,far:0xc9dcf2,glow:1.1,sun:1.2,wide:.52,len:52}, cold:{hot:0xffffff,far:0xe6f0fa,glow:.1,sun:1.25,wide:.58,len:64}, steam:{hot:0xffffff,far:0xf4f8fb,glow:.06,sun:1.15,wide:.55,len:56}};
 const RCS_MOST=40, RCS_PULSE=.07, RCS_FULL=.1, RCS_SPIN=14; // jets of one craft; s the shortest push lasts; m/s² that keeps a jet open all the time; degrees a second, each second, that do the same
 const RCS_PACKS={jet_1:[-.355,.24,-.10,.74,.06],jet_2:[-.355,.30,-.13,.73,.10],jet_3:[-.225,.216,-.05,.60,.10]}; // where the corners of a jet pack are: behind, to each side, low and high, and how far out its nozzles reach (suit_kit.py)
@@ -11,7 +12,7 @@ const _rcsSets=new Map();
 function rcsQuad(out,r,y,a,k,far,wide){ const c=Math.cos(a), s=Math.sin(a), u=[c,0,s], w=[-s,0,c]; for(const d of [[0,1,0],[0,-1,0],w,ocTimes(w,-1)]){ const n=ocUnit(ocMix(d,u,.18)); out.push({p:ocMix(ocMix(ocTimes(u,r),[0,y,0],1),n,far*k),n,r:wide*k}); } }
 /* The jets of a craft: {list:[{p, n: the way it blows, r: of its mouth}], gas}. */
 function rcsNozzles(kind,S){
-  const key=kind+JSON.stringify(S||0), had=_rcsSets.get(key); if(had) return had; const out=[]; let gas='hyper';
+  const key=kind+JSON.stringify(S||0), had=_rcsSets.get(key); if(had) return had; const out=[]; let gas=S&&typeof S==='object'&&kind!=='ring'&&(S.rcs||S.gas)?rcsFuel(S.rcs||S.gas).gas:'hyper';
   if(kind==='suit'){ gas='cold'; if(S==='line') out.push({p:[.45,.30,.2],n:[-1,0,0],r:.012},{p:[.45,.30,.2],n:[1,0,0],r:.012}); else { const [x,z,lo,hi,d]=RCS_PACKS[S]||RCS_PACKS.jet_2; for(const y of [lo,hi]) for(const s of [-1,1]) for(const n of [[-1,0,0],...(S==='jet_1'?[]:[[1,0,0]]),[0,y===lo?-1:1,0],[0,0,s]]) out.push({p:ocMix([x,y,z*s],n,d),n,r:.014}); } }
   else if(kind==='lander'){ const D=S||LANDER_STOCK, B_=landerFacts(D), low=B_.feet&&B_.feet.length?B_.low:0 /* as moonLanderMesh has it */; for(const q of landerSpread(D)) if(q.d.jet){ const a=Math.atan2(q.z,q.x), r=Math.hypot(q.x,q.z), big=q.p.def==='rcs_hot', y=q.y-low; if(q.d.out>.4) rcsQuad(out,r,y,a,big?1.35:1,.29,.082); else for(const s of [1,-1]){ const n=ocUnit([.25*Math.cos(a),s,.25*Math.sin(a)]); out.push({p:ocMix([r*Math.cos(a),y+s*.1,r*Math.sin(a)],n,.29),n,r:.082}); } } }
   else if(kind==='eagle') for(const [x,y,z,a,b,c] of LAND_PUFFS) out.push({p:[x,y,z],n:ocUnit([a*.2,b,c*.2]),r:.082});

@@ -20,7 +20,7 @@ function airBody(a){
   const S=a.vehicleSnapshot&&a.vehicleSnapshot.launchSpec, hull=hullById(a.hullId);
   if(a.resources.back) return backBody(a); if(a.kind==='capsule'||hull&&hull.recoveryFitted){
     const seats=clampA(airSeats(a),1,4), m={id:'air_'+a.id,crew:seats,days:(a.resources.spent||0)+3}, d=S&&S.capsule||capsuleStock(m), own=!!(S&&S.capsule), kg=capStockKg(seats)+(own?capsuleExtra(m,d)*1000:0), cap=enCapsule(kg,seats,false);
-    capShape(cap,d,capStockKg(seats),capBears(a.resources.spent||0)); cap.rest=homeRest(a,seats); return {cap,home:true,design:d,seats,kg};
+    capShape(cap,rcsStale(d,a.resources.spent||0),capStockKg(seats),capBears(a.resources.spent||0)); cap.rest=homeRest(a,seats); return {cap,home:true,design:d,seats,kg};
   }
   return airBare(a);
 }

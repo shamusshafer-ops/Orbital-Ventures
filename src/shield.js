@@ -11,8 +11,8 @@ const SHIELDS={
   fold:{name:'Inflatable heat shield',eats:7e6,soak:2.5,flux:5e5,frame:2,wide:2.2,price:.008,needs:'inflatable_shields',about:'Packed small, and blown up in space to more than twice as wide. Slows down higher up, where it is cooler. Not for the speeds of a way home from far.'}};
 /* kg: for each m² of cloth and its lines; holds: Pa at which it tears. */
 const CANOPIES={
-  nylon:{name:'Nylon parachutes',kg:.16,holds:3800,price:.0004,about:'Need small parachutes before them, or they tear.'},
-  strong:{name:'Kevlar-ribbed parachutes',kg:.21,holds:7000,price:.0014,needs:'parachute_recovery',about:'Hold at twice the push, so they can open without small ones before them.'}};
+  nylon:{name:'Nylon parachutes',kg:.16,holds:3800,price:.0004,about:'Need drogue parachutes before them, or they tear.'},
+  strong:{name:'Kevlar-ribbed parachutes',kg:.21,holds:7000,price:.0014,needs:'parachute_recovery',about:'Hold at twice the dynamic pressure, so they can open without drogues.'}};
 const SHIELD_SPARE=1.35, SHIELD_LOWER=2, SHIELD_KEEP=.4, CANOPY_CD=.8, SOFT_MOST=8; // thickness to spare when it is fitted for you; how much wider than the craft a stiff shield may be: it must go under the nose cover; the share of `soak` that a lander needs, with nobody against the wall; drag of cloth; m/s that landing motors take off at most
 const partOpen=q=>!q.needs||!!state.research[q.needs], shieldOf=k=>SHIELDS[k]||SHIELDS.ablator, canopyOf=k=>CANOPIES[k]||CANOPIES.nylon, softOpen=()=>!!state.research.landing_motors;
 /* Kilo on each m² that so much heat asks for. */
@@ -24,13 +24,13 @@ const shieldShut=list=>{ const L=Object.values(list).filter(q=>!partOpen(q)); re
 /* --- the capsule --- */
 /* A capsule design as enFly() wants it. d: {shield, chute, brake, lift} and, when chosen, kind, cloth, drogue (false: none), soft. */
 function capShape(cap,d,kg,bears){
-  const q=shieldOf(d.kind), W=enWide(kg); return Object.assign(cap,{area:W.area*q.wide*q.wide,width:W.width*q.wide,nose:W.nose*q.wide},d.lift?{lift:cap.lift||EN_LIFT[2],feel:cap.feel||EN_FEEL[2]}:{lift:0,feel:0},{mains:Math.max(1,d.chute*CANOPY_CD),shield:d.shield,eats:q.eats,soak:q.soak,flux:q.flux,holds:canopyOf(d.cloth).holds,bold:d.drogue===false,soft:d.soft||0,bears});
+  const q=shieldOf(d.kind), W=enWide(kg); return Object.assign(cap,{area:W.area*q.wide*q.wide,width:W.width*q.wide,nose:W.nose*q.wide},d.lift&&!d.stale?{lift:cap.lift||EN_LIFT[2],feel:cap.feel||EN_FEEL[2]}:{lift:0,feel:0},{mains:Math.max(1,d.chute*CANOPY_CD),shield:d.shield,eats:q.eats,soak:q.soak,flux:q.flux,holds:canopyOf(d.cloth).holds,bold:d.drogue===false,soft:d.soft||0,bears});
 }
 /* The thickness and the cloth this design needs for this job. */
 function capFit(m,d){
   if((!d.kind||d.kind==='ablator')&&(!d.cloth||d.cloth==='nylon')&&d.drogue!==false&&!d.soft&&!d.bags&&d.right!==false) return capsuleStock(m); const kg=capStockKg(m.crew), v=8.5; d=Object.assign({},d,{shield:60}); for(let i=0;i<3;i++){ const r=capsuleRead(m,d); d.shield=clampA(Math.ceil((r&&r.need||CAP_SOAK)*SHIELD_SPARE),CAP_KNOBS.shield.min,CAP_KNOBS.shield.max); } d.chute=Math.ceil(2*kg*FM_G0/(1.225*v*v)/CANOPY_CD/5)*5; if(d.drogue===false){ const x=capsuleRead(m,d); if(x&&x.E.tornAt>=0) d.drogue=true; } return d;
 }
-const capPrice=(d,seats)=>{ const w=capWeighs(d,seats), q=shieldOf(d.kind); return w.shield*q.price+(q.wide>1?.35:0)+w.chute*canopyOf(d.cloth).price*5+(d.soft>0?.25:0)+(d.bags?.06:0); };
+const capPrice=(d,seats)=>{ const w=capWeighs(d,seats), q=shieldOf(d.kind); return w.shield*q.price+(q.wide>1?.35:0)+w.chute*canopyOf(d.cloth).price*5+(d.soft>0?.25:0)+(d.bags?.06:0)+rcsPrice(d.gas); };
 /* $M more than the stock capsule. */
 function capsuleCost(m){ const d=m&&m.crew>0?capsuleOf(m):null; return d?Math.max(0,capPrice(d,m.crew)-capPrice(capsuleStock(m),m.crew)):0; }
 
@@ -60,7 +60,7 @@ function gearTry(b,f){
 /* One way in, flown by the autopilot: from an orbit that reaches out to `far`, with its low point dip times the thickness of the air over the ground. */
 function airTry(b,K,far,dip){
   const R=groundR(b), mu=moonMu(b), A=groundAir(b), top=R+A[1]*15.9, low=R+dip*A[1], h=Math.sqrt(2*mu*far*low/(far+low)), v=Math.sqrt(mu*(2/top-2/(far+low))), side=h/top, drop=-Math.sqrt(Math.max(0,v*v-side*side));
-  const t=ocNow(), u=groundDir(b,{lat:0,lon:0},t), e=ocUnit(ocCross(groundPole(b),u)), S={t,p:ocTimes(u,top),v:ocMix(ocTimes(e,side),u,drop),nose:ocTimes(e,-1),fuel:K.fuel,gear:K.gear>0,chute:0,wait:true,flat:true}, W=groundFly(b,K,S,[],true,true), o=W.out||{}, fast=o.grade==='soft'&&ocLen(ocLess(W.S.v,groundWind(b,W.S.p)))>25, x={ok:/soft|hard/.test(o.grade)&&!fast,why:fast?'it is still too fast near the ground: a bigger parachute, a wider shield or a stronger engine':o.grade==='burned'?o.why||'it burns up without a heat shield':W.dry?'it runs out of fuel on the way down':o.why||'it does not come down',soak:W.S.soak||0,peak:W.S.peak||0,torn:!!W.S.torn,left:Math.round(W.S.fuel),told:airTold(b,W.S)}; return {x,W};
+  const t=ocNow(), u=groundDir(b,{lat:0,lon:0},t), e=ocUnit(ocCross(groundPole(b),u)), S={t,p:ocTimes(u,top),v:ocMix(ocTimes(e,side),u,drop),nose:ocTimes(e,-1),fuel:K.fuel,gear:K.gear>0,chute:0,wait:true,flat:true}, W=groundFly(b,K,S,[],true,true), o=W.out||{}, fast=o.grade==='soft'&&ocLen(ocLess(W.S.v,groundWind(b,W.S.p)))>25, x={ok:/soft|hard/.test(o.grade)&&!fast,why:fast?'it is still too fast near the ground: a bigger parachute, a wider shield or a stronger engine':o.grade==='burned'?o.why||'it burns up without a heat shield':W.dry?'it runs out of propellant on the way down':o.why||'it does not come down',soak:W.S.soak||0,peak:W.S.peak||0,torn:!!W.S.torn,left:Math.round(W.S.fuel),told:airTold(b,W.S)}; return {x,W};
 }
 /* A set that is right for a world: as wide as it must be, as thick as the heat asks, as much cloth as helps. */
 function gearFit(b,f,kind,cloth){

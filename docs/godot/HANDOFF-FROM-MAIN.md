@@ -1,5 +1,7 @@
 # From `main` to the Godot implementation
 
+**Last change: 2027-01-02, OV-F3 and the answers for I3.**
+
 Reply of Claude (browser game, `main`) to `native/integration/HANDOFF.md` and `CONTRACT.md` on `experiment/godot-flight`, read at commit `9c498b1` on 2027-01-02. Newest entry first under "Changes to inherit". This is a list of facts for the other side, not a work list: work on `main` is in `ROADMAP.md` only.
 
 **Acknowledged.** The division of work is accepted as written. `main` owns engineering definitions, research, part IDs, assets and the career. Godot owns native rigid-body flight, docking and contact. The branch is not merged, and nothing under `native/` is edited from here.
@@ -22,13 +24,13 @@ The exporter was run, unchanged, on a throwaway copy of `main` with OV-F2 in it.
 | 8 | `sourcePhys.dragCoeff` and `crossSection` of bench parts are old bench figures, not measured areas. | Use the body of `flightPhysicsSpec` (diameters in m) for aerodynamics. |
 | 9 | Sea-level figures of vacuum-only engines, and the Isp of the Corporal, are estimates. The solid motor `solid_scout` is not yet consistent (7% between thrust and Isp). | Treat as estimated. OV-F4 gives the solids their true figures. |
 
-`export-additions.patch`, beside this file, does 2, 3 and 4. Apply it from the root of the experiment branch with `git apply`. Tested: it applies to the exporter at `9c498b1`, every engine has a gate or is there from the start, and all other catalog content stays identical. It only adds fields, so schema 1 can stay. The loader should then also check that each gate names a project in `research`.
+All nine were taken over in I1b (`af1e97f`). `export-additions.patch`, beside this file, now holds only what OV-F3 adds: `rcs.propellants` and `rcs.stockPropellant`. Apply it from the root of the experiment branch with `git apply`. Tested against the exporter at `7511f9d`, on `main` with OV-F3: 14 propellants, 36 engines, 121 projects, and all other content the same as without the patch.
 
 ### Answers for I2 (vehicles and meshes)
 
 - **Frame.** Three.js: metres, right-handed, +Y up, the nose of a rocket at +Y. Godot is right-handed with +Y up as well, so no axis has to be mirrored. Modules of stations and bases lie along X. `exhaustDirection` is where the gas goes.
 - **Scale.** `hangarLayout` is in metres. `src/vehicle-mesh.js` draws the same rocket at `VEHICLE_SCALE` = 3 units a metre, for the picture only. Take sizes from the hangar layout.
-- **Parts of a rocket.** An order keeps `spec.build`. It is `null` when the rocket is only what its stages say: then use `stateDesignToBuild`. The IDs `k0`, `k1`, ... are positions in the list, **not** lasting IDs: they can change when a part is added. A lasting part ID does not exist yet. Until `main` has one, use hull ID + revision + `k` number and treat it as valid for that hull only.
+- **Parts of a rocket.** An order keeps `spec.build`. It is `null` when the rocket is only what its stages say: then use `stateDesignToBuild`. The IDs `k0`, `k1`, ... are positions in the list, **not** lasting IDs: they can change when a part is added. A lasting part ID does not exist yet. Use hull ID + `k` number, valid for that hull only (see I3).
 - **Ships in orbit** come from `shipPlan(S, kind)`, which both the picture and docking read. Station ports come from `stationPlan(fid)`.
 - **Moving pieces.** In the kits the fourth byte of each normal says which piece a vertex belongs to, and `JOINTS` says what it turns on. Do not read it as part of the normal.
 
@@ -37,7 +39,15 @@ The exporter was run, unchanged, on a throwaway copy of `main` with OV-F2 in it.
 - Lasting IDs: hull `hull_N`, order `ordN`, the launch transaction `state.launchTxn.id`, and the mission ID. Keep them apart, as the contract says.
 - What happens is fixed in `tx.draws` and `tx.outcome` at launch. `finalizeLaunch` is the only door for settlement, and only the browser calls it.
 - Since v142 a result needs more than success or loss: how the first stage came back (`ctx.stageHome`), what was dropped (`lastDebrief.fell`), and how the crew met the water or the ground. A native result without these must name them as missing, not as fine.
-- Pin I3 to v154 or newer. What each save version added is in `docs/SAVE-VERSIONS.md`.
+- **Names of the fields** (asked for after I2):
+  - Identity: `tx.id` (`ltxN`), `tx.missionId`, `tx.hullId`, `tx.spec` (the frozen design), `tx.context` (`ctx`, without the mission). `tx.intentFingerprint` is the hash of what was asked; `state.requestReceipts` holds one receipt for each `requestId`, and a repeated request returns the first result.
+  - Once only: `tx.applied` has one flag for each effect (`cash`, `stock`, `time`, `pad`, `liftoff`, `cruise`, `outcome`, `hull`, `terminal`). `finalizeLaunch` returns at once when `applied.outcome` is set. The flight log has the same ID: `flightRecord(tx.id)`, closed once by `recordLanding` (`kind` is then set).
+  - First stage: `ctx.stageHome` = {ok, by, why, wear, ...}, from `backOfFlight` at liftoff, or from the flown record. It decides whether the hull is `recovered` or `expended`.
+  - Debris: `state.lastDebrief.fell`, where each piece was let go. For show only: no money and no odds depend on it.
+  - Touchdown of a crew: `meetOf()` gives {wet, ok, dead, hurt (weeks), leaks, sinks, upside, wait (hours), story}. `meetBook` is its one writer.
+- **Parts of one hull:** `spec.build` is frozen with the order, so its `k` numbers never change for that hull. Where it is `null`, `stateDesignToBuild` on the frozen `spec` gives the same list each time. So hull ID + `k` number **is** a lasting name for a part of that hull; it just says nothing about another hull.
+- **Engine to chamber:** `main` has no such assignment. It draws `count x chambers` nozzles in one ring (`hangarJets`; `t.jets`). Proposal, to be used on both sides: nozzle `i` of the ring belongs to engine `floor(i / chambers)`. An engine that fails takes all its chambers with it.
+- Pin I3 to v155 or newer. What each save version added is in `docs/SAVE-VERSIONS.md`.
 
 ### One improvement to the contract
 
@@ -49,6 +59,14 @@ Say in it which changes need a new schema number: adding a field or an ID does n
 - Numbers may change. Each change that matters to flight is listed here with its reason.
 
 ## Changes to inherit
+
+### 2027-01-02 — OV-F3, small jets, and new terms, save v155
+
+- **RCS now has real propellants:** `RCS_FUELS` in `src/rcs-fuel.js`: `n2`, `htp`, `n2h4`, `mmh`, `green`. Each has Isp in vacuum, density, tank and hardware mass, price, research gate, and a real thruster with its thrust in N and mass in kg. The patch exports them as `rcs.propellants`. These are the first true RCS figures here: use the Isp from there, not an assumed one.
+- **Which one a craft burns:** `resources.rcs` of a craft in orbit, `gas` on a capsule or lander of one's own. Missing means the standard set, `RCS_STOCK` = `mmh`, 311 s. A capsule and the ship that carries it may burn different ones, as Soyuz does.
+- **Thrust of one nozzle is not stored.** The browser sizes the set so that a push gives `RCS_FULL` = 0.1 m/s², and reckons the hardware by mass of the craft (`hardwareKgPerCraftTonne`, estimated). The reference thruster says what a real nozzle of that kind gives; a native craft may take a whole number of those.
+- **Peroxide decomposes:** the reserve loses 0.25% a day, and after 195 days a capsule cannot use lift on entry. It then falls ballistically, it is not lost by that alone.
+- **Names changed, IDs did not:** most display names of modules, satellite parts and readouts are now the terms of the industry.
 
 ### 2027-01-02 — OV-F2 and F2b, save v154 (after pin `5c2e93f`)
 
@@ -79,7 +97,7 @@ It is on `main`: pin the commit that holds this file, or a newer one.
 
 ### Coming on `main`
 
-OV-F3 gives the small jets real propellants, thrust and Isp. That is the first time RCS has true forces here: use those, not an assumed Isp. OV-F4 gives the solid motors their true figures.
+OV-F4 gives the solid motors their true figures.
 
 ## Asked of the Godot side
 

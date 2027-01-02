@@ -6,10 +6,10 @@
    craftFacts() is the only judge: the workshop, the pay and the working life all read it, so a warning is never a guess.
    Chance comes only from craftLuck(), seeded by the rocket, never from the campaign's dice. Tonnes, metres, watts, $M, months. */
 const CRAFT_BODIES={
-  body_ball:{name:'Ball',r:()=>.29,wide:.29,h:.58,span:[.17,.41],top:.12,topY:.56,mass:.012,cost:.08,shed:25,room:4,about:'A polished shell, half a metre across.'},
-  body_drum:{name:'Drum',r:()=>.55,wide:.55,h:.8,span:[.03,.77],top:.45,topY:.8,mass:.055,cost:.25,shed:110,room:14,about:'Meant to spin, which keeps it steady for nothing.',spin:.42},
-  body_box:{name:'Box',r:landBoxR(.5,.5,.5),wide:.6,h:1.2,span:[.03,1.17],top:.5,topY:1.2,mass:.10,cost:.45,shed:170,room:22,about:'Flat sides that take almost anything.'},
-  body_frame:{name:'Open frame',r:()=>.8,wide:.8,h:1.5,span:[.05,1.45],top:.7,topY:1.5,mass:.13,cost:.8,shed:300,room:30,research:'balloon_tanks',about:'Struts with the works in the middle. Light for its size.'},
+  body_ball:{name:'Spherical bus',r:()=>.29,wide:.29,h:.58,span:[.17,.41],top:.12,topY:.56,mass:.012,cost:.08,shed:25,room:4,about:'A polished shell, half a metre across.'},
+  body_drum:{name:'Spin-stabilized drum',r:()=>.55,wide:.55,h:.8,span:[.03,.77],top:.45,topY:.8,mass:.055,cost:.25,shed:110,room:14,about:'Meant to spin, which keeps it steady for nothing.',spin:.42},
+  body_box:{name:'Box bus',r:landBoxR(.5,.5,.5),wide:.6,h:1.2,span:[.03,1.17],top:.5,topY:1.2,mass:.10,cost:.45,shed:170,room:22,about:'Flat sides that take almost anything.'},
+  body_frame:{name:'Truss bus',r:()=>.8,wide:.8,h:1.5,span:[.05,1.45],top:.7,topY:1.5,mass:.13,cost:.8,shed:300,room:30,research:'balloon_tanks',about:'Struts with the works in the middle. Light for its size.'},
   body_big:{name:'Large bus',r:landBoxR(.95,.95,.95),wide:1.12,h:2.4,span:[.05,2.35],top:.95,topY:2.4,mass:.42,cost:2.2,shed:700,room:44,research:'heavy_booster',about:'Room for the biggest instruments. Needs a wide fairing.'}};
 /* use and make in watts. work: how much of `gives`. aim: how steady it must be held. data: what it has to send. sticks: the chance one fails to unfold. out: how far it stands off, folded. months: how long it lasts. */
 const CRAFT_PARTS={
@@ -21,38 +21,38 @@ const CRAFT_PARTS={
   battery:{of:'plain',name:'Silver-zinc battery',group:'Power',on:['side','top'],w:.3,h:.24,out:.16,mass:.014,cost:.04,hold:1.3,months:9,about:'Good for a few weeks alone. Wears out soon when charged again and again.'},
   battery_ni:{of:'plain',name:'Nickel-cadmium battery',group:'Power',on:['side','top'],w:.3,h:.24,out:.16,mass:.018,cost:.16,hold:1.0,months:40,research:'digital_computer',about:'Holds less, and stands years of charging.'},
   battery_li:{of:'plain',name:'Lithium-ion battery',group:'Power',on:['side','top'],w:.3,h:.24,out:.14,mass:.009,cost:.4,hold:2.2,months:96,research:'autonomous_navigation',about:'Light, and lasts.'},
-  beacon:{of:'wire',name:'Radio beacon',group:'Instruments',on:['side','top'],w:.16,h:.16,out:.1,mass:.004,cost:.05,use:1,gives:'beep',work:1,aim:0,data:.1,about:'It says: I am here.'},
-  cam_tv:{of:'wire',name:'Vidicon TV camera',group:'Instruments',on:['side','top'],w:.24,h:.24,out:.2,mass:.012,cost:.35,use:10,gives:'clouds',work:1,aim:.42,data:4,about:'Coarse pictures of the clouds below.'},
-  cam_scan:{of:'wire',name:'Scanning radiometer',group:'Instruments',on:['side','top'],w:.34,h:.3,out:.26,mass:.035,cost:1.1,use:24,gives:'clouds',work:2.4,aim:.6,data:9,research:'earth_observation',about:'Reads cloud, heat and sea, day and night.'},
-  cam_map:{of:'wire',name:'Mapping camera',group:'Instruments',on:['side','top'],w:.4,h:.44,out:.3,mass:.07,cost:1.3,use:26,gives:'detail',work:1,aim:.72,data:14,about:'Sees a road.'},
-  cam_film:{of:'plain',name:'Film-return camera',group:'Instruments',on:['side','top'],w:.5,h:.6,out:.42,mass:.19,cost:1.8,use:18,gives:'detail',work:2.4,aim:.72,data:.5,film:7,about:'Fine pictures, sent home in a capsule. When the film is gone, it is finished.'},
-  scope:{of:'wire',name:'Reconnaissance telescope',group:'Instruments',on:['top'],w:.8,h:.8,out:1.5,mass:.26,cost:5.2,use:55,gives:'detail',work:3.8,aim:.95,data:45,research:'high_gain_antenna',about:'Sees a car. It must be held very still.'},
-  radar:{of:'wire',name:'Synthetic-aperture radar',group:'Instruments',on:['side'],w:.7,h:1.0,out:.2,mass:.15,cost:3.6,use:330,gives:'detail',work:2.6,aim:.6,data:40,research:'redundant_avionics',about:'Sees through cloud and dark. Very hungry.'},
-  heat_eye:{of:'wire',name:'Scanning infrared sensor',group:'Instruments',on:['side','top'],w:.42,h:.42,out:.4,mass:.10,cost:3.2,use:42,gives:'heat',work:1,aim:.72,data:6,months:44,about:'Sees a rocket fire from very far off. Its cooler wears.'},
-  heat_wide:{of:'wire',name:'Staring infrared sensor',group:'Instruments',on:['top'],w:.9,h:.9,out:.9,mass:.24,cost:7.5,use:75,gives:'heat',work:2.2,aim:.9,data:14,months:80,research:'redundant_avionics',about:'Watches everything at once.'},
-  relay:{of:'wire',name:'Microwave transponder',group:'Instruments',on:['side','top'],w:.3,h:.3,out:.2,mass:.022,cost:.6,use:32,gives:'calls',work:1,aim:.42,data:3,about:'Hears a signal, and says it again louder.'},
-  relay_big:{of:'wire',name:'Multi-channel transponder bank',group:'Instruments',on:['side'],w:.5,h:.6,out:.24,mass:.08,cost:2.3,use:120,gives:'calls',work:4.4,aim:.72,data:12,research:'digital_computer',about:'Many calls at once.'},
-  star_scope:{of:'wire',name:'Astronomical telescope',group:'Instruments',on:['top'],w:.8,h:.8,out:1.7,mass:.14,cost:3.4,use:30,gives:'stars',work:1,aim:.75,data:8,about:'Looks up, not down.'},
-  counter:{of:'wire',name:'Geiger counter',group:'Instruments',on:['side','top'],w:.16,h:.2,out:.12,mass:.005,cost:.15,use:2,gives:'sci',work:.6,aim:0,data:.3,about:'Clicks when space is dangerous.'},
-  magnet:{of:'wire',name:'Boom magnetometer',group:'Instruments',on:['side'],w:.18,h:.3,out:.12,mass:.008,cost:.3,use:3,gives:'sci',work:.9,aim:0,data:.3,sticks:.03,fold:true,about:'A magnetic sensor on a long arm, away from the ship.'},
-  spectro:{of:'wire',name:'Imaging spectrometer',group:'Instruments',on:['side','top'],w:.26,h:.3,out:.26,mass:.02,cost:.9,use:10,gives:'sci',work:1.7,aim:.72,data:3,research:'planetary_science',about:'Reads what a world is made of by its colours.'},
-  cam_probe:{of:'wire',name:'Planetary camera',group:'Instruments',on:['side','top'],w:.26,h:.26,out:.3,mass:.018,cost:.8,use:12,gives:'sci',work:1.5,aim:.72,data:7,about:'The pictures everyone remembers.'},
-  whip:{of:'plain',name:'Whip antennas',group:'Radio',on:['side','top'],w:.12,h:.12,out:.07,mass:.002,cost:.02,link:12,about:'Heard from any side, but faint.'},
-  dish:{of:'plain',name:'High-gain dish antenna',group:'Radio',on:['side','top'],w:.6,h:.6,out:.32,mass:.014,cost:.3,link:110,aim:.6,about:'Loud in one direction. Must be pointed.'},
-  dish_big:{of:'plain',name:'Deployable mesh antenna',group:'Radio',on:['top'],w:.9,h:.9,out:1.0,mass:.045,cost:1.5,link:900,aim:.72,sticks:.06,fold:true,research:'high_gain_antenna',about:'Opens like an umbrella. Louder still.'},
-  laser:{of:'wire',name:'Laser communication terminal',group:'Radio',on:['side','top'],w:.3,h:.3,out:.3,mass:.03,cost:3,use:22,link:4200,aim:.9,research:'autonomous_navigation',about:'A thread of light. It must be aimed exactly.'},
-  bars:{of:'plain',name:'Magnetorquer rods',group:'Steering',on:['side'],w:.12,h:.5,out:.05,mass:.006,cost:.05,steady:.55,low:true,about:'Lean on the Earth\'s magnetism. Only close to it.'},
-  jets:{of:'plain',name:'Cold-gas thrusters',group:'Steering',on:['side'],w:.22,h:.22,out:.12,mass:.006,cost:.09,steady:.78,gas:4,jet:1,about:'Little puffs of gas. They run out.'},
-  wheels:{of:'wire',name:'Reaction wheels',group:'Steering',on:['side','top'],w:.36,h:.36,out:.2,mass:.02,cost:.8,use:9,steady:.9,months:48,max:2,research:'digital_computer',about:'Spin a wheel one way and the craft turns the other. A second set takes over when the first wears out.'},
-  star_eye:{of:'wire',name:'Star tracker',group:'Steering',on:['side','top'],w:.18,h:.22,out:.22,mass:.006,cost:.4,use:3,eye:.1,max:2,about:'Finds its way by the stars. Makes jets or wheels finer.'},
-  tank:{of:'frame',name:'Cold-gas tank',group:'Steering',on:['side'],w:.4,h:.4,out:.38,mass:.024,cost:.08,gas:16,about:'More gas for the jets, and to stay up.'},
-  ion:{of:'wire',name:'Ion thruster',group:'Steering',on:['side'],w:.32,h:.32,out:.2,mass:.024,cost:1.9,use:40,thrift:4,research:'ion_propulsion',about:'Gas lasts four times as long.'},
-  radiator:{of:'frame',name:'Thermal radiator',group:'Care',on:['side'],w:.5,h:.6,out:.05,mass:.012,cost:.1,shed:170,about:'Throws heat into the dark.'},
-  heater:{of:'plain',name:'Electric heaters',group:'Care',on:['side'],w:.24,h:.2,out:.05,mass:.003,cost:.04,use:14,warm:1,about:'Keeps it from freezing, far from the Sun.'},
-  blanket:{of:'plain',name:'Multi-layer insulation',group:'Care',on:['side'],w:.5,h:.5,out:.04,mass:.004,cost:.06,warm:.5,about:'Keeps the warmth in.'},
-  shield:{of:'frame',name:'Radiation shielding',group:'Care',on:['side','top'],w:.4,h:.4,out:.06,mass:.05,cost:.12,guard:1,max:2,about:'Slows what kills electronics. It matters most in high orbits and beyond.'},
-  spare:{of:'wire',name:'Backup computer',group:'Care',on:['side','top'],w:.3,h:.26,out:.18,mass:.018,cost:.6,use:3,spare:1,max:1,research:'digital_computer',about:'Takes over when the first one dies.'}};
-const CRAFT_GROUPS=['Body','Power','Instruments','Radio','Steering','Care'];
+  beacon:{of:'wire',name:'Radio beacon',group:'Payload',on:['side','top'],w:.16,h:.16,out:.1,mass:.004,cost:.05,use:1,gives:'beep',work:1,aim:0,data:.1,about:'It says: I am here.'},
+  cam_tv:{of:'wire',name:'Vidicon TV camera',group:'Payload',on:['side','top'],w:.24,h:.24,out:.2,mass:.012,cost:.35,use:10,gives:'clouds',work:1,aim:.42,data:4,about:'Coarse pictures of the clouds below.'},
+  cam_scan:{of:'wire',name:'Scanning radiometer',group:'Payload',on:['side','top'],w:.34,h:.3,out:.26,mass:.035,cost:1.1,use:24,gives:'clouds',work:2.4,aim:.6,data:9,research:'earth_observation',about:'Reads cloud, heat and sea, day and night.'},
+  cam_map:{of:'wire',name:'Mapping camera',group:'Payload',on:['side','top'],w:.4,h:.44,out:.3,mass:.07,cost:1.3,use:26,gives:'detail',work:1,aim:.72,data:14,about:'Sees a road.'},
+  cam_film:{of:'plain',name:'Film-return camera',group:'Payload',on:['side','top'],w:.5,h:.6,out:.42,mass:.19,cost:1.8,use:18,gives:'detail',work:2.4,aim:.72,data:.5,film:7,about:'Fine pictures, sent home in a capsule. When the film is gone, it is finished.'},
+  scope:{of:'wire',name:'Reconnaissance telescope',group:'Payload',on:['top'],w:.8,h:.8,out:1.5,mass:.26,cost:5.2,use:55,gives:'detail',work:3.8,aim:.95,data:45,research:'high_gain_antenna',about:'Sees a car. It must be held very still.'},
+  radar:{of:'wire',name:'Synthetic-aperture radar',group:'Payload',on:['side'],w:.7,h:1.0,out:.2,mass:.15,cost:3.6,use:330,gives:'detail',work:2.6,aim:.6,data:40,research:'redundant_avionics',about:'Sees through cloud and dark. Very hungry.'},
+  heat_eye:{of:'wire',name:'Scanning infrared sensor',group:'Payload',on:['side','top'],w:.42,h:.42,out:.4,mass:.10,cost:3.2,use:42,gives:'heat',work:1,aim:.72,data:6,months:44,about:'Sees a rocket fire from very far off. Its cooler wears.'},
+  heat_wide:{of:'wire',name:'Staring infrared sensor',group:'Payload',on:['top'],w:.9,h:.9,out:.9,mass:.24,cost:7.5,use:75,gives:'heat',work:2.2,aim:.9,data:14,months:80,research:'redundant_avionics',about:'Watches everything at once.'},
+  relay:{of:'wire',name:'Microwave transponder',group:'Payload',on:['side','top'],w:.3,h:.3,out:.2,mass:.022,cost:.6,use:32,gives:'calls',work:1,aim:.42,data:3,about:'Hears a signal, and says it again louder.'},
+  relay_big:{of:'wire',name:'Multi-channel transponder bank',group:'Payload',on:['side'],w:.5,h:.6,out:.24,mass:.08,cost:2.3,use:120,gives:'calls',work:4.4,aim:.72,data:12,research:'digital_computer',about:'Many calls at once.'},
+  star_scope:{of:'wire',name:'Astronomical telescope',group:'Payload',on:['top'],w:.8,h:.8,out:1.7,mass:.14,cost:3.4,use:30,gives:'stars',work:1,aim:.75,data:8,about:'Looks up, not down.'},
+  counter:{of:'wire',name:'Geiger counter',group:'Payload',on:['side','top'],w:.16,h:.2,out:.12,mass:.005,cost:.15,use:2,gives:'sci',work:.6,aim:0,data:.3,about:'Clicks when space is dangerous.'},
+  magnet:{of:'wire',name:'Boom magnetometer',group:'Payload',on:['side'],w:.18,h:.3,out:.12,mass:.008,cost:.3,use:3,gives:'sci',work:.9,aim:0,data:.3,sticks:.03,fold:true,about:'A magnetic sensor on a long arm, away from the ship.'},
+  spectro:{of:'wire',name:'Imaging spectrometer',group:'Payload',on:['side','top'],w:.26,h:.3,out:.26,mass:.02,cost:.9,use:10,gives:'sci',work:1.7,aim:.72,data:3,research:'planetary_science',about:'Reads what a world is made of by its colours.'},
+  cam_probe:{of:'wire',name:'Planetary camera',group:'Payload',on:['side','top'],w:.26,h:.26,out:.3,mass:.018,cost:.8,use:12,gives:'sci',work:1.5,aim:.72,data:7,about:'The pictures everyone remembers.'},
+  whip:{of:'plain',name:'Whip antennas',group:'Communications',on:['side','top'],w:.12,h:.12,out:.07,mass:.002,cost:.02,link:12,about:'Heard from any side, but faint.'},
+  dish:{of:'plain',name:'High-gain dish antenna',group:'Communications',on:['side','top'],w:.6,h:.6,out:.32,mass:.014,cost:.3,link:110,aim:.6,about:'Loud in one direction. Must be pointed.'},
+  dish_big:{of:'plain',name:'Deployable mesh antenna',group:'Communications',on:['top'],w:.9,h:.9,out:1.0,mass:.045,cost:1.5,link:900,aim:.72,sticks:.06,fold:true,research:'high_gain_antenna',about:'Opens like an umbrella. Louder still.'},
+  laser:{of:'wire',name:'Laser communication terminal',group:'Communications',on:['side','top'],w:.3,h:.3,out:.3,mass:.03,cost:3,use:22,link:4200,aim:.9,research:'autonomous_navigation',about:'A thread of light. It must be aimed exactly.'},
+  bars:{of:'plain',name:'Magnetorquer rods',group:'Attitude control',on:['side'],w:.12,h:.5,out:.05,mass:.006,cost:.05,steady:.55,low:true,about:'Lean on the Earth\'s magnetism. Only close to it.'},
+  jets:{of:'plain',name:'Cold-gas thrusters',group:'Attitude control',on:['side'],w:.22,h:.22,out:.12,mass:.006,cost:.09,steady:.78,gas:4,jet:1,about:'Little puffs of gas. They run out.'},
+  wheels:{of:'wire',name:'Reaction wheels',group:'Attitude control',on:['side','top'],w:.36,h:.36,out:.2,mass:.02,cost:.8,use:9,steady:.9,months:48,max:2,research:'digital_computer',about:'Spin a wheel one way and the craft turns the other. A second set takes over when the first wears out.'},
+  star_eye:{of:'wire',name:'Star tracker',group:'Attitude control',on:['side','top'],w:.18,h:.22,out:.22,mass:.006,cost:.4,use:3,eye:.1,max:2,about:'Finds its way by the stars. Makes thrusters or wheels point more accurately.'},
+  tank:{of:'frame',name:'Cold-gas tank',group:'Attitude control',on:['side'],w:.4,h:.4,out:.38,mass:.024,cost:.08,gas:16,about:'More gas for the thrusters, and to stay up.'},
+  ion:{of:'wire',name:'Ion thruster',group:'Attitude control',on:['side'],w:.32,h:.32,out:.2,mass:.024,cost:1.9,use:40,thrift:4,research:'ion_propulsion',about:'Gas lasts four times as long.'},
+  radiator:{of:'frame',name:'Thermal radiator',group:'Thermal and protection',on:['side'],w:.5,h:.6,out:.05,mass:.012,cost:.1,shed:170,about:'Throws heat into the dark.'},
+  heater:{of:'plain',name:'Electric heaters',group:'Thermal and protection',on:['side'],w:.24,h:.2,out:.05,mass:.003,cost:.04,use:14,warm:1,about:'Keeps it from freezing, far from the Sun.'},
+  blanket:{of:'plain',name:'Multi-layer insulation',group:'Thermal and protection',on:['side'],w:.5,h:.5,out:.04,mass:.004,cost:.06,warm:.5,about:'Keeps the warmth in.'},
+  shield:{of:'frame',name:'Radiation shielding',group:'Thermal and protection',on:['side','top'],w:.4,h:.4,out:.06,mass:.05,cost:.12,guard:1,max:2,about:'Slows what kills electronics. It matters most in high orbits and beyond.'},
+  spare:{of:'wire',name:'Redundant flight computer',group:'Thermal and protection',on:['side','top'],w:.3,h:.26,out:.18,mass:.018,cost:.6,use:3,spare:1,max:1,research:'digital_computer',about:'Takes over when the first one dies.'}};
+const CRAFT_GROUPS=['Bus','Power','Payload','Communications','Attitude control','Thermal and protection'];
 const CRAFT_GIVES={beep:'A signal',clouds:'Weather pictures',detail:'Sharp pictures',heat:'Infrared watch',calls:'Calls carried',stars:'Star pictures',sci:'Science'};
 /* What each job asks for. far: how much harder it is to be heard. dark: the share of each day in shadow. rays: how hard on electronics. */
 const CRAFT_JOBS={
@@ -127,12 +127,12 @@ function craftFacts(d,job){
   /* how long it lasts: whatever gives out first */
   const L=[], guard=1+.45*craftSum(d,'guard'), spareN=on('spare').length?1.7:1, wear=(k,v,text)=>{ if(Number.isFinite(v)) L.push({k,months:v,text}); };
   if(alone) wear('battery',f.hold?f.hold*1000/f.use/730:0,'the battery ran flat'); else if(job.dark>0&&craftSum(d,'atom')<f.use){ const b=on('hold').map(p=>CRAFT_PARTS[p.def].months), k=night?f.hold/night:9; if(b.length) wear('battery',Math.min(...b)*clampA(.45+.2*k,.5,1.7)*(d.tested?1.05:1),'the battery wore out'); }
-  if(f.cells>0) wear('cells',(job.rays>1.8?64:130)*clampA(f.make/f.use,.7,1.8),'the solar cells faded');
-  if(jets) wear('gas',gas*(on('steady').some(p=>CRAFT_PARTS[p.def].months)?2.4:1)*(job.deep?2.5:1),'the gas for the jets ran out');
-  if(!job.high&&!job.deep&&!(jets&&gas>=16)) wear('air',30+Math.min(20,f.mass*40),'thin air dragged it down');
+  if(f.cells>0) wear('cells',(job.rays>1.8?64:130)*clampA(f.make/f.use,.7,1.8),'the solar cells degraded');
+  if(jets) wear('gas',gas*(on('steady').some(p=>CRAFT_PARTS[p.def].months)?2.4:1)*(job.deep?2.5:1),'the attitude-control gas ran out');
+  if(!job.high&&!job.deep&&!(jets&&gas>=16)) wear('air',30+Math.min(20,f.mass*40),'its orbit decayed');
   const wh=on('steady').filter(p=>CRAFT_PARTS[p.def].months); if(wh.length&&!jets) wear('wheels',48*(wh.reduce((n,p)=>n+p.n,0)>1?1.8:1),'the reaction wheels wore out');
   wear('brain',CRAFT_BRAIN[partWire()]*spareN*Math.min(1.7,guard/Math.pow(job.rays,.6)),'radiation killed the electronics');
-  for(const p of on('gives')){ const D=CRAFT_PARTS[p.def]; if(D.gives!==job.gives) continue; if(D.film) wear('film',D.film*p.n,'the film ran out'); else if(D.months) wear('cooler',D.months*(p.n>1?1.4:1),'the cooler wore out'); }
+  for(const p of on('gives')){ const D=CRAFT_PARTS[p.def]; if(D.gives!==job.gives) continue; if(D.film) wear('film',D.film*p.n,'the film ran out'); else if(D.months) wear('cooler',D.months*(p.n>1?1.4:1),'the cryocooler wore out'); }
   let life=L.length?Math.min(...L.map(x=>x.months)):0; f.first=L.find(x=>x.months===life)||{k:'none',months:0,text:'it had no power'}; if(f.hot>1) life/=Math.pow(f.hot,2); if(f.cold) life*=.25; if(f.hot>1&&f.hot>1.02) f.first={k:'hot',text:'it overheated'}; if(f.cold) f.first={k:'cold',text:'it froze'};
   f.life=life; f.causes=L.sort((a,b)=>a.months-b.months); f.wide=B.wide+Math.max(0,...d.parts.filter(p=>p.on==='side').map(p=>CRAFT_PARTS[p.def].out)); f.tall=B.topY+Math.max(0,...d.parts.filter(p=>p.on==='top').map(p=>CRAFT_PARTS[p.def].out));
   return f;
@@ -153,11 +153,11 @@ const craftMonths=n=>n<1.5?`${Math.max(0,Math.round(n*4.3))} weeks`:n<30?`${Math
 function craftWarnings(d,job,cover){
   const f=craftFacts(d,job), W=[], w=(bad,text)=>W.push({bad,text}), what=CRAFT_GIVES[job.gives].toLowerCase(), aims=craftHas(d,'gives').filter(p=>(CRAFT_PARTS[p.def].aim||0)>f.steady+.001);
   if(!f.raw) w(true,`Nothing aboard gives what the job is for: ${what}.`); if(f.make<=0&&!f.hold) w(true,'It has no power at all.'); else if(f.make<=0) w(f.life<job.months,`It lives on its battery: ${craftMonths(f.life)}.`); else if(f.make<f.use) w(f.power<.7,`Not enough power: ${Math.round(f.make)} of ${Math.round(f.use)} watts. Everything runs slower.`);
-  if(f.dim) w(true,'It goes dead in the Earth\'s shadow. It needs more battery.'); if(aims.length) w(f.steady<.7*CRAFT_PARTS[aims[0].def].aim,`Not held steady enough for: ${partLow(CRAFT_PARTS[aims[0].def].name)}.`); if(f.data&&!f.link) w(true,'It has no radio, so nobody will hear it.'); else if(f.sent<1&&f.ratio<1.05) w(f.sent<.6,`The radio can send only ${Math.round(f.sent*100)}% of what it sees from there.`);
-  if(f.raw&&f.ratio<.985) w(f.ratio<.35,f.ratio<.35?`Far short of what they asked for. They will not take it.`:`It does ${Math.round(f.ratio*100)}% of what they asked for, and pays less.`); if(f.hot>1) w(true,`It runs hot: ${Math.round(f.use)} watts, and it can lose ${Math.round(f.shed)}.`); if(f.cold) w(true,'It will freeze so far from the Sun. It needs heaters or an atomic battery.');
+  if(f.dim) w(true,'It goes dead in the Earth\'s shadow. It needs more battery.'); if(aims.length) w(f.steady<.7*CRAFT_PARTS[aims[0].def].aim,`Pointing not accurate enough for: ${partLow(CRAFT_PARTS[aims[0].def].name)}.`); if(f.data&&!f.link) w(true,'It has no radio, so nobody will hear it.'); else if(f.sent<1&&f.ratio<1.05) w(f.sent<.6,`The radio can send only ${Math.round(f.sent*100)}% of what it sees from there.`);
+  if(f.raw&&f.ratio<.985) w(f.ratio<.35,f.ratio<.35?`Far short of what they asked for. They will not take it.`:`It does ${Math.round(f.ratio*100)}% of what they asked for, and pays less.`); if(f.hot>1) w(true,`It runs hot: ${Math.round(f.use)} watts, and it can lose ${Math.round(f.shed)}.`); if(f.cold) w(true,'It will freeze so far from the Sun. It needs heaters or a radioisotope generator.');
   if(f.life<job.months&&f.make>0) w(true,`It lasts about ${craftMonths(f.life)}, and the job needs ${craftMonths(job.months)}: ${f.first.text.replace(/ (ran|wore|faded|killed|dragged|overheated|froze)/,(t,v)=>' '+({ran:'runs',wore:'wears',faded:'fade',killed:'kills',dragged:'drags',overheated:'overheats',froze:'freezes'})[v])}.`);
-  if(cover){ if(cover==='none') w(craftHas(d,'fold').length>0,'No nose cover: the wind may tear off anything that folds.'); }
-  const odds=craftOdds(d,cover?craftBare(d,f,cover):false); if(odds>.005) w(false,`${Math.round(odds*100)}% chance that something fails to unfold.${d.tested?'':' A test on the ground cuts that.'}`); return W.sort((a,b)=>b.bad-a.bad);
+  if(cover){ if(cover==='none') w(craftHas(d,'fold').length>0,'No payload fairing: the wind may tear off anything that deploys.'); }
+  const odds=craftOdds(d,cover?craftBare(d,f,cover):false); if(odds>.005) w(false,`${Math.round(odds*100)}% chance that something fails to deploy.${d.tested?'':' A test on the ground cuts that.'}`); return W.sort((a,b)=>b.bad-a.bad);
 }
 
 /* --- design it for me --- */
@@ -194,7 +194,7 @@ const craftFee=(m,f)=>round2(craftJob(m).fee*eraCostMult()*(f?f.work*(1+f.plus):
 function craftArrives(m,outcome,ops,tx,hullId){
   const s=tx&&tx.spec&&tx.spec.craft, d=s?s.key===craftKey(m)?s.design:null:craftOf(m); state.craftNow=null; if(!d||outcome.kind!=='success') return {outcome,ops,craft:null};
   const job=craftJob(m), cover=(tx&&tx.spec&&tx.spec.parts||curParts()).fairing||'standard', luck=craftLuck(d,`${hullId||''}|${m.id}|${absDay()}`,craftBare(d,craftFacts(d,job),cover)), now=craftWithout(d,luck.lost), f=craftFacts(now,job), was=craftFacts(d,job);
-  const names=[...new Set(luck.lost.map(u=>partLow(CRAFT_PARTS[d.parts.find(p=>p.uid===u).def].name)))], stuck=names.length?` Did not unfold: ${names.join(', ')}.`:'', craft={d,now,f,was,luck,names,stuck,job}; ops=Object.assign({},ops,{payoutMult:(ops.payoutMult==null?1:ops.payoutMult)*Math.max(f.pay,.4)});
+  const names=[...new Set(luck.lost.map(u=>partLow(CRAFT_PARTS[d.parts.find(p=>p.uid===u).def].name)))], stuck=names.length?` Failed to deploy: ${names.join(', ')}.`:'', craft={d,now,f,was,luck,names,stuck,job}; ops=Object.assign({},ops,{payoutMult:(ops.payoutMult==null?1:ops.payoutMult)*Math.max(f.pay,.4)});
   if(f.pay<=0||f.life<=0){ const why=!f.raw?`it carried nothing that gives ${CRAFT_GIVES[job.gives].toLowerCase()}`:f.power<.35?'it had too little power':f.sent<.35?'its radio was too weak':'it did far less than was asked'; craft.useless=why; outcome=Object.assign({},outcome,{kind:'partial',story:`${m.probe?'The probe got there':'The satellite reached its orbit'}, but ${why}.${stuck}`}); }
   return {outcome,ops,craft};
 }

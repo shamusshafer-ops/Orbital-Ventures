@@ -67,7 +67,7 @@ function landingText(d){
   if(!d) return ''; if(d.grade==='abort') return `The landing was called off ${Math.round(d.t)} s into the last descent. ${d.robot?'The lander climbed back to orbit with nothing to bring home':'The crew climbed back to orbit and came home'}.`;
   const who=d.byHand?d.robot?'by radio':'by hand':'on the autopilot', P=landPlace(d.place), where=(d.zone==='rocks'?'among the rocks':d.zone==='rim'?'on the '+P.prize:'on the plain')+', '+P.name, speed=`${d.v.toFixed(1)} m/s down, ${d.h.toFixed(1)} m/s across`;
   if(d.grade==='soft') return `Landed ${who} ${where}: ${speed}, with ${Math.round(d.left)} s of hover left.${(d.own||[]).map(t=>' '+t).join('')}`;
-  const why=d.why?d.why:d.dry?'the tanks ran dry':d.zone==='rocks'&&d.v<=3&&d.h<=1.5&&d.tilt<=8?'the ground was rough':d.v>3?'it came down too fast':d.h>1.5?'it was still moving sideways':'it was tilted too far';
+  const why=d.why?d.why:d.dry?'the propellant ran out':d.zone==='rocks'&&d.v<=3&&d.h<=1.5&&d.tilt<=8?'the ground was rough':d.v>3?'it came down too fast':d.h>1.5?'it was still moving sideways':'it was tilted too far';
   return d.grade==='hard'?`A hard landing ${who} ${where}: ${why} (${speed}). ${d.robot?'It still lifted off again':'The crew got home'}, but the work on the surface was cut short.${(d.own||[]).map(t=>' '+t).join('')}`:`The lander crashed ${where}, flown ${who}: ${why} (${speed}).`;
 }
 function landingOps(prior,d){
@@ -190,8 +190,8 @@ function showLanding(){
 }
 function landingHudHTML(env,s,o){
   const cell=(k,v,ok)=>`<div><span>${k}</span><b${ok==null?'':` style="color:var(${ok?'--ok':'--warn'})"`}>${v}</b></div>`, low=s.y<150, hover=landHover(env,s)*100;
-  return cell('Height',s.y<100?s.y.toFixed(1)+' m':Math.round(s.y)+' m')+cell(s.vy>.05?'Climbing':'Sinking',Math.abs(s.vy).toFixed(1)+' m/s',low?-s.vy<=3:null)+cell(`Across ${s.vx>0?'▶':'◀'}`,Math.abs(s.vx).toFixed(1)+' m/s',low?Math.abs(s.vx)<=1.5:null)+cell('Tilt',Math.round(s.tilt)+'°',low?landLean(s)<=8:null)
-    +cell('Thrust',`${s.auto?Math.round(s.thr*100):o.thr}%`)+cell('Hover needs',hover<env.floor*100?`${hover.toFixed(0)}%, below its lowest ${Math.round(env.floor*100)}%`:hover.toFixed(0)+'%')+cell('Hover left',Math.round(landSeconds(env,s))+' s',landSeconds(env,s)>25)+cell('Flown by',s.auto?'autopilot':'you');
+  return cell('Altitude',s.y<100?s.y.toFixed(1)+' m':Math.round(s.y)+' m')+cell(s.vy>.05?'Ascent rate':'Descent rate',Math.abs(s.vy).toFixed(1)+' m/s',low?-s.vy<=3:null)+cell(`Across ${s.vx>0?'▶':'◀'}`,Math.abs(s.vx).toFixed(1)+' m/s',low?Math.abs(s.vx)<=1.5:null)+cell('Tilt',Math.round(s.tilt)+'°',low?landLean(s)<=8:null)
+    +cell('Thrust',`${s.auto?Math.round(s.thr*100):o.thr}%`)+cell('Hover throttle',hover<env.floor*100?`${hover.toFixed(0)}%, below its lowest ${Math.round(env.floor*100)}%`:hover.toFixed(0)+'%')+cell('Hover left',Math.round(landSeconds(env,s))+' s',landSeconds(env,s)>25)+cell('Flown by',s.auto?'autopilot':'you');
 }
 function landingPaint(part){
   if(landDeep()){ landView.part=part==null?1:part; return; } // the cockpit paints itself

@@ -56,7 +56,7 @@ function lakeTry(b,K,fuel){
   const s={lat:79,lon:-250}, t=ocNow(), u=groundDir(b,s,t), p=ocTimes(u,groundR(b)+groundHigh(b,s)), S={t,p,v:ocMix(groundWind(b,p),u,-.7),nose:u,fuel,gear:false,chute:0,thr:0}; touchBegin(b,K,S); let n=0; while(!S.over&&n++<2600) touchMove(b,K,S,{nose:u,thr:0},.05); const o=S.over||{}, r=o.wet==='float'&&o.grade!=='crash'?'floats':/heavy/.test(o.why||'')?'sinks':'turns over'; _lakeTried.set(key,r); return r;
 }
 /* For the workshop: how this design fares on a lake, with little fuel left. */
-function lakeShopSay(D){ const bot=landerRobot(D), K=Object.assign(groundCraft({design:D,eng:bot?'light':'standard',prop:bot?1:3,gear:false}),{design:D}), left=bot?300:600, r=lakeTry('titan',K,left), m=(K.dry+left)/1000; return `On a sea of Titan it ${r}. Its tanks, cabin and floats bear ${lakeBears('titan',D).toFixed(1)} t, and with its fuel nearly gone it weighs about ${m.toFixed(1)} t.${r==='floats'?'':r==='sinks'?' Floats help, or less weight.':' Floats far out from the middle keep it upright.'}`; }
+function lakeShopSay(D){ const bot=landerRobot(D), K=Object.assign(groundCraft({design:D,eng:bot?'light':'standard',prop:bot?1:3,gear:false}),{design:D}), left=bot?300:600, r=lakeTry('titan',K,left), m=(K.dry+left)/1000; return `On a sea of Titan it ${r}. Its tanks, cabin and floats bear ${lakeBears('titan',D).toFixed(1)} t, and with its propellant nearly gone it weighs about ${m.toFixed(1)} t.${r==='floats'?'':r==='sinks'?' Floats help, or less weight.':' Floats far out from the middle keep it upright.'}`; }
 
 /* --- the same for the picture --- */
 /* uLake: level in m, or -1e6 where there is none; seconds, for the waves. uRip: km from the middle of the patch to where something came down, and seconds since. */

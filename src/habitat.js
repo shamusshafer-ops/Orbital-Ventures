@@ -7,13 +7,13 @@
 const STAY_MAX=48, STAY_WORN=6, TOUR_USUAL=12, TOUR_COST=3;
 /* need: months without any of it, by place, then why it ends the stay and what helps. With enough for everyone it lasts STAY_MAX. */
 const STAY_NEEDS=[
-  {k:'room',name:'Room to move',why:'it is too cramped',fix:'A bigger hull, or fewer racks'},
+  {k:'room',name:'Habitable volume',why:'it is too cramped',fix:'A bigger hull, or fewer racks'},
   {k:'quiet',name:'Sleep',none:()=>12,why:'nobody sleeps well without a cabin',fix:'Private cabins'},
   {k:'fed',name:'Meals',none:()=>3,why:'cold food wears people down',fix:'A galley'},
-  {k:'wash',name:'Washing',none:()=>2,why:'there is nowhere to wash',fix:'A washroom'},
+  {k:'wash',name:'Hygiene',none:()=>2,why:'there is nowhere to wash',fix:'A washroom'},
   {k:'train',name:'Exercise',none:b=>({earth:4,mars:14})[b]||8,why:'hearts and bones weaken',fix:'An exercise rack'},
-  {k:'medic',name:'Health',none:()=>12,why:'there is nothing to treat the sick with',fix:'A sick bay'},
-  {k:'cheer',name:'Spirits',none:()=>5,why:'spirits sink',fix:'A common room, a view, a garden or a dish'},
+  {k:'medic',name:'Health',none:()=>12,why:'there is nothing to treat the sick with',fix:'A medical bay'},
+  {k:'cheer',name:'Morale',none:()=>5,why:'spirits sink',fix:'A common room, a view, a garden or a dish'},
   {k:'guard',name:'Radiation',none:b=>b==='earth'?STAY_MAX:12,why:'the radiation adds up',fix:'A storm shelter, or soil bags'}];
 const modRoom=md=>{ if(!md) return 0; const d=md.design; return d?Math.max(0,(MOD_BODIES[d.body].vol||0)-modRacks(d)*1.5):(MOD_STOCK_GEAR[md.id]||{}).vol||0; };
 /* F is stationFacts' own record, so far. A cubic metre each is good for a month. */

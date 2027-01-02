@@ -186,6 +186,13 @@
   "common",
   "separate"
  ],
+ "rcsPropellants": [
+  "green",
+  "htp",
+  "mmh",
+  "n2",
+  "n2h4"
+ ],
  "research": [
   "additive_manufacturing",
   "advanced_composite_structures",
@@ -239,11 +246,13 @@
   "full_vehicle_reuse",
   "fusion_propulsion_research",
   "gravity_assist_planning",
+  "green_monoprop",
   "hall_effect",
   "heavy_booster",
   "heavy_lift_infrastructure",
   "high_gain_antenna",
   "high_power_sep",
+  "hydrazine_catalyst",
   "hydrogen_storage",
   "hypergolic",
   "inflatable_shields",

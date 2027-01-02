@@ -9891,3 +9891,13 @@ Full sweep 341 of 342, one known skip. Checked in Chrome. Not checked: Firefox. 
 ### 2027-01-02 — Beside the Godot flight (Claude)
 
 ChatGPT builds a native flight in Godot on `experiment/godot-flight` and asked for a review of its shared contract. Its exporter was run unchanged on F2 and works; no ID was lost. Nine findings, answers for its next gates, a tested patch for its exporter and the list of changes to inherit are in `docs/godot/`. Found on our side and mended: kerosene with peroxide was called hypergolic; it is lit by the hot gas of the peroxide. `test-shared-ids.js` guards the IDs. Not done: their C# was read, not run; the branch was not changed.
+
+### 2027-01-02 — The terms of the industry everywhere, and OV-F3, what the small jets burn (Claude)
+
+Words: about 600 texts on the flight, orbit, landing, trip, outpost and satellite screens changed. Highest and lowest point are now apoapsis and periapsis; weight is mass; fuel is propellant; the burns have their names (trans-lunar injection, orbit insertion, midcourse correction); by hand one points prograde, retrograde, normal, antinormal and radial. They were changed by a program that touches only text inside strings, so no code changed with them; 26 suites that looked for the old words were brought in step. Full sentences that explain something stay plain.
+
+OV-F3: five propellants for the small jets, each with the figures of a real thruster: nitrogen (73 s, the MMU), 90% peroxide (155 s, Mercury), hydrazine (230 s, MR-106), MMH with N₂O₄ (311 s, R-4D) and ASCENT (245 s, GR-22). Two new research projects: Catalytic Hydrazine Thrusters and Green Monopropellants. On a ship of your own one also chooses how many m/s the jets have, which was fixed and weightless before. The reserve used until now came to 311 s, just what an R-4D gives, so that is the standard set and changes nothing. Peroxide loses 0.25% a day; after 195 days a capsule cannot use its lift and comes down steeply, as the limit of Soyuz is about 200 days. Each gas has its own look. SAVE_VERSION 155.
+
+Sources: L3Harris data sheets, NASA's survey of green monopropellants (2020), space1.com, Aerospace America (2018), ESA CSID 2023. Estimated: the Isp of peroxide, the bottle of nitrogen, the hardware for each tonne of craft, prices.
+
+BEHAVIOR CHANGE: a new ship of your own made before Nitrogen Tetroxide is known has nitrogen or peroxide jets with 150 m/s, where it had 500 m/s for nothing.

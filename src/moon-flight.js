@@ -3,17 +3,17 @@
    Its result was settled at launch like every other, and is learned when it happens: a stage that fails does so at the burn it was needed for, the landing is flown on the day of the landing, and the pay comes with the way home.
    ctx.moon is the trip (moon-trip.js) with {id, call, stop, ops}; it is saved with the flight. `ev` are its moments, each {k, t, dv, sec, done, asked}. */
 const MOON_SAYS={
-  go:{name:'Burn for the Moon',ask:'It is time to leave the Earth.',log:n=>`${n}: the burn for the Moon is done. It is on its way.`},
-  stop:{name:'Slow down at the Moon',ask:'It passes behind the Moon and has to slow down there, or it flies on.',log:n=>`${n} is in orbit round the Moon.`},
-  pass:{name:'Pass the Moon',ask:'It goes round the far side today.',log:n=>`${n} has been round the far side of the Moon.`},
-  trim:{name:'Correct the way home',log:n=>`${n} has set its path for home.`},
-  pull:{name:'Pull out the lander',ask:'The lander is still in the rocket. The ship turns round, docks with it and pulls it out.',log:n=>`${n} has docked with its lander and pulled it out.`},
-  part:{name:'The lander leaves',ask:'The lander parts from the ship today and starts down.',log:n=>`${n}: the lander is on its way down.`}, turn:{name:'Turn the orbit',log:n=>`${n} has turned its orbit to pass over the landing place.`},
+  go:{name:'Trans-lunar injection',ask:'It is time to leave the Earth.',log:n=>`${n}: the burn for the Moon is done. It is on its way.`},
+  stop:{name:'Lunar orbit insertion',ask:'It passes behind the Moon and has to slow down there, or it flies on.',log:n=>`${n} is in orbit round the Moon.`},
+  pass:{name:'Lunar flyby',ask:'It goes round the far side today.',log:n=>`${n} has been round the far side of the Moon.`},
+  trim:{name:'Course correction, inbound',log:n=>`${n} has set its path for home.`},
+  pull:{name:'Transposition and docking',ask:'The lander is still in the rocket. The ship turns round, docks with it and extracts it.',log:n=>`${n} has docked with its lander and pulled it out.`},
+  part:{name:'Lander separation',ask:'The lander separates from the ship today and starts down.',log:n=>`${n}: the lander is on its way down.`}, turn:{name:'Plane change',log:n=>`${n} has turned its orbit to pass over the landing place.`},
   land:{name:'Landing',ask:'The lander goes down today.'},
-  up:{name:'Lift off from the Moon',log:n=>`${n}: the lander is back in orbit round the Moon.`},
-  leave:{name:'Burn for home',ask:'It leaves the Moon today. One burn decides whether it comes home.',log:n=>`${n} has left the Moon and is coming home.`},
-  fix:{name:'Correct the path',log:n=>`${n} has corrected its path.`}, round:{name:'Make the orbit round',log:n=>`${n} is in a low, round orbit of the Moon.`}, hand:{name:'Burned by hand'},
-  give:{name:'Hand over the cargo'}, home:{name:'Back in the air of the Earth'}};
+  up:{name:'Lunar liftoff',log:n=>`${n}: the lander is back in orbit round the Moon.`},
+  leave:{name:'Trans-Earth injection',ask:'It leaves the Moon today. One burn decides whether it comes home.',log:n=>`${n} has left the Moon and is coming home.`},
+  fix:{name:'Midcourse correction',log:n=>`${n} has corrected its path.`}, round:{name:'Circularization burn',log:n=>`${n} is in a low circular orbit of the Moon.`}, hand:{name:'Burned by hand'},
+  give:{name:'Hand over the cargo'}, home:{name:'Back in the atmosphere of the Earth'}};
 /* What a job does at the Moon, or null for any other job. */
 function moonTrip(m){
   const has=n=>m.profile.some(l=>l.name===n); if(!m||!m.profile||!has('Trans-Lunar Injection')) return null; const stay=has('Lunar Orbit Insertion'); return {stay,land:has('Powered Descent'),home:!stay||has('Trans-Earth Injection'),days:Math.max(5,Math.round(m.days||0))};
@@ -102,7 +102,7 @@ function moonWhere(P,t){ if(farOf(P)) return marsWhere(P,t); if(P.own&&P.what.wa
 function moonInfo(rec,t){ if(farOf(moonOf(rec))) return marsInfo(rec,t);
   const P=moonOf(rec), s=moonLegAt(P,Math.min(t,P.home)), o=moonShape(s), R=s.b==='moon'?MOON_R:FM_RE, round=s.b==='moon'?'Moon':'Earth', row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, act=(label,js,main)=>`<button class="btn ${main?'launch':'ghost'}" type="button" onclick="${js}">${label}</button>`, e=moonNext(rec), burn=moonBurning(P,t), p=moonPlace(P,t), ears=worldHeard(p,t), hid=s.b==='moon'&&moonHidden(s,t), id=esc(rec.id);
   const say=burn?`<p class="moon-now">Engine burning, ${orbTime(burn.t+burn.sec/2-t)} to go</p>`:`<p class="moon-now">${moonWhere(P,t)}</p>`, bound=o.far<4.5e8&&!(s.b==='moon'&&o.far>MOON_PULL);
-  return say+[row('Height over the '+round,worldFar(Math.max(0,ocLen(s.p)-R))),bound?row('Highest point',worldFar(o.far-R)):'',o.near>R-2e5&&(o.now<0||bound)?row('Lowest point',worldFar(Math.max(0,o.near-R))):'',bound&&o.lap<OC_DAY?row('One lap',orbTime(o.lap)):'',s.b==='earth'&&moonDid(P,'go')?row('To the Moon',worldFar(ocLen(ocLess(worldMoon(t),p))-MOON_R)):s.b==='moon'?row('From the Earth',worldFar(ocLen(p)-FM_RE)):'',hid||ears.length&&ocLen(p)-FM_RE>LIGHT/10?moonRadio(P,t,p,hid,row):'',rec.crew?row('Crew',rec.crew):'',P.place&&!P.lost?row(moonDid(P,'land')?'Landed at':'Lands at',landPlace(P.place).name):'',P.release&&!moonDid(P,'part')?row('Lander comes out by',RELEASES[P.release].name.toLowerCase().replace('pulled out by the ship','the ship')):'',P.lost&&!P.short?'<p class="dim">It is coming home without doing its job.</p>':''].join('')
+  return say+[row('Altitude over the '+round,worldFar(Math.max(0,ocLen(s.p)-R))),bound?row('Apoapsis',worldFar(o.far-R)):'',o.near>R-2e5&&(o.now<0||bound)?row('Periapsis',worldFar(Math.max(0,o.near-R))):'',bound&&o.lap<OC_DAY?row('Orbital period',orbTime(o.lap)):'',s.b==='earth'&&moonDid(P,'go')?row('Distance to the Moon',worldFar(ocLen(ocLess(worldMoon(t),p))-MOON_R)):s.b==='moon'?row('From the Earth',worldFar(ocLen(p)-FM_RE)):'',hid||ears.length&&ocLen(p)-FM_RE>LIGHT/10?moonRadio(P,t,p,hid,row):'',rec.crew?row('Crew',rec.crew):'',P.place&&!P.lost?row(moonDid(P,'land')?'Landed at':'Lands at',landPlace(P.place).name):'',P.release&&!moonDid(P,'part')?row('Lander extraction',RELEASES[P.release].name.toLowerCase().replace('transposition and docking','the ship')):'',P.lost&&!P.short?'<p class="dim">It is coming home without doing its job.</p>':''].join('')
   +(P.ev.length?`<h4>The trip</h4><ol class="moon-list">${P.ev.map(x=>`<li class="${x.done||x.t<=t?'done':x===e?'next':''}"><span>${MOON_SAYS[x.k].name}${x.dv?` <i>${fI(x.dv)} m/s</i>`:''}</span><b>${x.done||x.t<=t?'done':x===e?'in '+orbTime(x.t-t):dayToDate(Math.floor(x.t/OC_DAY)).replace(/,? \d{4}$/,'')}</b></li>`).join('')}</ol>`:'')
   +goalDueHTML(rec)+`<div class="orb-row">${ownButtons(rec,act)}${moonLanderAway(rec)?act('Follow the lander',`moonFollow('${id}')`,true):''}${e?act(e.t-t>120?'Go on to: '+MOON_SAYS[e.k].name.toLowerCase():'Go past it','moonSkip()',true):''}${pullWaits(P)&&!pullHand()&&!pullWhyNot(rec,t)?act('Dock with it yourself',`pullTake('${id}')`):''}${moonHolds(rec)||pullWaits(P)?'':moonWhyNot(rec,t)?`<p class="dim">${moonWhyNot(rec,t)}</p>`:act('Fly it yourself',`moonTake('${id}')`)}${act(P.call?'Calls are on':'Calls are off',`moonCall('${id}')`)}</div>`;
 }
@@ -112,7 +112,7 @@ function moonGap(P,t){ // the next second at which it goes behind the Moon, or c
   const G=_moonGap; if(G&&G.P===P&&t>=G.from&&t<(G.at||G.from+600)) return G.at; const out=x=>{ const s=moonLegAt(P,x); return s.b==='moon'&&moonHidden(s,x); }, [a,b]=moonHeld(P), end=Math.min(b,P.home,t+6*3600), was=out(t); let at=null;
   if(end>a) for(let x=Math.max(t,Math.min(a,end)-1);x<end;x+=120) if(out(Math.min(end,x+120))!==was){ let lo=x, hi=Math.min(end,x+120); while(hi-lo>.5){ const mid=(lo+hi)/2; if(out(mid)===was) lo=mid; else hi=mid; } at=hi; break; } _moonGap={P,from:t,at,hid:was}; return at;
 }
-function moonRadio(P,t,p,hid,row){ const at=moonGap(P,t), sec=(ocLen(p)-FM_RE)/LIGHT; return (hid?'':row('A word takes',`${sec.toFixed(1)} s each way`))+(at?row(hid?'In touch again':'Behind the Moon','in '+orbTime(at-t)):''); }
+function moonRadio(P,t,p,hid,row){ const at=moonGap(P,t), sec=(ocLen(p)-FM_RE)/LIGHT; return (hid?'':row('One-way light time',`${sec.toFixed(1)} s each way`))+(at?row(hid?'In touch again':'Behind the Moon','in '+orbTime(at-t)):''); }
 /* Is the Moon between it and the Earth? */
 function moonHidden(s,t){ const d=ocTimes(ocUnit(worldMoon(t)),-1), k=ocDot(s.p,d); return k<0&&ocLen(ocMix(s.p,d,-k))<MOON_R; }
 const moonLit=(p,sun)=>{ const d=ocDot(p,sun); return d>0?1:clampA((ocLen(ocMix(p,sun,-d))-MOON_R+8000)/16000,0,1); }; // in the shadow of the Moon or not

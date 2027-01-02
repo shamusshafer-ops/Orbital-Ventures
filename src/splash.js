@@ -8,7 +8,7 @@ const MEET_STEP=1/200, MEET_LONG=45, MEET_WATER=[10.5,13], MEET_LAND=[7.5,11.5],
 const MEET_COPTER=[200,600], MEET_SHIP=45, MEET_HEADDOWN=6; // km/h and km of the helicopters, km/h of the ships; hours a crew can hang head down in its straps
 const bagKg=kg=>18+kg*.013, rightKg=kg=>10+kg*.006; // air bags under a capsule; the balloons that turn it upright
 
-const MEET_PARTS={balloons:{name:'Righting balloons',meet:rightKg,about:'Turn a capsule upright again when a sea has turned it over.'},bags:{name:'Air bags',meet:bagKg,about:'Take the blow of the ground, for coming down on land.'}};
+const MEET_PARTS={balloons:{name:'uprighting bags',meet:rightKg,about:'Turn a capsule upright again when a sea has turned it over.'},bags:{name:'Air bags',meet:bagKg,about:'Take the blow of the ground, for coming down on land.'}};
 
 /* --- the weather at a place --- */
 /* {wind: m/s, high: of the waves, from the bottom to the top, m, long: s from one to the next, dir: degrees from north that it blows toward}. */
@@ -73,17 +73,17 @@ const meetWeeks=(v,lo,hi)=>Math.max(1,Math.round(1+Math.pow((v-lo)/(hi-lo),1.5)*
 function meetJudge(M){
   const give=M.land?M.land.give:0, [lo,hi]=M.wet?MEET_WATER:(M.b.bags?MEET_BAGS:MEET_LAND).map((x,i)=>Math.min(i?13.01:99,x+give)), v=Math.hypot(M.v,M.wet?0:M.sky.wind*.22), ms=x=>`${x.toFixed(1)} m/s`, what=M.wet?'the water':'the ground'; M.felt=v; M.dead=M.crew&&v>hi; M.hurt=!M.crew||M.dead||v<=lo?0:meetWeeks(v,lo,hi);
   M.leaks=M.wet&&M.v>MEET_LEAK; M.wait=meetWait(M.km); M.sinks=M.leaks&&(M.upside||M.wait>1); M.why=''; if(M.hurt) M.why=`hit ${what} at ${ms(M.v)}`; if(M.crew&&!M.dead&&M.upside&&M.wait>MEET_HEADDOWN){ M.hurt=Math.max(M.hurt,4); M.why=M.why||'hung head down for hours'; }
-  M.ok=!M.dead&&v<=hi; M.story=M.ok?'':M.F.kind==='hard'?M.F.story:`it came down on land at ${ms(M.v)}. Under ${ms(MEET_LAND[1])} a crew lives through that; landing motors, air bags or larger parachutes would have helped.`; return M;
+  M.ok=!M.dead&&v<=hi; M.story=M.ok?'':M.F.kind==='hard'?M.F.story:`it came down on land at ${ms(M.v)}. Under ${ms(MEET_LAND[1])} a crew lives through that; retrorockets, air bags or larger parachutes would have helped.`; return M;
 }
 /* Before it happens: a line for the warning and the panel. */
 function meetSay(M){
-  if(!M) return ''; if(!M.ok) return `It would be lost: ${M.story}`; const o=[]; if(M.hurt) o.push(`the crew is hurt: ${M.hurt} week${M.hurt===1?'':'s'} off duty`); if(M.sinks) o.push('it leaks and sinks'); else if(M.leaks) o.push('it leaks'); if(M.upside) o.push('it floats upside down'); else if(M.tipped&&M.righted>=0) o.push('it turns over, and its balloons turn it back'); return o.join(', ');
+  if(!M) return ''; if(!M.ok) return `It would be lost: ${M.story}`; const o=[]; if(M.hurt) o.push(`the crew is hurt: ${M.hurt} week${M.hurt===1?'':'s'} off duty`); if(M.sinks) o.push('it leaks and sinks'); else if(M.leaks) o.push('it leaks'); if(M.upside) o.push('it floats upside down'); else if(M.tipped&&M.righted>=0) o.push('it turns over, and its uprighting bags turn it back'); return o.join(', ');
 }
 const meetLandText=G=>`${G.name}${Math.abs(G.lean)>=4?`, sloping ${Math.round(Math.abs(G.lean))}°`:''}`, meetSkyText=M=>`${M.wet?'Sea':M.land?meetLandText(M.land).replace(/^./,c=>c.toUpperCase()):'Land'}, wind ${M.sky.wind.toFixed(0)} m/s${M.wet?`, waves ${M.sky.high.toFixed(1)} m`:''}`;
 /* After it: what the record says. */
 function meetTold(M){
   const L=[]; if(M.wet) L.push(`It hit the sea with ${M.peak.toFixed(0)} g, in waves of ${M.sky.high.toFixed(1)} m${M.under>.25?', went under and came up again':''}${M.side?', and floats on its side':''}.`); else L.push(`It came down on ${M.land?M.land.name:'land'} with ${M.peak.toFixed(0)} g${M.b.bags?' on its air bags':''}${M.side?', and rolled on its side':''}.`);
-  if(M.righted>=0) L.push('It turned upside down, and its balloons turned it upright.'); else if(M.upside) L.push('It floated upside down until divers came.'); if(M.sinks) L.push(M.crew?'A seam had opened. The crew got out into the raft, and the capsule sank.':'A seam had opened, and it sank.'); else if(M.leaks) L.push('A seam had opened, but the divers got a float round it in time.');
+  if(M.righted>=0) L.push('It turned upside down, and its uprighting bags turned it upright.'); else if(M.upside) L.push('It floated upside down until divers came.'); if(M.sinks) L.push(M.crew?'A seam had opened. The crew got out into the raft, and the capsule sank.':'A seam had opened, and it sank.'); else if(M.leaks) L.push('A seam had opened, but the divers got a float round it in time.');
   if(M.hurt) L.push(`The crew ${M.why}: ${M.hurt} week${M.hurt===1?'':'s'} off duty.`); if(M.km>60) L.push(`${M.wet?M.km>MEET_COPTER[1]?'The ships were':'The helicopters were':'The search party was'} there after ${meetHours(M.wait)}.`); return L.join(' ');
 }
 

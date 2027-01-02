@@ -97,7 +97,7 @@ function orbPush(O,dir,sec,push){ const a=orbCraft(), dv=Math.min(push*sec,ocLef
 function orbTurn(O,to,sec){ const c=Math.max(-1,Math.min(1,ocDot(O.nose,to))), left=Math.acos(c), k=OC_TURN*Math.PI/180*sec; if(left<=k+1e-3){ O.nose=to.slice(); return true; } let side=ocLess(to,ocTimes(O.nose,c)); if(ocLen(side)<1e-6) side=ocFrame(O.s).out; side=ocUnit(side); O.nose=ocUnit(ocMix(ocTimes(O.nose,Math.cos(k)),side,Math.sin(k))); return false; }
 
 /* --- the autopilot: a list of jobs. Each says how long until it needs the engine, and what change of speed it still wants --- */
-const orbWord=j=>({brake:'Braking',shape:'Changing the orbit',plane:'Turning the plane',first:'Setting the timing',leave:'Leaving for the meeting',arrive:'Matching its speed',close:'Closing in'})[j.kind];
+const orbWord=j=>({brake:'Braking',shape:'Changing the orbit',plane:'Plane change',first:'Setting the timing',leave:'Leaving for the meeting',arrive:'Matching its speed',close:'Closing in'})[j.kind];
 function orbPlanShape(apo,peri){ const O=_orb, p=O&&ocShape(O.s,apo,peri); if(!p||!p.burns.length) return null; return {jobs:[{kind:'shape',apo,peri,tries:0}],cost:p.cost,when:p.burns[0].in,shape:p}; }
 function orbPlanPlane(){ const O=_orb, b=O&&O.target&&ocThing(O.target); if(!b) return null; const p=ocPlane(O.s,ocWay(ocThingAt(b,O.t)).n); return p.cost<.05?null:{jobs:[{kind:'plane',id:b.id,t:O.t+p.in,dv:p.dv}],cost:p.cost,when:p.in}; }
 function orbPlanMeet(x){ const O=_orb; if(!O||!O.target||!x) return null; const t=O.t, jobs=[]; if(x.first) jobs.push({kind:'first',t,dv:ocTimes(ocFrame(O.s).forward,x.first)}); jobs.push({kind:'leave',id:O.target,t:t+x.leave,to:t+x.arrive},{kind:'arrive',id:O.target,t:t+x.arrive},{kind:'close',id:O.target,tries:0}); return {jobs,cost:x.cost,when:x.first?0:x.leave,arrive:x.arrive}; }
@@ -127,11 +127,11 @@ function orbFly(sec){
       const need=ocLen(w.go), lead=180/OC_TURN+4; if(w.wait<1e-3) w.wait=0; /* a wait shorter than the clock can count would never end */ if(need<.004){ if(w.wait>0){ const h=Math.min(left,w.wait); O.s=ocAt(O.s,h); O.t+=h; left-=h; } else orbBurned(O,j); O.burn=false; continue; }
       if(w.wait>lead+1e-3){ const h=Math.min(left,w.wait-lead); O.s=ocAt(O.s,h); O.t+=h; left-=h; O.burn=false; orbTurn(O,ocFrame(O.s).forward,h); continue; }
       const dir=ocUnit(w.go), h=Math.min(left,.5), there=orbTurn(O,dir,h); if(w.wait>0||!there&&need>.5){ const g=w.wait>0?Math.min(h,w.wait):h; O.s=ocAt(O.s,g); O.t+=g; left-=g; O.burn=false; continue; }
-      if(ocLeft(orbCraft())<.01){ O.plan=null; O.burn=false; O.speed=0; O.say='The tanks are empty.'; orbKeep(); continue; }
+      if(ocLeft(orbCraft())<.01){ O.plan=null; O.burn=false; O.speed=0; O.say='Propellant depleted.'; orbKeep(); continue; }
       j.lit=true; const g=Math.min(h,need/OC_PUSH), got=orbPush(O,dir,g,OC_PUSH); O.t+=g; left-=g; O.burn=true; if(!got){ O.plan=null; O.speed=0; O.burn=false; orbKeep(); continue; } if(!w.live) j.dv=ocLess(w.go,ocTimes(dir,got)); if(!w.live&&ocLen(j.dv)<.004||need<=got+.003){ orbBurned(O,j); O.burn=false; orbKeep(); } continue;
     }
     const to=O.point==='target'&&O.target&&ocThing(O.target)?ocUnit(ocLess(ocThingAt(ocThing(O.target),O.t).p,O.s.p)):ocFrame(O.s)[O.point]||O.nose, h=O.burn?Math.min(left,.25):Math.min(left,60); orbTurn(O,to,h);
-    if(O.burn){ if(!orbPush(O,O.nose,h,O.gentle?OC_GENTLE:OC_PUSH)&&ocLeft(orbCraft())<.01) O.say='The tanks are empty.'; } else O.s=ocAt(O.s,h); O.t+=h; left-=h;
+    if(O.burn){ if(!orbPush(O,O.nose,h,O.gentle?OC_GENTLE:OC_PUSH)&&ocLeft(orbCraft())<.01) O.say='Propellant depleted.'; } else O.s=ocAt(O.s,h); O.t+=h; left-=h;
   }
 }
 /* How it stands to the craft it is after: {b, gap (m), speed, near, tilt, beside}. */

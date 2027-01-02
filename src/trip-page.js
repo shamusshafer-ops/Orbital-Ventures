@@ -29,7 +29,7 @@ const tripYears=d=>d<700?`${Math.round(d/30.4)} months`:`${(d/365.25).toFixed(1)
 function tripVerdict(v){
   const t=v.t; if(!t) return [`No route to ${TRIP_TO[v.terms.to].name} leaves on this day.`,'--bad'];
   if(v.late) return [`${v.rk.kind==='bench'?'A rocket ordered today':esc(v.rk.name)} can’t leave before ${dayToDate(v.rk.ready)}.`,'--bad'];
-  if(!v.fit.ok){ const b=v.fit.bad; if(v.other) return ['Too much for this rocket. Move the slider towards less fuel.','--bad']; return [b&&b.by==='lv'?`${v.rk.kind==='bench'?'This rocket':esc(v.rk.name)} can’t lift this ship to orbit.${v.rk.kind==='bench'?' Choose the trip, then design for it.':''}`:`${v.rk.kind==='bench'?'This rocket':esc(v.rk.name)} is not strong enough for this trip.${v.rk.kind==='bench'?' Choose it, then design for it.':''}`,'--bad']; }
+  if(!v.fit.ok){ const b=v.fit.bad; if(v.other) return ['Too much for this rocket. Move the slider towards less propellant.','--bad']; return [b&&b.by==='lv'?`${v.rk.kind==='bench'?'This rocket':esc(v.rk.name)} can’t lift this ship to orbit.${v.rk.kind==='bench'?' Choose the trip, then design for it.':''}`:`${v.rk.kind==='bench'?'This rocket':esc(v.rk.name)} is not strong enough for this trip.${v.rk.kind==='bench'?' Choose it, then design for it.':''}`,'--bad']; }
   return [v.terms.kind==='oneway'?`There in ${tripYears(t.days)}.`:`Home again in ${tripYears(t.days)}.`,'--ok'];
 }
 function tripLimit(v){
@@ -38,7 +38,7 @@ function tripLimit(v){
   if(v.terms.kind==='flyby') return `The path. ${to} swings the ship back towards Earth, so once it leaves there is no way to come home early.`;
   if(v.terms.kind==='oneway') return `The planets. ${to} has to be there when the ship arrives.`;
   const next=v.list[v.i+1], can=next&&tripAsk(v.rk,()=>tripFit(v.m,next).ok); if(t.wait<=60) return `The flight itself. The crew hardly waits at ${to}.`;
-  return `The way home. The crew waits ${t.wait} days at ${to} for the planets to line up. ${can?'Your rocket could bring them back sooner, for more fuel.':next?`A stronger ship could leave ${to} sooner.`:'No route brings them home sooner from this launch day.'}`;
+  return `The way home. The crew waits ${t.wait} days at ${to} for the planets to line up. ${can?'Your rocket could bring them back sooner, for more propellant.':next?`A stronger ship could leave ${to} sooner.`:'No route brings them home sooner from this launch day.'}`;
 }
 function tripFactsHTML(v){ const t=v.t, to=TRIP_TO[v.terms.to].name, row=(k,x)=>`<div><dt>${k}</dt><dd>${x}</dd></div>`; if(!t) return '';
   return row('Leave Earth',dayToDate(t.abs))+(v.terms.kind==='flyby'?row('Pass '+to,dayToDate(t.abs+t.out)):row('Reach '+to,dayToDate(t.abs+t.out)))+(t.wait?row('Leave '+to,dayToDate(t.abs+t.out+t.wait)):'')+(t.back?row('Home',dayToDate(t.abs+t.days)):'')
@@ -48,7 +48,7 @@ function tripCardHTML(){
   const map=(planDrawn()?'':'<canvas id="tripMap" class="trip-map" role="img" aria-label="The Sun, Earth, the world it goes to and the ship’s path. Drag to turn it."></canvas>')+'<canvas id="tripBar" role="img" aria-label="Days flying and waiting"></canvas>';
   return `<div class="trip-grid"><div>${map}<label class="trip-lab" for="tripDay">Launch day</label><canvas id="tripDays" role="img" aria-label="Which days are open"></canvas><input id="tripDay" type="range" min="0" max="${TRIP_HORIZON}" step="${TRIP_STEP}" oninput="tripSet({d:tripStart()+ +this.value,i:null})">
       <p class="trip-key"><span><i style="background:var(--ok)"></i>this rocket can go</span><span><i style="background:var(--warn)"></i>open, for a stronger rocket</span></p>
-      <div id="tripS"><label class="trip-lab" for="tripLen">Days away: <b id="tripN"></b></label><input id="tripLen" type="range" min="0" step="1" oninput="tripSet({i:+this.value})"><p class="trip-ends"><span>Less fuel</span><span>Home sooner</span></p></div></div>
+      <div id="tripS"><label class="trip-lab" for="tripLen">Days away: <b id="tripN"></b></label><input id="tripLen" type="range" min="0" step="1" oninput="tripSet({i:+this.value})"><p class="trip-ends"><span>Less propellant</span><span>Home sooner</span></p></div></div>
     <div><p class="cmp-verdict" id="tripV" role="status"></p><div class="page-actions" id="tripA"></div><dl class="job-facts" id="tripF"></dl>
       <h4>What limits this trip</h4><p id="tripL"></p><p class="muted" id="tripR"></p></div></div>`;
 }

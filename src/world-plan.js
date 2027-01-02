@@ -69,9 +69,9 @@ function worldBodyHTML(id){
     out.push('<h3>Who has been here</h3>',mine.length||them.length?(mine.length?row('You',esc(mine.join(', '))):'')+them.map(h=>row(`<i class="wv-dot" style="background:${h.rival.color}"></i>${esc(h.rival.name)}`,`${esc(h.name)}, ${h.year}`)).join(''):'<p class="dim">Nobody yet.</p>');
     out.push(findWorldHTML(id)); if(b.legs.length) out.push(`<details data-fold="legs"><summary>Speed needed, step by step</summary>${b.legs.map(l=>row(esc(l.label),`${fI(l.dv)} m/s`)).join('')}<p class="dim">From the ground, there and back. Each step is a burn of its own.</p></details>`);
     const c=nextConjunction(id); if(c&&!c.inBlackout) out.push(row('Next behind the Sun',`in ${Math.max(1,Math.round(c.daysToNext/30))} months`)); /* no radio then */
-    const r=P.routes.isru; if(r) out.push(row('Fuel made there',!r.known?'needs research':r.site?r.online?`${r.tons.toFixed(1)} t ready`:`needs a working ${esc(facilityById(r.site).name)}`:'yes'));
+    const r=P.routes.isru; if(r) out.push(row('Propellant made there',!r.known?'needs research':r.site?r.online?`${r.tons.toFixed(1)} t ready`:`needs a working ${esc(facilityById(r.site).name)}`:'yes'));
   } else {
-    if((state.depot||0)>.05) out.push(row('Fuel in the depot',`${round2(state.depot)} t`)); const ev=state.econEvents||[]; if(ev.length) out.push('<h3>The market</h3>',ev.map(e=>row(esc(e.label),`${e.monthsLeft} months`)).join('')); out.push(trackingPanelHTML());
+    if((state.depot||0)>.05) out.push(row('Propellant in the depot',`${round2(state.depot)} t`)); const ev=state.econEvents||[]; if(ev.length) out.push('<h3>The market</h3>',ev.map(e=>row(esc(e.label),`${e.monthsLeft} months`)).join('')); out.push(trackingPanelHTML());
   }
   if(P.missions.length) out.push('<h3>Jobs</h3>',P.missions.map(planJobHTML).join('')); else if(id!=='earth') out.push('<p class="dim">There is no job here yet.</p>'); return out.join('');
 }

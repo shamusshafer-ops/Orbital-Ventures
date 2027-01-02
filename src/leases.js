@@ -74,7 +74,7 @@ function leaseTick(){
 }
 
 /* --- pages --- */
-const leaseWords=(D,q)=>D.kind==='hub'?'berths, beds and meals':D.kind==='lab'?`${q.toFixed(1)} science a month`:`${q.toFixed(1)} t of propellant a month`;
+const leaseWords=(D,q)=>D.kind==='hub'?'berths and crew accommodation':D.kind==='lab'?`${q.toFixed(1)} science a month`:`${q.toFixed(1)} t of propellant a month`;
 const leaseCosts=D=>D.kind==='hub'?`Guests eat ${Math.round(HUB_EATS*100)}% more of your supplies.`:D.kind==='lab'?'What they rent does not count for your research.':'What they buy never reaches your depot.';
 function leasesHTML(def,fs){
   const rows=LEASES.filter(D=>D.sites.includes(def.id)).map(D=>{

@@ -6,48 +6,48 @@
    stationFacts(fs) is the only judge of a whole outpost. The panel, the pay and every breakdown read it.
    fs.gear[i] holds the months left in each wearing part of module i. No campaign dice: gearLife() is seeded by the outpost, module and part. Tonnes, metres, kW, $M, months. */
 const MOD_BODIES={
-  hull_short:{name:'Short can',vol:10,r:()=>1.1,wide:1.1,h:3.5,span:[.25,3.25],top:0,topY:3.5,mass:2.7,cost:1.6,racks:4,room:6,ports:.0,look:'#cfd6dc',about:'Small and light. A first step on any rocket.'},
-  hull_long:{name:'Long can',vol:75,r:()=>2.1,wide:2.1,h:7,span:[.35,6.65],top:0,topY:7,mass:8.2,cost:3,racks:12,room:12,look:'#cfd6dc',about:'The size most stations are made of. Four racks round, three deep.'},
-  hull_wide:{name:'Wide workshop',vol:230,r:()=>3.2,wide:3.2,h:8,span:[.4,7.6],top:0,topY:8,mass:14,cost:5.2,racks:28,room:16,look:'#dfe4e6',research:'heavy_booster',about:'A whole rocket stage fitted out as a home. Heavy.'},
-  hull_soft:{name:'Inflatable',vol:150,r:()=>3.1,wide:3.1,h:6.4,span:[.7,5.7],top:0,topY:6.4,mass:5.2,cost:6,racks:21,squeeze:1.37,room:10,look:'#e6e2d6',research:'composite_isogrid_structures',about:'Woven walls that swell up in space. Very roomy for its weight.'},
-  hull_node:{name:'Junction',vol:45,r:()=>2.1,wide:2.1,h:4.6,span:[.35,4.25],top:0,topY:4.6,mass:6,cost:3.4,racks:3,room:8,ports:3,look:'#9aa6b2',research:'station_keeping',where:'orbit',about:'Six doors. Gives the station three more places to build and two to visit.'},
+  hull_short:{name:'Short pressurized module',vol:10,r:()=>1.1,wide:1.1,h:3.5,span:[.25,3.25],top:0,topY:3.5,mass:2.7,cost:1.6,racks:4,room:6,ports:.0,look:'#cfd6dc',about:'Small and light. A first step on any rocket.'},
+  hull_long:{name:'Long pressurized module',vol:75,r:()=>2.1,wide:2.1,h:7,span:[.35,6.65],top:0,topY:7,mass:8.2,cost:3,racks:12,room:12,look:'#cfd6dc',about:'The size most stations are made of. Four racks round, three deep.'},
+  hull_wide:{name:'Converted-stage workshop',vol:230,r:()=>3.2,wide:3.2,h:8,span:[.4,7.6],top:0,topY:8,mass:14,cost:5.2,racks:28,room:16,look:'#dfe4e6',research:'heavy_booster',about:'A whole rocket stage fitted out as a home. Heavy.'},
+  hull_soft:{name:'Expandable module',vol:150,r:()=>3.1,wide:3.1,h:6.4,span:[.7,5.7],top:0,topY:6.4,mass:5.2,cost:6,racks:21,squeeze:1.37,room:10,look:'#e6e2d6',research:'composite_isogrid_structures',about:'Woven walls that swell up in space. Very roomy for its weight.'},
+  hull_node:{name:'Node module',vol:45,r:()=>2.1,wide:2.1,h:4.6,span:[.35,4.25],top:0,topY:4.6,mass:6,cost:3.4,racks:3,room:8,ports:3,look:'#9aa6b2',research:'station_keeping',where:'orbit',about:'Six doors. Gives the station three more places to build and two to visit.'},
   hull_truss:{name:'Open truss',vol:0,r:landBoxR(.7,.7,.7),wide:.98,h:9,span:[.3,8.7],top:0,topY:9,mass:2.4,cost:1.5,racks:0,room:16,look:'#c9b06b',about:'A bare girder for wings, coolers and tanks. Nobody can live in it.'},
-  hull_dome:{name:'Dome',vol:120,r:y=>4,wide:4,h:3.4,span:[.4,1.5],top:0,topY:3.4,mass:9.5,cost:6.2,racks:24,room:14,look:'#c3cad1',where:'ground',about:'Wide and low, under a round roof. Only on the ground.'},
-  hull_hut:{name:'Surface hut',vol:55,r:landBoxR(2.4,2.4,2.4),wide:3.4,h:3.2,span:[.4,2.8],top:0,topY:3.2,mass:6.4,cost:3.2,racks:14,room:12,look:'#9aa6b0',where:'ground',about:'A box on legs with a big door. Only on the ground.'}};
+  hull_dome:{name:'Surface dome',vol:120,r:y=>4,wide:4,h:3.4,span:[.4,1.5],top:0,topY:3.4,mass:9.5,cost:6.2,racks:24,room:14,look:'#c3cad1',where:'ground',about:'Wide and low, under a round roof. Only on the ground.'},
+  hull_hut:{name:'Surface habitat',vol:55,r:landBoxR(2.4,2.4,2.4),wide:3.4,h:3.2,span:[.4,2.8],top:0,topY:3.2,mass:6.4,cost:3.2,racks:14,room:12,look:'#9aa6b0',where:'ground',about:'A box on legs with a big door. Only on the ground.'}};
 /* What a part gives: berths, air (people whose breath it cleans), oxy (people it makes oxygen for), water, gen, hold (kW it carries through the dark), shed (kW of heat), grip (tonnes it holds steady),
    fed, train, wash, medic, cheer, quiet (people it feeds, keeps fit, washes, treats, amuses, gives a cabin), food (months of supplies for one person), sci, income, rep, fuel, cut (supplies saved), boats (seats home). use: kW. hands: crew it takes to run. months: how long one lasts. big: spare crates it takes. */
 const MOD_PARTS={
-  m_bunk:{of:'plain',name:'Sleep station',group:'Living',on:['in'],mass:0.36,cost:.1,berths:1,use:.15,about:'A place to sleep. Every person needs one.'},
-  m_galley:{of:'plain',name:'Galley',group:'Living',on:['in'],mass:0.72,cost:.18,fed:4,cheer:1,use:.4,about:'Hot food and a table for four.'},
-  m_gym:{of:'plain',name:'Resistive exercise device',group:'Living',on:['in'],mass:0.63,cost:.25,train:4,use:.2,about:'Keeps the bones and hearts of four strong.'},
-  m_cabin:{of:'plain',name:'Private crew quarters',group:'Living',on:['in'],mass:0.5,cost:.22,berths:1,quiet:1,use:.2,research:'long_duration_hab',about:'A bed with a door that shuts. One person can stay for years.'},
-  m_wash:{of:'plain',name:'Waste and hygiene compartment',group:'Living',on:['in'],mass:0.6,cost:.3,wash:4,use:.25,about:'A toilet, a basin and a wet cloth, for four.'},
-  m_medic:{of:'wire',name:'Medical bay',group:'Living',on:['in'],mass:0.7,cost:.6,medic:6,use:.2,research:'long_duration_hab',about:'A bed with straps and a doctor on the screen, for six.'},
-  m_lounge:{of:'plain',name:'Wardroom',group:'Living',on:['in'],mass:0.55,cost:.15,cheer:5,use:.15,about:'A seat, films and books. Somewhere to be that is not work.'},
-  m_pantry:{of:'plain',name:'Food stowage rack',group:'Living',on:['in'],mass:0.95,cost:.08,food:6,about:'Two more months of supplies for three people. The further from home, the better.'},
-  m_shelter:{of:'frame',name:'Solar storm shelter',group:'Living',on:['in'],mass:1.98,cost:.35,guard:.35,research:'rad_shielding',about:'Water-lined walls. Radiation wears everything in this module more slowly.'},
-  m_scrub:{of:'wire',name:'CO₂ removal assembly',group:'Air and water',on:['in'],mass:0.63,cost:.4,air:3,use:.45,months:48,about:'Takes out what three people breathe out.'},
-  m_scrub2:{of:'wire',name:'Closed-loop CO₂ recycler',group:'Air and water',on:['in'],mass:0.72,cost:.8,air:6,use:.7,months:66,research:'eclss_closed',about:'Cleans the air of six, and gives some of it back.',cut:.02},
-  m_oxygen:{of:'wire',name:'Oxygen generation assembly',group:'Air and water',on:['in'],mass:0.72,cost:.45,oxy:4,use:1,months:54,about:'Splits water into air for four people.'},
-  m_bottles:{of:'plain',name:'Reserve oxygen bottles',group:'Air and water',on:['in'],mass:1.08,cost:.1,reserve:1,about:'One more month to breathe when everything else has failed.'},
-  m_water:{of:'wire',name:'Water recovery system',group:'Air and water',on:['in'],mass:0.81,cost:.5,water:4,use:.4,cut:.05,months:44,research:'eclss_partial',about:'Yesterday\'s water, clean again. Fewer supplies to send.'},
-  m_garden:{of:'plain',name:'Plant growth chamber',group:'Air and water',on:['in'],mass:0.81,cost:.7,cut:.05,cheer:1,use:1.4,hands:.25,income:.1,months:70,research:'eclss_partial',about:'Salad under lamps. Saves supplies, and lifts spirits.'},
-  m_lab:{of:'wire',name:'Experiment rack',group:'Work',on:['in'],mass:0.81,cost:1,sci:.42,rep:.05,income:.05,use:.9,hands:.32,about:'Experiments that need someone to watch them.'},
-  m_factory:{of:'wire',name:'Materials processing rack',group:'Work',on:['in'],mass:1.08,cost:1.3,income:.13,use:1.6,hands:.25,research:'additive_manufacturing',about:'Makes what can only be made without weight. Hungry and hot.'},
-  m_bench:{of:'plain',name:'Maintenance workbench',group:'Work',on:['in'],mass:0.9,cost:.4,mend:1,use:.3,about:'Regular care: everything aboard lasts a quarter longer.'},
-  m_stores:{of:'frame',name:'Spares locker',group:'Work',on:['in'],mass:0.54,cost:.06,locker:4,about:'Room for four more crates of spares.'},
+  m_bunk:{of:'plain',name:'Sleep station',group:'Crew accommodation',on:['in'],mass:0.36,cost:.1,berths:1,use:.15,about:'A place to sleep. Every person needs one.'},
+  m_galley:{of:'plain',name:'Galley',group:'Crew accommodation',on:['in'],mass:0.72,cost:.18,fed:4,cheer:1,use:.4,about:'Hot food and a table for four.'},
+  m_gym:{of:'plain',name:'Resistive exercise device',group:'Crew accommodation',on:['in'],mass:0.63,cost:.25,train:4,use:.2,about:'Keeps the bones and hearts of four strong.'},
+  m_cabin:{of:'plain',name:'Private crew quarters',group:'Crew accommodation',on:['in'],mass:0.5,cost:.22,berths:1,quiet:1,use:.2,research:'long_duration_hab',about:'A bed with a door that shuts. One person can stay for years.'},
+  m_wash:{of:'plain',name:'Waste and hygiene compartment',group:'Crew accommodation',on:['in'],mass:0.6,cost:.3,wash:4,use:.25,about:'A toilet, a basin and a wet cloth, for four.'},
+  m_medic:{of:'wire',name:'Medical bay',group:'Crew accommodation',on:['in'],mass:0.7,cost:.6,medic:6,use:.2,research:'long_duration_hab',about:'A bed with straps and a doctor on the screen, for six.'},
+  m_lounge:{of:'plain',name:'Wardroom',group:'Crew accommodation',on:['in'],mass:0.55,cost:.15,cheer:5,use:.15,about:'A seat, films and books. Somewhere to be that is not work.'},
+  m_pantry:{of:'plain',name:'Food stowage rack',group:'Crew accommodation',on:['in'],mass:0.95,cost:.08,food:6,about:'Two more months of supplies for three people. The further from home, the better.'},
+  m_shelter:{of:'frame',name:'Solar storm shelter',group:'Crew accommodation',on:['in'],mass:1.98,cost:.35,guard:.35,research:'rad_shielding',about:'Water-lined walls. Radiation wears everything in this module more slowly.'},
+  m_scrub:{of:'wire',name:'CO₂ removal assembly',group:'Life support (ECLSS)',on:['in'],mass:0.63,cost:.4,air:3,use:.45,months:48,about:'Takes out what three people breathe out.'},
+  m_scrub2:{of:'wire',name:'Closed-loop CO₂ recycler',group:'Life support (ECLSS)',on:['in'],mass:0.72,cost:.8,air:6,use:.7,months:66,research:'eclss_closed',about:'Cleans the air of six, and gives some of it back.',cut:.02},
+  m_oxygen:{of:'wire',name:'Oxygen generation assembly',group:'Life support (ECLSS)',on:['in'],mass:0.72,cost:.45,oxy:4,use:1,months:54,about:'Splits water into air for four people.'},
+  m_bottles:{of:'plain',name:'Reserve oxygen bottles',group:'Life support (ECLSS)',on:['in'],mass:1.08,cost:.1,reserve:1,about:'One more month to breathe when everything else has failed.'},
+  m_water:{of:'wire',name:'Water recovery system',group:'Life support (ECLSS)',on:['in'],mass:0.81,cost:.5,water:4,use:.4,cut:.05,months:44,research:'eclss_partial',about:'Yesterday\'s water, clean again. Fewer supplies to send.'},
+  m_garden:{of:'plain',name:'Plant growth chamber',group:'Life support (ECLSS)',on:['in'],mass:0.81,cost:.7,cut:.05,cheer:1,use:1.4,hands:.25,income:.1,months:70,research:'eclss_partial',about:'Salad under lamps. Saves supplies, and lifts spirits.'},
+  m_lab:{of:'wire',name:'Experiment rack',group:'Payloads',on:['in'],mass:0.81,cost:1,sci:.42,rep:.05,income:.05,use:.9,hands:.32,about:'Experiments that need someone to watch them.'},
+  m_factory:{of:'wire',name:'Materials processing rack',group:'Payloads',on:['in'],mass:1.08,cost:1.3,income:.13,use:1.6,hands:.25,research:'additive_manufacturing',about:'Makes what can only be made without weight. Hungry and hot.'},
+  m_bench:{of:'plain',name:'Maintenance workbench',group:'Payloads',on:['in'],mass:0.9,cost:.4,mend:1,use:.3,about:'Regular care: everything aboard lasts a quarter longer.'},
+  m_stores:{of:'frame',name:'Spares locker',group:'Payloads',on:['in'],mass:0.54,cost:.06,locker:4,about:'Room for four more crates of spares.'},
   m_batt:{of:'plain',name:'Nickel-hydrogen battery',group:'Power',on:['in'],mass:0.9,cost:.2,hold:5,months:40,about:'Carries the station through the dark.'},
   m_batt2:{of:'plain',name:'Lithium-ion battery',group:'Power',on:['in'],mass:0.54,cost:.5,hold:9,months:96,research:'autonomous_navigation',about:'Lighter, holds more, lasts longer.'},
   m_wing:{of:'plain',name:'Rigid solar array',group:'Power',on:['side'],w:.7,h:1.6,out:.3,mass:.25,cost:.3,gen:3,sun:true,months:110,about:'Slow to fade. Needs sunlight.'},
   m_wing2:{of:'plain',name:'Fold-out solar array',group:'Power',on:['side'],w:.9,h:2.2,out:.5,mass:.8,cost:.95,gen:9,sun:true,big:1,months:120,about:'Folds up like a paper fan for the ride.'},
   m_wing3:{of:'plain',name:'Roll-out solar array',group:'Power',on:['side'],w:.8,h:2.2,out:.5,mass:.45,cost:1.9,gen:14,sun:true,big:1,months:140,research:'high_power_sep',about:'Unrolls like a blind. Half the weight.'},
   m_reactor:{foot:true,of:'plain',name:'Surface fission reactor',group:'Power',on:['side'],w:2.2,h:2.4,out:2.6,mass:6.5,cost:8.4,gen:22,big:2,months:200,max:2,where:'ground',research:'surface_fission_power',about:'Steady power through any night.'},
-  m_cool:{of:'wire',name:'Coolant pump',group:'Heat and care',on:['in'],mass:0.63,cost:.3,pump:9,use:.25,months:60,about:'Moves heat to the panels outside. Without it they do nothing.'},
-  m_panel:{of:'frame',name:'Body-mounted radiator',group:'Heat and care',on:['side'],w:1.2,h:1.6,out:.12,mass:.22,cost:.2,shed:4.5,months:130,about:'Throws heat into the dark.'},
-  m_panel2:{of:'frame',name:'Deployable radiator',group:'Heat and care',on:['side'],w:1,h:2.2,out:.4,mass:.6,cost:.7,shed:14,big:1,months:120,research:'orbital_eva',about:'A long folding panel that swings out.'},
-  m_gyros:{of:'wire',name:'Control moment gyros',group:'Heat and care',on:['side'],w:1.1,h:1.1,out:.5,mass:.6,cost:.7,grip:55,use:.4,months:75,where:'orbit',about:'Heavy wheels that hold 55 tonnes of station steady.'},
-  m_bumper:{of:'frame',name:'Whipple shield',group:'Heat and care',on:['side'],w:1.3,h:1.5,out:.18,mass:.35,cost:.18,plate:.12,about:'Stop flecks of metal and stone. Everything outside this module lasts longer.'},
-  m_soil:{foot:true,of:'plain',name:'Regolith shielding bags',group:'Heat and care',on:['side'],w:1.5,h:.8,out:.6,mass:.05,cost:.05,plate:.12,guard:.08,where:'ground',about:'Filled on the spot. Shelter that costs almost nothing to send.'},
+  m_cool:{of:'wire',name:'Coolant pump',group:'Thermal and maintenance',on:['in'],mass:0.63,cost:.3,pump:9,use:.25,months:60,about:'Moves heat to the panels outside. Without it they do nothing.'},
+  m_panel:{of:'frame',name:'Body-mounted radiator',group:'Thermal and maintenance',on:['side'],w:1.2,h:1.6,out:.12,mass:.22,cost:.2,shed:4.5,months:130,about:'Throws heat into the dark.'},
+  m_panel2:{of:'frame',name:'Deployable radiator',group:'Thermal and maintenance',on:['side'],w:1,h:2.2,out:.4,mass:.6,cost:.7,shed:14,big:1,months:120,research:'orbital_eva',about:'A long folding panel that swings out.'},
+  m_gyros:{of:'wire',name:'Control moment gyros',group:'Thermal and maintenance',on:['side'],w:1.1,h:1.1,out:.5,mass:.6,cost:.7,grip:55,use:.4,months:75,where:'orbit',about:'Heavy wheels that hold 55 tonnes of station steady.'},
+  m_bumper:{of:'frame',name:'Whipple shield',group:'Thermal and maintenance',on:['side'],w:1.3,h:1.5,out:.18,mass:.35,cost:.18,plate:.12,about:'Stop flecks of metal and stone. Everything outside this module lasts longer.'},
+  m_soil:{foot:true,of:'plain',name:'Regolith shielding bags',group:'Thermal and maintenance',on:['side'],w:1.5,h:.8,out:.6,mass:.05,cost:.05,plate:.12,guard:.08,where:'ground',about:'Filled on the spot. Shelter that costs almost nothing to send.'},
   m_dock:{of:'plain',name:'Docking port',group:'Outside',on:['side'],w:1.5,h:1.5,out:.7,mass:.5,cost:.6,visits:1,max:2,where:'orbit',about:'One more place for a visiting ship.'},
   m_lock:{of:'plain',name:'Airlock',group:'Outside',on:['side'],w:1.7,h:2,out:1.7,mass:1.6,cost:.9,eva:1,max:1,research:'orbital_eva',about:'The way out, to mend what is outside.'},
   m_arm:{of:'wire',name:'Robotic manipulator arm',group:'Outside',on:['side'],w:.8,h:.8,out:.7,mass:.9,cost:1.7,eva:1,use:.5,big:1,months:120,max:1,research:'autonomous_navigation',about:'Mends outside parts, and nobody has to go out.'},
@@ -55,12 +55,12 @@ const MOD_PARTS={
   m_dish:{of:'wire',name:'High-gain antenna',group:'Outside',on:['side'],w:1.4,h:1.4,out:.4,mass:.3,cost:.55,cheer:3,sci:.15,use:.3,months:110,max:2,about:'Sends the results home the same day, and lets the crew see their families.'},
   m_porch:{of:'frame',name:'External payload platform',group:'Outside',on:['side'],w:1.6,h:1.2,out:1.1,mass:.7,cost:1.1,sci:.8,rep:.1,use:.5,hands:.2,months:84,max:2,research:'orbital_eva',about:'Six experiments out in the open, where the vacuum is free.'},
   m_gas:{of:'frame',name:'External gas tanks',group:'Outside',on:['side'],w:1.2,h:1.7,out:.7,mass:.55,cost:.3,reserve:2,max:2,about:'Two more months to breathe if the air fails, and no room lost inside.'},
-  m_jets:{of:'wire',name:'Reboost thruster pack',group:'Outside',on:['side'],w:1,h:1.1,out:.6,mass:.8,cost:.8,grip:25,cut:.03,use:.1,months:90,max:2,where:'orbit',about:'Holds 25 tonnes steady and lifts the orbit, so fewer supplies go on fuel.'},
-  m_boat:{of:'plain',name:'Crew return lifeboat',group:'Outside',on:['side'],w:1.9,h:2.2,out:2.4,mass:2.6,cost:3,boats:3,research:'crew_capsule',about:'Three seats home, always ready.'},
-  m_tank:{of:'frame',name:'Propellant depot tank',group:'Outside',on:['side'],w:1.7,h:3,out:1.6,mass:3.6,cost:3.2,fuel:.4,income:.25,use:.9,hands:.4,research:'orbital_depot',about:'Stores and pumps fuel for ships that go further.'},
-  m_isru:{foot:true,of:'plain',name:'Ice processing plant',group:'Outside',on:['side'],w:2.2,h:2.4,out:1.9,mass:6,cost:4.6,fuel:.65,income:.25,rep:.2,use:3.4,hands:.5,big:1,months:72,where:'ground',research:'lunar_isru',about:'Turns ice and thin air into fuel.'},
+  m_jets:{of:'wire',name:'Reboost thruster pack',group:'Outside',on:['side'],w:1,h:1.1,out:.6,mass:.8,cost:.8,grip:25,cut:.03,use:.1,months:90,max:2,where:'orbit',about:'Holds 25 tonnes steady and lifts the orbit, so fewer supplies go on propellant.'},
+  m_boat:{of:'plain',name:'Crew return vehicle',group:'Outside',on:['side'],w:1.9,h:2.2,out:2.4,mass:2.6,cost:3,boats:3,research:'crew_capsule',about:'Three seats home, always ready.'},
+  m_tank:{of:'frame',name:'Propellant depot tank',group:'Outside',on:['side'],w:1.7,h:3,out:1.6,mass:3.6,cost:3.2,fuel:.4,income:.25,use:.9,hands:.4,research:'orbital_depot',about:'Stores and pumps propellant for ships that go further.'},
+  m_isru:{foot:true,of:'plain',name:'Ice processing plant',group:'Outside',on:['side'],w:2.2,h:2.4,out:1.9,mass:6,cost:4.6,fuel:.65,income:.25,rep:.2,use:3.4,hands:.5,big:1,months:72,where:'ground',research:'lunar_isru',about:'Turns ice and thin air into propellant.'},
   m_rover:{foot:true,of:'plain',name:'Surface rover and ramp',group:'Outside',on:['side'],w:2.3,h:2,out:2.6,mass:3.4,cost:3,sci:1.1,rep:.35,income:.2,use:1.6,hands:.8,big:1,months:66,max:2,where:'ground',about:'Goes where the base cannot.'}};
-const MOD_GROUPS=['Hull','Living','Air and water','Work','Power','Heat and care','Outside'];
+const MOD_GROUPS=['Hull','Crew accommodation','Life support (ECLSS)','Payloads','Power','Thermal and maintenance','Outside'];
 const bodyOf=id=>CRAFT_BODIES[id]||MOD_BODIES[id], partOf=id=>CRAFT_PARTS[id]||MOD_PARTS[id];
 /* Share of full sunlight, day and night together. */
 const MOD_SUN={earth:1,moon:.5,mars:.42,callisto:.04,titan:.01};
@@ -161,7 +161,7 @@ function keepSpares(fid,n){ const fs=facilityState(fid); if(!fs||!guardOrdinaryA
 function mendWhy(fid,g){ const fs=facilityState(fid), F=stationFacts(fs,facilityById(fid).body); return fs.empty||F.people<1?'Nobody is aboard to do it.':(fs.spares||0)<g.big?`Needs ${g.big} crate${g.big===1?'':'s'} of spares, and there ${(fs.spares||0)===1?'is 1':`are ${fs.spares||0}`}.`:g.out&&!F.eva?'It is outside, and there is no airlock or arm.':''; }
 function mendGear(fid,g,own){ if(mendWhy(fid,g)) return false; const fs=facilityState(fid), G=modGearOf(stationModuleDef(fs.gear[g.i].id)).gear[g.k]; fs.spares-=g.big; fs.mends=(fs.mends||0)+1; Object.assign(fs.gear[g.i].parts[g.k][g.j],{left:gearLife(G.months,[fid,g.i,g.k,g.j,'m',fs.mends].join('|')),told:0}); if(!own) log('ok',`${facilityById(fid).name}: ${partLow(g.name)} replaced.`); return true; }
 function mendNow(fid,i,k,j){ if(!guardOrdinaryAction('Station repair')) return; const g=gearList(fid).find(x=>x.i===i&&x.k===k&&x.j===j), why=g?mendWhy(fid,g):'Nothing to mend.'; if(why){ announceAction(why); return; } mendGear(fid,g); render(); }
-function sendBoat(fid){ if(!guardOrdinaryAction('Lifeboat')) return false; const fs=facilityState(fid), def=facilityById(fid), cost=boatCost(fid); if(!fs||state.money<cost||!partKnown('crew_capsule')) return false; state.money=round2(state.money-cost); bookCash(-cost,'supply',`${def.name} lifeboat`,fid); fs.boats=(fs.boats||0)+3; log('ok',`${def.name}: a lifeboat with three seats stands ready (−${fM(cost)}).`); render(); return true; }
+function sendBoat(fid){ if(!guardOrdinaryAction('Crew return vehicle')) return false; const fs=facilityState(fid), def=facilityById(fid), cost=boatCost(fid); if(!fs||state.money<cost||!partKnown('crew_capsule')) return false; state.money=round2(state.money-cost); bookCash(-cost,'supply',`${def.name} lifeboat`,fid); fs.boats=(fs.boats||0)+3; log('ok',`${def.name}: a lifeboat with three seats stands ready (−${fM(cost)}).`); render(); return true; }
 const boatCost=fid=>round2(BOAT_COST*bodyResupplyMult(facilityById(fid).body)*eraCostMult());
 /* The crew goes home if it can. Whoever has no seat dies. */
 function crewLeaves(fid,why){
@@ -207,7 +207,7 @@ function modRefuses(d,p,D,B){
 const modDoor=(body,q)=>/long|wide|soft|node/.test(body)&&(()=>{ const B=MOD_BODIES[body], a=((q.a%90)+90)%90, off=Math.min(a,90-a)*Math.PI/180*B.wide; return off<.72+q.w/2&&Math.abs(q.y-B.h/2)<.72+q.h/2; })();
 
 /* --- design it for me: one for each purpose --- */
-const MOD_AIMS={core:'The first module',home:'A home for the crew',lab:'Science',power:'Power and cooling',factory:'Money',garden:'Food and water',depot:'Fuel',outside:'Port and lifeboat'};
+const MOD_AIMS={core:'The first module',home:'A home for the crew',lab:'Science',power:'Power and cooling',factory:'Money',garden:'Food and water',depot:'Fuel',outside:'Port and crew return vehicle'};
 function modDesign(aim,body){
   const ground=modGround(body), ok=id=>craftOpen(MOD_PARTS[id])&&modFits(MOD_PARTS[id],body), mat=partBestMat(), hull=aim==='power'?ground&&ok('m_reactor')?'hull_hut':'hull_truss':(aim==='home'||aim==='core')&&ground?'hull_dome':aim==='depot'?'hull_truss':'hull_long', d={body:hull,parts:[],...(mat==='metal'?null:{mat})};
   const put=(id,n)=>ok(id)&&(craftPut(d,id,n)||n>1&&craftPut(d,id,1)), sum=k=>modSum(d,k)*(k==='gen'?modSolar(body):1), scrub=ok('m_scrub2')?'m_scrub2':'m_scrub', batt=ok('m_batt2')?'m_batt2':'m_batt';

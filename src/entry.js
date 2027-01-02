@@ -65,7 +65,7 @@ function enFromFar(cap,far,w){
 
 /* --- in the game --- */
 /* How a crew comes home from this job, kept on the flight's own record: seats, capsule weight, and the speed it comes back with (null from an orbit of the Earth). */
-function homeOf(m,design){ if(!m||!(m.crew>0)) return null; const h=homeWay(m), d=design===undefined?capsuleOf(m):design; return d?Object.assign(h,{kg:h.kg+capsuleExtra(m,d)*1000,design:d,bears:capBears(m.days||0)}):h; }
+function homeOf(m,design){ if(!m||!(m.crew>0)) return null; const h=homeWay(m), d=design===undefined?capsuleOf(m):design; return d?Object.assign(h,{kg:h.kg+capsuleExtra(m,d)*1000,design:rcsStale(d,m.days||0),bears:capBears(m.days||0)}):h; }
 /* The same for the stock capsule. `hop`: it only goes up and comes down. */
 function homeWay(m){
   const kg=capStockKg(m.crew); if(!m.profile) return Object.assign({seats:m.crew,kg,far:null},missionReachesOrbit(m)?null:{hop:true});

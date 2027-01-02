@@ -42,13 +42,13 @@ function thinView(a,s0){
 const thinSpan=d=>!(d<36525)?'more than a century':d<1.5?'a day':d<60?`${Math.round(d)} days`:d<730?`${Math.round(d/30.4)} months`:`${Math.round(d/365.25)} years`;
 /* In a sentence. */
 function thinSay(a,s){
-  const v=thinView(a,s); if(!v.on) return ''; const fine=v.day<.005?'less than 0.01':v.day.toFixed(v.day<1?2:1); if(v.holds) return v.days>36525?`Thin air slows it a little. It holds its height, and its tanks will last for that.`:`Thin air slows it. Holding its height takes ${fine} m/s a day, and it can do that for ${thinSpan(v.tank)}.${v.day>1?' Higher up it takes far less.':''}`;
-  return `Thin air slows it, and nothing pushes it back up. It falls in about ${thinSpan(v.days)}.${a.hold===false?' You told it not to hold its height.':ocLeft(a)>0&&a.kind!=='satellite'?' What is left in its tanks is kept for the way home.':''}`;
+  const v=thinView(a,s); if(!v.on) return ''; const fine=v.day<.005?'less than 0.01':v.day.toFixed(v.day<1?2:1); if(v.holds) return v.days>36525?`Atmospheric drag slows it a little. It holds its altitude, and its tanks will last for that.`:`Atmospheric drag slows it. Station-keeping takes ${fine} m/s a day, and it can do that for ${thinSpan(v.tank)}.${v.day>1?' Higher up it takes far less.':''}`;
+  return `Atmospheric drag slows it, and nothing pushes it back up. It falls in about ${thinSpan(v.days)}.${a.hold===false?' You told it not to hold its altitude.':ocLeft(a)>0&&a.kind!=='satellite'?' The Δv it has left is kept for the way home.':''}`;
 }
 /* One more day for a craft. s: where it is now when it is on the screen. Gives back where it is then, or null when its path is the same. */
 function thinDay(a,s){
   const v=thinView(a,s); if(!v.on) return null;
-  if(v.holds){ let due=v.day; for(const x of thinPair(a)){ if(x.hold===false||x.kind==='satellite') continue; const d=Math.min(due,Math.max(0,ocLeft(x)-thinKeeps(x))); if(d>0){ ocSpend(x,d); due-=d; } } if(v.tank<30&&!a.told){ a.told=1; log('warn',`${a.name} has propellant to hold its height for ${thinSpan(v.tank)} more. After that it sinks, and falls about ${thinSpan(v.free)} later.${v.day>1?' Higher up it would last far longer.':''}`); } return null; }
+  if(v.holds){ let due=v.day; for(const x of thinPair(a)){ if(x.hold===false||x.kind==='satellite') continue; const d=Math.min(due,Math.max(0,ocLeft(x)-thinKeeps(x))); if(d>0){ ocSpend(x,d); due-=d; } } if(v.tank<30&&!a.told){ a.told=1; log('warn',`${a.name} has propellant to hold its altitude for ${thinSpan(v.tank)} more. After that it sinks, and falls about ${thinSpan(v.free)} later.${v.day>1?' Higher up it would last far longer.':''}`); } return null; }
   if(a.kind!=='satellite'){ const step=v.days<7?3:v.days<30?2:0; if(step>(a.told||0)){ a.told=step; log('warn',`${a.name} is sinking. It falls in about ${thinSpan(v.days)}${orbCanFly(a)&&ocLeft(a)>0?', unless you push it up':''}.`); } else if(v.days>60&&a.told) a.told=0; }
   return thinOrbit(s,thinBody(a),OC_DAY).s;
 }
@@ -70,7 +70,7 @@ function thinRaise(id){
 }
 /* The choices on its page. */
 function thinHTML(a){
-  const t=thinSay(a); if(!t) return ''; const L=thinLift(a), go=f=>`${f};showOrbitAssetOperations('${a.id}')`, b=(w,f)=>` <button class="link-btn" type="button" onclick="${go(f)}">${w}</button>`; return `<p style="font-size:12px;margin:0 0 10px">${esc(t)}${L.ok?b(`Raise it to ${THIN_SAFE} km, for ${orbMs(L.cost)}`,`thinRaise('${a.id}')`):''}${thinCan(a)?b(a.hold===false?'Hold its height':'Let it sink',`thinHold('${a.id}',${a.hold===false})`):''}</p>`;
+  const t=thinSay(a); if(!t) return ''; const L=thinLift(a), go=f=>`${f};showOrbitAssetOperations('${a.id}')`, b=(w,f)=>` <button class="link-btn" type="button" onclick="${go(f)}">${w}</button>`; return `<p style="font-size:12px;margin:0 0 10px">${esc(t)}${L.ok?b(`Raise it to ${THIN_SAFE} km, for ${orbMs(L.cost)}`,`thinRaise('${a.id}')`):''}${thinCan(a)?b(a.hold===false?'Hold its altitude':'Let it sink',`thinHold('${a.id}',${a.hold===false})`):''}</p>`;
 }
 const thinCan=a=>thinOn(a)&&a.kind!=='satellite'&&thinPair(a).some(x=>ocLeft(x)>0);
 
@@ -101,7 +101,7 @@ function siteFalls(fid){
 }
 /* On its page. */
 function siteHighHTML(def){
-  if(def.body!=='earth'||!facilityBuilt(def.id)) return ''; const h=Math.round(siteHigh(def.id)); if(sitePushed(def.id)) return `<p class="dim" style="font-size:12px;margin:8px 0 0">${h} km up. Thin air pulls it down, so the crew pushes it back up each month with propellant from the supplies.</p>`; const days=siteDays(def.id), cost=sitePushCost(def.id), low=h<STATION_PARK-5;
+  if(def.body!=='earth'||!facilityBuilt(def.id)) return ''; const h=Math.round(siteHigh(def.id)); if(sitePushed(def.id)) return `<p class="dim" style="font-size:12px;margin:8px 0 0">${h} km up. Atmospheric drag pulls it down, so the crew pushes it back up each month with propellant from the supplies.</p>`; const days=siteDays(def.id), cost=sitePushCost(def.id), low=h<STATION_PARK-5;
   return `<div class="flag ${days<365?'bad':'warn'}" style="margin-top:8px"><span>${h} km up and sinking: nobody is there to push it. It falls in about ${thinSpan(days)}.${low?` <button class="btn" type="button" style="margin-left:6px" onclick="sitePush('${def.id}')" ${state.money>=cost?'':'disabled'}>Raise it to ${STATION_PARK} km · ${fM(cost)}</button>`:''}</span></div>`;
 }
 /* For "Needs you": what can still be helped. */

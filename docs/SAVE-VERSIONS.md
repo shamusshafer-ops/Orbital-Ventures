@@ -21,6 +21,8 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v155 — OV-F3 what the small jets burn: `free.rcs` {gas, dv} (none is the standard set), `gas` on a capsule and a lander of your own, `resources.rcs` of a craft in orbit
+
 ## v154 — OV-F2b how tanks are built: `parts.wall` and `parts.dome`; a recorded configuration has `wall` and `dome` only when they are not the usual ones. Engines kept their ids, but have their true figures, so a saved rocket may be stronger or weaker than it was
 
 ## v153 — the days of a crew in space (OV-X6)

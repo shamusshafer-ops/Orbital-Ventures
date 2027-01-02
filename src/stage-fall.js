@@ -9,8 +9,8 @@ Object.assign(HEAT_PIECES,{
   lower:{name:'lower tank',metal:'al',skin:13,face:.30,bears:18500},
   motors:{name:'engines',many:true,metal:'nb',skin:42,face:.34,bears:9e5,whole:true},
   casing:{name:'casing',metal:'steel',skin:60,face:.30,bears:4e5,whole:true},
-  cover:{name:'half of the cover',metal:'al',skin:11,face:.34,bears:26000},
-  mastof:{name:'escape tower',metal:'steel',skin:26,face:.36,bears:6e4,whole:true}});
+  cover:{name:'fairing half',metal:'al',skin:11,face:.34,bears:26000},
+  mastof:{name:'launch escape tower',metal:'steel',skin:26,face:.36,bears:6e4,whole:true}});
 const FELL_WORDS=['first','second','third','fourth','fifth','sixth'], FELL_SLIM=3.4; // length over width at which a tank bears what HEAT_PIECES says: a longer one breaks sooner, as it turns over
 
 /* --- what was let go --- */
@@ -30,7 +30,7 @@ function fellOf(spec){
   const tf=P.lidT; if(tf!=null&&P.lid){ const w=sepWhere(P,tf), e={t:tf,altitudeKm:w.alt/1000,xKm:w.x/1000,vx:w.vx*(1+w.alt/FM_RE),vy:w.vy}; if(P.lid==='tower') put('tower',0,1,e,CAPSULE.les*1000,{D:.9,len:4.6}); else if(Z.cover||ph.fairingMass>0) put('half',0,2,e,Math.max(120,(ph.fairingMass||.3)*500),Z.cover||{D:2.6,len:5}); }
   list.sort((a,b)=>a.t-b.t); return list.length?{night:!!spec.night,spin:round(ph.spin||flightSpinRate(ph)*FM_RE),vehicle:v,list}:null;
 }
-const fellName=x=>x.k==='stage'?`${FELL_WORDS[x.i]||'last'} stage`:x.k==='booster'?x.n>1?`${x.n} boosters`:'booster':x.k==='half'?'two halves of the cover':'escape tower', fellOne=x=>x.n>1?x.k==='half'?'half of the cover':`one of ${x.n} boosters`:fellName(x), fellBig=s=>s[0].toUpperCase()+s.slice(1);
+const fellName=x=>x.k==='stage'?`${FELL_WORDS[x.i]||'last'} stage`:x.k==='booster'?x.n>1?`${x.n} boosters`:'booster':x.k==='half'?'two fairing halves':'launch escape tower', fellOne=x=>x.n>1?x.k==='half'?'fairing half':`one of ${x.n} boosters`:fellName(x), fellBig=s=>s[0].toUpperCase()+s.slice(1);
 
 /* --- how it falls --- */
 /* The body the air meets. It turns over and over, so what it shows the wind is the middle between its side and its end. */

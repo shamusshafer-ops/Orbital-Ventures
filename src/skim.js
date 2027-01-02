@@ -9,9 +9,9 @@ const SKIM_AIR={ // rho: kg/m³ where h is h0; H: m in which it falls by e; top:
   jupiter:{rho:.16,h0:0,H:27000,top:4e5,heat:6.6e-5,glow:42000,spin:1.7585e-4},saturn:{rho:.19,h0:0,H:59500,top:9e5,heat:6.6e-5,glow:42000,spin:1.6378e-4},
   uranus:{rho:.42,h0:0,H:27700,top:4.5e5,heat:6.6e-5,glow:42000,spin:0},neptune:{rho:.45,h0:0,H:20000,top:3.3e5,heat:6.6e-5,glow:42000,spin:1.083e-4}};
 /* The brake shield. load: kg of ship on each m² times its drag, for which it is made; each: kg/m² that it weighs; lift: as a share of the drag; flux: W/m² at most. It glows away all the heat it takes in, so it does not wear. */
-const BRAKE={name:'Carbon cloth brake',load:70,each:9,lift:.2,flux:2.5e6,cd:1.5,price:.006};
+const BRAKE={name:'Deployable carbon-fabric aeroshell',load:70,each:9,lift:.2,flux:2.5e6,cd:1.5,price:.006};
 /* For its card (part-info.js). */
-const BRAKE_PART={name:BRAKE.name,about:'An umbrella of woven carbon that opens in front of a ship. In the thin upper air it takes enough speed off for the ship to stay.'};
+const BRAKE_PART={name:BRAKE.name,about:'An umbrella of woven carbon that opens in front of a ship. In the thin upper atmosphere it takes enough speed off for the ship to stay.'};
 const skimRho=(A,h)=>A.rho*Math.exp(-(h-A.h0)/A.H), skimPole=b=>b==='mars'?MARS_POLE:DEEP_POLE;
 /* W/m² on the nose of the shield. */
 const skimHot=(A,B,rho,v)=>A.heat*Math.sqrt(rho/B.nose)*v*v*v*(1+Math.pow(v/A.glow,8)*.5);
@@ -76,7 +76,7 @@ function skimAt(l,t){
   return {t,b:l.b,p:[0,1,2].map(i=>D.p[i]*(2*f3-3*f2+1)+D.v[i]*h*(f3-2*f2+f)+C.p[i]*(3*f2-2*f3)+C.v[i]*h*(f3-f2)),v:ocMix(ocTimes(D.v,1-f),C.v,f),u:skimHeld(l.skim)(t),g:mix('g'),hot:mix('hot'),rho:mix('rho'),w:mix('w')};
 }
 /* What ends badly, in words. */
-const SKIM_ENDS={burnt:b=>`its brake shield got hotter than it can bear in the air of ${TRIP_TO[b].name}.`,crushed:b=>`the air of ${TRIP_TO[b].name} pressed harder than a crew can bear.`,down:b=>`it came too deep into the air of ${TRIP_TO[b].name} and never came out again.`};
+const SKIM_ENDS={burnt:b=>`its aeroshell got hotter than it can bear in the atmosphere of ${TRIP_TO[b].name}.`,crushed:b=>`the air of ${TRIP_TO[b].name} pressed harder than a crew can bear.`,down:b=>`it came too deep into the atmosphere of ${TRIP_TO[b].name} and never came out again.`};
 /* After an order: what becomes of the trip. The rest of it is planned again when it is out of the air. */
 function skimSettle(rec,l){
   const P=moonOf(rec), X=skimWay(l), i=P.legs.indexOf(l), ctx=rec.ctx; Object.assign(l,{t:X.t,p:X.s.p,v:X.s.v}); delete l.turn; P.legs=P.legs.slice(0,i+1); P.ev=P.ev.filter(e=>e.done||e.k==='dip'); P.redo=l.t; P.home=l.t+OWN_STAYS; delete P.short; delete P.stop; ctx.outcome=Object.assign({},P.given||{kind:'success'}); _marsLines.delete(P);
@@ -91,8 +91,8 @@ function skimAuto(rec){
 }
 /* Called as time passes: out of the air, the rest of the trip is worked out again. */
 function skimMarks(rec,now){
-  const P=moonOf(rec); if(!P.redo) return; if(now<P.redo){ if(!(worldView&&worldView.skim===rec.id)&&!P.given_){ P.given_=true; skimAuto(rec); } return; } const l=P.legs[P.legs.length-1], e=P.ev.find(x=>x.k==='stop'&&!x.done); delete P.redo; delete P.given_; if(e){ e.done=true; log('note',moonSay(P,'stop').log(rec.name)); } else log('note',`${rec.name} came out of the air of ${farName(P)} too fast to stay.`); moonAgain(rec,moonOn(l,Math.max(now,l.t)));
+  const P=moonOf(rec); if(!P.redo) return; if(now<P.redo){ if(!(worldView&&worldView.skim===rec.id)&&!P.given_){ P.given_=true; skimAuto(rec); } return; } const l=P.legs[P.legs.length-1], e=P.ev.find(x=>x.k==='stop'&&!x.done); delete P.redo; delete P.given_; if(e){ e.done=true; log('note',moonSay(P,'stop').log(rec.name)); } else log('note',`${rec.name} came out of the atmosphere of ${farName(P)} too fast to stay.`); moonAgain(rec,moonOn(l,Math.max(now,l.t)));
 }
 /* What is said before it goes, when it would not live; or ''. */
 function skimWhy(P){ const l=P.legs.find(x=>x.skim), X=l&&skimWay(l); return !X||X.out==='orbit'?'':`It would not get through the air: ${SKIM_ENDS[X.out](l.b)}`; }
-const skimSay=(P,k)=>({dip:{name:`Into the air of ${farName(P)}`,ask:`It comes to ${farName(P)} today and slows down in its air. It is through in some minutes. You can fly it yourself.`,log:n=>`${n} has gone into the air of ${farName(P)}.`},stop:{name:'Out of the air, into orbit',log:n=>`${n} came out of the air of ${farName(P)}, slow enough to stay.`}})[k];
+const skimSay=(P,k)=>({dip:{name:`Into the atmosphere of ${farName(P)}`,ask:`It comes to ${farName(P)} today and brakes in its atmosphere. It is through in some minutes. You can fly it yourself.`,log:n=>`${n} has gone into the atmosphere of ${farName(P)}.`},stop:{name:'Out of the air, into orbit',log:n=>`${n} came out of the atmosphere of ${farName(P)}, slow enough to stay.`}})[k];

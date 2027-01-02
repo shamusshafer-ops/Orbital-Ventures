@@ -24,4 +24,4 @@ function descentDraw(V,m,x,pose,t){
 }
 const descentQuiet=V=>{ if(!V.airOn&&V.roar) heatSound(V,null,0,false); if(!V.airOn&&V.descent) V.descent.way.visible=V.descent.streaks.o.visible=false; V.airOn=false; };
 /* For the panel beside it. */
-function descentRows(x,pose,t,row){ const q=descentFeel(x,pose,t); if(!q||q.g<.02) return ''; return row('The air slows it by',`${q.g<10?q.g.toFixed(1):Math.round(q.g)} g`)+(q.shield&&q.T>60?row('Front of its shield',`${fI(Math.round(q.T/10)*10)} °C`):'')+(q.v>300?row('Times the speed of sound',(q.v/(fastSpeed(q.b,q.h)/FAST_MACH)).toFixed(1)):''); }
+function descentRows(x,pose,t,row){ const q=descentFeel(x,pose,t); if(!q||q.g<.02) return ''; return row('Deceleration',`${q.g<10?q.g.toFixed(1):Math.round(q.g)} g`)+(q.shield&&q.T>60?row('Heat shield',`${fI(Math.round(q.T/10)*10)} °C`):'')+(q.v>300?row('Mach number',(q.v/(fastSpeed(q.b,q.h)/FAST_MACH)).toFixed(1)):''); }
