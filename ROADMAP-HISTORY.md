@@ -9775,3 +9775,15 @@ Nothing in the company depends on any of this: money, odds and the calendar are 
 Not modelled: cooling in slow thick air, wind, side tanks (they fall but are not listed), and the last stage, which stays in orbit (OV-P4d-4). A first stage with recovery still flies home as it always did (E7b).
 
 Checked in Chrome with software drawing: six kinds of pieces, a real settlement, and one fall watched to its end. Not checked: a real graphics card, Firefox, the sound.
+
+### 2027-01-01 — OV-E8: a basic rocket comes back down
+
+The owner flew a basic rocket to 350 km. The readouts said over 1,500 °C on the nose and nothing glowed, and at the sea the picture turned to blue haze.
+
+Three faults. The launch film had no heat at all: only the orbit screen, the capsule scene and dropped pieces had. Near the ground it swapped the globe for the Cape's own ground, which 570 km out lies 25 km lower behind its haze. And the camera tried to keep the launch pad in view, so it looked past the rocket. The splash also began five seconds early.
+
+Now the nose warms as thin metal does, toward what the readouts say it would settle at (`fallWarm`): about 1,000 °C and more at the tip for a V-2 class rocket, about 550 °C along the side. The real V-2 reached about 650 °C. The air glows faintly before it. There is open sea with waves, the camera looks across it, and the picture stays seven seconds for the splash.
+
+Only the picture changed. Not modelled: that the heat or the push of the air could break such a rocket on its way down; the record still brings it down whole.
+
+Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, the sound, a flight by hand and one at night.

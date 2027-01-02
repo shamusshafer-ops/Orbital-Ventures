@@ -551,6 +551,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   else if(phase==='orbit'||phase==='transfer'||phase==='suborbital') phaseP=(local-pad-ascent)/cruise;
   else if(phase==='reentry') phaseP=(local-pad-ascent-cruise)/Math.max(1,reentry);
   else if(['depart','dock','complete'].includes(phase)) phaseP=1;
+  const after=phase==='suborbital'?Math.max(0,local-pad-ascent-cruise)/1000:0; /* OV-E8: seconds since it hit */
   const failFrac=spec&&spec.success===false&&spec.failPhase==='ascent'?flightFailFrac(spec):ASCENT_FAIL_FRAC;
   const stages=((spec&&spec.stages)||[]).map(s=>({prop:s.prop||0,count:s.count||1,dia:s.dia||0,eng:s.eng||''}));
   const boosters=spec&&spec.boosters?{count:spec.boosters.count||0,prop:spec.boosters.prop||0,dia:spec.boosters.dia||0,solid:!!spec.boosters.solid,eng:spec.boosters.eng||''}:null;
@@ -564,7 +565,7 @@ function flight3dPresentationSnapshot(spec,timing,t){
   // — the outcome was already resolved by the sim long before this animation opened.
   const DEEP_FAIL_FRAC=.42;
   const deepFailure=(phase==='orbit'||phase==='transfer')&&!!(spec&&spec.success===false&&spec.failPhase==='deep')&&phaseP>=DEEP_FAIL_FRAC;
-  return {phase,entry:phase==='reentry'?entryFor(spec):null,coastT:phase==='ascent'&&d.coast&&!d.coast.done?d.coast.sec:null,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null,outside:(spec&&spec.outside)||null,craft:(spec&&spec.craft)||null,cover:(spec&&spec.cover)||null,robot:(spec&&spec.robot)||null,adapter:(spec&&spec.adapter)||null,tower:!!(spec&&spec.tower),build:(spec&&spec.build)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,failFrac,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-failFrac)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
+  return {phase,after,entry:phase==='reentry'?entryFor(spec):null,coastT:phase==='ascent'&&d.coast&&!d.coast.done?d.coast.sec:null,phaseProgress:clampA(phaseP,0,1),overallProgress:clampA(local/total,0,1),mode:(spec&&spec.mode)||'launch',crewed:!!(spec&&spec.crewed),comeback:(spec&&spec.comeback)||null,isOrbital:!!(spec&&spec.isOrbital),isCislunar:!!(spec&&spec.isCislunar),reqDv:(spec&&spec.reqDv)||0,success:spec?spec.success!==false:true,failPhase:(spec&&spec.failPhase)||null,report:(spec&&spec.report)||null,orbitOps:(spec&&spec.orbitOps)||null,vehicle:{stages,boosters,transferProp:(spec&&spec.transferProp)||0,transferEng:String((spec&&spec.transferEng)||''),physics:(spec&&spec.physics)||null,livery:(spec&&spec.livery)||null,outside:(spec&&spec.outside)||null,craft:(spec&&spec.craft)||null,cover:(spec&&spec.cover)||null,robot:(spec&&spec.robot)||null,adapter:(spec&&spec.adapter)||null,tower:!!(spec&&spec.tower),build:(spec&&spec.build)||null},effects:{ignition:clampA(d.ignite==null?(phase==='pad'?0:1):d.ignite,0,1),night:!!(spec&&spec.night),recovering:!!(spec&&spec.recovering),ascentFailure,failFrac,crewEscaped,failureProgress:ascentFailure?clampA((phaseP-failFrac)/.28,0,1):0,deepFailure,deepFailureFrac:DEEP_FAIL_FRAC,deepFailureProgress:deepFailure?clampA((phaseP-DEEP_FAIL_FRAC)/.24,0,1):0}};
 }
 function flight3dAvailable(){ return FLIGHT3D&&typeof cape3dAvailable==='function'&&cape3dAvailable()&&typeof startCape3D==='function'; }
 function flight3dRestoreCape(s){
@@ -714,7 +715,7 @@ function setupFlightState(spec, done, ctx, cv, viewCanvas, seedP){
   else if(!spec.success && spec.failPhase==='deep') totalDur=ascentDur+cruiseDur*0.42+2000;
   // #73 Slice 3: a successful module delivery (spec.dock) appends a rendezvous+dock card after the cruise,
   // in place of the usual 1200ms settle tail (reentryDur is 0 here — module deliveries are uncrewed).
-  else totalDur=ascentDur+cruiseDur+reentryDur+(spec.dock?dockingCardDuration(spec):1200);
+  else totalDur=ascentDur+cruiseDur+reentryDur+flightTail(spec);
   totalDur+=padDur; // the loop must run through the pad pre-roll too
   const stars=[]; for(let i=0;i<160;i++) stars.push({x:Math.random(),y:Math.random()*0.92,b:0.3+Math.random()*0.7,s:0.8+Math.random()*1.4,twinkle:Math.random()*6.28});
   const path=spec.isCislunar?buildLunarPath(cv.width,cv.height,spec.rng):null;
@@ -1221,7 +1222,7 @@ function resumeFlightForDecision(finalSpec, finish){
   else if(!A.spec.success && A.spec.failPhase==='deep') totalDur=A.ascentDur+A.cruiseDur*0.42+2000;
   // #73 Slice 3: keep the dock-card tail when a delivery hit an in-flight decision (reserve/rescue) and is
   // resumed here — spec.dock rode in via the Object.assign above, so totalDur must include it as setupFlightState does.
-  else totalDur=A.ascentDur+A.cruiseDur+reentryDur+(A.spec.dock?dockingCardDuration(A.spec):1200);
+  else totalDur=A.ascentDur+A.cruiseDur+reentryDur+flightTail(A.spec);
   totalDur+=A.padDur;
   A.reentryDur=reentryDur; A.totalDur=totalDur; A.recovering=!!A.spec.recovering;
   handPlace(A); A.done=finish; A.pendingDecision=null; A._openedForDecision=false; clearFlight3DDecision();

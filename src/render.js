@@ -3684,7 +3684,7 @@ function cape3dLaunchProfile(snapshot){
     // Cape geometry is authored in metres. Keeping the flight in that same unit makes a
     // 100 m tower clear at ~0.1 km on the MSL instrument—not several kilometres later.
     const stg=coast?{throttle:0,relight:0}:ascent?cape3dStagingThrottle(trajectory,sample.t):{throttle:1,relight:0}; if(live) stg.throttle=ascent?live.thrust:0; else if(ascent&&trajectory.throttle&&!coast) stg.throttle*=flightLevelAt(trajectory,sample.t);
-    return {phase,progress:p,t:sample.t,targetAltitudeKm:trajectory.maxAltitudeKm,apogeeKm:trajectory.maxAltitudeKm,altitudeKm:sample.altitudeKm,altitude:sample.altitudeKm*CAPE3D_METERS_PER_KM,downrangeKm:sample.xKm,offsetX:(coast?trajectory.rangeKm:sample.xKm)*CAPE3D_METERS_PER_KM,coast,speedMps:sample.speedMps,maxSpeedMps:trajectory.maxSpeedMps,qKpa:Number(sample.qKpa)||0,maxQKpa:Number(trajectory.maxQKpa)||0,mach:cape3dMach(sample.speedMps,sample.altitudeKm),relight:failed?0:stg.relight,pitch,pathUp,axes:live?live.axes:null,side:live?live.side:0,plume:failed?0:(phase==='pad'?ignition:(ascent?stg.throttle:0)),light:failed?0:(phase==='pad'?ignition*2.2:(ascent?2.8*Math.max(stg.throttle,stg.relight):0)),smoke:failed?0:(phase==='pad'?ignition:(ascent?lowAtmos*.9:0)),vacuum,failed,splash:suborbital&&sample.altitudeKm<.5,splashProgress:suborbital?Math.max(0,Math.min(1,(p-.992)/.008)):0,failureProgress:Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.failureProgress)||0)),trajectory};
+    return {phase,progress:p,t:sample.t,targetAltitudeKm:trajectory.maxAltitudeKm,apogeeKm:trajectory.maxAltitudeKm,altitudeKm:sample.altitudeKm,altitude:sample.altitudeKm*CAPE3D_METERS_PER_KM,downrangeKm:sample.xKm,offsetX:(coast?trajectory.rangeKm:sample.xKm)*CAPE3D_METERS_PER_KM,coast,speedMps:sample.speedMps,maxSpeedMps:trajectory.maxSpeedMps,qKpa:Number(sample.qKpa)||0,maxQKpa:Number(trajectory.maxQKpa)||0,mach:cape3dMach(sample.speedMps,sample.altitudeKm),relight:failed?0:stg.relight,pitch,pathUp,axes:live?live.axes:null,side:live?live.side:0,plume:failed?0:(phase==='pad'?ignition:(ascent?stg.throttle:0)),light:failed?0:(phase==='pad'?ignition*2.2:(ascent?2.8*Math.max(stg.throttle,stg.relight):0)),smoke:failed?0:(phase==='pad'?ignition:(ascent?lowAtmos*.9:0)),vacuum,failed,splash:suborbital&&sample.altitudeKm<.5,after:suborbital&&snapshot.after||0,splashProgress:suborbital?Math.min(1,(snapshot.after||0)/6):0,failureProgress:Math.max(0,Math.min(1,(snapshot&&snapshot.effects&&snapshot.effects.failureProgress)||0)),trajectory};
   }
   // Compatibility path for old/replay specs that predate the per-vehicle physics record: an
   // integrated gravity turn (cape3dParametricPlan) rather than three independent parametric curves.
@@ -4584,7 +4584,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
   const root=cape3d.root;
   if(snapshot&&snapshot.vehicle&&!cape3dRocketMatchesVehicle(root.userData.launchRocket,snapshot) && !cape3dInstallFlightVehicle(snapshot)) return false;
   const rocket=root.userData.launchRocket, fx=root.userData.launchEffects, base=root.userData.launchBase, q=cape3dLaunchProfile(snapshot), failure=root.userData.launchFailure; if(!rocket||!fx||!base) return false;
-  const ascentVisual=cape3dPhysicalAscentBlend(q.altitude);
+  const ascentVisual=fallBlend(cape3dPhysicalAscentBlend(q.altitude),q);
   rocket.position.copy(base); rocket.position.x+=q.offsetX||0; rocket.position.y+=q.altitude; if(q.axes) flightPose(rocket,q); else rocket.rotation.set(0,0,q.pitch||0); root.userData.launchSpace=ascentVisual.skySpace; root.userData.launchVisual=ascentVisual;
   if(snapshot&&snapshot.effects) root.userData.flightNight=!!snapshot.effects.night;
   if(!q.failed) flightTorn(root,rocket,q);
@@ -4592,10 +4592,10 @@ function cape3dUpdateLaunchPresentation(snapshot){
   sepUpdate(root,rocket,q,base,!!(snapshot&&snapshot.effects&&snapshot.effects.recovering),reducedMotion()?0:(typeof performance!=='undefined'?performance.now():Date.now())/1000,e=>{ // the flame moves up to the next stage
     const next=rocket.userData.stageGroups[e.index+1]; if(next) fx.group.position.y=next.baseY+(rocket.userData.nozzleY||0); });
   if(q.failed){ if(failure&&!failure.active) cape3dStartFailure(failure,rocket,snapshot&&snapshot.effects&&snapshot.effects.crewEscaped); rocket.visible=false; fx.group.visible=false; if(failure) cape3dUpdateFailure(failure,q.failureProgress); }
-  else { rocket.visible=!(q.phase==='suborbital'&&q.progress>=.999); if(failure&&failure.active) cape3dResetFailure(failure); fx.group.visible=rocket.visible&&q.plume>0.01; }
+  else { rocket.visible=!(q.phase==='suborbital'&&(q.trajectory?q.after>.06:q.progress>=.999)); if(failure&&failure.active) cape3dResetFailure(failure); fx.group.visible=rocket.visible&&q.plume>0.01; }
   cape3dTickSepPuffs(root,q.t);
   cape3dUpdateGroundSmoke(root.userData.groundSmoke,q.phase,q.progress,(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0);
-  cape3dUpdateSplash(root.userData.launchSplash,q,base);
+  if(q.trajectory) root.userData.launchSplash.group.visible=false; else cape3dUpdateSplash(root.userData.launchSplash,q,base);
   const wallS=(typeof performance!=='undefined'?performance.now():Date.now())/1000, ignitionLevel=(snapshot&&snapshot.effects&&snapshot.effects.ignition)||0;
   // Start-up is ragged until mainstage; on the pad the visible thrust follows the flicker, not a clean ramp.
   const plumeLevel=q.phase==='pad'?cape3dIgnitionFlicker(q.plume,wallS):q.plume;
@@ -4634,13 +4634,14 @@ function cape3dUpdateLaunchPresentation(snapshot){
   // baseY=0) — that stage has left. Find the lowest still-attached stage group so the camera frames
   // the ACTUAL remaining vehicle and the flame sits at its real base, instead of aiming at the empty
   // space the dropped stage vacated (which read as "no rocket, just a plume floating at the pad-side").
-  const live=cape3dLiveStageSpan(rocket.userData.stageGroups, rocket), camMode=cape3dEffectiveCameraMode(cape3dCameraMode(),cape3dPhysicalAscentBlend(q.altitude).capeOpacity), director=camMode==='stable'?cape3dStableCameraProfile(q):(camMode==='close'?cape3dCloseCameraProfile(q):cape3dLaunchCameraProfile(q));
+  const live=cape3dLiveStageSpan(rocket.userData.stageGroups, rocket), camMode=cape3dEffectiveCameraMode(cape3dCameraMode(),ascentVisual.capeOpacity), director=camMode==='stable'?cape3dStableCameraProfile(q):(camMode==='close'?cape3dCloseCameraProfile(q):cape3dLaunchCameraProfile(q));
   let target;
   if(q.failed&&failure) target=failure.origin.clone().add(new THREE.Vector3(0,55,0));
   else{
     rocket.updateMatrixWorld(true);
     target=rocket.localToWorld(new THREE.Vector3(0,q.splashProgress>0?24:cape3dLiveStageTargetY(live,director.targetLift),0));
   }
+  if(fallDown(q)&&q.after>0) target=new THREE.Vector3(rocket.position.x,base.y+8+34*Math.min(1,q.after/1.2),rocket.position.z); /* OV-E8: on the splash, not under the sea */
   const world=root.userData.ascentWorld, blend=ascentVisual;
   if(world){
     // The Earth no longer tracks the rocket. Crucially, the globe remains visible even while
@@ -4659,6 +4660,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
     world.group.visible=space>0.0015; /* by now the ground is drawn after the globe */ world.earth.material.opacity=space; world.earth.material.depthWrite=space>.995; world.atmosphere.material.opacity=blend.atmosphere*(world.atmosphere.material.isShaderMaterial?.032:.026); world.stars.material.opacity=0; /* stars now live in the sky dome, always at infinity */ world.puffs.forEach(p=>p.visible=false);
     cape3dApplySiteOpacity(root.userData.siteObjects,blend.capeOpacity);
   }
+  fallUpdate(root,rocket,q,base,plumeClock);
   cape3dUpdateSmokeTrail(cine.trail,q.trajectory,q,base,{visibility:blend.capeOpacity*(1-blend.earthOpacity*.6),night:!!root.userData.flightNight,smokeMult:plume.smokeMult,radius:6,count:gfx.trail}); plumeTrail(root,cine.trail,q,gfx,base,{visibility:blend.capeOpacity*(1-blend.earthOpacity*.6)});
   if(cine.decks){ const deckA=root.userData.flightNight?.18:1, fade=gfx.cloudDecks?blend.capeOpacity:0; cine.decks.group.visible=fade>.01; cine.decks.sprites.forEach(sp=>{ sp.material.opacity=sp.userData.baseOpacity*deckA*fade; }); }
   const desiredFar=cape3dFlightCameraFar(q.altitude); if(Math.abs(cape3d.camera.far-desiredFar)>1){ cape3d.camera.far=desiredFar; cape3d.camera.updateProjectionMatrix(); }
@@ -4669,9 +4671,9 @@ function cape3dUpdateLaunchPresentation(snapshot){
   // far the player zoomed in. Now grows with sqrt(altitude in KM), which stays close through the
   // low-altitude climb (where most of the visual interest — staging, the pad falling away — is)
   // and only grows gently at orbital altitudes, capped so it can never run away.
-  const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()), siteFrame=camMode==='cinematic'?cape3dAscentSiteFraming(q.altitude):{mix:0,targetSiteWeight:0,distanceFloor:0}, closeUp=Math.min(1,Math.max(0,(lc.distMul-.2)/.6)), /* zoomed in: the rocket alone, not the rocket and its pad */ siteTarget=new THREE.Vector3(base.x,base.y+24,base.z), cameraTarget=target.clone().lerp(siteTarget,siteFrame.targetSiteWeight*closeUp);
-  const lock=flightLock; let wantEl=cape3dLaunchHorizonElevation(q.altitude,director.el); if(lock){ if(lock.az==null) Object.assign(lock,{az:director.az,el:wantEl,dist:director.distMul}); wantEl=lock.el; } /* locked: the director does not turn it either */
-  const settle=q.coast?Math.min(1,snapshot.coastT/20):0, chaseDist=cape3dLaunchChaseDist(q.altitude)*(lock?lock.dist:director.distMul)*(1-.55*settle*settle*(3-2*settle)), /* in orbit the camera closes in on what is left of the rocket */ girth=cape3dLiveGirth(rocket), baseDist=Math.max(girth*2.4+5,Math.max(chaseDist,siteFrame.distanceFloor*closeUp)*lc.distMul), az=(lock?lock.az:director.az)+lc.azOff, el=Math.min(1.5,wantEl+lc.elOff), ce=Math.cos(el), lowRise=70*Math.max(0,1-Math.min(1,q.altitude/12000))*Math.min(1,lc.distMul);
+  const lc=cape3d.launchCam||(cape3d.launchCam=cape3dDefaultLaunchCam()), siteFrame=camMode==='cinematic'&&!fallDown(q)?cape3dAscentSiteFraming(q.altitude):{mix:0,targetSiteWeight:0,distanceFloor:0}, closeUp=Math.min(1,Math.max(0,(lc.distMul-.2)/.6)), /* zoomed in: the rocket alone, not the rocket and its pad */ siteTarget=new THREE.Vector3(base.x,base.y+24,base.z), cameraTarget=target.clone().lerp(siteTarget,siteFrame.targetSiteWeight*closeUp);
+  const lock=flightLock; let wantEl=fallHigh(cape3dLaunchHorizonElevation(q.altitude,director.el),q); if(lock){ if(lock.az==null) Object.assign(lock,{az:director.az,el:wantEl,dist:director.distMul}); wantEl=lock.el; } /* locked: the director does not turn it either */
+  const settle=q.coast?Math.min(1,snapshot.coastT/20):0, chaseDist=cape3dLaunchChaseDist(q.altitude)*(lock?lock.dist:director.distMul)*(1-.55*settle*settle*(3-2*settle))*fallNear(q), /* in orbit the camera closes in on what is left of the rocket */ girth=cape3dLiveGirth(rocket), baseDist=Math.max(girth*2.4+5,Math.max(chaseDist,siteFrame.distanceFloor*closeUp)*lc.distMul), az=(lock?lock.az:director.az)+lc.azOff, el=Math.min(1.5,wantEl+lc.elOff), ce=Math.cos(el), lowRise=(fallDown(q)?4:70)*Math.max(0,1-Math.min(1,q.altitude/12000))*Math.min(1,lc.distMul);
   const eye=new THREE.Vector3(cameraTarget.x+baseDist*ce*Math.sin(az), cameraTarget.y+lowRise+baseDist*Math.sin(el), cameraTarget.z+baseDist*ce*Math.cos(az));
   if(cape3d.flightFill){
     cape3d.flightFill.position.copy(eye); cape3d.flightFill.target.position.copy(target); cape3d.flightFill.target.updateMatrixWorld();
@@ -4693,7 +4695,7 @@ function cape3dUpdateLaunchPresentation(snapshot){
 function cape3dExitLaunchPresentation(){
   if(!cape3d||!cape3d.root) return false; cape3dRestoreNear(); const root=cape3d.root, rocket=root.userData.launchRocket, fx=root.userData.launchEffects;
   if(rocket&&root.userData.launchBase){ cape3dResetStaging(rocket); if(rocket.userData.boosterGroup) rocket.userData.boosterGroup.children.forEach(b=>{ if(b.userData.flame) b.userData.flame.group.visible=false; }); rocket.position.copy(root.userData.launchBase); rocket.rotation.set(0,0,0); rocket.visible=true; } if(fx){ fx.group.visible=false; fx.glow.intensity=0; fx.group.position.y=rocket?(rocket.userData.nozzleY||-10):-10; } plumeQuiet(root); if(root.userData.groundSmoke) root.userData.groundSmoke.group.visible=false; if(root.userData.launchSplash) root.userData.launchSplash.group.visible=false; cape3dResetFailure(root.userData.launchFailure); root.userData.launchSpace=0;
-  for(const d of (root.userData.stageDebris||[])) root.remove(d.obj); root.userData.stageDebris=[]; cape3dHideCinematic(root);
+  fallHide(root); for(const d of (root.userData.stageDebris||[])) root.remove(d.obj); root.userData.stageDebris=[]; cape3dHideCinematic(root);
   const world=root.userData.ascentWorld; if(world){ world.group.visible=false; world.puffs.forEach(p=>p.visible=false); } cape3dApplySiteOpacity(root.userData.siteObjects,1); root.userData.launchActive=false; root.userData.launchVisual=null; if(cape3d.flightFill) cape3d.flightFill.intensity=0;
   cape3d.camera.far=100000; if(cape3d.baseFov!=null) cape3d.camera.fov=cape3d.baseFov; cape3d.camera.updateProjectionMatrix(); cape3d.cam=cape3dDefaultCam(); cape3dApplyCamera(); attachCape3DInput(); return true;
 }
