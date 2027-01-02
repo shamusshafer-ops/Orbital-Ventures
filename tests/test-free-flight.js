@@ -1,7 +1,7 @@
 /* OV-X1: a launch without a mission. */
 let pass=0, fail=0; const check=(n,c,x)=>{ if(c) pass++; else { fail++; console.log('FAIL',n,x===undefined?'':JSON.stringify(x)); } };
 const fresh=()=>{ newGame('engineer'); try{ hideModal(); }catch(e){} };
-const setUp=(y=1969)=>{ fresh(); state.year=y; for(const e in ENGINES) if(!ENGINES[e].lowThrust&&!ENGINES[e].transferOnly) state.unlocked[e]=true; for(const r of RESEARCH) if(r.eraMin<=3) state.research[r.id]=true; state.money=5000; state.rep=2000; };
+const setUp=(y=1969)=>{ fresh(); state.year=y; for(const e in ENGINES) if(!ENGINES[e].lowThrust&&!ENGINES[e].transferOnly) state.unlocked[e]=true; for(const r of RESEARCH) if(r.eraMin<=3) state.research[r.id]=true; state.money=5000; state.rep=2000; state.completed.first_sat=true; /* OV-X6: that goal has a suite of its own */ };
 const rocket=m=>{ const d=rocketDesign(m,'value'); if(d.ok) Object.assign(state,{stages:d.stages,boosters:d.boosters,outside:d.outside||null}); return d; };
 const hull=id=>{ const h=makeHull({recovery:false},id); markHullLaunched(h.id,id); return h; };
 const ctxOf=(m,h,kind='success')=>{ const v=computeVehicle(); return {m,v,sim:null,windowQuality:1,flightExpense:v.buildCost,routine:false,crewed:m.crew>0,outcome:Object.assign({kind,rel:1,phases:null},kind==='success'?null:{subsystem:'propulsion',failPhase:'ascent',story:'It broke.'}),docking:dockingMissionCapability(m,dockingBuildCapability(m)),hullId:h.id,crewId:m.crew>0?state.assignedAstronaut:null,ab:{rel:0,payoutMult:1},maiden:true}; };

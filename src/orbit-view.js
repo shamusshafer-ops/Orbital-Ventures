@@ -24,7 +24,7 @@ function openOrbit(id,more){
 }
 function closeOrbit(quiet){
   const V=orbView, had=!!_orb; if(_orb&&_orb.home){ if(!quiet) return homeLeave(); _orb=null; } if(_orb&&_orb.fell) _orb=null; if(_orb){ if(_orb.fall&&_orb.fall.hand) _orb.fall.hand=homeGiven(_orb.fall.hand,_orb.t-_orb.fall.t0); if(_orb.pump) pumpEnd(''); if(_orb.walk) walkEnd(''); orbKeep(); _orb=null; } if(!V){ return had; } orbView=null; cancelAnimationFrame(V.raf); orbSound(V,false);
-  orbDispose(V); try{ if(V.cape) resumeCape3D(); }catch(e){} const back=worldBack; worldBack=null; if(!quiet){ render(); if(back&&!modalOpen()&&!state.over) openWorld(back); } return true; /* OV-W2: back to the map it was opened from */
+  orbDispose(V); try{ if(V.cape) resumeCape3D(); }catch(e){} const back=worldBack; worldBack=null; if(!quiet){ render(); if(back&&!modalOpen()&&!state.over) openWorld(back); goalUp(); /* OV-X6 */ } return true; /* OV-W2: back to the map it was opened from */
 }
 function orbDispose(V){
   heatSound(V,null,0,false);

@@ -91,6 +91,7 @@ These are places to work, not interruptions. In the new shell they become depart
 | `openPlan` | The world map at its trip planner (OV-W11) | Map, Up Next, the research page |
 | `openOrbit` | Flies or watches one craft in orbit round the Earth, from its own orders page or the registry (OV-P4d) | Operations |
 | `openFell` | Watches a piece that the last rocket dropped, from the last-flight card (OV-E7a). Changes nothing | Engineering, Headquarters |
+| `openStar` | Shows the night sky of the town over which a last stage burned, from the last-flight card (The Slow Star). Changes nothing | Engineering, Headquarters |
 | `openHome` | The way home of a mission, flown by hand before it is settled (OV-E4). Opened by the flight itself | Operations |
 | `showStationVisitorOperations` | Orders for a craft docked at a station | Operations |
 | `showQuietAsk` | An engineer's one question about a small probe (OV-C6.5) | Headquarters, from Needs you |

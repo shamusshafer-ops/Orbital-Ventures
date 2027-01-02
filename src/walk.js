@@ -119,6 +119,7 @@ function walkCrossWhy(a,b){ if(b.kind!=='capsule') return 'It has no cabin.'; co
 /* Into an empty craft the whole crew goes; into one with a crew, one at a time. The air stays where it is, and lasts longer for fewer. */
 function crewCross(a,b){
   const why=walkCrossWhy(a,b), n=crewOn(a), m=crewOn(b); if(!n) return {ok:false,why:'Nobody is aboard.'}; if(why) return {ok:false,why}; const go=m?1:n, last=go===n, share=(x,was,now)=>{ if(x.resources.air!=null) x.resources.air*=Math.max(1,was)/Math.max(1,now); }, who=last?a.crewId:null, name=who&&personById(who)?personById(who).name:'One of the crew';
+  /* OV-X6: the days in space go with the people */ { const A=a.resources, B=b.resources; if(m){ const from=Object.assign({},B.from); for(let k=m+1;k<=m+go;k++) from[k]=B.spent||0; B.from=from; } else { B.spent=A.spent||0; if(A.from) B.from=A.from; else delete B.from; } if(last){ A.spent=0; delete A.from; } else if(A.from){ for(const k in A.from) if(+k>n-go) delete A.from[k]; } }
   share(a,n,n-go); share(b,m,m+go); a.resources.seats=n-go; b.resources.seats=m+go; if(last){ if(m) (b.guests=b.guests||[]).push(who); else b.crewId=who; for(const g of a.guests||[]) (b.guests=b.guests||[]).push(g); a.crewId=null; a.guests=[]; } return {ok:true,all:go>1,name,who};
 }
 

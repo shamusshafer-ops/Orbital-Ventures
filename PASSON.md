@@ -12,10 +12,10 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **Newest (2027-01-01):** OV-P4d-4, low orbits decay (`src/decay.js`), built, for the owner to try; and The Slow Star (`src/slow-star.js`), a small touch on the last-flight card, accepted by him. OV-E2 to E8 and E7b are on `main`, also for him to tick. Next are the rest of the goals, OV-X6.
+- **Newest (2027-01-02):** the second group of goals, OV-X6 (`src/goals.js`): jobs near the Earth and the search for life on Mars, built, for the owner to try. Before that: OV-P4d-4, low orbits decay (`src/decay.js`), built, for the owner to try; and The Slow Star (`src/slow-star.js`), a small touch on the last-flight card, accepted by him. OV-E2 to E8 and E7b are on `main`, also for him to tick. With that OV-X6 is done as far as it can go.
 - **Before it (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
-- **For the owner to try:** OV-E2 to OV-E8 and OV-P4d-4 (`Orbital-Ventures-Low-Orbits-1966.html` is the newest page).
-- **Open in the roadmap:** the rest of the goals (OV-X6), re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
+- **For the owner to try:** OV-X6 second group (`Orbital-Ventures-Goals-Near-Earth.html`), OV-E2 to OV-E8 and OV-P4d-4 (`Orbital-Ventures-Low-Orbits-1966.html` is the newest page).
+- **Open in the roadmap:** re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), worlds with almost no gravity (OV-P4f), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 
 ## Build and test

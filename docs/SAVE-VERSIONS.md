@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v153 — the days of a crew in space (OV-X6)
+
+`resources.from` of a craft in orbit: {n: day}, when the n-th person came aboard, for those who joined its crew later. `resources.spent` now goes with the crew when it moves to another craft, and the days docked at a station are added to it.
+
 ## v152 — low orbits decay (OV-P4d-4)
 
 A craft in orbit may have `hold: false` (it is let sink) and `told` (what was said of it). A station may have `high`, its height in km when it is not 400, and `sank`, how far it was warned about. `lastDebrief.fell` also holds the last stage of a flight that reached orbit, with `last`.

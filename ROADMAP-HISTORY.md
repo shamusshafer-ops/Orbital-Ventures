@@ -9827,3 +9827,21 @@ Checked in Chrome with software drawing. Not checked: a real graphics card, Fire
 Under a last stage on the last-flight card stands who was below it as it burned: a real town where it was night, or the plain word that it came down in daylight or where nobody could see it. **Look up** shows that sky for the minutes it lasted, at four times the speed. The town, the darkness, the path and the bright stars are true; the roofs and the faint stars are invented. In 120 varied flights 28 were seen at night, 50 came down in daylight, 42 past any town on the list. No reward, nothing saved, nothing depends on it.
 
 Checked in Chrome with software drawing. Not checked: Firefox; the full sweep was not run with it.
+
+### 2027-01-02 — OV-X6, goals near the Earth (Claude)
+
+BEHAVIOR CHANGE. Five more missions are goals: any ship of your own that does the thing is paid what the mission pays, once.
+
+- First Satellite: a ship of yours reaches orbit, with or without a crew.
+- Crewed Orbit, Multi-Day Mission, Endurance Flight: one person for a day, two for 7 days, three for 120 days in space, and home alive. Days on the way to the Moon or docked at a station count; before, days at a station were not counted at all, for the radiation dose either. Days count only while that many are up together, and go with the people when they change ships.
+- Astrobiology Survey: a lander with a core sample drill and a surface experiments package works on Mars for 30 days. It then asks whether to keep or license the results.
+
+One flight may reach several: three people up for 120 days reach all three. The missions are still there, unchanged.
+
+Stay missions: the five first hops and First Astronaut (a ship of your own always goes to orbit), the observatory and the interstellar probe (each with a craft of its own), and customers' work.
+
+Known: the bench's "projected loss" for a ship of your own leaves the goal out; the card beside it says what the goal pays.
+
+Also fixed: The Slow Star's screen was missing from ROUTES.md, so `test-route-inventory` failed on `main` after 88e4f5c.
+
+Checked in Chrome with software drawing. Not checked: Firefox, a career played with it.

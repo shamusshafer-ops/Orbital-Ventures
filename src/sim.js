@@ -723,7 +723,7 @@ const SCI_SELL_RATE=0.5; // $M per ⚛ if sold instead of banked — a first-pas
                           // 120⚛→$60M vs its own $1800M payout), so selling is tempting early, banking
                           // wins naturally once money stops being the bottleneck.
 let _pendingSampleDecision=null; // a prestige science-mission windfall awaiting a bank/sell decision (transient, like _pendingHearing)
-function triggerSampleDecision(m, sciAmount){
+function triggerSampleDecision(m, sciAmount, data){ // data: measurements that were sent home, nothing that was brought
   if(_pendingSampleDecision){ // one at a time — extremely rare (two prestige flights resolving the same
     // tick via deferred arrivals); auto-bank rather than silently losing the second windfall or clobbering
     // the pending one.
@@ -731,14 +731,14 @@ function triggerSampleDecision(m, sciAmount){
     log('note',`${m.name}: sample data auto-banked (+${sciAmount} ⚛) — another disposition decision was already pending.`);
     return;
   }
-  _pendingSampleDecision={ mName:m.name, sciAmount, moneyAmount:round2(sciAmount*SCI_SELL_RATE) };
-  log('note',`🧪 SAMPLE RETURNED — ${m.name}: bank it for research or license it commercially. A decision is needed.`);
+  _pendingSampleDecision={ mName:m.name, sciAmount, moneyAmount:round2(sciAmount*SCI_SELL_RATE), ...(data?{data:true}:null) };
+  log('note',`🧪 ${data?'RESULTS ARE IN':'SAMPLE RETURNED'} — ${m.name}: bank it for research or license it commercially. A decision is needed.`);
 }
 function maybeShowSampleDecision(){ if(_pendingSampleDecision && !_pendingSetback && !_pendingLogiMishap && !_pendingHearing && !_pendingRivalDisaster) showSampleDecisionModal(); } // lowest precedence — good news, not a crisis
 function showSampleDecisionModal(){
   const s=_pendingSampleDecision; if(!s) return;
-  showModal(`<h2 style="color:var(--readout)">🧪 Sample returned</h2>
-    <p><b>${s.mName}</b> brought material/data home — what happens to it?</p>
+  showModal(`<h2 style="color:var(--readout)">🧪 ${s.data?'Results are in':'Sample returned'}</h2>
+    <p><b>${s.mName}</b> ${s.data?'sent its measurements home — what happens to them?':'brought material/data home — what happens to it?'}</p>
     <button class="btn" onclick="resolveSampleDecision('bank')">Bank for research <span class="dim">· +${s.sciAmount} ⚛</span></button>
     <button class="btn ghost" style="margin-top:8px" onclick="resolveSampleDecision('sell')">License commercially <span class="dim">· +${fM(s.moneyAmount)}, no science</span></button>`);
 }
@@ -2110,6 +2110,7 @@ function releaseStationVisitorToOrbit(facId,operationId){
     orbit:{band:'low',inclination:28.5},vehicleSnapshot:{source:'station-visitor',missionId:visitor.missionId,ship:visitor.kept&&visitor.kept.ship||null,actor:plainRecord(visitor.actor)},interfaces,status:'free',
     crewId:visitor.crewId,guests:visitor.kept&&visitor.kept.guests,cargo:visitor.transfer&&visitor.transfer.cargo||{},resources:visitor.kept&&visitor.kept.resources||{rendezvousDv:STATION_VISITOR_RENDEZVOUS_DV,fuel:0,power:100},createdAbs:absDay()});
   if(orbitAssetErrors(record).length||orbitAssetById(id)||orbitAssetList().some(asset=>asset&&asset.hullId===record.hullId)) return false;
+  if(record.crewId&&record.resources.air!=null) record.resources.spent=(record.resources.spent||0)+Math.max(0,absDay()-visitor.arrivedAbs); // OV-X6: the days at the station were days in space too
   ops.dockedVisitors.splice(index,1);
   const berth=facilityVisitingBerths(facId).find(b=>b.id===visitor.berthId); if(berth&&berth.interface.occupiedBy===operationId) berth.interface.occupiedBy=null;
   state.orbitAssets=orbitAssetList(); state.orbitAssets.push(record);
@@ -2430,7 +2431,7 @@ function transferStationVisitorCrew(facId,visitorOperationId,direction,crewId,re
     services:['crew'],sourceOperationId:visitor.operationId,payload:{direction,crewId:id},receipts:[],createdAbs:absDay(),updatedAbs:absDay()});
   if(!appended.ok||appended.replay) return appended;
   if(toStation){ visitor.crewId=null; ops.crewIds.push(id); }
-  else{ ops.crewIds=ops.crewIds.filter(item=>item!==id); visitor.crewId=id; }
+  else{ ops.crewIds=ops.crewIds.filter(item=>item!==id); visitor.crewId=id; visitor.arrivedAbs=absDay(); if(visitor.kept&&visitor.kept.resources){ visitor.kept.resources.spent=0; delete visitor.kept.resources.from; } /* OV-X6: another person's days begin */ }
   ops.crewManaged=true; ops.rotationDueAbs=absMonth()+crewTour(fs); ops.rotationNotifiedAbs=-1;
   appendOrbitOperationReceipt(appended.operation,appended.operation.requestId,'transfer',{direction,crewId:id,facilityId:facId,visitorOperationId});
   log('ok',`${def.icon} ${def.name}: ${personById(id)?.name||id} transferred ${toStation?'from the visitor to station duty':'from station duty into the docked visitor'}.`);
@@ -8389,6 +8390,7 @@ function finalizeLaunch(ctx, ops){
     if(!routine && !m.proc){ // E1.3: a procedural contract is neither an authored "first" nor a routine reflight — no firsts/milestone tracking, see below
       pendingCelebration=firstReached(m,payout,rep,pendingCelebration);
     }
+    if(m.free) pendingCelebration=goalSat(m,ctx)||pendingCelebration; // OV-X6
     if(m.proc) state.contractOffers=(state.contractOffers||[]).filter(o=>o.id!==m.id); // E1.3: one-shot — consumed on success, not reflown
     if(m.proc&&!m.free) state.procDelivered=(state.procDelivered||0)+1; // step 7: counted for annual objectives
     if(m.proc&&m.service) serviceFlightDelivered(m); // step 5a

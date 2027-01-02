@@ -42,15 +42,15 @@ function findRecords(s,t){
   if(!landerWorks(s)||s.until!=null&&t>s.until) return; for(const R of FIND_RECORDS){ const D=state.standing||(state.standing={}); if(D[R.id]||!R.did(s,t)) continue; const rep=Math.max(0,Math.round(R.rep*doctrineMult('rep'))); D[R.id]={abs:absDay(),name:s.name,body:s.body}; state.rep+=rep; const msg=R.id==='three_worlds'?`Landers of ours work on three worlds at once: ${[...new Set(state.landed.filter(landerWorks).map(q=>groundName(q.body)))].join(', ').replace(/, ([^,]*)$/,' and $1')}.`:`${s.name}, on ${groundName(s.body)}: ${R.asks.replace(/^A lander works?/,'it has worked').replace(/\.$/,'')}, as the first of ours.`; log('ok',`Record: ${R.name}. ${msg} +${rep} rep.`); recordEvent('flight','ok',`Record: ${R.name}. ${msg}`,undefined,{first:true}); }
 }
 /* Every day, and whenever the clock of the map moves on. Before an end is noted, so that the last hours count. */
-function landersWork(t){ for(const s of (state.landed||[]).slice()) if(landerWorks(s)){ const end=s.until==null?t:Math.min(t,s.until); findUpTo(s,end); findRecords(s,end); } }
+function landersWork(t){ for(const s of (state.landed||[]).slice()) if(landerWorks(s)){ const end=s.until==null?t:Math.min(t,s.until); findUpTo(s,end); findRecords(s,end); goalLife(s,end); } }
 /* The day's tick. Landers are looked after even when no flight is under way. */
-function landersDay(){ if(activeLaunchTransaction()||_flightResolving) return; if((state.landed||[]).length||(state.landers||[]).length) groundMarks(ocNow()); }
+function landersDay(){ if(activeLaunchTransaction()||_flightResolving) return; if((state.landed||[]).length||(state.landers||[]).length) groundMarks(ocNow()); goalUp(); }
 const findLast=s=>s.sci>=.05?` It sent home ${findSay(s.sci)} science.`:'';
 
 /* --- on the screens --- */
-function findRows(s,t,row){ if(s.sec==null) return ''; const r=findRate(s,t); return row('Science sent home',s.sci?s.sci.toFixed(1):'none yet')+(landerWorks(s)?row('Science now',r*30<.05?'very little more':`${(r*30).toFixed(1)} a month`):''); }
+function findRows(s,t,row){ if(s.sec==null) return ''; const r=findRate(s,t); return row('Science sent home',s.sci?s.sci.toFixed(1):'none yet')+(landerWorks(s)?row('Science now',r*30<.05?'very little more':`${(r*30).toFixed(1)} a month`):'')+goalLifeRow(s,t,row); }
 /* For the panel of a world: what is there to be won, and what was. */
 function findWorldHTML(b){
   if(!FIND_WORLDS[b]) return ''; const D=state.standing||{}, L=FIND_RECORDS.filter(R=>R.b===b||Array.isArray(R.b)&&R.b.includes(b)||!R.b&&D[R.id]&&D[R.id].body===b), row=(k,v)=>`<div class="shop-row"><span>${k}</span><b>${v}</b></div>`, mine=(state.landed||[]).filter(s=>s.body===b&&s.sec!=null), sci=mine.reduce((n,s)=>n+(s.sci||0),0);
-  return (mine.length?row('Science from your landers',findSay(sci)):'')+(L.length?'<h3>Records for landers</h3>'+L.map(R=>D[R.id]?row(esc(R.name),`${esc(D[R.id].name)}, ${dayToDate(D[R.id].abs)}`):`<p class="goal"><b>${esc(R.name)}</b><br>${esc(R.asks)} ${Math.max(0,Math.round(R.rep*doctrineMult('rep')))} reputation, once.</p>`).join(''):'');
+  return (mine.length?row('Science from your landers',findSay(sci)):'')+goalLifeHTML(b)+(L.length?'<h3>Records for landers</h3>'+L.map(R=>D[R.id]?row(esc(R.name),`${esc(D[R.id].name)}, ${dayToDate(D[R.id].abs)}`):`<p class="goal"><b>${esc(R.name)}</b><br>${esc(R.asks)} ${Math.max(0,Math.round(R.rep*doctrineMult('rep')))} reputation, once.</p>`).join(''):'');
 }

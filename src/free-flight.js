@@ -23,7 +23,7 @@ const freeSeats=()=>state.research.crew_capsule?4:0;
 function freeSync(m){
   m=m||missionById(state.activeMission); if(!isFree(m)||freeSet(m)) return; const f=m.free, crew=f.seats, wet=(f.go?inSpaceDry(f.go)+freeFill(f.go):0)+groundFreight(f.land)+(freeBrake(m)?freeBrake(m).kg/1000:0);
   Object.assign(m,{crew,days:crew?f.days:1,payload:Math.round(((crew?0:FREE_POD+(goalSoilCap(f)?SOIL_CAP:0)+(freeBack(m)?freeBack(m).kg/1000:0))+wet)*1000)/1000,reqResearch:crew?'crew_capsule':undefined,orbitDeployment:{kind:crew?'capsule':'pod',bodyId:'earth',orbit:{band:'low',inclination:28.5}},
-    blurb:`A ship of your own, with no mission. It goes to low orbit and stays there${crew?`, with ${crew} aboard and air for ${f.days} days`:''}. Nobody pays for it.`});
+    blurb:`A ship of your own, with no mission. It goes to low orbit and stays there${crew?`, with ${crew} aboard and air for ${f.days} days`:''}. Nobody pays for it, unless it reaches a goal.`});
 }
 /* What it should be in orbit: {total, dry, fuel, ve, dv, own}. */
 function freeFigures(m){
@@ -61,7 +61,7 @@ function freeWhy(m){ if(!isFree(m)||!(m.crew>0)) return ''; const x=capsuleDoom(
 /* --- in the hangar --- */
 function freeCardHTML(){
   const m=missionById(state.activeMission); if(!m) return ''; const btn=(t,f,c)=>`<button class="btn ${c||''}" type="button" onclick="${f}">${t}</button>`;
-  if(!isFree(m)) return `<h2>No mission?</h2><p class="dim">Launch a ship of your own to low orbit and keep it there. You pay for the rocket, and nobody pays you.</p>${btn('No mission: just to orbit','freeStart()')}`;
+  if(!isFree(m)) return `<h2>No mission?</h2><p class="dim">Launch a ship of your own to low orbit and keep it there. You pay for the rocket, and nobody pays you.</p>${btn('No mission: just to orbit','freeStart()')}${goalNote(m.id)}`;
   const f=m.free, set=freeSet(m), F=freeFigures(m), R=freeReach(F.dv,m.crew,f.days), row=(k,x)=>`<div class="shop-row"><span>${k}</span><b>${x}</b></div>`, off=set?'disabled':'', most=freeSeats();
   const slide=(k,name,[a,b],step,v,unit)=>`<div class="row"><label for="free_${k}">${name}</label><input id="free_${k}" type="range" min="${a}" max="${b}" step="${step}" value="${v}" style="flex:1" ${off} onchange="freeChange('${k}',this.value)"><input type="number" aria-label="${name}" min="${a}" max="${b}" step="${step}" value="${v}" style="width:74px" ${off} onchange="freeChange('${k}',this.value)"><span class="muted">${unit}</span></div>`;
   const seats=[0,1,2,3,4].filter(n=>n<=most||n===f.seats).map(n=>`<button type="button" class="${f.seats===n?'on':''}" aria-pressed="${f.seats===n}" ${off} onclick="freeChange('seats',${n})">${n?n:'No crew'}</button>`).join('');
@@ -77,7 +77,7 @@ function freeCardHTML(){
     ${groundCardHTML(f,set,slide,row,off)}
     ${row('The rocket must lift',`${F.total.toFixed(2)} t`)}${row('Left in orbit',`${fI(F.dv)} m/s`)}${f.go&&F.fuel<F.tank-.05?row('Filled up in orbit',`${fI(F.own+F.ve*Math.log(1+F.tank/F.dry))} m/s`)+'<p class="dim">A tanker that burns the same can dock with it and fill it up.</p>':''}
     <div class="row"><label>Its orbit lies</label><div class="shop-tabs" style="flex:1;margin:0">${[['home','With your other craft'],['moon','In the way of the Moon'],...Object.entries(TRIP_TO).map(([k,W])=>[k,'For '+W.name]),...freeWithList().map(a=>[FREE_WITH+a.id,'With '+esc(a.name)])].map(([k,t])=>`<button type="button" class="${freeAim(m)===k?'on':''}" aria-pressed="${freeAim(m)===k}" ${off} onclick="freeChange('aim','${k}')">${t}</button>`).join('')}</div></div><p class="dim">${TRIP_TO[freeAim(m)]?(T=>T?`The next good day for ${TRIP_TO[freeAim(m)].name} is about ${dayToDate(T.abs)}. It can leave cheaply around then, and waits in orbit until that day, so launch it shortly before.`:'No good day was found in the years ahead.')(ownAimTrip(freeAim(m))):freeWith(freeAim(m))?`It goes up when the pad passes under the orbit of ${esc(freeWith(freeAim(m)).name)}, so that they can meet cheaply.`:freeAim(m)==='moon'?'It can leave for the Moon within hours. Meeting your other craft would cost a lot of fuel.':'It can meet your other craft. To leave for the Moon it may have to wait up to two weeks.'}</p>
-    <h3>Enough fuel for</h3>${R.map(r=>row(esc(r.name),far(r))).join('')}<p class="dim">The planets' figures are for a good date. In orbit, choose Go somewhere. ${e&&freeBoils(f.go.eng)?` Its propellant is very cold: about ${(freeBoils(f.go.eng)*100).toFixed(1)}% boils away each month.`:''}</p>
+    ${goalShipHTML(m)}<h3>Enough fuel for</h3>${R.map(r=>row(esc(r.name),far(r))).join('')}<p class="dim">The planets' figures are for a good date. In orbit, choose Go somewhere. ${e&&freeBoils(f.go.eng)?` Its propellant is very cold: about ${(freeBoils(f.go.eng)*100).toFixed(1)}% boils away each month.`:''}</p>
     ${m.crew?'<p class="dim">When the air runs out, the crew comes home by itself.</p>':''}${set?'':btn('Give up this ship',`freeDrop('${m.id}')`,'ghost')}`;
 }
 function renderFree(){ const c=$('freeCard'); if(!c) return; c.classList.remove('hidden'); setHTML(c,freeCardHTML()); }
@@ -97,4 +97,4 @@ function freeDay(){
   }
 }
 /* A crew that comes home from its own ship: the days it was up count, as after any flight. */
-function freeHome(a){ const R=a.resources; if(!a.crewId||R.air==null) return; const as=typeof R.deep==='string'&&MISSIONS.find(x=>x.id===R.deep); applyCrewDose(as?Object.assign({},as,{crew:R.seats||1,days:R.spent||0}):{id:R.deep?'luna_orbit':'crew_orbit',crew:R.seats||1,days:R.spent||0},a.crewId); logAstronautFlight(a.crewId,a.name,'success'); }
+function freeHome(a){ const R=a.resources; if(!a.crewId||R.air==null) return; const as=typeof R.deep==='string'&&MISSIONS.find(x=>x.id===R.deep); applyCrewDose(as?Object.assign({},as,{crew:R.seats||1,days:R.spent||0}):{id:R.deep?'luna_orbit':'crew_orbit',crew:R.seats||1,days:R.spent||0},a.crewId); logAstronautFlight(a.crewId,a.name,'success'); goalHome(a); /* OV-X6 */ }
