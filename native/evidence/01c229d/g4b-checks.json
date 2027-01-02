@@ -1,0 +1,1010 @@
+{
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "previous_experiment_commit": "a973e6c4240b4f96bc97ab5dd16465f1408090c5",
+  "reference_repeat_identical": true,
+  "reference_sha256": "046fa5615dc489f8c9a0368ec82c930f45538b5cb60f6faad33357950769ac07",
+  "platform": "Linux x64 headless; Windows pack and identical managed library tested via Linux executable; Windows GUI not verified",
+  "reference_err": {
+    "altError": 12.665480215102434,
+    "speedError": 0.19315285159677842,
+    "fuelError": 0.9776705539788964,
+    "qError": 74.07419301522896,
+    "MaxQ": 55353.02113201783,
+    "browserMaxQ": 55410.41472991204
+  },
+  "reference_staging": {
+    "timeError": 0.0011178623276180133,
+    "Time": 107.87998286978984,
+    "alt": 102701.17497748975
+  },
+  "powered_flights": [
+    {
+      "id": "first_sat",
+      "wind": false,
+      "dt": 0.02,
+      "time": 535.120842025376,
+      "stage": 1,
+      "status": "Upper-stage burnout \u00b7 flight study complete",
+      "alt": 1190235.8183196057,
+      "speed": 6916.697217774512,
+      "range": 1023706.415475689,
+      "maxQ": 56336.030035408316,
+      "maxG": 7.756800059228297,
+      "peakAlt": 1190235.8183196057,
+      "remaining": 0,
+      "ledger": 1.1523297871463001e-07,
+      "SeparationMomentumError": 7.450580596923828e-09,
+      "SeparationCenterError": 2.2474357944450865e-15,
+      "pieces": 3,
+      "events": [
+        {
+          "Kind": "Ignition",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Liftoff",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 107.87352965725952,
+          "Stage": 0,
+          "Alt": 97517.82515103929,
+          "Speed": 2849.0333642770183,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Stage separation",
+          "Time": 107.87352965725952,
+          "Stage": 0,
+          "Alt": 97517.82515103929,
+          "Speed": 2849.0333642770183,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Upper ignition",
+          "Time": 109.87352965725913,
+          "Stage": 1,
+          "Alt": 102670.23515533097,
+          "Speed": 2832.9263178737506,
+          "Mass": 16413.090909090908
+        },
+        {
+          "Kind": "Fairing release",
+          "Time": 112.67999999999472,
+          "Stage": 1,
+          "Alt": 109853.78075653408,
+          "Speed": 2828.384340429778,
+          "Mass": 16316.696239787796
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 535.120842025376,
+          "Stage": 1,
+          "Alt": 1190235.8183196057,
+          "Speed": 6916.697217774512,
+          "Mass": 2409.090909090909
+        }
+      ]
+    },
+    {
+      "id": "first_sat",
+      "wind": false,
+      "dt": 0.01,
+      "time": 535.1208420907674,
+      "stage": 1,
+      "status": "Upper-stage burnout \u00b7 flight study complete",
+      "alt": 1190259.8463583924,
+      "speed": 6916.6386966176615,
+      "range": 1023669.5831769033,
+      "maxQ": 56336.0296769543,
+      "maxG": 7.756800060582139,
+      "peakAlt": 1190259.8463583924,
+      "remaining": 0,
+      "ledger": 9.977884474210441e-08,
+      "SeparationMomentumError": 1.4901161193847656e-08,
+      "SeparationCenterError": 8.340704256320042e-16,
+      "pieces": 3,
+      "events": [
+        {
+          "Kind": "Ignition",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Liftoff",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 107.8735297223417,
+          "Stage": 0,
+          "Alt": 97518.27844540682,
+          "Speed": 2849.0322404654107,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Stage separation",
+          "Time": 107.8735297223417,
+          "Stage": 0,
+          "Alt": 97518.27844540682,
+          "Speed": 2849.0322404654107,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Upper ignition",
+          "Time": 109.87352972234272,
+          "Stage": 1,
+          "Alt": 102670.73197845928,
+          "Speed": 2832.925044190544,
+          "Mass": 16413.090909090908
+        },
+        {
+          "Kind": "Fairing release",
+          "Time": 112.67000000002074,
+          "Stage": 1,
+          "Alt": 109828.78394270409,
+          "Speed": 2828.3986706813243,
+          "Mass": 16317.02546211765
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 535.1208420907674,
+          "Stage": 1,
+          "Alt": 1190259.8463583924,
+          "Speed": 6916.6386966176615,
+          "Mass": 2409.090909090909
+        }
+      ]
+    },
+    {
+      "id": "first_sat",
+      "wind": true,
+      "dt": 0.02,
+      "time": 535.1204371444858,
+      "stage": 1,
+      "status": "Upper-stage burnout \u00b7 flight study complete",
+      "alt": 1146642.431443872,
+      "speed": 7030.333504871089,
+      "range": 1092637.8274236212,
+      "maxQ": 56160.166870864065,
+      "maxG": 7.756796912436295,
+      "peakAlt": 1146642.431443872,
+      "remaining": 0,
+      "ledger": 1.1521842679940164e-07,
+      "SeparationMomentumError": 7.450580596923828e-09,
+      "SeparationCenterError": 1.2960278018395636e-15,
+      "pieces": 3,
+      "events": [
+        {
+          "Kind": "Ignition",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Liftoff",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.923723220825195,
+          "Speed": 0,
+          "Mass": 130967.63636363637
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 107.87312477636927,
+          "Stage": 0,
+          "Alt": 96574.83670513704,
+          "Speed": 2855.4289825032383,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Stage separation",
+          "Time": 107.87312477636927,
+          "Stage": 0,
+          "Alt": 96574.83670513704,
+          "Speed": 2855.4289825032383,
+          "Mass": 35967.63636363637
+        },
+        {
+          "Kind": "Upper ignition",
+          "Time": 109.87312477636888,
+          "Stage": 1,
+          "Alt": 101650.32145158574,
+          "Speed": 2839.612153051358,
+          "Mass": 16413.090909090908
+        },
+        {
+          "Kind": "Fairing release",
+          "Time": 113.13999999999466,
+          "Stage": 1,
+          "Alt": 109884.35931395832,
+          "Speed": 2834.8237994573224,
+          "Mass": 16301.538781656982
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 535.1204371444858,
+          "Stage": 1,
+          "Alt": 1146642.431443872,
+          "Speed": 7030.333504871089,
+          "Mass": 2409.090909090909
+        }
+      ]
+    },
+    {
+      "id": "asymmetric",
+      "wind": false,
+      "dt": 0.02,
+      "time": 560.7042145832035,
+      "stage": 1,
+      "status": "Upper-stage burnout \u00b7 flight study complete",
+      "alt": 238560.98033601232,
+      "speed": 9497.800213145032,
+      "range": 2316912.9276558855,
+      "maxQ": 50272.65385417265,
+      "maxG": 7.4044552012557165,
+      "peakAlt": 238560.98033601232,
+      "remaining": 0,
+      "ledger": 1.097469066735357e-07,
+      "SeparationMomentumError": 1.4901161193847656e-08,
+      "SeparationCenterError": 1.3233604489359033e-09,
+      "pieces": 3,
+      "events": [
+        {
+          "Kind": "Ignition",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.72110463771969,
+          "Speed": 0,
+          "Mass": 155162.1351610583
+        },
+        {
+          "Kind": "Liftoff",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.72110463771969,
+          "Speed": 0,
+          "Mass": 155162.1351610583
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 133.45694429844062,
+          "Stage": 0,
+          "Alt": 62188.99880921934,
+          "Speed": 3319.631101018902,
+          "Mass": 37632.10868675243
+        },
+        {
+          "Kind": "Stage separation",
+          "Time": 133.45694429844062,
+          "Stage": 0,
+          "Alt": 62188.99880921934,
+          "Speed": 3319.631101018902,
+          "Mass": 37632.10868675243
+        },
+        {
+          "Kind": "Upper ignition",
+          "Time": 135.4569442984416,
+          "Stage": 1,
+          "Alt": 64361.43711107969,
+          "Speed": 3314.3635294443393,
+          "Mass": 16413.850011515762
+        },
+        {
+          "Kind": "Fairing release",
+          "Time": 187.60000000002213,
+          "Stage": 1,
+          "Alt": 114436.78094372619,
+          "Speed": 3553.69022130452,
+          "Mass": 14693.193967476682
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 560.7042145832035,
+          "Stage": 1,
+          "Alt": 238560.98033601232,
+          "Speed": 9497.800213145032,
+          "Mass": 2409.8500115157613
+        }
+      ]
+    },
+    {
+      "id": "asymmetric",
+      "wind": true,
+      "dt": 0.02,
+      "time": 560.7013446885232,
+      "stage": 1,
+      "status": "Upper-stage burnout \u00b7 flight study complete",
+      "alt": 232609.6882872386,
+      "speed": 9503.608700903354,
+      "range": 2322124.4726488204,
+      "maxQ": 50376.19441913935,
+      "maxG": 7.401770012316935,
+      "peakAlt": 232609.6882872386,
+      "remaining": 0,
+      "ledger": 1.0910662240348756e-07,
+      "SeparationMomentumError": 3.0719530773294423e-08,
+      "SeparationCenterError": 1.3233604721756175e-09,
+      "pieces": 3,
+      "events": [
+        {
+          "Kind": "Ignition",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.72110463771969,
+          "Speed": 0,
+          "Mass": 155162.1351610583
+        },
+        {
+          "Kind": "Liftoff",
+          "Time": 0,
+          "Stage": 0,
+          "Alt": 9.72110463771969,
+          "Speed": 0,
+          "Mass": 155162.1351610583
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 133.45409099028691,
+          "Stage": 0,
+          "Alt": 60214.49001545925,
+          "Speed": 3328.4379768160356,
+          "Mass": 37632.10868675243
+        },
+        {
+          "Kind": "Stage separation",
+          "Time": 133.45409099028691,
+          "Stage": 0,
+          "Alt": 60214.49001545925,
+          "Speed": 3328.4379768160356,
+          "Mass": 37632.10868675243
+        },
+        {
+          "Kind": "Upper ignition",
+          "Time": 135.45409099028794,
+          "Stage": 1,
+          "Alt": 62332.99964147713,
+          "Speed": 3323.27280555424,
+          "Mass": 16413.850011515762
+        },
+        {
+          "Kind": "Fairing release",
+          "Time": 191.04000000002392,
+          "Stage": 1,
+          "Alt": 114548.02860940155,
+          "Speed": 3574.56362366282,
+          "Mass": 14579.847740178768
+        },
+        {
+          "Kind": "Burnout",
+          "Time": 560.7013446885232,
+          "Stage": 1,
+          "Alt": 232609.6882872386,
+          "Speed": 9503.608700903354,
+          "Mass": 2409.8500115157613
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "PASS browser parity, assisted ascent, stage and fairing release, conservation, manual cutoff/restart"
+  ],
+  "scene_checks": [
+    "PASS assembly, launch, separate meshes, fairing, reset, telemetry"
+  ],
+  "half_step_comparison": "PASS",
+  "g4a_exact": true,
+  "g4a_checks": [
+    {
+      "id": "first_sat",
+      "height": 29.26829,
+      "diameter": 3.3989623,
+      "mass": 130967.63636363637,
+      "com": [
+        0,
+        9.923723,
+        0
+      ],
+      "upperMass": 16409.090909090908,
+      "split": 16.388657,
+      "nozzles": [
+        6,
+        1
+      ],
+      "parts": 9,
+      "vertices": 35238,
+      "triangles": 20378,
+      "massError": 0,
+      "comError": 0,
+      "inertiaError": 0,
+      "boundsError": 0
+    },
+    {
+      "id": "asymmetric",
+      "height": 29.26829,
+      "diameter": 3.3989623,
+      "mass": 155162.1351610583,
+      "com": [
+        0.4427098,
+        9.721105,
+        1.1685232e-06
+      ],
+      "upperMass": 16409.850011515762,
+      "split": 16.388657,
+      "nozzles": [
+        6,
+        1
+      ],
+      "parts": 13,
+      "vertices": 37464,
+      "triangles": 22922,
+      "massError": 0,
+      "comError": 0,
+      "inertiaError": 0,
+      "boundsError": 0
+    }
+  ],
+  "custom_import": [
+    "PASS Custom attachment proof parts=11 mass=137673.598 kg"
+  ],
+  "g3_all_15_exact_previous": true,
+  "g3_results": [
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 5.915,
+        "lastIndex": 3,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 11.535753,
+        "peakTilt": 12.823954,
+        "slide": 1.0464815,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.92,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.495,
+        "firstIndex": 1,
+        "last": 5.04,
+        "lastIndex": 3,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 11.362103,
+        "peakTilt": 12.865354,
+        "slide": 0.83903474,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.045,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "browser",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.745,
+        "firstIndex": 1,
+        "last": 11.41,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 14.928478,
+        "peakTilt": 15.3948145,
+        "slide": 0.24242646,
+        "broken": [
+          1,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 1.745,
+            "index": 1,
+            "reason": "normal impact",
+            "value": 3.316017
+          },
+          {
+            "t": 1.815,
+            "index": 2,
+            "reason": "normal impact",
+            "value": 2.929169
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 11.415,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "browser",
+        "grade": "hard",
+        "reason": "Leg load exceeded soft limit",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 12.495,
+        "lastIndex": 3,
+        "contactSpeed": 4.6708527,
+        "sideSpeed": 2.3017213,
+        "tilt": 5.33693,
+        "peakTilt": 16.476294,
+        "slide": 2.2637594,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 12.5,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 22.49,
+        "firstIndex": 1,
+        "last": 26.585,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 11.720168,
+        "peakTilt": 12.16554,
+        "slide": 0.05281304,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 465.60104,
+        "fuelUsed": 34.398956,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 26.59,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 5.92,
+        "lastIndex": 3,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 11.711625,
+        "peakTilt": 12.144163,
+        "slide": 0.052478384,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.925,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 892
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.495,
+        "firstIndex": 1,
+        "last": 6.09,
+        "lastIndex": 3,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 11.995213,
+        "peakTilt": 13.073805,
+        "slide": 0.08468451,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.095,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 921
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "jolt-suspension",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.745,
+        "firstIndex": 1,
+        "last": 8.975,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 32.027645,
+        "peakTilt": 33.339184,
+        "slide": 0.18330166,
+        "broken": [
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 4.56,
+            "index": 3,
+            "reason": "normal impact",
+            "value": 0.3130589
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 8.98,
+        "peakReportedImpulse": 1128.1815
+      },
+      "nativeContactReports": 1270,
+      "nativeSteps": 1448
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 11.41,
+        "lastIndex": 3,
+        "contactSpeed": 3.725867,
+        "sideSpeed": 0.2699352,
+        "tilt": 11.559756,
+        "peakTilt": 11.92405,
+        "slide": 0.15416218,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 11.415,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 1062
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 22.495,
+        "firstIndex": 1,
+        "last": 26.945,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 11.7116585,
+        "peakTilt": 12.14215,
+        "slide": 0.05205469,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 465.5936,
+        "fuelUsed": 34.406403,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 26.95,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 893
+    },
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.465,
+        "firstIndex": 1,
+        "last": 6.95,
+        "lastIndex": 16,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 16.882524,
+        "peakTilt": 16.882595,
+        "slide": 0.04364311,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 2.2,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 26608.986
+          },
+          {
+            "t": 2.675,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 18856.95
+          },
+          {
+            "t": 2.845,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 34754.04
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.955,
+        "peakReportedImpulse": 1508.8234
+      },
+      "nativeContactReports": 2146,
+      "nativeSteps": 1098
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.49,
+        "firstIndex": 1,
+        "last": 6.13,
+        "lastIndex": 16,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 15.627526,
+        "peakTilt": 16.447962,
+        "slide": 0.08477803,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 2.415,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 24596.854
+          },
+          {
+            "t": 2.7,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 20205.69
+          },
+          {
+            "t": 2.96,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 26305.967
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.135,
+        "peakReportedImpulse": 2131.2964
+      },
+      "nativeContactReports": 1497,
+      "nativeSteps": 929
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.74,
+        "firstIndex": 1,
+        "last": 14.485,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 15.447689,
+        "peakTilt": 15.999728,
+        "slide": 0.1301051,
+        "broken": [
+          1,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 1.74,
+            "index": 1,
+            "reason": "normal impact",
+            "value": 3.3080227
+          },
+          {
+            "t": 4.365,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 21115.904
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 14.49,
+        "peakReportedImpulse": 1892.4907
+      },
+      "nativeContactReports": 3878,
+      "nativeSteps": 2550
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.465,
+        "firstIndex": 1,
+        "last": 13.815,
+        "lastIndex": 0,
+        "contactSpeed": 3.723013,
+        "sideSpeed": 0.27036157,
+        "tilt": 17.322279,
+        "peakTilt": 17.325592,
+        "slide": 0.060788263,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 7.805,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 25539.36
+          },
+          {
+            "t": 8.32,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 18994.105
+          },
+          {
+            "t": 8.84,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 19542.047
+          }
+        ],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 13.82,
+        "peakReportedImpulse": 1274.4982
+      },
+      "nativeContactReports": 2799,
+      "nativeSteps": 1544
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 22.485,
+        "firstIndex": 1,
+        "last": 27.97,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 10.568275,
+        "peakTilt": 10.574939,
+        "slide": 0.09914334,
+        "broken": [
+          0,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 23.23,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 21874.305
+          },
+          {
+            "t": 23.7,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 20532.184
+          }
+        ],
+        "fuel": 465.5936,
+        "fuelUsed": 34.406403,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 27.975,
+        "peakReportedImpulse": 1114.1649
+      },
+      "nativeContactReports": 2496,
+      "nativeSteps": 1098
+    }
+  ],
+  "g2": [
+    "PASS six cases; samples=1428; pieces=66; max point error=0.00000697 m; no flight dynamics"
+  ],
+  "g01": [
+    "cases=6 Jolt gravity probe=PASS platform=Linux"
+  ],
+  "windows_pck_sha256": "8dedf22a39b3c09f713fed7e70aa57d1b536b6d8ade79f78e228b3c76fe8894e",
+  "managed_dll_sha256": "0ed3ef068030cfd69321a6be77e179b988d19d3f3360564d7f0254f210b926d3"
+}

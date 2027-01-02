@@ -1,0 +1,338 @@
+{
+  "hull_1-slot1": {
+    "hull": "hull_1",
+    "design": "first_sat",
+    "slot": 1,
+    "scenario": "strong-wind",
+    "launchSeed": 603,
+    "weather": "wind",
+    "sky": {
+      "kind": "wind",
+      "seed": 238869010
+    },
+    "day": {
+      "seed": 238869010,
+      "jet": 77.9,
+      "at": 10344.5,
+      "low": 3.4,
+      "to": 103.5,
+      "gust": 1.9,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "nominal",
+    "fault": null,
+    "forecastFault": null
+  },
+  "hull_1-slot2": {
+    "hull": "hull_1",
+    "design": "first_sat",
+    "slot": 2,
+    "scenario": "strong-wind",
+    "launchSeed": 677,
+    "weather": "wind",
+    "sky": {
+      "kind": "wind",
+      "seed": 901743925
+    },
+    "day": {
+      "seed": 901743925,
+      "jet": 68.1,
+      "at": 9768.6,
+      "low": 5.5,
+      "to": 70.7,
+      "gust": 1.4,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "nominal",
+    "fault": null,
+    "forecastFault": null
+  },
+  "hull_1-slot3": {
+    "hull": "hull_1",
+    "design": "first_sat",
+    "slot": 3,
+    "scenario": "strong-wind",
+    "launchSeed": 603,
+    "weather": "wind",
+    "sky": {
+      "kind": "wind",
+      "seed": 939533904
+    },
+    "day": {
+      "seed": 939533904,
+      "jet": 72.1,
+      "at": 10262.4,
+      "low": 2.5,
+      "to": 115.2,
+      "gust": 1.8,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "nominal",
+    "fault": null,
+    "forecastFault": null
+  },
+  "hull_2-slot1": {
+    "hull": "hull_2",
+    "design": "asymmetric",
+    "slot": 1,
+    "scenario": "asymmetric-wind",
+    "launchSeed": 602,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 238869010
+    },
+    "day": {
+      "seed": 238869010,
+      "jet": 29.3,
+      "at": 10344.5,
+      "low": 3.4,
+      "to": 103.5,
+      "gust": 1.9,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "range-sky",
+    "risk": "physical-steering",
+    "fault": null,
+    "forecastFault": {
+      "part": "tank",
+      "reads": [
+        [
+          "Tank pressure",
+          "fell before the break"
+        ],
+        [
+          "Attitude",
+          "straight"
+        ],
+        [
+          "Highest strain",
+          "at the tank"
+        ]
+      ],
+      "t": null
+    }
+  },
+  "hull_2-slot2": {
+    "hull": "hull_2",
+    "design": "asymmetric",
+    "slot": 2,
+    "scenario": "asymmetric-wind",
+    "launchSeed": 602,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 901743925
+    },
+    "day": {
+      "seed": 901743925,
+      "jet": 8.2,
+      "at": 9768.6,
+      "low": 5.5,
+      "to": 70.7,
+      "gust": 1.4,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "range-sky",
+    "risk": "physical-steering",
+    "fault": null,
+    "forecastFault": {
+      "part": "nose",
+      "reads": [
+        [
+          "Tank pressure",
+          "jumped at the break"
+        ],
+        [
+          "Attitude",
+          "a sudden pitch"
+        ],
+        [
+          "Highest strain",
+          "at the front"
+        ]
+      ],
+      "t": null
+    }
+  },
+  "hull_2-slot3": {
+    "hull": "hull_2",
+    "design": "asymmetric",
+    "slot": 3,
+    "scenario": "asymmetric-wind",
+    "launchSeed": 602,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 939533904
+    },
+    "day": {
+      "seed": 939533904,
+      "jet": 17,
+      "at": 10262.4,
+      "low": 2.5,
+      "to": 115.2,
+      "gust": 1.8,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "range-sky",
+    "risk": "physical-steering",
+    "fault": null,
+    "forecastFault": {
+      "part": "fin",
+      "reads": [
+        [
+          "Tank pressure",
+          "steady"
+        ],
+        [
+          "Attitude",
+          "a growing roll"
+        ],
+        [
+          "Highest strain",
+          "at the tail"
+        ]
+      ],
+      "t": null
+    }
+  },
+  "hull_3-slot1": {
+    "hull": "hull_3",
+    "design": "first_sat",
+    "slot": 1,
+    "scenario": "propulsion-fault",
+    "launchSeed": 610,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 238869010
+    },
+    "day": {
+      "seed": 238869010,
+      "jet": 29.3,
+      "at": 10344.5,
+      "low": 3.4,
+      "to": 103.5,
+      "gust": 1.9,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "propulsion",
+    "fault": {
+      "part": "pump",
+      "reads": [
+        [
+          "Chamber pressure",
+          "sagged over two seconds"
+        ],
+        [
+          "Vibration",
+          "a rising whine"
+        ],
+        [
+          "Pump speed",
+          "ran away"
+        ]
+      ],
+      "t": 307.5
+    },
+    "forecastFault": null
+  },
+  "hull_3-slot2": {
+    "hull": "hull_3",
+    "design": "first_sat",
+    "slot": 2,
+    "scenario": "propulsion-fault",
+    "launchSeed": 708,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 901743925
+    },
+    "day": {
+      "seed": 901743925,
+      "jet": 8.2,
+      "at": 9768.6,
+      "low": 5.5,
+      "to": 70.7,
+      "gust": 1.4,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "propulsion",
+    "fault": {
+      "part": "valve",
+      "reads": [
+        [
+          "Chamber pressure",
+          "dropped at once"
+        ],
+        [
+          "Vibration",
+          "normal"
+        ],
+        [
+          "Pump speed",
+          "rose a little"
+        ]
+      ],
+      "t": 218.4
+    },
+    "forecastFault": null
+  },
+  "hull_3-slot3": {
+    "hull": "hull_3",
+    "design": "first_sat",
+    "slot": 3,
+    "scenario": "propulsion-fault",
+    "launchSeed": 610,
+    "weather": "go",
+    "sky": {
+      "kind": "go",
+      "seed": 939533904
+    },
+    "day": {
+      "seed": 939533904,
+      "jet": 17,
+      "at": 10262.4,
+      "low": 2.5,
+      "to": 115.2,
+      "gust": 1.8,
+      "heading": 90,
+      "shear": 0
+    },
+    "dayOrigin": "outcome",
+    "risk": "propulsion",
+    "fault": {
+      "part": "injector",
+      "reads": [
+        [
+          "Chamber pressure",
+          "swung up and down"
+        ],
+        [
+          "Vibration",
+          "a hard shake"
+        ],
+        [
+          "Pump speed",
+          "steady"
+        ]
+      ],
+      "t": 293.5
+    },
+    "forecastFault": null
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "gate": "G5b",
+  "date": "2027-01-01",
+  "base": "f87d0c28a8bb0b7e063aebe8eed951de24f276ee",
+  "source_reference": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "owner_verified_previous": "G5a",
+  "environment": "Godot 4.8.stable.mono; Linux headless native and Windows PCK with matching Linux host",
+  "browser_judge_repeat_identical": true,
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pack_sha256": "92d2686f2c556246a273cfc0b9607e1d08fd490fb5479f8be1ebc3ba0680c5d0",
+  "dll_sha256": "26d9dbf70d898c8f189720832929a3514d95c6dc6659e032b2b0dd4019f19b24",
+  "pck_and_dll_equal_linux_windows": true,
+  "windows_gui_executed": false,
+  "checks": [
+    "G5B_DRIFT position_error_m=0.000000079 velocity_error_mps=0.0000000001 cw_error_m=0.066757",
+    "G5B_TRANSFER mode=Hold t=642.600 gap=29.696673 offset=0.151271 speed=0.034724 coast=535.150 departure=19.900 fuel=10.622618",
+    "G5B_DOCK mode=Captured t=712.501 gap=-0.00000000 closing=0.120000 offset=0.001339 tilt=0.000000 spent=14.001568 momentum_error=0.000000015",
+    "G5B_CLOSE dt=0.050 mode=Captured t=77.35309 contact=0.1200000 offset=0.0013385 tilt=0.000005 fuel=4.3070778",
+    "G5B_CLOSE dt=0.025 mode=Captured t=77.35000 contact=0.1200000 offset=0.0013385 tilt=0.000005 fuel=4.3031375",
+    "G5B_CONTACT nominal mode=Captured bounces=0 in=0.150000 out=0.000000 momentum_error=0.000000000",
+    "G5B_CONTACT fast mode=Manual bounces=1 in=0.650000 out=-0.195000 momentum_error=0.000000000",
+    "G5B_CONTACT damaged mode=Damaged bounces=0 in=1.250000 out=-0.375000 momentum_error=0.000000015",
+    "G5B_CONTACT offset mode=Manual bounces=1 in=0.150000 out=-0.045000 momentum_error=0.000000000",
+    "G5B_CONTACT tilted mode=Manual bounces=1 in=0.150000 out=-0.045000 momentum_error=0.000000015",
+    "G5B_CONTACT slip mode=Manual bounces=1 in=0.149968 out=-0.044991 momentum_error=0.000000000",
+    "G5B_CONTACT slow mode=Manual bounces=1 in=0.015000 out=-0.004500 momentum_error=0.000000015",
+    "G5B_ABORT gap=12.08674 mode=Manual bounces=1 fuel=0.754098",
+    "G5B_MANUAL translation_kg=0.2966447 attitude_kg=0.0603938 empty_guard=PASS",
+    "G5B_CHECKS PASS nonlinear rendezvous, capture, contacts, fuel and controls"
+  ],
+  "ui": [
+    "G5B_LAYOUT minimum=(970, 686) viewport=(1366, 768)",
+    "G5B_UI PASS 3D view, alignment instrument, assist control, capture display and reset"
+  ],
+  "handoff": [
+    "G5B_HANDOFF PASS actual ascent orbit -> independent rendezvous -> unchanged original orbit"
+  ],
+  "old_regressions": [
+    "G5B_MANUAL translation_kg=0.2966447 attitude_kg=0.0603938 empty_guard=PASS",
+    "G5B_CHECKS PASS nonlinear rendezvous, capture, contacts, fuel and controls",
+    "G5B_UI PASS 3D view, alignment instrument, assist control, capture display and reset",
+    "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+    "G5B_HANDOFF PASS actual ascent orbit -> independent rendezvous -> unchanged original orbit",
+    "G5_CHECK PASS insertion, continuous 3D handoff, original conics, ten orbits, finite transfer and plane change, coast guards",
+    "G5_UI PASS orbital scene, map state, maneuver controls, circularization",
+    "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+    "G5_HANDOFF_UI PASS actual ascent-to-orbit scene transition",
+    "G4B_CHECK PASS browser parity, assisted ascent, stage and fairing release, conservation, manual cutoff/restart",
+    "G4B_UI PASS assembly, launch, separate meshes, fairing, reset, telemetry",
+    "G4A_CHECK PASS two packages, 24 mass states, assembly ownership, scale and controls",
+    "G4A_IMPORT PASS Custom attachment proof parts=11 mass=137673.598 kg",
+    "G2_REPLAY PASS six cases; samples=1428; pieces=66; max point error=0.00000697 m; no flight dynamics",
+    "LUNAR_REFERENCE cases=6 Jolt gravity probe=PASS platform=Linux",
+    "G5b editor 15 records identical",
+    "G5b Linux 15 records identical",
+    "G5a 10 records identical",
+    "G4b 8 records identical",
+    "G4a 2 records identical",
+    "G3 15 records identical",
+    "ALL RELEASE REGRESSIONS PASS"
+  ],
+  "g5b_editor_linux_windows_pack_records_identical": true,
+  "limitations": [
+    "Synthetic craft and target, no production mission/save mutation",
+    "Two-axis LVLH servo, no inertial 6DOF or actual hardware allocation",
+    "Translational ring proxy; no angular contact, hull contacts or post-latch joint",
+    "Vacuum two-body gravity only; contact restitution and RCS hardware assumptions",
+    "Windows desktop rendering and performance require owner review"
+  ]
+}

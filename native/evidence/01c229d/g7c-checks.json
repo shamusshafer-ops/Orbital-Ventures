@@ -1,0 +1,705 @@
+{
+  "gate": "G7c",
+  "date": "2027-01-02",
+  "parent": "83c88bf91c0ec2eb9608b41c93d6c7b5c49ffd9a",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "prior_archive_sha256": "59426efd59abdaa87caf43b7f9c7ee22d9a57454122cdd389046f1da2c5de176",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 13,
+  "ui_check": "PASS",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "200aae3577ecaffd2d59ca082fd1c26e213bf9655447aa30d676afc3e3e9eaad",
+  "dll_sha256": "5c4d9b34b304214239e1981a0dce27f6010c583818b638b3e62affb7fcba9a30",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "numerical_checks": [
+    {
+      "check": "G7C_ELEMENTS",
+      "record": {
+        "Peri": 6621000.000000001,
+        "Apo": 6621000,
+        "Ecc": 0,
+        "Period": 5361.624096391685,
+        "inclination": 28.5,
+        "suborbitalPeri": 3115764.7058823532
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "first_sat",
+        "weather": false,
+        "fail": false,
+        "dt": 0.01,
+        "cross": false,
+        "cutoff": 483.08999999970564,
+        "alt": 249996.45186912268,
+        "speed": 7759.098263941072,
+        "peri": 247843.55859091133,
+        "apo": 252395.81968049705,
+        "Ecc": 0.0003437682222430532,
+        "Period": 5361.769481768718,
+        "inclination": 28.498606852040236,
+        "RadialSpeed": 2.66341890742206,
+        "TangentialSpeed": 7759.097806813179,
+        "fuel": 1711.6165208453522,
+        "deltaV": 1858.7072507475525,
+        "PeakLedger": 8.061761036515236e-08,
+        "CutoffMassError": 8.061761036515236e-08,
+        "firstFailed": -1,
+        "clearance": 4.7444253501981475,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.8328295724328,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.8328295724328,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.8328295724328,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 165.81999999999417,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 483.08999999970564,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 483.08999999970564,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 1972285.2137415258,
+            "Y": 6320407.272244113,
+            "Z": -11703.174090384193
+          },
+          "V": {
+            "X": 7407.493279663417,
+            "Y": -2308.804906871188,
+            "Z": -45.48717667876614
+          },
+          "Q": {
+            "W": 0.5779244007658982,
+            "X": -0.03298013267849916,
+            "Y": -0.019550418905060853,
+            "Z": -0.8151892289330881
+          },
+          "W": {
+            "X": 0.0006370553988517512,
+            "Y": -0.00017624412650274994,
+            "Z": 0.007368712392599839
+          },
+          "Fuel": 1711.6165208453522
+        }
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "first_sat",
+        "weather": true,
+        "fail": false,
+        "dt": 0.01,
+        "cross": false,
+        "cutoff": 482.4999999997062,
+        "alt": 249996.42457647715,
+        "speed": 7759.152305125273,
+        "peri": 247921.93068525102,
+        "apo": 252501.80968975648,
+        "Ecc": 0.0003458489997222282,
+        "Period": 5361.881454205517,
+        "inclination": 28.49494085830855,
+        "RadialSpeed": 2.671591902457108,
+        "TangentialSpeed": 7759.151845190783,
+        "fuel": 1730.9729544753263,
+        "deltaV": 1874.934837064574,
+        "PeakLedger": 8.057395461946726e-08,
+        "CutoffMassError": 8.057395461946726e-08,
+        "firstFailed": -1,
+        "clearance": 4.754927979308136,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.83077937603825,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.83077937603825,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.83077937603825,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 165.90999999999408,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 482.4999999997062,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 482.4999999997062,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 1974631.0765848542,
+            "Y": 6319681.394765726,
+            "Z": -7268.720090872061
+          },
+          "V": {
+            "X": 7406.776758234648,
+            "Y": -2311.537517656779,
+            "Z": -29.947491898614246
+          },
+          "Q": {
+            "W": 0.5776427838186275,
+            "X": -0.03176794955843001,
+            "Y": -0.01988025804178627,
+            "Z": -0.8154289589064836
+          },
+          "W": {
+            "X": 0.0006398170693058402,
+            "Y": -0.0001767456646333364,
+            "Z": 0.007460492666647713
+          },
+          "Fuel": 1730.9729544753263
+        }
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "asymmetric",
+        "weather": true,
+        "fail": false,
+        "dt": 0.01,
+        "cross": false,
+        "cutoff": 498.58999999969154,
+        "alt": 249995.5356753748,
+        "speed": 7759.065474467814,
+        "peri": 247509.07265801262,
+        "apo": 252614.71599806473,
+        "Ecc": 0.00038556076212092183,
+        "Period": 5361.699278742432,
+        "inclination": 28.496059386225898,
+        "RadialSpeed": 2.990580317384359,
+        "TangentialSpeed": 7759.0648981373915,
+        "fuel": 2044.6214336402272,
+        "deltaV": 2127.305898760568,
+        "PeakLedger": 7.933704182505608e-08,
+        "CutoffMassError": 7.933704182505608e-08,
+        "firstFailed": -1,
+        "clearance": 4.303544809892695,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 133.44771232172494,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 133.44771232172494,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 135.44771232172494,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 187.6599999999743,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 498.58999999969154,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 498.58999999969154,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 2027907.328471993,
+            "Y": 6302778.289920228,
+            "Z": -12632.445253284382
+          },
+          "V": {
+            "X": 7386.9050241134155,
+            "Y": -2373.6792775479507,
+            "Z": -48.763604725949584
+          },
+          "Q": {
+            "W": 0.5709536800237465,
+            "X": -0.040590163634842295,
+            "Y": -0.024064035860303173,
+            "Z": -0.8196250704203432
+          },
+          "W": {
+            "X": 0.0010366402873007124,
+            "Y": -0.00023023756167953616,
+            "Z": 0.00979038911296026
+          },
+          "Fuel": 2044.6214336402272
+        }
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "first_sat",
+        "weather": true,
+        "fail": true,
+        "dt": 0.01,
+        "cross": false,
+        "cutoff": 511.8699999996791,
+        "alt": 249994.01879729237,
+        "speed": 7759.1178190590335,
+        "peri": 246890.01771742292,
+        "apo": 253406.37907804362,
+        "Ecc": 0.0004920869587392494,
+        "Period": 5361.804111921051,
+        "inclination": 28.493666722625793,
+        "RadialSpeed": 3.8138833780506163,
+        "TangentialSpeed": 7759.116881729067,
+        "fuel": 1343.211295201836,
+        "deltaV": 1534.4044720860834,
+        "PeakLedger": 8.195638656616211e-08,
+        "CutoffMassError": 8.195638656616211e-08,
+        "firstFailed": 0,
+        "clearance": 4.471649919299953,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 125.42266324024224,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 125.42266324024224,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 127.42266324024224,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 199.59999999996313,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 511.8699999996791,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 511.8699999996791,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 1997873.8848924038,
+            "Y": 6312366.71115629,
+            "Z": -9393.662777508602
+          },
+          "V": {
+            "X": 7398.489788963634,
+            "Y": -2337.690098608601,
+            "Z": -38.25147719460074
+          },
+          "Q": {
+            "W": -0.5717159190998871,
+            "X": 0.03322445993815444,
+            "Y": 0.01981625589059643,
+            "Z": 0.8195391138390331
+          },
+          "W": {
+            "X": 0.0009500500470101093,
+            "Y": -0.00018443408093992306,
+            "Z": 0.010958915374974575
+          },
+          "Fuel": 1343.211295201836
+        }
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "first_sat",
+        "weather": true,
+        "fail": false,
+        "dt": 0.005,
+        "cross": false,
+        "cutoff": 482.4999999996337,
+        "alt": 249996.42403288465,
+        "speed": 7759.150911645459,
+        "peri": 247919.53947737906,
+        "apo": 252499.44195535127,
+        "Ecc": 0.0003458508966070265,
+        "Period": 5361.878563849201,
+        "inclination": 28.494940592723594,
+        "RadialSpeed": 2.671868181691831,
+        "TangentialSpeed": 7759.150451615756,
+        "fuel": 1730.9727224970438,
+        "deltaV": 1874.9346430391263,
+        "PeakLedger": 9.695941116660833e-08,
+        "CutoffMassError": 9.695941116660833e-08,
+        "firstFailed": -1,
+        "clearance": 4.755082432384046,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.83077236343792,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.83077236343792,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.83077236343792,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 165.9099999999216,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 482.4999999996337,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 482.4999999996337,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 1974635.4688897305,
+            "Y": 6319680.021433127,
+            "Z": -7269.027298718801
+          },
+          "V": {
+            "X": 7406.773898468952,
+            "Y": -2311.5419876954593,
+            "Z": -29.94871897967299
+          },
+          "Q": {
+            "W": 0.5776410083647158,
+            "X": -0.031768375359831555,
+            "Y": -0.01988032791382047,
+            "Z": -0.8154301983275025
+          },
+          "W": {
+            "X": 0.0006399178949577111,
+            "Y": -0.00017674787112641853,
+            "Z": 0.007461667826567926
+          },
+          "Fuel": 1730.9727224970438
+        }
+      }
+    },
+    {
+      "check": "G7C_INSERTION",
+      "record": {
+        "Id": "first_sat",
+        "weather": false,
+        "fail": false,
+        "dt": 0.01,
+        "cross": true,
+        "cutoff": 489.77999999969956,
+        "alt": 249994.4299633596,
+        "speed": 7759.303539431711,
+        "peri": 248201.92710821796,
+        "apo": 252730.11087414995,
+        "Ecc": 0.00034193211540664835,
+        "Period": 5362.190173106298,
+        "inclination": 40.036259801124366,
+        "RadialSpeed": 2.594963395481386,
+        "TangentialSpeed": 7759.3031055116335,
+        "fuel": 1558.766045231806,
+        "deltaV": 1727.8205742755435,
+        "PeakLedger": 8.328061085194349e-08,
+        "CutoffMassError": 8.328061085194349e-08,
+        "firstFailed": -1,
+        "clearance": 1.0528395269258146,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.80223539526183,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.80223539526183,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 111.88000000002033,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 165.52999999999443,
+            "type": "Fairing released \u00b7 two independent panels"
+          },
+          {
+            "t": 489.77999999969956,
+            "type": "Engine cutoff \u00b7 coast"
+          },
+          {
+            "t": 489.77999999969956,
+            "type": "Orbital insertion cutoff"
+          }
+        ],
+        "state": {
+          "P": {
+            "X": 1706857.067002237,
+            "Y": 6324417.998360607,
+            "Z": -962259.4122391173
+          },
+          "V": {
+            "X": 6458.410370369794,
+            "Y": -2293.805969993609,
+            "Z": -3637.881399518003
+          },
+          "Q": {
+            "W": -0.45465845380294445,
+            "X": -0.15665903151137453,
+            "Y": -0.37704213384039276,
+            "Z": 0.7915698753366741
+          },
+          "W": {
+            "X": -0.014905707814494852,
+            "Y": 0.0034973673756955722,
+            "Z": -0.0013254394272345141
+          },
+          "Fuel": 1558.766045231806
+        }
+      }
+    },
+    {
+      "check": "G7C_CONVERGENCE",
+      "record": {
+        "periDifferenceM": 2.3912078719586134,
+        "apoDifferenceM": 2.3677344052121043,
+        "fuelDifferenceKg": 0.00023197828249976737,
+        "timeDifferenceS": 7.247535904753022e-11
+      }
+    },
+    {
+      "check": "G7C_COAST",
+      "record": {
+        "Id": "first_sat",
+        "epoch": 483.08999999970564,
+        "period": 5361.769481768718,
+        "Revolutions": 2,
+        "closure": 6.7739578127404126e-09,
+        "closureV": 1.3457463699695692e-11,
+        "maxE": 1.4851318978879709e-15,
+        "maxH": 1.5840279257021923e-15,
+        "maxRot": 1.2615794314210342e-14,
+        "maxAng": 2.7951759497353885e-14,
+        "maxP": 9.697862452163488,
+        "maxV": 0.011119095868049236,
+        "minAltitude": 247843.56387089752,
+        "maxAltitude": 252395.81440776866,
+        "fuel": 1711.6165208453522
+      }
+    },
+    {
+      "check": "G7C_COAST",
+      "record": {
+        "Id": "first_sat",
+        "epoch": 482.4999999997062,
+        "period": 5361.881454205517,
+        "Revolutions": 2,
+        "closure": 7.523273324028498e-09,
+        "closureV": 9.560180219309253e-12,
+        "maxE": 1.3613898597779935e-15,
+        "maxH": 5.967491077172405e-16,
+        "maxRot": 8.833968135940118e-15,
+        "maxAng": 2.425791266746265e-14,
+        "maxP": 9.697730117218581,
+        "maxV": 0.01111896030081928,
+        "minAltitude": 247922.04878273606,
+        "maxAltitude": 252501.6917555295,
+        "fuel": 1730.9729544753263
+      }
+    },
+    {
+      "check": "G7C_COAST",
+      "record": {
+        "Id": "asymmetric",
+        "epoch": 498.58999999969154,
+        "period": 5361.699278742432,
+        "Revolutions": 2,
+        "closure": 4.9626092849870706e-08,
+        "closureV": 5.85431545252898e-11,
+        "maxE": 7.425594671919233e-16,
+        "maxH": 4.485153512672703e-16,
+        "maxRot": 1.1809372456608116e-14,
+        "maxAng": 6.613980612798727e-14,
+        "maxP": 9.697786598798757,
+        "maxV": 0.011119192128416796,
+        "minAltitude": 247509.93462048285,
+        "maxAltitude": 252613.85536370054,
+        "fuel": 2044.6214336402272
+      }
+    },
+    {
+      "check": "G7C_COAST",
+      "record": {
+        "Id": "first_sat",
+        "epoch": 511.8699999996791,
+        "period": 5361.804111921051,
+        "Revolutions": 2,
+        "closure": 3.837338222074386e-08,
+        "closureV": 4.3908915547571484e-11,
+        "maxE": 1.113853719434221e-15,
+        "maxH": 5.840310302917562e-16,
+        "maxRot": 2.2222994893134e-14,
+        "maxAng": 7.767409016500582e-14,
+        "maxP": 9.697261249549216,
+        "maxV": 0.011119074402413583,
+        "minAltitude": 246890.05117919855,
+        "maxAltitude": 253406.345682065,
+        "fuel": 1343.211295201836
+      }
+    }
+  ],
+  "regressions": {
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86",
+      "condition": "fixed-fps 200, matches baseline normal-speed records"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ]
+}

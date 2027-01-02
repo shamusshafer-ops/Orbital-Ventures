@@ -1,0 +1,26 @@
+config_version=5
+
+[application]
+config/name="Orbital Ventures - Orbital Flight"
+run/main_scene="res://OrbitLaunch.tscn"
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="OrbitalVentures-Study-G5"
+
+[display]
+window/size/viewport_width=1366
+window/size/viewport_height=768
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[dotnet]
+project/assembly_name="Range"
+
+[physics]
+common/physics_ticks_per_second=200
+common/max_physics_steps_per_frame=16
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.035, 0.063, 0.094, 1)

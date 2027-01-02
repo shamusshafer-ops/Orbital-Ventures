@@ -1,0 +1,280 @@
+{
+  "gate": "G7g",
+  "date": "2027-01-02",
+  "parent": "02800224a3d1cab2cead4604662ce496fb29e5d7",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "prior_archive_sha256": "4abd7c0739d0d0d54551ab6e8aa119f1cb64f586798509389911d45524fc1273",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 8,
+  "ui_check": "G7G_UI PASS actual ascent to rendezvous to close approach; 100 m and 20 m holds, live capture, terminal interlocks and actual asset viewport",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "08421c670cfebde8f17e5ff3451533b7f4241239559c1099a16b8293e064279a",
+  "dll_sha256": "9e07ee5e34583b1a0607c12fc942a7052d834f09fcc1bb4e198e94b19cdc9738",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "numerical_checks": [
+    {
+      "check": "G7G_CAPTURE",
+      "record": {
+        "name": "stock inclined",
+        "Id": "first_sat",
+        "EntryTime": 2294.2626990735125,
+        "Time": 3063.3672492472087,
+        "TranslationUsed": 43.54388774842773,
+        "AttitudeUsed": 6.303048075558548,
+        "remainingFuel": 1644.4568493051913,
+        "PeakForce": 866.0254037844386,
+        "PeakTorque": 3226.0745847114463,
+        "PeakLedger": 4.547473508864641e-13,
+        "PortY": 25.62785987854004,
+        "BodyRadius": 1.5050268555025046,
+        "Gap": -9.723859559609118e-11,
+        "Closing": 0.057670914815817924,
+        "Offset": 0.0028408155915561895,
+        "Tilt": 6.647325738942743e-08,
+        "Roll": 3.099065058005673e-16,
+        "AngularError": 3.2562538067940406e-13,
+        "impulse": 190.80341610204587,
+        "LinearError": 2.624058458016388e-09,
+        "angularMomentumError": 4.824003325368541e-10,
+        "RelativeAfter": 4.2315411870669926e-13,
+        "exactPose": true
+      }
+    },
+    {
+      "check": "G7G_CAPTURE",
+      "record": {
+        "name": "stock inclined half step",
+        "Id": "first_sat",
+        "EntryTime": 2294.2626990735125,
+        "Time": 3063.3438186836993,
+        "TranslationUsed": 43.54358226553497,
+        "AttitudeUsed": 6.303340810628809,
+        "remainingFuel": 1644.456862053014,
+        "PeakForce": 866.0254037844386,
+        "PeakTorque": 3226.0745847114463,
+        "PeakLedger": 9.094947017729282e-13,
+        "PortY": 25.62785987854004,
+        "BodyRadius": 1.5050268555025046,
+        "Gap": -3.561989535791454e-09,
+        "Closing": 0.05767035532826002,
+        "Offset": 0.0007102284308859639,
+        "Tilt": 6.648973285032521e-08,
+        "Roll": 1.9728823476037588e-16,
+        "AngularError": 2.994683864342263e-13,
+        "impulse": 190.8015778801435,
+        "LinearError": 7.99671562886934e-09,
+        "angularMomentumError": 7.8655000120969e-09,
+        "RelativeAfter": 5.353477980588615e-13,
+        "exactPose": true
+      }
+    },
+    {
+      "check": "G7G_CONVERGENCE",
+      "record": {
+        "timeDifference": 0.023430563509464264,
+        "fuelDifference": 1.274782266591501e-05,
+        "closingDifference": 5.594875579009728e-07
+      }
+    },
+    {
+      "check": "G7G_CAPTURE",
+      "record": {
+        "name": "asymmetric co-orbital",
+        "Id": "asymmetric",
+        "EntryTime": 2309.9382732237505,
+        "Time": 3080.072955979489,
+        "TranslationUsed": 46.30008124391724,
+        "AttitudeUsed": 6.189205748417684,
+        "remainingFuel": 1955.832161316669,
+        "PeakForce": 795.3113330558973,
+        "PeakTorque": 3195.335615731283,
+        "PeakLedger": 1.1386447340555605e-12,
+        "PortY": 25.62785987854004,
+        "BodyRadius": 1.5050268555025046,
+        "Gap": -4.206462395677584e-09,
+        "Closing": 0.0576710281298928,
+        "Offset": 0.002841095867561595,
+        "Tilt": 7.503586790143024e-08,
+        "Roll": 3.2953699450304206e-16,
+        "AngularError": 2.574432862687313e-13,
+        "impulse": 202.62832160965954,
+        "LinearError": 7.259101408410778e-09,
+        "angularMomentumError": 6.190149321022461e-09,
+        "RelativeAfter": 5.88696302872931e-13,
+        "exactPose": true
+      }
+    },
+    {
+      "check": "G7G_MANUAL",
+      "record": {
+        "radialDelta": 0.1361537272031645,
+        "used": 0.23175368980264466,
+        "TranslationUsed": 0.231753685146589,
+        "PeakForce": 500
+      }
+    },
+    {
+      "check": "G7G_RETREAT",
+      "record": {
+        "Gap": 619.8006638036352,
+        "Offset": 0.002841071752256786,
+        "TranslationUsed": 55.86107125904851,
+        "AttitudeUsed": 5.992776566029892,
+        "PeakLedger": 4.547473508864641e-13,
+        "remainingFuel": 1247.8305547934801
+      }
+    },
+    {
+      "check": "G7G_REBOUND",
+      "record": {
+        "NormalBefore": -0.7999999916831767,
+        "NormalAfter": 0.1999999979203804,
+        "LinearError": 1.0211247119413443e-08,
+        "AngularError": 3.0631418353316496e-09,
+        "Gap": -6.905864072507528e-10,
+        "Closing": 0.7999999916830786,
+        "Verdict": "Contact rejected \u00b7 Capture inhibited \u00b7 rebound impulse"
+      }
+    }
+  ],
+  "prior_regressions": {
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    },
+    "g7c-ui": {
+      "matching_records": 1,
+      "sha256": "8dd2b0d93753b6962c95097ec7c06e52d63f623f4158ab39688f167440c11778"
+    },
+    "g7c": {
+      "matching_records": 13,
+      "sha256": "a8827dcfd4582e6ab70c309ec862b98dd4102eac614630269c7d0c9687c3587c"
+    },
+    "g7d": {
+      "matching_records": 17,
+      "sha256": "93ffaa16102b8ce0752c883d5e2f0f9bb29f920408418a8813aadbeddcb0ed2c"
+    },
+    "g7d-ui": {
+      "matching_records": 1,
+      "sha256": "411f69e6e710d53cb5cc41d2c8916b688b4a773e33fdccd1caff598c8cde8b11"
+    },
+    "g7e-ui": {
+      "matching_records": 1,
+      "sha256": "4d96b8f5b0d19c8e9c2e4da2f9dc0fb55355c012397d2c4275eb244e7d676dd9"
+    },
+    "g7e": {
+      "matching_records": 9,
+      "sha256": "2a5535b1b67638b65a7666174193e3ddf6fdbdf51ed5fe310831e568ef25da36"
+    },
+    "g7f-ui": {
+      "matching_records": 1,
+      "sha256": "b22f1f602c97276e2475b59816c770909e4819ac70a1aa7bc97b45d9f2db70f4"
+    },
+    "g7f": {
+      "matching_records": 8,
+      "sha256": "a520922d1ed675e89c38a67e468d5e9698f5f23f00a02a0ea53e1f616a42e12a"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ]
+}

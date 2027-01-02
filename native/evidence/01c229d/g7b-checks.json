@@ -1,0 +1,1294 @@
+{
+  "gate": "G7b",
+  "date": "2027-01-02",
+  "parent": "074f65d64274c2cd45a86216e99dd58b60dde29a",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "pck_sha256": "6c1aac01f11742cadac890243bc296d63418cdba46889f6d86d72e28c79c6b2f",
+  "dll_sha256": "ac9a07bc7aada787ce6cf4bc5c37a63e36f1740805cb00e28bfe595b3f63b12b",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "prior_archive_sha256": "4792ce137f4d3350e5368a6b82c0d1badac441a0faeeb1d729118fb76528b696",
+  "ui_check": "PASS",
+  "numerical_checks": [
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "first_sat",
+        "f": 0,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 0,
+          "CenterErrorM": 2.8578447488409056e-11,
+          "LinearErrorNs": 3.475549932228994e-09,
+          "AngularErrorNms": 3.2753792189155543e-06,
+          "EnergyAddedJ": 17846.629063226646,
+          "RelativeSpeedMps": 2.000000000000158
+        },
+        "upperMass": 16413.090909090908,
+        "lowerMass": 19554.54545454546,
+        "upperCom": {
+          "X": 0,
+          "Y": 20.68987375441038,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0,
+          "Y": 7.202071271966522,
+          "Z": 0
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        },
+        "lowerOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        }
+      }
+    },
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "first_sat",
+        "f": 0.4,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.291613419139527e-10,
+          "LinearErrorNs": 1.0636753719183422e-08,
+          "AngularErrorNms": 1.4171075162195006e-05,
+          "EnergyAddedJ": 25542.197458706214,
+          "RelativeSpeedMps": 2.000000000000187
+        },
+        "upperMass": 16413.090909090908,
+        "lowerMass": 57554.545454545456,
+        "upperCom": {
+          "X": 0,
+          "Y": 20.68987375441038,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0,
+          "Y": 6.82953412193966,
+          "Z": 0
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        },
+        "lowerOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        }
+      }
+    },
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "first_sat",
+        "f": 1,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.610262754943297e-10,
+          "LinearErrorNs": 8.277237249305768e-09,
+          "AngularErrorNms": 2.3122903022488633e-05,
+          "EnergyAddedJ": 28712.34788684026,
+          "RelativeSpeedMps": 1.9999999999998912
+        },
+        "upperMass": 16413.090909090908,
+        "lowerMass": 114554.54545454546,
+        "upperCom": {
+          "X": 0,
+          "Y": 20.68987375441038,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0,
+          "Y": 8.381176200777716,
+          "Z": 0
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        },
+        "lowerOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.12
+        }
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "first_sat",
+        "f": 0,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.6672955378971786e-10,
+          "LinearErrorNs": 4.114365938652223e-10,
+          "AngularErrorNms": 1.716024244916615e-09,
+          "EnergyAddedJ": 9.34820872738419,
+          "RelativeSpeedMps": 3.9999999999997997
+        },
+        "coreMass": 2409.090909090909,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "first_sat",
+        "f": 0.6,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 5.949403281087557e-11,
+          "LinearErrorNs": 1.3901826325523359e-09,
+          "AngularErrorNms": 9.319168508946104e-10,
+          "EnergyAddedJ": 9.348208727355996,
+          "RelativeSpeedMps": 3.9999999999997997
+        },
+        "coreMass": 10809.090909090908,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "first_sat",
+        "f": 1,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.1929663229028972e-10,
+          "LinearErrorNs": 1.1718402071474694e-09,
+          "AngularErrorNms": 1.1913379404580743e-09,
+          "EnergyAddedJ": 9.348208727449219,
+          "RelativeSpeedMps": 4.000000000000023
+        },
+        "coreMass": 16409.090909090908,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "asymmetric",
+        "f": 0,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.7019866491737512e-10,
+          "LinearErrorNs": 3.2865251776861552e-09,
+          "AngularErrorNms": 2.3953572125780243e-05,
+          "EnergyAddedJ": 18523.706057323245,
+          "RelativeSpeedMps": 1.9774856299073686
+        },
+        "upperMass": 16413.85001151576,
+        "lowerMass": 21218.25867523667,
+        "upperCom": {
+          "X": 5.039298121230213e-05,
+          "Y": 20.689865522642002,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0.18767014375523788,
+          "Y": 7.313554504116041,
+          "Z": 1.3394930218083502e-18
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.11998765223939652
+        },
+        "lowerOmega": {
+          "X": 0.25000875305373743,
+          "Y": -0.17999921115601367,
+          "Z": 0.12825404619126718
+        }
+      }
+    },
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "asymmetric",
+        "f": 0.4,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 1.4551915228366852e-11,
+          "CenterErrorM": 1.7189913400468184e-10,
+          "LinearErrorNs": 1.7126731512679134e-08,
+          "AngularErrorNms": 6.613116163503631e-06,
+          "EnergyAddedJ": 26530.413276672334,
+          "RelativeSpeedMps": 1.9474798518795793
+        },
+        "upperMass": 16413.85001151576,
+        "lowerMass": 68230.26926495903,
+        "upperCom": {
+          "X": 5.039298121230213e-05,
+          "Y": 20.689865522642002,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0.4377182939812825,
+          "Y": 7.110288234416533,
+          "Z": 4.165557271954153e-19
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.11998234704922282
+        },
+        "lowerOmega": {
+          "X": 0.2500057512316075,
+          "Y": -0.17999851259738608,
+          "Z": 0.13183299381088764
+        }
+      }
+    },
+    {
+      "check": "G7B_SPLIT",
+      "record": {
+        "Id": "asymmetric",
+        "f": 1,
+        "proof": {
+          "Kind": "Stage separation",
+          "Time": 40,
+          "MassErrorKg": 0,
+          "CenterErrorM": 1.0512183674907683e-10,
+          "LinearErrorNs": 3.2536439951386426e-08,
+          "AngularErrorNms": 1.0635460533585179e-05,
+          "EnergyAddedJ": 29406.26253142915,
+          "RelativeSpeedMps": 1.9405968440006458
+        },
+        "upperMass": 16413.85001151576,
+        "lowerMass": 138748.28514954253,
+        "upperCom": {
+          "X": 5.039298121230213e-05,
+          "Y": 20.689865522642002,
+          "Z": 0
+        },
+        "lowerCom": {
+          "X": 0.495076692973843,
+          "Y": 8.423496612941491,
+          "Z": 2.0484368076889142e-19
+        },
+        "upperOmega": {
+          "X": 0.25,
+          "Y": -0.18,
+          "Z": 0.11998041701494275
+        },
+        "lowerOmega": {
+          "X": 0.25000161675745736,
+          "Y": -0.17999993599339115,
+          "Z": 0.12705233277767172
+        }
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "asymmetric",
+        "f": 0,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 4.1377508210534154e-10,
+          "LinearErrorNs": 9.249718226126189e-11,
+          "AngularErrorNms": 3.7011818631286385e-09,
+          "EnergyAddedJ": 9.348208727376232,
+          "RelativeSpeedMps": 4.000000000000023
+        },
+        "coreMass": 2409.8500115157613,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "asymmetric",
+        "f": 0.6,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 2.2631265279679403e-10,
+          "LinearErrorNs": 2.2516511139450005e-09,
+          "AngularErrorNms": 2.0225963929729784e-09,
+          "EnergyAddedJ": 9.348208727426936,
+          "RelativeSpeedMps": 4.000000000000023
+        },
+        "coreMass": 10809.85001151576,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FAIRING",
+      "record": {
+        "Id": "asymmetric",
+        "f": 1,
+        "proof": {
+          "Kind": "Fairing release",
+          "Time": 70,
+          "MassErrorKg": 0,
+          "CenterErrorM": 4.622621607966897e-10,
+          "LinearErrorNs": 3.1694797358809844e-10,
+          "AngularErrorNms": 3.327393428157307e-09,
+          "EnergyAddedJ": 9.348208727406018,
+          "RelativeSpeedMps": 4.000000000000023
+        },
+        "coreMass": 16409.85001151576,
+        "panels": [
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": 0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": -0.3713363004936524
+            }
+          },
+          {
+            "M": 2.0000000000000004,
+            "Com": {
+              "X": -0.42194734099341713,
+              "Y": 26.40999,
+              "Z": 0
+            },
+            "W": {
+              "X": 0.25,
+              "Y": -0.18,
+              "Z": 0.6113363004936524
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_INTACT",
+      "record": {
+        "Time": 100.00000000001393,
+        "Alt": 52461.179240386,
+        "Speed": 1702.3429271123932,
+        "identical": true
+      }
+    },
+    {
+      "check": "G7B_MANUAL",
+      "record": {
+        "release": 69.9999999999989,
+        "UpperIgnitionTime": 72.00099999999891,
+        "IgnitionClearanceM": 3.4205685875378213,
+        "residual": 33124.872670267774,
+        "MassLedger": 2.9103830456733704e-11
+      }
+    },
+    {
+      "check": "G7B_FLIGHT",
+      "record": {
+        "name": "calm",
+        "Id": "first_sat",
+        "dt": 0.01,
+        "Time": 535.1208871368856,
+        "FirstBurnoutTime": 107.87357476846097,
+        "UpperIgnitionTime": 109.87357476846097,
+        "IgnitionClearanceM": 4.000816579840259,
+        "FirstFailed": -1,
+        "T": {
+          "Alt": 1304374.869500082,
+          "Speed": 6684.184189226202,
+          "Vertical": 4622.180062342273,
+          "East": 863660.3292642918,
+          "South": -1885.5294944021527,
+          "Q": 0,
+          "Mach": 24.3948328073949,
+          "AoA": 2.3752098848636427,
+          "Thrust": 0,
+          "Flow": 0,
+          "Mass": 2409.090909090909,
+          "G": 0,
+          "Pitch": 47.35982272872614,
+          "Yaw": 0.023541667742534873,
+          "Roll": 1.0480308470671746,
+          "Along": 0,
+          "Across": 0,
+          "Gimbal": 0,
+          "Load": 0,
+          "Torque": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Com": {
+            "X": 0,
+            "Y": 21.714725945519547,
+            "Z": 0
+          },
+          "Engines": 0
+        },
+        "PeakQ": 56321.380900417214,
+        "PeakLoad": 47.35759966302474,
+        "maxLedger": 1.0278017725795507e-07,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.87357476846097,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.87357476846097,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.87357476846097,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 112.25000000002052,
+            "type": "Fairing released \u00b7 two independent panels"
+          }
+        ],
+        "proofs": [
+          {
+            "Kind": "Stage separation",
+            "Time": 107.87357476846097,
+            "MassErrorKg": 0,
+            "CenterErrorM": 3.1216949431543287e-10,
+            "LinearErrorNs": 2.4380104597750374e-09,
+            "AngularErrorNms": 1.303594421145333e-06,
+            "EnergyAddedJ": 17846.62906322392,
+            "RelativeSpeedMps": 1.9999999999998914
+          },
+          {
+            "Kind": "Fairing release",
+            "Time": 112.25000000002052,
+            "MassErrorKg": 0,
+            "CenterErrorM": 4.153830924377698e-10,
+            "LinearErrorNs": 7.041065913108187e-10,
+            "AngularErrorNms": 1.7634818151355223e-09,
+            "EnergyAddedJ": 9.34820872737766,
+            "RelativeSpeedMps": 3.999999999999734
+          }
+        ],
+        "debris": [
+          {
+            "Name": "Lower stage",
+            "M": 19554.54545454546,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 107.87357476846097,
+            "Altitude": 445928.17034856416,
+            "PeakAltitude": 501014.0876708077,
+            "PeakSpin": 0.001722890561965154,
+            "separationM": 991119.7216100456
+          },
+          {
+            "Name": "Fairing +X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 112.25000000002052,
+            "Altitude": 453027.0911749704,
+            "PeakAltitude": 505972.1580463024,
+            "PeakSpin": 0.5961581054204454,
+            "separationM": 983489.7240191512
+          },
+          {
+            "Name": "Fairing \u2212X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 112.25000000002052,
+            "Altitude": 453688.4800277278,
+            "PeakAltitude": 506467.60562426597,
+            "PeakSpin": 0.5934291307796656,
+            "separationM": 983851.5410680586
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FLIGHT",
+      "record": {
+        "name": "frozen",
+        "Id": "first_sat",
+        "dt": 0.01,
+        "Time": 535.1191452552957,
+        "FirstBurnoutTime": 107.87183288687123,
+        "UpperIgnitionTime": 109.87183288687123,
+        "IgnitionClearanceM": 4.001473645368094,
+        "FirstFailed": -1,
+        "T": {
+          "Alt": 1156137.0267868172,
+          "Speed": 7086.154433280692,
+          "Vertical": 3772.5596299367667,
+          "East": 1125443.5954453622,
+          "South": -5472.237746017555,
+          "Q": 0,
+          "Mach": 25.861877493725153,
+          "AoA": 3.2661963179120694,
+          "Thrust": 0,
+          "Flow": 0,
+          "Mass": 2409.090909090909,
+          "G": 0,
+          "Pitch": 58.92003887054772,
+          "Yaw": 0.045264776760131874,
+          "Roll": 2.0496021126829382,
+          "Along": 0,
+          "Across": 0,
+          "Gimbal": 0,
+          "Load": 0,
+          "Torque": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Com": {
+            "X": 0,
+            "Y": 21.714725945519547,
+            "Z": 0
+          },
+          "Engines": 0
+        },
+        "PeakQ": 54367.817312679406,
+        "PeakLoad": 276.5904863885894,
+        "maxLedger": 1.0234361980110407e-07,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.87183288687123,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.87183288687123,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.87183288687123,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 113.95000000002139,
+            "type": "Fairing released \u00b7 two independent panels"
+          }
+        ],
+        "proofs": [
+          {
+            "Kind": "Stage separation",
+            "Time": 107.87183288687123,
+            "MassErrorKg": 0,
+            "CenterErrorM": 3.9976811996508104e-11,
+            "LinearErrorNs": 6.681684984130095e-09,
+            "AngularErrorNms": 7.033798697592214e-06,
+            "EnergyAddedJ": 17846.62906322442,
+            "RelativeSpeedMps": 1.9999999999999214
+          },
+          {
+            "Kind": "Fairing release",
+            "Time": 113.95000000002139,
+            "MassErrorKg": 0,
+            "CenterErrorM": 3.1222113440329244e-11,
+            "LinearErrorNs": 2.2080797207719714e-09,
+            "AngularErrorNms": 1.2649655397421655e-09,
+            "EnergyAddedJ": 9.348208727376532,
+            "RelativeSpeedMps": 3.999999999999453
+          }
+        ],
+        "debris": [
+          {
+            "Name": "Lower stage",
+            "M": 19554.54545454546,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 107.87183288687123,
+            "Altitude": 394253.7041459307,
+            "PeakAltitude": 461760.61549167335,
+            "PeakSpin": 0.002091311182095565,
+            "separationM": 979290.3067195207
+          },
+          {
+            "Name": "Fairing +X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 113.95000000002139,
+            "Altitude": 405800.40277539473,
+            "PeakAltitude": 469424.4110372588,
+            "PeakSpin": 0.5967008176916997,
+            "separationM": 966893.2615149711
+          },
+          {
+            "Name": "Fairing \u2212X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 113.95000000002139,
+            "Altitude": 406672.9297802942,
+            "PeakAltitude": 470050.70219118614,
+            "PeakSpin": 0.5928038718591275,
+            "separationM": 967343.0619224057
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FLIGHT",
+      "record": {
+        "name": "half-step",
+        "Id": "first_sat",
+        "dt": 0.005,
+        "Time": 535.1191467933003,
+        "FirstBurnoutTime": 107.87183442553768,
+        "UpperIgnitionTime": 109.87183442553768,
+        "IgnitionClearanceM": 4.001473085209648,
+        "FirstFailed": -1,
+        "T": {
+          "Alt": 1156221.695249713,
+          "Speed": 7085.93376551025,
+          "Vertical": 3773.0182760887064,
+          "East": 1125312.0204209823,
+          "South": -5469.324364828335,
+          "Q": 0,
+          "Mach": 25.861072136898724,
+          "AoA": 3.2657324587150836,
+          "Thrust": 0,
+          "Flow": 0,
+          "Mass": 2409.090909090909,
+          "G": 0,
+          "Pitch": 58.91454424168562,
+          "Yaw": 0.0452504590199362,
+          "Roll": 2.0490050710970937,
+          "Along": 0,
+          "Across": 0,
+          "Gimbal": 0,
+          "Load": 0,
+          "Torque": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Com": {
+            "X": 0,
+            "Y": 21.714725945519547,
+            "Z": 0
+          },
+          "Engines": 0
+        },
+        "PeakQ": 54367.80110265571,
+        "PeakLoad": 276.5937542147901,
+        "maxLedger": 1.232692738994956e-07,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 107.87183442553768,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 107.87183442553768,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 109.87183442553768,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 113.94499999996886,
+            "type": "Fairing released \u00b7 two independent panels"
+          }
+        ],
+        "proofs": [
+          {
+            "Kind": "Stage separation",
+            "Time": 107.87183442553768,
+            "MassErrorKg": 0,
+            "CenterErrorM": 2.0568087586073304e-11,
+            "LinearErrorNs": 2.082909893756032e-09,
+            "AngularErrorNms": 5.613739782378201e-06,
+            "EnergyAddedJ": 17846.629063224635,
+            "RelativeSpeedMps": 1.9999999999999327
+          },
+          {
+            "Kind": "Fairing release",
+            "Time": 113.94499999996886,
+            "MassErrorKg": 0,
+            "CenterErrorM": 2.1125835569730456e-10,
+            "LinearErrorNs": 2.1190951177764227e-09,
+            "AngularErrorNms": 6.625526871831656e-10,
+            "EnergyAddedJ": 9.348208727379795,
+            "RelativeSpeedMps": 4.000000000000267
+          }
+        ],
+        "debris": [
+          {
+            "Name": "Lower stage",
+            "M": 19554.54545454546,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 107.87183442553768,
+            "Altitude": 394285.5740924869,
+            "PeakAltitude": 461784.29068833124,
+            "PeakSpin": 0.0020911271498119596,
+            "separationM": 979296.2660102539
+          },
+          {
+            "Name": "Fairing +X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 113.94499999996886,
+            "Altitude": 405817.39983910415,
+            "PeakAltitude": 469438.4103581235,
+            "PeakSpin": 0.5966987853576164,
+            "separationM": 966914.4129291954
+          },
+          {
+            "Name": "Fairing \u2212X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 113.94499999996886,
+            "Altitude": 406689.9781002989,
+            "PeakAltitude": 470064.7493534647,
+            "PeakSpin": 0.5928026076390267,
+            "separationM": 967364.2428734982
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FLIGHT",
+      "record": {
+        "name": "asymmetric",
+        "Id": "asymmetric",
+        "dt": 0.01,
+        "Time": 560.7023621214098,
+        "FirstBurnoutTime": 133.45510748428347,
+        "UpperIgnitionTime": 135.45510748428347,
+        "IgnitionClearanceM": 4.127935559329106,
+        "FirstFailed": -1,
+        "T": {
+          "Alt": 406555.5992919607,
+          "Speed": 9050.835864296823,
+          "Vertical": 2088.496702917596,
+          "East": 2227019.7539940514,
+          "South": -33848.291952959094,
+          "Q": 0,
+          "Mach": 33.032247679915415,
+          "AoA": 13.597604363856435,
+          "Thrust": 0,
+          "Flow": 0,
+          "Mass": 2409.8500115157613,
+          "G": 0,
+          "Pitch": 64.90301500816807,
+          "Yaw": 0.06586245927330145,
+          "Roll": 11.766172990451832,
+          "Along": 0,
+          "Across": 0,
+          "Gimbal": 0,
+          "Load": 0,
+          "Torque": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Com": {
+            "X": 0.00034323415619198544,
+            "Y": 21.714347049409625,
+            "Z": 0
+          },
+          "Engines": 0
+        },
+        "PeakQ": 47816.9367412155,
+        "PeakLoad": 144.3829356891295,
+        "maxLedger": 9.548966772854328e-08,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 133.45510748428347,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 133.45510748428347,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 135.45510748428347,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 190.98999999997127,
+            "type": "Fairing released \u00b7 two independent panels"
+          }
+        ],
+        "proofs": [
+          {
+            "Kind": "Stage separation",
+            "Time": 133.45510748428347,
+            "MassErrorKg": 0,
+            "CenterErrorM": 8.559810419304123e-11,
+            "LinearErrorNs": 1.550079539988968e-09,
+            "AngularErrorNms": 1.0427150261483998e-05,
+            "EnergyAddedJ": 18523.70605732894,
+            "RelativeSpeedMps": 2.000100983039276
+          },
+          {
+            "Kind": "Fairing release",
+            "Time": 190.98999999997127,
+            "MassErrorKg": 0,
+            "CenterErrorM": 4.4021404673938777e-11,
+            "LinearErrorNs": 3.281610606655556e-09,
+            "AngularErrorNms": 1.0423635507686072e-10,
+            "EnergyAddedJ": 9.348208727379834,
+            "RelativeSpeedMps": 4.000000000000278
+          }
+        ],
+        "debris": [
+          {
+            "Name": "Lower stage",
+            "M": 21218.25867523667,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 133.45510748428347,
+            "Altitude": 0,
+            "PeakAltitude": 135674.73720460292,
+            "PeakSpin": 3.6977461709300665,
+            "separationM": 1200522.1543706432
+          },
+          {
+            "Name": "Fairing +X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 190.98999999997127,
+            "Altitude": 38162.64653132483,
+            "PeakAltitude": 162193.35592143983,
+            "PeakSpin": 0.5946485152745377,
+            "separationM": 1070035.934319723
+          },
+          {
+            "Name": "Fairing \u2212X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 190.98999999997127,
+            "Altitude": 49105.757435123436,
+            "PeakAltitude": 162644.88370376825,
+            "PeakSpin": 0.5931999304757686,
+            "separationM": 1040428.47530257
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_FLIGHT",
+      "record": {
+        "name": "engine-out",
+        "Id": "first_sat",
+        "dt": 0.01,
+        "Time": 552.7207314176062,
+        "FirstBurnoutTime": 125.47341904920658,
+        "UpperIgnitionTime": 127.47341904920658,
+        "IgnitionClearanceM": 4.003465113848468,
+        "FirstFailed": 0,
+        "T": {
+          "Alt": 687024.0692685088,
+          "Speed": 8062.464952371513,
+          "Vertical": 2363.190506693245,
+          "East": 1699197.7526206344,
+          "South": -18463.309080341525,
+          "Q": 0,
+          "Mach": 29.425054570698954,
+          "AoA": 9.517775614121476,
+          "Thrust": 0,
+          "Flow": 0,
+          "Mass": 2409.090909090909,
+          "G": 0,
+          "Pitch": 64.92002310371672,
+          "Yaw": 0.07457026277375649,
+          "Roll": 3.6465608786072186,
+          "Along": 0,
+          "Across": 0,
+          "Gimbal": 0,
+          "Load": 0,
+          "Torque": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Com": {
+            "X": 0,
+            "Y": 21.714725945519547,
+            "Z": 0
+          },
+          "Engines": 0
+        },
+        "PeakQ": 40508.89341147199,
+        "PeakLoad": 258.01946567933095,
+        "maxLedger": 1.0139774531126022e-07,
+        "events": [
+          {
+            "t": 0,
+            "type": "First-stage ignition"
+          },
+          {
+            "t": 125.47341904920658,
+            "type": "First-stage burnout"
+          },
+          {
+            "t": 125.47341904920658,
+            "type": "Stage separated \u00b7 upper ignition delay 2 s"
+          },
+          {
+            "t": 127.47341904920658,
+            "type": "Upper-stage ignition"
+          },
+          {
+            "t": 136.5200000000205,
+            "type": "Fairing released \u00b7 two independent panels"
+          }
+        ],
+        "proofs": [
+          {
+            "Kind": "Stage separation",
+            "Time": 125.47341904920658,
+            "MassErrorKg": 0,
+            "CenterErrorM": 2.098122471542531e-10,
+            "LinearErrorNs": 6.867938980109143e-09,
+            "AngularErrorNms": 6.046722044000354e-06,
+            "EnergyAddedJ": 17846.62906322251,
+            "RelativeSpeedMps": 1.9999999999998168
+          },
+          {
+            "Kind": "Fairing release",
+            "Time": 136.5200000000205,
+            "MassErrorKg": 0,
+            "CenterErrorM": 3.618562283153116e-11,
+            "LinearErrorNs": 1.710566204401111e-09,
+            "AngularErrorNms": 6.302801205881743e-10,
+            "EnergyAddedJ": 9.348208727378845,
+            "RelativeSpeedMps": 4.000000000000033
+          }
+        ],
+        "debris": [
+          {
+            "Name": "Lower stage",
+            "M": 19554.54545454546,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 125.47341904920658,
+            "Altitude": 115769.07479933742,
+            "PeakAltitude": 288090.93167841807,
+            "PeakSpin": 0.003351136007467349,
+            "separationM": 976920.0805373704
+          },
+          {
+            "Name": "Fairing +X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 136.5200000000205,
+            "Altitude": 135939.05421034526,
+            "PeakAltitude": 297220.1861919826,
+            "PeakSpin": 0.5975073208110087,
+            "separationM": 951097.1764524941
+          },
+          {
+            "Name": "Fairing \u2212X",
+            "M": 2.0000000000000004,
+            "ResidualPropellant": 0,
+            "ReleaseTime": 136.5200000000205,
+            "Altitude": 137367.91704558488,
+            "PeakAltitude": 297970.9820854375,
+            "PeakSpin": 0.5912364154810672,
+            "separationM": 951461.8835896326
+          }
+        ]
+      }
+    },
+    {
+      "check": "G7B_CONVERGENCE",
+      "record": {
+        "altitudeDifferenceM": 84.66846289578825,
+        "speedDifferenceMps": 0.22066777044165065,
+        "timeDifference": 1.5380045397250797e-06,
+        "fairingDifference": 0.005000000052532982
+      }
+    },
+    {
+      "check": "G7B_IMPACT",
+      "record": {
+        "Name": "Lower stage",
+        "ImpactTime": 1.538029057956627,
+        "Altitude": 9.313225746154785e-10,
+        "GroundSpeed": 0
+      }
+    },
+    {
+      "check": "G7B_IMPACT",
+      "record": {
+        "Name": "Fairing +X",
+        "ImpactTime": 3.960669753131442,
+        "Altitude": 9.313225746154785e-10,
+        "GroundSpeed": 0
+      }
+    },
+    {
+      "check": "G7B_IMPACT",
+      "record": {
+        "Name": "Fairing \u2212X",
+        "ImpactTime": 3.960669753131442,
+        "Altitude": 9.313225746154785e-10,
+        "GroundSpeed": 0
+      }
+    }
+  ],
+  "g7b_matching_records": 24,
+  "g7a_matching_records": 13,
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "prior_log_regression": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ]
+}

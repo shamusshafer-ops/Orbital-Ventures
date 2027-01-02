@@ -1,0 +1,176 @@
+{
+  "gate": "G6a",
+  "date": "2027-01-01",
+  "parent": "86a593e8be2b8732763b085f1ff83bf87af9e909",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "owner_verified_previous": "G5b",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "pck_sha256": "09bc5f3fcd8cd0a4eebdb7fc0b2344d444e5a4aae6e180015f7dc3b03b0e22e3",
+  "dll_sha256": "1c18fe740cec5f5996b35a2972d71d042c1e5255d84a7788bf4b1a95117f53bd",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "companion_html_sha256": "456aadf3302b77e470a3545bcf11f16f79005b692382a8af1fda98d470737014",
+  "linux_and_windows_pack_and_dll_equal": true,
+  "native_result_bytes_equal_editor_linux_ui_windows_pack_ui": true,
+  "native_ui_checks": {
+    "nominal": [
+      "G6_UI PASS locked program, real assembly, terminal export"
+    ],
+    "upper-cutoff": [
+      "G6_UI PASS locked program, real assembly, terminal export"
+    ]
+  },
+  "native_reject_wrong_mission_rehashed": true,
+  "browser_checks": [
+    {
+      "program": "nominal",
+      "before": {
+        "money": 895.4534697349754,
+        "day": 9,
+        "flights": 0,
+        "successes": 0,
+        "rep": 500,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "hangar"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "pending": {
+        "money": 894.5015366357316,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 500,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "in-flight"
+          }
+        ],
+        "completed": false,
+        "transaction": "ltx1"
+      },
+      "settled": {
+        "money": 921.0015366357316,
+        "day": 39,
+        "flights": 1,
+        "successes": 1,
+        "rep": 600,
+        "science": 12,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "expended"
+          }
+        ],
+        "completed": true,
+        "transaction": null
+      },
+      "receipt": "one",
+      "checks": "wrong-job, checksum, impossible fuel, shadow, duplicate, reload, cancelled"
+    },
+    {
+      "program": "upper-cutoff",
+      "before": {
+        "money": 895.4534697349754,
+        "day": 9,
+        "flights": 0,
+        "successes": 0,
+        "rep": 500,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "hangar"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "pending": {
+        "money": 894.5015366357316,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 500,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "in-flight"
+          }
+        ],
+        "completed": false,
+        "transaction": "ltx1"
+      },
+      "settled": {
+        "money": 894.5015366357316,
+        "day": 39,
+        "flights": 1,
+        "successes": 0,
+        "rep": 492,
+        "science": 0,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "status": "lost"
+          }
+        ],
+        "completed": false,
+        "transaction": null
+      },
+      "receipt": "one",
+      "checks": "wrong-job, checksum, impossible fuel, shadow, duplicate, reload, cancelled"
+    }
+  ],
+  "worker_checks": [
+    "G6_WORKER PASS nominal",
+    "G6_WORKER PASS upper-cutoff",
+    "G6_WORKER PASS fresh prepare"
+  ],
+  "earlier_gate_records_exact_matches": {
+    "G5b": 15,
+    "G5a": 10,
+    "G4b": 8,
+    "G4a": 2,
+    "G3": 15
+  },
+  "earlier_scene_and_smoke_checks": {
+    "g5b-ui-check": [
+      "G5B_UI PASS 3D view, alignment instrument, assist control, capture display and reset"
+    ],
+    "g5b-handoff-check": [
+      "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+      "G5B_HANDOFF PASS actual ascent orbit -> independent rendezvous -> unchanged original orbit"
+    ],
+    "g5-launch-ui-check": [
+      "G5_LAUNCH_UI PASS live ascent scene, physical cutoff, continuous state",
+      "G5_HANDOFF_UI PASS actual ascent-to-orbit scene transition"
+    ],
+    "g5-ui-check": [
+      "G5_UI PASS orbital scene, map state, maneuver controls, circularization"
+    ],
+    "g4b-ui-check": [
+      "G4B_UI PASS assembly, launch, separate meshes, fairing, reset, telemetry"
+    ],
+    "custom": [
+      "G4A_IMPORT PASS Custom attachment proof parts=11 mass=137673.598 kg"
+    ],
+    "g2": [
+      "G2_REPLAY PASS six cases; samples=1428; pieces=66; max point error=0.00000697 m; no flight dynamics"
+    ],
+    "g01": [
+      "LUNAR_REFERENCE cases=6 Jolt gravity probe=PASS platform=Linux"
+    ],
+    "g3": [
+      "G3_MODEL PASS gear travel, fuel, attitude, reset and unlocked gear failure",
+      "G3_BENCH PASS 15 runs; native Jolt integration and rigid contacts verified"
+    ]
+  }
+}

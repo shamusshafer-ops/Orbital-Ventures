@@ -1,0 +1,500 @@
+{
+  "gate": "I2",
+  "date": "2027-01-02",
+  "parent": "af1e97fbcf346ead7b909f64c161823fc8fed764",
+  "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+  "source_save_version": 154,
+  "manifest": {
+    "schema": 2,
+    "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+    "sourceSaveVersion": 154,
+    "htmlSha256": "d053a8630c398ea2e4c5b1e9168d2f765a52e9a8801f4b5fd7f4c44234635378",
+    "assetHashes": {
+      "rocket-kit": "99ed3315a5d1ed8265dabb0d6b2c254aabd2799ddcd93f31e81f8b75372811d1",
+      "fairing-kit": "4cbaaef342c48d50c36fabc3914b76f95ef188fc659a218bc52c8cd9d47b4944",
+      "craft-kit": "470b7931f7f1cec1a2f8d9dfa65a3a7384d2b27313c65e012bcc168aad0b1eb3",
+      "ship-kit": "8047a4fd4764c126cfb80bc6c74b4cec20603b89db57280b36c847839fefec95",
+      "station-kit": "d80281b358d8e88b1f36f61fe3488e4550e7a1d741665f5f70e0e6e6342e9968",
+      "outpost-kit": "b6b0439da3b44422dd1da9f7d4b2ee2873be27dcecfe501cc24d01422f32768a",
+      "lander-kit": "d219c75d855dbd8d797834da0c34bb4e5776b5527eaf76ac8bc1380bb2c84aa3"
+    },
+    "cases": [
+      {
+        "id": "basic",
+        "name": "RD-107 / RD-0110 \u00b7 basic tank",
+        "type": "rocket",
+        "sha256": "c56e3e3c05e06fe906ad0ccd97048b0a736b4c5c7c90e6a2d84dbfdb24d8d8b7",
+        "compressedSha256": "dc6110dd59bd25feef4382d64ba2dd7197e10e704e9d9af1cd9292f5e92c73eb",
+        "bytes": 362731,
+        "partCount": 9,
+        "meshCount": 39,
+        "triangleCount": 23898,
+        "vertexCount": 45798,
+        "textureCount": 2,
+        "baseBounds": {
+          "min": [
+            -1.6423165798187256,
+            0,
+            -1.6423165798187256
+          ],
+          "max": [
+            1.6423165798187256,
+            27.229451245745842,
+            1.6423165798187256
+          ]
+        }
+      },
+      {
+        "id": "advanced",
+        "name": "RD-107 / RD-0110 \u00b7 Al-Li isogrid",
+        "type": "rocket",
+        "sha256": "b906619b658b0c17830e2af85c299d04ad570ae5d2a9ad88057b18c554844d8f",
+        "compressedSha256": "98a3c8a5f4b473538bb323cf8907e5b00adf113424e6be5866767619bba8c0f8",
+        "bytes": 421282,
+        "partCount": 9,
+        "meshCount": 39,
+        "triangleCount": 23898,
+        "vertexCount": 45798,
+        "textureCount": 2,
+        "baseBounds": {
+          "min": [
+            -1.6423165798187256,
+            0,
+            -1.6423165798187256
+          ],
+          "max": [
+            1.6423165798187256,
+            27.229451245745842,
+            1.6423165798187256
+          ]
+        }
+      },
+      {
+        "id": "exterior",
+        "name": "RD-107 / RD-0110 \u00b7 exterior equipment",
+        "type": "rocket",
+        "sha256": "aed88540689eba0b417afc6dfd3aaf395f55f7fe32bed317a87f24dfdcd52508",
+        "compressedSha256": "230e103feeda8f897086ece4d39dd9ed11aa78c3d245b7231ab7be22cd0f9f2b",
+        "bytes": 449416,
+        "partCount": 13,
+        "meshCount": 52,
+        "triangleCount": 26442,
+        "vertexCount": 48024,
+        "textureCount": 2,
+        "baseBounds": {
+          "min": [
+            -1.6423165798187256,
+            0,
+            -1.987269639968872
+          ],
+          "max": [
+            3.8085873126983643,
+            27.229451245745842,
+            1.987269639968872
+          ]
+        }
+      },
+      {
+        "id": "capsule",
+        "name": "Crew capsule \u00b7 3 seats / carbon shield",
+        "type": "orbital",
+        "sha256": "4f06c7ac259fb9777425ca672181cb52e6db9addd8147aca51ecf69592e10415",
+        "compressedSha256": "7e659717c78ceb23b1356e380b0dd9d410cfb5d65041ad05021c347968fd3c8c",
+        "bytes": 373661,
+        "partCount": 12,
+        "meshCount": 49,
+        "triangleCount": 33688,
+        "vertexCount": 36761,
+        "textureCount": 0,
+        "baseBounds": {
+          "min": [
+            -2.3454599994421006,
+            -4.46471676516912,
+            -3.348149554186466
+          ],
+          "max": [
+            1.9500000476837158,
+            4.598384295307613,
+            1.9500000476837158
+          ]
+        }
+      },
+      {
+        "id": "pod",
+        "name": "Transfer pod \u00b7 storable propulsion / solar wings",
+        "type": "orbital",
+        "sha256": "fc81e459d37a033a54b329a6980a67833db5d53e32b6b58dd12e67d143e2b5ea",
+        "compressedSha256": "122dce4bc20a6a6c7325452787fdd94a2a2d052bbd50ac4a89afb75fd1c439da",
+        "bytes": 209825,
+        "partCount": 9,
+        "meshCount": 39,
+        "triangleCount": 21420,
+        "vertexCount": 23049,
+        "textureCount": 0,
+        "baseBounds": {
+          "min": [
+            -4.368000090122223,
+            -3.827895994875446,
+            -1.1557928323745728
+          ],
+          "max": [
+            4.368000090122223,
+            3.9200968586079017,
+            1.1557928323745728
+          ]
+        }
+      },
+      {
+        "id": "station",
+        "name": "LEO station \u00b7 four-module assembly",
+        "type": "orbital",
+        "sha256": "020c8f9b440e81325163555db144462bb70aa598a9bc5b768310fabfd5bb3bea",
+        "compressedSha256": "c86e0c1195f1cb00fa34d5fbf30589dd87c3aec40204a92a4605fb7a7727eea8",
+        "bytes": 2375524,
+        "partCount": 7,
+        "meshCount": 197,
+        "triangleCount": 207966,
+        "vertexCount": 272988,
+        "textureCount": 0,
+        "baseBounds": {
+          "min": [
+            -13.356923134143535,
+            -11.422857044764925,
+            -8.436410313630715
+          ],
+          "max": [
+            14.975166663030784,
+            13.22800000280142,
+            1.268499996364117
+          ]
+        }
+      }
+    ]
+  },
+  "prior_archive_sha256": "185ba1c65c94e32890fc1cedeef2f6a19fa884edc70c28d35f735a3a3081c623",
+  "windows_gui_executed": false,
+  "linux_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_headless_render_ui_checks": true,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 8,
+  "owner_reference_tests": {
+    "assembly3d": "71/71 checks passed",
+    "engines": "210/210 checks passed",
+    "hangar-build": "43/43 passed",
+    "hangar": "30/30 passed",
+    "orbit-dock": "81/81 checks passed",
+    "outside": "outside: 55 passed, 0 failed",
+    "rcs": "106/106 checks passed",
+    "ship": "46/46 checks passed"
+  },
+  "owner_checks_total": 642,
+  "counts": {
+    "parts": 59,
+    "triangles": 337312,
+    "vertices": 472418,
+    "surfaces": 415,
+    "joint_metadata_surfaces": 4
+  },
+  "regenerated_files_byte_identical": 7,
+  "ui_check": "I2_UI PASS six assemblies, part isolation, stage/fairing, fuel mass, markers and camera",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "507f64244fd3878809b59273911db1439a2a31bef320194590fe897ca094157a",
+  "dll_sha256": "29b5d1107159cfe4207818526ff965ba5c5472e5b4aac19ddc23d845e1162267",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "asset_checks": [
+    {
+      "id": "basic",
+      "parts": 9,
+      "Vertices": 45798,
+      "Triangles": 23898,
+      "Surfaces": 39,
+      "Textures": 2,
+      "JointSurfaces": 0,
+      "mass": 107387.45454545454,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -1.6423166,
+        0,
+        -1.6423166,
+        1.6423166,
+        27.22945,
+        1.6423166
+      ]
+    },
+    {
+      "id": "advanced",
+      "parts": 9,
+      "Vertices": 45798,
+      "Triangles": 23898,
+      "Surfaces": 39,
+      "Textures": 2,
+      "JointSurfaces": 0,
+      "mass": 103123.13598470844,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -1.6423166,
+        0,
+        -1.6423166,
+        1.6423166,
+        27.22945,
+        1.6423166
+      ]
+    },
+    {
+      "id": "exterior",
+      "parts": 13,
+      "Vertices": 48024,
+      "Triangles": 26442,
+      "Surfaces": 52,
+      "Textures": 2,
+      "JointSurfaces": 0,
+      "mass": 124088.39789698356,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -1.6423166,
+        0,
+        -1.9872696,
+        3.8085876,
+        27.22945,
+        1.9872696
+      ]
+    },
+    {
+      "id": "capsule",
+      "parts": 12,
+      "Vertices": 36761,
+      "Triangles": 33688,
+      "Surfaces": 49,
+      "Textures": 0,
+      "JointSurfaces": 4,
+      "mass": null,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -2.34546,
+        -4.464717,
+        -3.3481495,
+        1.95,
+        4.598384,
+        1.95
+      ]
+    },
+    {
+      "id": "pod",
+      "parts": 9,
+      "Vertices": 23049,
+      "Triangles": 21420,
+      "Surfaces": 39,
+      "Textures": 0,
+      "JointSurfaces": 0,
+      "mass": null,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -4.368,
+        -3.827896,
+        -1.1557928,
+        4.368,
+        3.9200969,
+        1.1557928
+      ]
+    },
+    {
+      "id": "station",
+      "parts": 7,
+      "Vertices": 272988,
+      "Triangles": 207966,
+      "Surfaces": 197,
+      "Textures": 0,
+      "JointSurfaces": 0,
+      "mass": null,
+      "MassError": 0,
+      "ComError": 0,
+      "InertiaError": 0,
+      "bounds": [
+        -13.356924,
+        -11.422857,
+        -8.436411,
+        14.975166,
+        13.228,
+        1.2685
+      ]
+    }
+  ],
+  "prior_regressions": {
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    },
+    "g7c-ui": {
+      "matching_records": 1,
+      "sha256": "8dd2b0d93753b6962c95097ec7c06e52d63f623f4158ab39688f167440c11778"
+    },
+    "g7c": {
+      "matching_records": 13,
+      "sha256": "a8827dcfd4582e6ab70c309ec862b98dd4102eac614630269c7d0c9687c3587c"
+    },
+    "g7d": {
+      "matching_records": 17,
+      "sha256": "93ffaa16102b8ce0752c883d5e2f0f9bb29f920408418a8813aadbeddcb0ed2c"
+    },
+    "g7d-ui": {
+      "matching_records": 1,
+      "sha256": "411f69e6e710d53cb5cc41d2c8916b688b4a773e33fdccd1caff598c8cde8b11"
+    },
+    "g7e-ui": {
+      "matching_records": 1,
+      "sha256": "4d96b8f5b0d19c8e9c2e4da2f9dc0fb55355c012397d2c4275eb244e7d676dd9"
+    },
+    "g7e": {
+      "matching_records": 9,
+      "sha256": "2a5535b1b67638b65a7666174193e3ddf6fdbdf51ed5fe310831e568ef25da36"
+    },
+    "g7f-ui": {
+      "matching_records": 1,
+      "sha256": "b22f1f602c97276e2475b59816c770909e4819ac70a1aa7bc97b45d9f2db70f4"
+    },
+    "g7f": {
+      "matching_records": 8,
+      "sha256": "a520922d1ed675e89c38a67e468d5e9698f5f23f00a02a0ea53e1f616a42e12a"
+    },
+    "g7g-ui": {
+      "matching_records": 1,
+      "sha256": "e626dbda8e0fa12c7c61af42af70f5c6d7534289f42a0ee46239329ce38687f3"
+    },
+    "g7g": {
+      "matching_records": 8,
+      "sha256": "9f34925578abe58d39fcc10c81c415a89460a60f08eae62a730a679fee4d4c4b"
+    },
+    "g7h-ui": {
+      "matching_records": 1,
+      "sha256": "5b77b2a7ea4959bc290ddfafc6336b393e8669e7e9b3a8f0c2ca8ed89587a82a"
+    },
+    "g7h": {
+      "matching_records": 17,
+      "sha256": "94bbcdee7ce51be978cf1dbab08e81e05ab7868c2c20012452459fc3fe00b930"
+    },
+    "i1b-ui": {
+      "matching_records": 1,
+      "sha256": "da07bff60015610720b302eccfecd54ab778c6ef6e8d804c1bc559feaaf22789"
+    },
+    "i1b": {
+      "matching_records": 10,
+      "sha256": "7ad19ddc26c82818d3a62c3bae322b232cb1f4d9e97139b92f4b00c4e5366124"
+    },
+    "i1b-legacy": {
+      "matching_records": 1,
+      "sha256": "fa863401f6804b6f42567654cb34a417e1e0cc3b30068e6407e5aff6aa9942ba"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ],
+  "semantic_rejection_check": "I2_CHECK PASS 6 source-linked assets; 36 mass-property samples; 9 invalid rehashed fixtures rejected"
+}

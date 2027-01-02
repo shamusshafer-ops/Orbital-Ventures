@@ -1,0 +1,736 @@
+{
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "previous_experiment_commit": "bbdf0f6c09fb49a1b1216294774f965434fc2d00",
+  "reference_repeat_identical": true,
+  "reference_sha256": "a395b25de969b1a0a8540cd1f4fac56f1841d365bb5cbae9c8129a9586abbbe0",
+  "platform": "Linux x64 headless; Windows pack and identical managed library tested via Linux executable; Windows GUI not verified",
+  "conics": {
+    "radiusError": 7.450580596923828e-09,
+    "velocityError": 6.366462912410498e-12,
+    "periodError": 9.094947017729282e-13
+  },
+  "insertions": [
+    {
+      "id": "first_sat",
+      "windy": false,
+      "dt": 0.02,
+      "time": 479.4199999998539,
+      "alt": 200000.51417833567,
+      "peri": 199928.21110083815,
+      "apo": 200269.03945324384,
+      "ecc": 2.5933894150893847e-05,
+      "inc": 28.5,
+      "period": 5301.123948314677,
+      "fuel": 1832.4370491192822,
+      "dv": 1958.7756502885563,
+      "ledger": 9.312861948274076e-08,
+      "MaxQ": 73985.37458095216,
+      "MaxG": 7.7439914116108985
+    },
+    {
+      "id": "first_sat",
+      "windy": false,
+      "dt": 0.01,
+      "time": 479.419999999709,
+      "alt": 200000.51422070805,
+      "peri": 199942.3107308438,
+      "apo": 200333.99832915887,
+      "ecc": 2.9803634401382727e-05,
+      "inc": 28.499999999999986,
+      "period": 5301.17178273247,
+      "fuel": 1832.4366085939382,
+      "dv": 1958.775290649391,
+      "ledger": 7.976996130309999e-08,
+      "MaxQ": 73992.89287457826,
+      "MaxG": 7.7439862081134025
+    },
+    {
+      "id": "first_sat",
+      "windy": true,
+      "dt": 0.02,
+      "time": 479.359999999854,
+      "alt": 200000.51310429163,
+      "peri": 199959.94903538842,
+      "apo": 200478.0629426511,
+      "ecc": 3.942296754919457e-05,
+      "inc": 28.5,
+      "period": 5301.269621671812,
+      "fuel": 1834.4082477485929,
+      "dv": 1960.3845373184283,
+      "ledger": 9.323048288933933e-08,
+      "MaxQ": 73208.70295951141,
+      "MaxG": 7.743968950948957
+    },
+    {
+      "id": "asymmetric",
+      "windy": false,
+      "dt": 0.02,
+      "time": 494.4199999998403,
+      "alt": 200000.46316133998,
+      "peri": 199988.5003232453,
+      "apo": 201464.46739314776,
+      "ecc": 0.00011229675135807759,
+      "inc": 28.500000000000018,
+      "period": 5301.883738082138,
+      "fuel": 2181.911903328486,
+      "dv": 2232.4183924548124,
+      "ledger": 9.181894711218774e-08,
+      "MaxQ": 54021.065597549685,
+      "MaxG": 7.40479507546625
+    },
+    {
+      "id": "asymmetric",
+      "windy": true,
+      "dt": 0.02,
+      "time": 494.3399999998403,
+      "alt": 200000.46259811148,
+      "peri": 199989.4534172034,
+      "apo": 201576.73025352694,
+      "ecc": 0.00012076454853612462,
+      "inc": 28.500000000000018,
+      "period": 5301.952242810836,
+      "fuel": 2184.542992957915,
+      "dv": 2234.4019750009516,
+      "ledger": 9.173163562081754e-08,
+      "MaxQ": 53414.945335905366,
+      "MaxG": 7.404790514315205
+    }
+  ],
+  "coast": {
+    "posError": 7.148540067846525e-07,
+    "speedError": 1.2033908097932282e-09,
+    "energyError": 0,
+    "hError": 7.62939453125e-06,
+    "period": 5301.123948314677
+  },
+  "transfer": {
+    "raiseApo": 300269.03947028704,
+    "transferPeri": 200000.41080460045,
+    "finalApo": 300300.59847980645,
+    "finalPeri": 300237.42829447147,
+    "Ecc": 4.734495432026066e-06,
+    "used": 71.28737445963066,
+    "elapsed": 2680.1428146487888,
+    "BurnSeconds": 2.1653403139114396,
+    "radial": 5.684341886080802e-14
+  },
+  "plane_change": {
+    "incDelta": 0.9837453093726223,
+    "normalDelta": 1.0336817930891071,
+    "ledger2": 0,
+    "remaining": 1596.5395808059554
+  },
+  "g5_checks": [
+    "PASS insertion, continuous 3D handoff, original conics, ten orbits, finite transfer and plane change, coast guards"
+  ],
+  "launch_scene": [
+    "PASS live ascent scene, physical cutoff, continuous state"
+  ],
+  "handoff_scene": [
+    "PASS actual ascent-to-orbit scene transition"
+  ],
+  "orbit_scene": [
+    "PASS orbital scene, map state, maneuver controls, circularization"
+  ],
+  "g4b_exact": true,
+  "g4b_record_count": 8,
+  "g4b_scene": [
+    "PASS assembly, launch, separate meshes, fairing, reset, telemetry"
+  ],
+  "g4a_exact": true,
+  "g4a_results": [
+    {
+      "id": "first_sat",
+      "height": 29.26829,
+      "diameter": 3.3989623,
+      "mass": 130967.63636363637,
+      "com": [
+        0,
+        9.923723,
+        0
+      ],
+      "upperMass": 16409.090909090908,
+      "split": 16.388657,
+      "nozzles": [
+        6,
+        1
+      ],
+      "parts": 9,
+      "vertices": 35238,
+      "triangles": 20378,
+      "massError": 0,
+      "comError": 0,
+      "inertiaError": 0,
+      "boundsError": 0
+    },
+    {
+      "id": "asymmetric",
+      "height": 29.26829,
+      "diameter": 3.3989623,
+      "mass": 155162.1351610583,
+      "com": [
+        0.4427098,
+        9.721105,
+        1.1685232e-06
+      ],
+      "upperMass": 16409.850011515762,
+      "split": 16.388657,
+      "nozzles": [
+        6,
+        1
+      ],
+      "parts": 13,
+      "vertices": 37464,
+      "triangles": 22922,
+      "massError": 0,
+      "comError": 0,
+      "inertiaError": 0,
+      "boundsError": 0
+    }
+  ],
+  "custom_import": [
+    "PASS Custom attachment proof parts=11 mass=137673.598 kg"
+  ],
+  "g3_all_15_exact_previous": true,
+  "g3_results": [
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 5.915,
+        "lastIndex": 3,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 11.535753,
+        "peakTilt": 12.823954,
+        "slide": 1.0464815,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.92,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.495,
+        "firstIndex": 1,
+        "last": 5.04,
+        "lastIndex": 3,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 11.362103,
+        "peakTilt": 12.865354,
+        "slide": 0.83903474,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.045,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "browser",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.745,
+        "firstIndex": 1,
+        "last": 11.41,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 14.928478,
+        "peakTilt": 15.3948145,
+        "slide": 0.24242646,
+        "broken": [
+          1,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 1.745,
+            "index": 1,
+            "reason": "normal impact",
+            "value": 3.316017
+          },
+          {
+            "t": 1.815,
+            "index": 2,
+            "reason": "normal impact",
+            "value": 2.929169
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 11.415,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "browser",
+        "grade": "hard",
+        "reason": "Leg load exceeded soft limit",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 12.495,
+        "lastIndex": 3,
+        "contactSpeed": 4.6708527,
+        "sideSpeed": 2.3017213,
+        "tilt": 5.33693,
+        "peakTilt": 16.476294,
+        "slide": 2.2637594,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 12.5,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "browser",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 22.49,
+        "firstIndex": 1,
+        "last": 26.585,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 11.720168,
+        "peakTilt": 12.16554,
+        "slide": 0.05281304,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 465.60104,
+        "fuelUsed": 34.398956,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 26.59,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 0
+    },
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 5.92,
+        "lastIndex": 3,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 11.711625,
+        "peakTilt": 12.144163,
+        "slide": 0.052478384,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 5.925,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 892
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.495,
+        "firstIndex": 1,
+        "last": 6.09,
+        "lastIndex": 3,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 11.995213,
+        "peakTilt": 13.073805,
+        "slide": 0.08468451,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.095,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 921
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "jolt-suspension",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.745,
+        "firstIndex": 1,
+        "last": 8.975,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 32.027645,
+        "peakTilt": 33.339184,
+        "slide": 0.18330166,
+        "broken": [
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 4.56,
+            "index": 3,
+            "reason": "normal impact",
+            "value": 0.3130589
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 8.98,
+        "peakReportedImpulse": 1128.1815
+      },
+      "nativeContactReports": 1270,
+      "nativeSteps": 1448
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 1.47,
+        "firstIndex": 1,
+        "last": 11.41,
+        "lastIndex": 3,
+        "contactSpeed": 3.725867,
+        "sideSpeed": 0.2699352,
+        "tilt": 11.559756,
+        "peakTilt": 11.92405,
+        "slide": 0.15416218,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 11.415,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 1062
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "jolt-suspension",
+        "grade": "soft",
+        "reason": "Stable landing",
+        "first": 22.495,
+        "firstIndex": 1,
+        "last": 26.945,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 11.7116585,
+        "peakTilt": 12.14215,
+        "slide": 0.05205469,
+        "broken": [],
+        "breakEvents": [],
+        "fuel": 465.5936,
+        "fuelUsed": 34.406403,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 26.95,
+        "peakReportedImpulse": 0
+      },
+      "nativeContactReports": 0,
+      "nativeSteps": 893
+    },
+    {
+      "result": {
+        "caseId": "slope",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.465,
+        "firstIndex": 1,
+        "last": 6.95,
+        "lastIndex": 16,
+        "contactSpeed": 2.8804865,
+        "sideSpeed": 0,
+        "tilt": 16.882524,
+        "peakTilt": 16.882595,
+        "slide": 0.04364311,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 2.2,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 26608.986
+          },
+          {
+            "t": 2.675,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 18856.95
+          },
+          {
+            "t": 2.845,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 34754.04
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.955,
+        "peakReportedImpulse": 1508.8234
+      },
+      "nativeContactReports": 2146,
+      "nativeSteps": 1098
+    },
+    {
+      "result": {
+        "caseId": "skid",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.49,
+        "firstIndex": 1,
+        "last": 6.13,
+        "lastIndex": 16,
+        "contactSpeed": 2.9211094,
+        "sideSpeed": 2,
+        "tilt": 15.627526,
+        "peakTilt": 16.447962,
+        "slide": 0.08477803,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 2.415,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 24596.854
+          },
+          {
+            "t": 2.7,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 20205.69
+          },
+          {
+            "t": 2.96,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 26305.967
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 6.135,
+        "peakReportedImpulse": 2131.2964
+      },
+      "nativeContactReports": 1497,
+      "nativeSteps": 929
+    },
+    {
+      "result": {
+        "caseId": "early",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Legs were not locked and gave way",
+        "first": 1.74,
+        "firstIndex": 1,
+        "last": 14.485,
+        "lastIndex": 16,
+        "contactSpeed": 3.327339,
+        "sideSpeed": 0,
+        "tilt": 15.447689,
+        "peakTilt": 15.999728,
+        "slide": 0.1301051,
+        "broken": [
+          1,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 1.74,
+            "index": 1,
+            "reason": "normal impact",
+            "value": 3.3080227
+          },
+          {
+            "t": 4.365,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 21115.904
+          }
+        ],
+        "fuel": 500,
+        "fuelUsed": 0,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 14.49,
+        "peakReportedImpulse": 1892.4907
+      },
+      "nativeContactReports": 3878,
+      "nativeSteps": 2550
+    },
+    {
+      "result": {
+        "caseId": "lift",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 1.465,
+        "firstIndex": 1,
+        "last": 13.815,
+        "lastIndex": 0,
+        "contactSpeed": 3.723013,
+        "sideSpeed": 0.27036157,
+        "tilt": 17.322279,
+        "peakTilt": 17.325592,
+        "slide": 0.060788263,
+        "broken": [
+          0,
+          2,
+          3
+        ],
+        "breakEvents": [
+          {
+            "t": 7.805,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 25539.36
+          },
+          {
+            "t": 8.32,
+            "index": 3,
+            "reason": "sustained native load",
+            "value": 18994.105
+          },
+          {
+            "t": 8.84,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 19542.047
+          }
+        ],
+        "fuel": 495.75195,
+        "fuelUsed": 4.248047,
+        "liftoffs": 1,
+        "contacts": 2,
+        "elapsed": 13.82,
+        "peakReportedImpulse": 1274.4982
+      },
+      "nativeContactReports": 2799,
+      "nativeSteps": 1544
+    },
+    {
+      "result": {
+        "caseId": "manual",
+        "solver": "jolt-rigid",
+        "grade": "hard",
+        "reason": "Leg failure",
+        "first": 22.485,
+        "firstIndex": 1,
+        "last": 27.97,
+        "lastIndex": 3,
+        "contactSpeed": 0.65337384,
+        "sideSpeed": 0,
+        "tilt": 10.568275,
+        "peakTilt": 10.574939,
+        "slide": 0.09914334,
+        "broken": [
+          0,
+          2
+        ],
+        "breakEvents": [
+          {
+            "t": 23.23,
+            "index": 2,
+            "reason": "sustained native load",
+            "value": 21874.305
+          },
+          {
+            "t": 23.7,
+            "index": 0,
+            "reason": "sustained native load",
+            "value": 20532.184
+          }
+        ],
+        "fuel": 465.5936,
+        "fuelUsed": 34.406403,
+        "liftoffs": 0,
+        "contacts": 1,
+        "elapsed": 27.975,
+        "peakReportedImpulse": 1114.1649
+      },
+      "nativeContactReports": 2496,
+      "nativeSteps": 1098
+    }
+  ],
+  "g2": [
+    "PASS six cases; samples=1428; pieces=66; max point error=0.00000697 m; no flight dynamics"
+  ],
+  "g01": [
+    "cases=6 Jolt gravity probe=PASS platform=Linux"
+  ],
+  "windows_pck_sha256": "6c9b8fa181eea3f094dc81f0d91e6468d8aaf8319af54db978c6800440d1ef2c",
+  "managed_dll_sha256": "88586904a974bec12345c8a6569bfd8e3d3f054716227536d8bef829fc806b63"
+}

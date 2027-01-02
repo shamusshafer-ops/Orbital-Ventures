@@ -1,0 +1,764 @@
+{
+  "gate": "G6c",
+  "date": "2027-01-01",
+  "parent": "5237c3b7bb0c7024d8c448361e62a2eb68552c50",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "pck_sha256": "1a4fdf09c7f8d90cc61aa88793af2eb132e64cde6b62aaf44c1b4edd1875e936",
+  "dll_sha256": "2d12ecc3a82e0345efb2cbe55a8a41226e477e795d87eba4862ee2aa366bda81",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "companion_html_sha256": "05b39c32e3dc7bd2ddd454e6ed405a11635e657eea101bc47643c12e482d005f",
+  "linux_windows_pck_dll_equal": true,
+  "three_profiles_editor_linux_scene_windows_pack_scene_byte_identical": true,
+  "six_legacy_results_byte_identical": true,
+  "browser_wind_analytic_sample_abs_tolerance_mps": 1e-09,
+  "native_rejection_tests": {
+    "wind": "ERROR: System.IO.InvalidDataException: G6 frozen day differs from browser fixture",
+    "fault": "ERROR: System.IO.InvalidDataException: G6 frozen pump fault",
+    "request": "ERROR: System.IO.InvalidDataException: G6 exact request and order",
+    "seed": "ERROR: System.IO.InvalidDataException: G6 frozen seed",
+    "risk": "ERROR: System.IO.InvalidDataException: G6 frozen risk",
+    "command": "ERROR: System.IO.InvalidDataException: G6 frozen weather jobs have one program"
+  },
+  "browser_worker_cases": 4,
+  "browser_checks": [
+    "exact resolved scalar vehicle/full body",
+    "frozen original day and reliability outcome",
+    "14 original wind sample points in both axes",
+    "exact request/order/hull/transaction",
+    "checksum",
+    "mass and fuel ledger",
+    "independent conic",
+    "exact fault onset and unpowered continuation",
+    "original investigation readings",
+    "shadow",
+    "single apply",
+    "duplicate and foreign rejection",
+    "tampered condition, receipt request and checkpoint rejected",
+    "reload and cancellation"
+  ],
+  "prior_log_regression": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    }
+  },
+  "profiles": {
+    "ordinary": {
+      "seed": 602,
+      "weather": "go",
+      "day": {
+        "seed": 574521433,
+        "jet": 30.4,
+        "at": 9542.1,
+        "low": 3.7,
+        "to": 72.9,
+        "gust": 1.3,
+        "heading": 90,
+        "shear": 0
+      },
+      "fault": null,
+      "result_sha256": "3d627f9b5dce35891853152a475635c49b1b032ed8054e15361a677c22a2db7c",
+      "trace": {
+        "terminal": "orbit",
+        "status": "Orbital-energy cutoff",
+        "time": 479.1799999998542,
+        "peak": 200000.51741017587,
+        "stage": 1,
+        "fuel": 1840.3095720374831,
+        "mass": 4249.400481128392,
+        "consumed": 107159.69042786927,
+        "discarded": 19558.54545454546,
+        "peri": 199989.35317544919,
+        "apo": 201741.54162353463,
+        "peakQ": 70904.55165943452,
+        "peakG": 7.74395354564539,
+        "events": [
+          {
+            "kind": "Ignition",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Liftoff",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Burnout",
+            "time": 107.83185739834214,
+            "stage": 0,
+            "alt": 55067.17848880496,
+            "speed": 3105.224644664161,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Stage separation",
+            "time": 107.83185739834214,
+            "stage": 0,
+            "alt": 55067.17848880496,
+            "speed": 3105.224644664161,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Upper ignition",
+            "time": 109.83185739834175,
+            "stage": 1,
+            "alt": 57287.75848454889,
+            "speed": 3099.271562899357,
+            "mass": 16413.090909090908
+          },
+          {
+            "kind": "Fairing release",
+            "time": 169.32000000001284,
+            "stage": 1,
+            "alt": 113367.2100472087,
+            "speed": 3371.783938487142,
+            "mass": 14450.617217433097
+          },
+          {
+            "kind": "Cutoff",
+            "time": 479.1799999998542,
+            "stage": 1,
+            "alt": 200000.51741017587,
+            "speed": 7367.901808503563,
+            "mass": 4249.400481128392
+          }
+        ],
+        "windSamples": [
+          {
+            "h": 0,
+            "along": 3.4786074088950607,
+            "across": -2.325691692069315
+          },
+          {
+            "h": 137,
+            "along": 3.7414160667505385,
+            "across": -1.7133360732994494
+          },
+          {
+            "h": 420,
+            "along": 3.731258938992796,
+            "across": -1.7079602350595309
+          },
+          {
+            "h": 1000,
+            "along": 6.462952845815427,
+            "across": -3.2562668252799405
+          },
+          {
+            "h": 3155,
+            "along": 7.4323103695778325,
+            "across": -2.682284012169954
+          },
+          {
+            "h": 7000,
+            "along": 25.24711873366082,
+            "across": -9.303432223589697
+          },
+          {
+            "h": 9000,
+            "along": 27.097428893518646,
+            "across": -8.375187215666998
+          },
+          {
+            "h": 9542.1,
+            "along": 29.7768431994075,
+            "across": -9.49339176415252
+          },
+          {
+            "h": 10003,
+            "along": 31.703279578040156,
+            "across": -9.790922618257499
+          },
+          {
+            "h": 15000,
+            "along": 9.708628162465015,
+            "across": -1.9500553386953534
+          },
+          {
+            "h": 28000,
+            "along": 5.551617351576886,
+            "across": -1.5801285457887158
+          },
+          {
+            "h": 59999,
+            "along": 5.764645367017781,
+            "across": -2.024546977999581
+          },
+          {
+            "h": 60000,
+            "along": 5.7645433287399435,
+            "across": -2.026820517643955
+          },
+          {
+            "h": 60001,
+            "along": 0,
+            "across": 0
+          }
+        ]
+      },
+      "career": {
+        "scenario": "ordinary",
+        "before": {
+          "money": 895.4534697349754,
+          "day": 9,
+          "flights": 0,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "hangar"
+            }
+          ],
+          "completed": false,
+          "transaction": null
+        },
+        "pending": {
+          "money": 894.5015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "in-flight"
+            }
+          ],
+          "completed": false,
+          "transaction": "ltx1"
+        },
+        "settled": {
+          "money": 921.0015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 1,
+          "rep": 600,
+          "science": 12,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "expended"
+            }
+          ],
+          "completed": true,
+          "transaction": null
+        },
+        "receipt": "one",
+        "checks": "wrong-job, checksum, impossible fuel, changed condition, changed request, altered checkpoint, shadow, duplicate, reload, cancelled"
+      }
+    },
+    "strong-wind": {
+      "seed": 603,
+      "weather": "wind",
+      "day": {
+        "seed": 574521433,
+        "jet": 69.6,
+        "at": 9542.1,
+        "low": 3.7,
+        "to": 72.9,
+        "gust": 1.3,
+        "heading": 90,
+        "shear": 0
+      },
+      "fault": null,
+      "result_sha256": "ec557e110e04ec05706149fe2599cdc29b24937b78d490c895b069f0426f31ef",
+      "trace": {
+        "terminal": "orbit",
+        "status": "Orbital-energy cutoff",
+        "time": 478.8799999998544,
+        "peak": 200000.51794308517,
+        "stage": 1,
+        "fuel": 1850.1481773916996,
+        "mass": 4259.239086482608,
+        "consumed": 107149.85182251543,
+        "discarded": 19558.54545454546,
+        "peri": 199984.57587565575,
+        "apo": 201218.03014283907,
+        "peakQ": 67912.34158156022,
+        "peakG": 7.743874330186847,
+        "events": [
+          {
+            "kind": "Ignition",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Liftoff",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Burnout",
+            "time": 107.83070384123353,
+            "stage": 0,
+            "alt": 55012.71299244184,
+            "speed": 3111.90381653025,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Stage separation",
+            "time": 107.83070384123353,
+            "stage": 0,
+            "alt": 55012.71299244184,
+            "speed": 3111.90381653025,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Upper ignition",
+            "time": 109.83070384123313,
+            "stage": 1,
+            "alt": 57236.57219508942,
+            "speed": 3105.9542895779796,
+            "mass": 16413.090909090908
+          },
+          {
+            "kind": "Fairing release",
+            "time": 169.3200000000128,
+            "stage": 1,
+            "alt": 113396.46203893982,
+            "speed": 3378.6318533396025,
+            "mass": 14450.579217156092
+          },
+          {
+            "kind": "Cutoff",
+            "time": 478.8799999998544,
+            "stage": 1,
+            "alt": 200000.51794308517,
+            "speed": 7367.745308699409,
+            "mass": 4259.239086482608
+          }
+        ],
+        "windSamples": [
+          {
+            "h": 0,
+            "along": 4.667438373981642,
+            "across": -2.9689956676043563
+          },
+          {
+            "h": 137,
+            "along": 5.052032160152431,
+            "across": -2.4177423316192868
+          },
+          {
+            "h": 420,
+            "along": 5.327305172189704,
+            "across": -2.5537595830735786
+          },
+          {
+            "h": 1000,
+            "along": 8.808908209452845,
+            "across": -4.463614341053621
+          },
+          {
+            "h": 3155,
+            "along": 15.311478215975598,
+            "across": -6.302362288277762
+          },
+          {
+            "h": 7000,
+            "along": 54.23127337909507,
+            "across": -19.918984723038278
+          },
+          {
+            "h": 9000,
+            "along": 64.02922964559562,
+            "across": -20.192203677023365
+          },
+          {
+            "h": 9542.1,
+            "along": 67.24392937950203,
+            "across": -21.019772513258825
+          },
+          {
+            "h": 10003,
+            "along": 68.87096044346873,
+            "across": -21.225194265562905
+          },
+          {
+            "h": 15000,
+            "along": 24.53616255818535,
+            "across": -6.5116005358327325
+          },
+          {
+            "h": 28000,
+            "along": 13.045037637090077,
+            "across": -3.885405633756917
+          },
+          {
+            "h": 59999,
+            "along": 13.258062603036688,
+            "across": -4.329823127820843
+          },
+          {
+            "h": 60000,
+            "along": 13.257960564758852,
+            "across": -4.332096667465217
+          },
+          {
+            "h": 60001,
+            "along": 0,
+            "across": 0
+          }
+        ]
+      },
+      "career": {
+        "scenario": "strong-wind",
+        "before": {
+          "money": 895.4534697349754,
+          "day": 9,
+          "flights": 0,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "hangar"
+            }
+          ],
+          "completed": false,
+          "transaction": null
+        },
+        "pending": {
+          "money": 894.5015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "in-flight"
+            }
+          ],
+          "completed": false,
+          "transaction": "ltx1"
+        },
+        "settled": {
+          "money": 921.0015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 1,
+          "rep": 600,
+          "science": 12,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "expended"
+            }
+          ],
+          "completed": true,
+          "transaction": null
+        },
+        "receipt": "one",
+        "checks": "wrong-job, checksum, impossible fuel, changed condition, changed request, altered checkpoint, shadow, duplicate, reload, cancelled"
+      }
+    },
+    "pump-failure": {
+      "seed": 610,
+      "weather": "go",
+      "day": {
+        "seed": 574521433,
+        "jet": 30.4,
+        "at": 9542.1,
+        "low": 3.7,
+        "to": 72.9,
+        "gust": 1.3,
+        "heading": 90,
+        "shear": 0
+      },
+      "fault": {
+        "part": "pump",
+        "reads": [
+          [
+            "Chamber pressure",
+            "sagged over two seconds"
+          ],
+          [
+            "Vibration",
+            "a rising whine"
+          ],
+          [
+            "Pump speed",
+            "ran away"
+          ]
+        ],
+        "t": 307.5
+      },
+      "result_sha256": "f331a49e67ec1853ea5794f8d4a08661288355bd9192fa67a362f1259ab0f678",
+      "trace": {
+        "terminal": "loss",
+        "status": "Flight stopped \u00b7 hull load envelope exceeded",
+        "time": 570.2199999997611,
+        "peak": 189662.92556837015,
+        "stage": 1,
+        "fuel": 7492.361754600212,
+        "mass": 9901.452663691121,
+        "consumed": 101507.63824535332,
+        "discarded": 19558.54545454546,
+        "peri": -4775568.5109154,
+        "apo": 187271.95886257198,
+        "peakQ": 70904.55165943452,
+        "peakG": 7.74395354564539,
+        "events": [
+          {
+            "kind": "Ignition",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Liftoff",
+            "time": 0,
+            "stage": 0,
+            "alt": 9.923723220825195,
+            "speed": 0,
+            "mass": 130967.63636363637
+          },
+          {
+            "kind": "Burnout",
+            "time": 107.83185739834214,
+            "stage": 0,
+            "alt": 55067.17848880496,
+            "speed": 3105.224644664161,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Stage separation",
+            "time": 107.83185739834214,
+            "stage": 0,
+            "alt": 55067.17848880496,
+            "speed": 3105.224644664161,
+            "mass": 35967.63636363637
+          },
+          {
+            "kind": "Upper ignition",
+            "time": 109.83185739834175,
+            "stage": 1,
+            "alt": 57287.75848454889,
+            "speed": 3099.271562899357,
+            "mass": 16413.090909090908
+          },
+          {
+            "kind": "Fairing release",
+            "time": 169.32000000001284,
+            "stage": 1,
+            "alt": 113367.2100472087,
+            "speed": 3371.783938487142,
+            "mass": 14450.617217433097
+          },
+          {
+            "kind": "Frozen propulsion failure",
+            "time": 307.5,
+            "stage": 1,
+            "alt": 183319.8499080548,
+            "speed": 4487.672274830742,
+            "mass": 9901.452663691121
+          },
+          {
+            "kind": "Load limit",
+            "time": 570.2199999997611,
+            "stage": 1,
+            "alt": 59301.85165972728,
+            "speed": 4719.57802642138,
+            "mass": 9901.452663691121
+          }
+        ],
+        "windSamples": [
+          {
+            "h": 0,
+            "along": 3.4786074088950607,
+            "across": -2.325691692069315
+          },
+          {
+            "h": 137,
+            "along": 3.7414160667505385,
+            "across": -1.7133360732994494
+          },
+          {
+            "h": 420,
+            "along": 3.731258938992796,
+            "across": -1.7079602350595309
+          },
+          {
+            "h": 1000,
+            "along": 6.462952845815427,
+            "across": -3.2562668252799405
+          },
+          {
+            "h": 3155,
+            "along": 7.4323103695778325,
+            "across": -2.682284012169954
+          },
+          {
+            "h": 7000,
+            "along": 25.24711873366082,
+            "across": -9.303432223589697
+          },
+          {
+            "h": 9000,
+            "along": 27.097428893518646,
+            "across": -8.375187215666998
+          },
+          {
+            "h": 9542.1,
+            "along": 29.7768431994075,
+            "across": -9.49339176415252
+          },
+          {
+            "h": 10003,
+            "along": 31.703279578040156,
+            "across": -9.790922618257499
+          },
+          {
+            "h": 15000,
+            "along": 9.708628162465015,
+            "across": -1.9500553386953534
+          },
+          {
+            "h": 28000,
+            "along": 5.551617351576886,
+            "across": -1.5801285457887158
+          },
+          {
+            "h": 59999,
+            "along": 5.764645367017781,
+            "across": -2.024546977999581
+          },
+          {
+            "h": 60000,
+            "along": 5.7645433287399435,
+            "across": -2.026820517643955
+          },
+          {
+            "h": 60001,
+            "along": 0,
+            "across": 0
+          }
+        ]
+      },
+      "career": {
+        "scenario": "pump-failure",
+        "before": {
+          "money": 895.4534697349754,
+          "day": 9,
+          "flights": 0,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "hangar"
+            }
+          ],
+          "completed": false,
+          "transaction": null
+        },
+        "pending": {
+          "money": 894.5015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 0,
+          "rep": 500,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "in-flight"
+            }
+          ],
+          "completed": false,
+          "transaction": "ltx1"
+        },
+        "settled": {
+          "money": 894.5015366357316,
+          "day": 39,
+          "flights": 1,
+          "successes": 0,
+          "rep": 492,
+          "science": 0,
+          "hulls": [
+            {
+              "id": "hull_1",
+              "status": "lost"
+            }
+          ],
+          "completed": false,
+          "transaction": null
+        },
+        "receipt": "one",
+        "checks": "wrong-job, checksum, impossible fuel, changed condition, changed request, altered checkpoint, shadow, duplicate, reload, cancelled"
+      }
+    }
+  }
+}

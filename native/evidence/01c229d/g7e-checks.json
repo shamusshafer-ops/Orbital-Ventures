@@ -1,0 +1,314 @@
+{
+  "gate": "G7e",
+  "date": "2027-01-02",
+  "parent": "d1af9b01aa282caea3533c5babe2d4b4e9e3d415",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "prior_archive_sha256": "caf24af827d86ad4bb3d0314704bb7e28efd6fd397710a734900d6f994e05468",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 9,
+  "ui_check": "PASS",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "ccd9db8fb8969cf900d99b2dd05927257719e04ec690a4f3216e34ae91ca0c2c",
+  "dll_sha256": "302c0dda01feb3bac96e826d079df46a5cb99aee3e60fbaef9221b1ca5c32ecb",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "numerical_checks": [
+    {
+      "check": "G7E_EXECUTE",
+      "record": {
+        "name": "delayed prograde after previous coast",
+        "hull": "first_sat",
+        "when": "AfterDelay",
+        "direction": "Prograde",
+        "Epoch": 582.9949999997061,
+        "Delay": 60,
+        "EventTime": 642.9949999997061,
+        "StartTime": 642.9949999997061,
+        "ignition": 657.394999999693,
+        "cutoff": 659.3949999996912,
+        "AlignSeconds": 14.399999999999737,
+        "BurnSeconds": 2,
+        "MainKg": 65.84403754150094,
+        "RcsKg": 2.350400642856812,
+        "Dv": 55.54603491835891,
+        "remainingFuel": 1662.7785162909686,
+        "peri": 250433.93339112028,
+        "apo": 443037.42973768525,
+        "inclination": 28.49488767656407,
+        "PositionError": 0,
+        "VelocityError": 0,
+        "FuelError": 0,
+        "TimeError": 0,
+        "exactState": true
+      }
+    },
+    {
+      "check": "G7E_EXECUTE",
+      "record": {
+        "name": "tangential before apoapsis",
+        "hull": "first_sat",
+        "when": "Apoapsis",
+        "direction": "Tangent",
+        "Epoch": 659.3949999996912,
+        "Delay": 2706.029292578884,
+        "EventTime": 3375.424292578575,
+        "StartTime": 3365.424292578575,
+        "ignition": 3383.2142925789635,
+        "cutoff": 3384.2142925789854,
+        "AlignSeconds": 17.78999999999998,
+        "BurnSeconds": 1,
+        "MainKg": 32.922018770750356,
+        "RcsKg": 4.856706707463218,
+        "Dv": 28.144469125199205,
+        "remainingFuel": 1624.999790812755,
+        "peri": 348093.443053117,
+        "apo": 443041.6578332279,
+        "inclination": 28.49428348894401,
+        "PositionError": 0,
+        "VelocityError": 0,
+        "FuelError": 0,
+        "TimeError": 0,
+        "exactState": true
+      }
+    },
+    {
+      "check": "G7E_EXECUTE",
+      "record": {
+        "name": "normal before ascending node",
+        "hull": "first_sat",
+        "when": "AscendingNode",
+        "direction": "Normal",
+        "Epoch": 3384.2142925789854,
+        "Delay": 953.5595228676526,
+        "EventTime": 4352.773815446638,
+        "StartTime": 4337.773815446638,
+        "ignition": 4352.263815446954,
+        "cutoff": 4352.763815446965,
+        "AlignSeconds": 14.489999999999736,
+        "BurnSeconds": 0.5,
+        "MainKg": 16.46100938537529,
+        "RcsKg": 4.403484579875112,
+        "Dv": 14.173988098452222,
+        "remainingFuel": 1604.1352968475046,
+        "peri": 347904.5778436875,
+        "apo": 443065.3156488938,
+        "inclination": 28.600423588087963,
+        "PositionError": 0,
+        "VelocityError": 0,
+        "FuelError": 0,
+        "TimeError": 0,
+        "exactState": true
+      }
+    },
+    {
+      "check": "G7E_EXECUTE",
+      "record": {
+        "name": "asymmetric frozen-weather hull",
+        "hull": "asymmetric",
+        "when": "Periapsis",
+        "direction": "Prograde",
+        "Epoch": 498.58999999969154,
+        "Delay": 4043.7878085982543,
+        "EventTime": 4542.377808597946,
+        "StartTime": 4542.377808597946,
+        "ignition": 4553.167808598182,
+        "cutoff": 4554.167808598204,
+        "AlignSeconds": 10.789999999999814,
+        "BurnSeconds": 1,
+        "MainKg": 32.92201877074064,
+        "RcsKg": 1.5341260139547972,
+        "Dv": 25.69618659496774,
+        "remainingFuel": 2010.1652888555318,
+        "peri": 247508.95047296677,
+        "apo": 341089.41980262287,
+        "inclination": 28.49599500984824,
+        "PositionError": 0,
+        "VelocityError": 0,
+        "FuelError": 0,
+        "TimeError": 0,
+        "exactState": true
+      }
+    },
+    {
+      "check": "G7E_EXECUTE",
+      "record": {
+        "name": "engine-out frozen-weather ascent",
+        "hull": "first_sat",
+        "when": "DescendingNode",
+        "direction": "AntiNormal",
+        "Epoch": 511.8699999996791,
+        "Delay": 1077.4880949396168,
+        "EventTime": 1599.3580949392958,
+        "StartTime": 1589.3580949392958,
+        "ignition": 1602.8980949392835,
+        "cutoff": 1603.398094939283,
+        "AlignSeconds": 13.539999999999756,
+        "BurnSeconds": 0.5,
+        "MainKg": 16.46100938537529,
+        "RcsKg": 2.906683766109836,
+        "Dv": 15.23592027642051,
+        "remainingFuel": 1323.843602050351,
+        "peri": 247288.45767431054,
+        "apo": 253431.47857970838,
+        "inclination": 28.60622225846677,
+        "PositionError": 0,
+        "VelocityError": 0,
+        "FuelError": 0,
+        "TimeError": 0,
+        "exactState": true
+      }
+    },
+    {
+      "check": "G7E_BLOCKED",
+      "record": {
+        "Reason": "Safety cutoff \u00b7 next step would leave safe bound orbit",
+        "BurnSeconds": 0.5300000000000002,
+        "forecastPeri": 200515.50157394167,
+        "liveStateUnchanged": true
+      }
+    },
+    {
+      "check": "G7E_INTERLOCKS",
+      "record": {
+        "cancel": true,
+        "stale": true,
+        "repeated": true,
+        "abort": true,
+        "RcsUsed": 0.15555114217659138
+      }
+    },
+    {
+      "check": "G7E_EMPTY",
+      "record": {
+        "Reason": "Propellant exhausted",
+        "remaining": 0,
+        "MainKg": 0.25,
+        "RcsKg": 9.159322694559891e-29,
+        "exactLiveFuel": 0.25
+      }
+    }
+  ],
+  "prior_regressions": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    },
+    "g7c-ui": {
+      "matching_records": 1,
+      "sha256": "8dd2b0d93753b6962c95097ec7c06e52d63f623f4158ab39688f167440c11778"
+    },
+    "g7c": {
+      "matching_records": 13,
+      "sha256": "a8827dcfd4582e6ab70c309ec862b98dd4102eac614630269c7d0c9687c3587c"
+    },
+    "g7d": {
+      "matching_records": 17,
+      "sha256": "93ffaa16102b8ce0752c883d5e2f0f9bb29f920408418a8813aadbeddcb0ed2c"
+    },
+    "g7d-ui": {
+      "matching_records": 1,
+      "sha256": "411f69e6e710d53cb5cc41d2c8916b688b4a773e33fdccd1caff598c8cde8b11"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ]
+}

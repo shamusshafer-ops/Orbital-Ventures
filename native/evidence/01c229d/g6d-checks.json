@@ -1,0 +1,656 @@
+{
+  "gate": "G6d",
+  "date": "2027-01-01",
+  "parent": "d4d91f649055d84cf99f914d15be5c421819bda0",
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "pck_sha256": "8feffb6e9440588f5521073cbe8145923217902f3423c31de6e248d8779d7387",
+  "dll_sha256": "213a5fbde28934a694b042a2fcfe240a4c628ce249adc8a909fd09665a92bb50",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "shared_profiles_sha256": "f4a02a5e6c3a8af99078736b809ef1af8bb64f2f57f36d54bec303e60b48e7e8",
+  "linux_windows_pck_dll_equal": true,
+  "unique_profiles": 9,
+  "campaign_permutations": 6,
+  "editor_launches": 18,
+  "windows_pack_actual_scene_launches": 18,
+  "editor_windows_pack_scene_byte_identical": true,
+  "new_worker_campaign_scene_launches": 3,
+  "browser_worker_permutations": 6,
+  "browser_wind_analytic_sample_abs_tolerance_mps": 1e-09,
+  "legacy_results_byte_identical": {
+    "G6a/nominal": "5983de020276e8b6b3f05e1c0b88a97df2778f7521c062e855cb01efe338e0e6",
+    "G6a/upper-cutoff": "0f58213afc6e35e3ace34eefff72377df526015d52248bbd7494f27293dbba4d",
+    "G6b/01-stock-cutoff": "8dcf5f25da4018081ade2da16ef63d6362f2c1684bc67ed52a188a3e0ab5f5a3",
+    "G6b/02-asymmetric-nominal": "33c01e23423a13776778cc582aadeb868bcb47248608210bcfc42e70acdeb182",
+    "G6c/ordinary": "3d627f9b5dce35891853152a475635c49b1b032ed8054e15361a677c22a2db7c",
+    "G6c/strong-wind": "ec557e110e04ec05706149fe2599cdc29b24937b78d490c895b069f0426f31ef",
+    "G6c/pump-failure": "f331a49e67ec1853ea5794f8d4a08661288355bd9192fa67a362f1259ab0f678"
+  },
+  "prior_log_regression": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    }
+  },
+  "native_rejections": {
+    "wrong-fault": "ERROR: System.IO.InvalidDataException: G6 G6d frozen fault",
+    "wrong-hull": "ERROR: System.IO.InvalidDataException: G6 G6d exact hull/order/slot",
+    "wrong-package": "ERROR: System.IO.InvalidDataException: G6 G6d package",
+    "wrong-profile": "ERROR: System.IO.InvalidDataException: G6 G6d exact hull/order/slot",
+    "wrong-program": "ERROR: System.IO.InvalidDataException: G6 G6d frozen program required",
+    "wrong-request": "ERROR: System.IO.InvalidDataException: G6 G6d campaign and sequence",
+    "wrong-risk": "ERROR: System.IO.InvalidDataException: G6 G6d frozen risk",
+    "wrong-seed": "ERROR: System.IO.InvalidDataException: G6 G6d frozen launchSeed",
+    "wrong-sequence": "ERROR: System.IO.InvalidDataException: G6 G6d exact hull/order/slot",
+    "wrong-sky": "ERROR: System.IO.InvalidDataException: G6 G6d frozen sky",
+    "wrong-weather": "ERROR: System.IO.InvalidDataException: G6 G6d frozen day"
+  },
+  "campaigns": {
+    "123": {
+      "order": "123",
+      "current": {
+        "money": 915.7633362411618,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 599,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot1",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot2",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot3",
+          "terminal": "loss",
+          "fault": {
+            "part": "injector",
+            "reads": [
+              [
+                "Chamber pressure",
+                "swung up and down"
+              ],
+              [
+                "Vibration",
+                "a hard shake"
+              ],
+              [
+                "Pump speed",
+                "steady"
+              ]
+            ],
+            "t": 293.5
+          }
+        }
+      ]
+    },
+    "132": {
+      "order": "132",
+      "current": {
+        "money": 915.6480155980256,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 599,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot1",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot2",
+          "terminal": "loss",
+          "fault": {
+            "part": "valve",
+            "reads": [
+              [
+                "Chamber pressure",
+                "dropped at once"
+              ],
+              [
+                "Vibration",
+                "normal"
+              ],
+              [
+                "Pump speed",
+                "rose a little"
+              ]
+            ],
+            "t": 218.4
+          }
+        },
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot3",
+          "terminal": "orbit",
+          "fault": null
+        }
+      ]
+    },
+    "213": {
+      "order": "213",
+      "current": {
+        "money": 915.7933362411617,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 599,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot1",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot2",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot3",
+          "terminal": "loss",
+          "fault": {
+            "part": "injector",
+            "reads": [
+              [
+                "Chamber pressure",
+                "swung up and down"
+              ],
+              [
+                "Vibration",
+                "a hard shake"
+              ],
+              [
+                "Pump speed",
+                "steady"
+              ]
+            ],
+            "t": 293.5
+          }
+        }
+      ]
+    },
+    "231": {
+      "order": "231",
+      "current": {
+        "money": 915.6780155980255,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 599,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot1",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot2",
+          "terminal": "loss",
+          "fault": {
+            "part": "valve",
+            "reads": [
+              [
+                "Chamber pressure",
+                "dropped at once"
+              ],
+              [
+                "Vibration",
+                "normal"
+              ],
+              [
+                "Pump speed",
+                "rose a little"
+              ]
+            ],
+            "t": 218.4
+          }
+        },
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot3",
+          "terminal": "orbit",
+          "fault": null
+        }
+      ]
+    },
+    "312": {
+      "order": "312",
+      "current": {
+        "money": 915.7780155980257,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 594,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot1",
+          "terminal": "loss",
+          "fault": {
+            "part": "pump",
+            "reads": [
+              [
+                "Chamber pressure",
+                "sagged over two seconds"
+              ],
+              [
+                "Vibration",
+                "a rising whine"
+              ],
+              [
+                "Pump speed",
+                "ran away"
+              ]
+            ],
+            "t": 307.5
+          }
+        },
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot2",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot3",
+          "terminal": "orbit",
+          "fault": null
+        }
+      ]
+    },
+    "321": {
+      "order": "321",
+      "current": {
+        "money": 915.8080155980256,
+        "day": 78,
+        "flights": 3,
+        "successes": 2,
+        "rep": 594,
+        "science": 16,
+        "hulls": [
+          {
+            "id": "hull_1",
+            "serial": "OVH-0001",
+            "status": "expended",
+            "design": "first_sat"
+          },
+          {
+            "id": "hull_2",
+            "serial": "OVH-0002",
+            "status": "expended",
+            "design": "asymmetric"
+          },
+          {
+            "id": "hull_3",
+            "serial": "OVH-0003",
+            "status": "lost",
+            "design": "first_sat"
+          }
+        ],
+        "investigations": 1,
+        "completed": true,
+        "transaction": null
+      },
+      "history": [
+        {
+          "hull": "hull_3",
+          "profile": "hull_3-slot1",
+          "terminal": "loss",
+          "fault": {
+            "part": "pump",
+            "reads": [
+              [
+                "Chamber pressure",
+                "sagged over two seconds"
+              ],
+              [
+                "Vibration",
+                "a rising whine"
+              ],
+              [
+                "Pump speed",
+                "ran away"
+              ]
+            ],
+            "t": 307.5
+          }
+        },
+        {
+          "hull": "hull_2",
+          "profile": "hull_2-slot2",
+          "terminal": "orbit",
+          "fault": null
+        },
+        {
+          "hull": "hull_1",
+          "profile": "hull_1-slot3",
+          "terminal": "orbit",
+          "fault": null
+        }
+      ]
+    }
+  },
+  "results": {
+    "123-1": {
+      "profile": "hull_1-slot1",
+      "result_sha256": "79b4385629c6611a9a522434454f37c3af60c765d299f6125d6e541e145fcf6f",
+      "scene_result_sha256": "79b4385629c6611a9a522434454f37c3af60c765d299f6125d6e541e145fcf6f",
+      "terminal": "orbit"
+    },
+    "123-2": {
+      "profile": "hull_2-slot2",
+      "result_sha256": "43596fd6456e063cae28f89d3acfcd298f103bf755c123e4e03f238d450d3099",
+      "scene_result_sha256": "43596fd6456e063cae28f89d3acfcd298f103bf755c123e4e03f238d450d3099",
+      "terminal": "orbit"
+    },
+    "123-3": {
+      "profile": "hull_3-slot3",
+      "result_sha256": "97a504ef852b9f1931b3b6e42beaafa1fa703db7a6203c349e7b647813d3dd93",
+      "scene_result_sha256": "97a504ef852b9f1931b3b6e42beaafa1fa703db7a6203c349e7b647813d3dd93",
+      "terminal": "loss"
+    },
+    "132-1": {
+      "profile": "hull_1-slot1",
+      "result_sha256": "baf390578e0a528a9e86569d5d903d76897324857f3f2c297a5f19dab12cacfd",
+      "scene_result_sha256": "baf390578e0a528a9e86569d5d903d76897324857f3f2c297a5f19dab12cacfd",
+      "terminal": "orbit"
+    },
+    "132-2": {
+      "profile": "hull_3-slot2",
+      "result_sha256": "fb59bb617d2c9685915b2f42a2753e6436f502e35163d8eece87343e62057f5e",
+      "scene_result_sha256": "fb59bb617d2c9685915b2f42a2753e6436f502e35163d8eece87343e62057f5e",
+      "terminal": "loss"
+    },
+    "132-3": {
+      "profile": "hull_2-slot3",
+      "result_sha256": "6d40f43b0d5f3c15f39e84d1893dbffdf69c0cfe8c7307b4dcb600f994e45a53",
+      "scene_result_sha256": "6d40f43b0d5f3c15f39e84d1893dbffdf69c0cfe8c7307b4dcb600f994e45a53",
+      "terminal": "orbit"
+    },
+    "213-1": {
+      "profile": "hull_2-slot1",
+      "result_sha256": "959f72bb75bafa40d5c6a6ba69a346333e07841bb98bfd753d1076ae33d73822",
+      "scene_result_sha256": "959f72bb75bafa40d5c6a6ba69a346333e07841bb98bfd753d1076ae33d73822",
+      "terminal": "orbit"
+    },
+    "213-2": {
+      "profile": "hull_1-slot2",
+      "result_sha256": "0ea67ff1478aa917e14b449483d038ee00fd67cd49cea85afb22c854c9756ff3",
+      "scene_result_sha256": "0ea67ff1478aa917e14b449483d038ee00fd67cd49cea85afb22c854c9756ff3",
+      "terminal": "orbit"
+    },
+    "213-3": {
+      "profile": "hull_3-slot3",
+      "result_sha256": "3b2286bb88318c2bd989769c9b0600d3c95c44df4b864e125ec5944399274733",
+      "scene_result_sha256": "3b2286bb88318c2bd989769c9b0600d3c95c44df4b864e125ec5944399274733",
+      "terminal": "loss"
+    },
+    "231-1": {
+      "profile": "hull_2-slot1",
+      "result_sha256": "1f7822d35eca3824bc2cb016a5a2f23f381ce67e3c4904d3ffb353eb0f4e32a9",
+      "scene_result_sha256": "1f7822d35eca3824bc2cb016a5a2f23f381ce67e3c4904d3ffb353eb0f4e32a9",
+      "terminal": "orbit"
+    },
+    "231-2": {
+      "profile": "hull_3-slot2",
+      "result_sha256": "051d8331567a0726f5d68528c1c5772b5869b622a48bd5d8d12cfa33acda236b",
+      "scene_result_sha256": "051d8331567a0726f5d68528c1c5772b5869b622a48bd5d8d12cfa33acda236b",
+      "terminal": "loss"
+    },
+    "231-3": {
+      "profile": "hull_1-slot3",
+      "result_sha256": "1d414e33c7a421e90ef0bd7e021a4a7ce71094efcfe08a2ddcb18b0b9aa8cb0d",
+      "scene_result_sha256": "1d414e33c7a421e90ef0bd7e021a4a7ce71094efcfe08a2ddcb18b0b9aa8cb0d",
+      "terminal": "orbit"
+    },
+    "312-1": {
+      "profile": "hull_3-slot1",
+      "result_sha256": "d9fe91a83724426ccd0d3949c076b3fc3616d1f0ed2cde2b22af8428c6bf62a2",
+      "scene_result_sha256": "d9fe91a83724426ccd0d3949c076b3fc3616d1f0ed2cde2b22af8428c6bf62a2",
+      "terminal": "loss"
+    },
+    "312-2": {
+      "profile": "hull_1-slot2",
+      "result_sha256": "f088dbab9ce4eb56495962b396991d0e71955ac768e557d4396d18373bb669ae",
+      "scene_result_sha256": "f088dbab9ce4eb56495962b396991d0e71955ac768e557d4396d18373bb669ae",
+      "terminal": "orbit"
+    },
+    "312-3": {
+      "profile": "hull_2-slot3",
+      "result_sha256": "48428279480f15af9e7d05c8ce6a869a75f3e4dc7a5f4260704ce5662bf4bfa2",
+      "scene_result_sha256": "48428279480f15af9e7d05c8ce6a869a75f3e4dc7a5f4260704ce5662bf4bfa2",
+      "terminal": "orbit"
+    },
+    "321-1": {
+      "profile": "hull_3-slot1",
+      "result_sha256": "801b76cb33a80df5318fd0ade9594116d0ae5ce97fe489f07e6422b7e59b93d7",
+      "scene_result_sha256": "801b76cb33a80df5318fd0ade9594116d0ae5ce97fe489f07e6422b7e59b93d7",
+      "terminal": "loss"
+    },
+    "321-2": {
+      "profile": "hull_2-slot2",
+      "result_sha256": "67f22059320a41dfeca425a7b73f432bede0d6c4644da5245fc149802c511c4c",
+      "scene_result_sha256": "67f22059320a41dfeca425a7b73f432bede0d6c4644da5245fc149802c511c4c",
+      "terminal": "orbit"
+    },
+    "321-3": {
+      "profile": "hull_1-slot3",
+      "result_sha256": "6bc087279395169d549843d812b3ab98795da199c1203a38ecbf018b32e4d3b5",
+      "scene_result_sha256": "6bc087279395169d549843d812b3ab98795da199c1203a38ecbf018b32e4d3b5",
+      "terminal": "orbit"
+    }
+  },
+  "profile_trace_reference": "native/bridge-v4/reference.json",
+  "browser_checks": [
+    "exact actual build/hull/order",
+    "full original body and scalar vehicle",
+    "original frozen range weather, reliability and forecast diagnostic",
+    "14 original analytic wind vector samples",
+    "exact original timed fault and physical coast",
+    "sequence prefix",
+    "campaign/job/request/transaction",
+    "exact previous snapshot chain",
+    "independent conic and mass/fuel ledger",
+    "same original investigation readings",
+    "shadow preview",
+    "settle once",
+    "historical duplicate during another pending flight",
+    "wrong result/condition/sequence/request/ledger/checkpoint rejected",
+    "cancel and reload",
+    "all 6 launch sequences",
+    "completely new worker UUID campaign and measured native results"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "protocol": "ov-integration-manifest-v1",
+  "sourceCommit": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+  "sourceSaveVersion": 154,
+  "catalogSha256": "fdecf94409f8611dd8c3583ea6c9fbb0d11c4b4ff522aa8749c6edf3b4d0ed90",
+  "thermalSha256": "ac7a64a48908eb9f9af7bcbb8825e2858db906c9df88d2b25188953287c65e8c",
+  "counts": {
+    "resolvedReferences": 2,
+    "research": 119,
+    "tankMaterials": 4,
+    "tankWalls": 8,
+    "tankDomes": 2,
+    "propellants": 14,
+    "engines": 36,
+    "benchParts": 42,
+    "outsideParts": 31,
+    "thermalMaterials": 5,
+    "thermalPieces": 17,
+    "shields": 4,
+    "canopies": 2,
+    "rcsLayouts": 5,
+    "nozzles": 80,
+    "thermalCases": 3,
+    "thermalSteps": 4115
+  }
+}

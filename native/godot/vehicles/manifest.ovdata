@@ -1,0 +1,2385 @@
+{
+  "schema": 1,
+  "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "htmlSha256": "cdd6c31ac676a3a5bab80890d19c295dc1db65e920082c5e618069032f5f187c",
+  "cases": [
+    {
+      "schema": 1,
+      "id": "first_sat",
+      "name": "First satellite · two stages",
+      "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+      "mission": "first_sat",
+      "visualScale": 3,
+      "units": "SI; metres, kg, N, seconds, radians",
+      "model": "original browser hangar in SI; texture canvas rendered in Node",
+      "height": 29.268290179963603,
+      "radius": 1.6994810988201248,
+      "split": 16.388656776803288,
+      "baseBounds": {
+        "min": [
+          -1.7232738733291626,
+          0,
+          -1.7232738733291626
+        ],
+        "max": [
+          1.7232738733291626,
+          29.2682901799636,
+          1.7232738733291626
+        ]
+      },
+      "build": {
+        "parts": [
+          {
+            "uid": "k0",
+            "defId": "probe_core",
+            "sym": 1
+          },
+          {
+            "uid": "k1",
+            "defId": "tank_std",
+            "sym": 1,
+            "_propOverride": 14,
+            "_diaOverride": 0
+          },
+          {
+            "uid": "k2",
+            "defId": "engine_a4",
+            "sym": 1,
+            "_engOverride": "hyper_storable",
+            "_countOverride": 1
+          },
+          {
+            "uid": "k3",
+            "defId": "decoupler",
+            "sym": 1
+          },
+          {
+            "uid": "k4",
+            "defId": "tank_std",
+            "sym": 1,
+            "_propOverride": 95,
+            "_diaOverride": 0
+          },
+          {
+            "uid": "k5",
+            "defId": "engine_a4",
+            "sym": 1,
+            "_engOverride": "kerolox_mk1",
+            "_countOverride": 6
+          }
+        ],
+        "links": [
+          {
+            "parent": "k0",
+            "parentNode": "bot",
+            "child": "k1",
+            "childNode": "top"
+          },
+          {
+            "parent": "k1",
+            "parentNode": "bot",
+            "child": "k2",
+            "childNode": "top"
+          },
+          {
+            "parent": "k2",
+            "parentNode": "bot",
+            "child": "k3",
+            "childNode": "top"
+          },
+          {
+            "parent": "k3",
+            "parentNode": "bot",
+            "child": "k4",
+            "childNode": "top"
+          },
+          {
+            "parent": "k4",
+            "parentNode": "bot",
+            "child": "k5",
+            "childNode": "top"
+          }
+        ],
+        "root": "k0"
+      },
+      "design": {
+        "stages": [
+          {
+            "prop": 95,
+            "count": 6,
+            "dia": 0,
+            "eng": "kerolox_mk1"
+          },
+          {
+            "prop": 14,
+            "count": 1,
+            "dia": 0,
+            "eng": "hyper_storable"
+          }
+        ],
+        "outside": null,
+        "livery": {
+          "body": "#d4dee4",
+          "accent": "#e0564f",
+          "nose": "auto",
+          "name": ""
+        }
+      },
+      "layout": [
+        {
+          "uid": "k0",
+          "defId": "probe_core",
+          "kind": "core",
+          "stage": 1,
+          "y": 23.55169519419053,
+          "h": 5.716594985773074,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k1",
+          "defId": "tank_std",
+          "kind": "tank",
+          "stage": 1,
+          "y": 17.472066068096026,
+          "h": 6.079629126094503,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 14,
+          "count": 1
+        },
+        {
+          "uid": "k2",
+          "defId": "engine_a4",
+          "kind": "engine",
+          "stage": 1,
+          "y": 16.388656776803288,
+          "h": 1.0834092912927407,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "hyper_storable",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k3",
+          "defId": "decoupler",
+          "kind": "ring",
+          "stage": 0,
+          "y": 15.244050847296663,
+          "h": 1.144605929506625,
+          "r0": 1.6994810988201248,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k4",
+          "defId": "tank_std",
+          "kind": "tank",
+          "stage": 0,
+          "y": 2.0037068441040082,
+          "h": 13.240344003192655,
+          "r0": 1.6994810988201248,
+          "r1": 1.6994810988201248,
+          "engine": "",
+          "prop": 95,
+          "count": 1
+        },
+        {
+          "uid": "k5",
+          "defId": "engine_a4",
+          "kind": "engine",
+          "stage": 0,
+          "y": 0,
+          "h": 2.0037068441040082,
+          "r0": 1.6994810988201248,
+          "r1": 1.6994810988201248,
+          "engine": "kerolox_mk1",
+          "prop": 0,
+          "count": 6
+        }
+      ],
+      "extern": [],
+      "physics": {
+        "payload": 0.054000000000000006,
+        "liftoff": 130.9676363636364,
+        "stages": [
+          {
+            "engine": "kerolox_mk1",
+            "prop": 95,
+            "dry": 19.554545454545455,
+            "wet": 114.55454545454546,
+            "count": 6,
+            "diameterM": 3.3989621976402495,
+            "thrustSL": 2462.4,
+            "thrustVac": 2736.0000000000005,
+            "ispSL": 280.5,
+            "ispVac": 319,
+            "solid": false
+          },
+          {
+            "engine": "hyper_storable",
+            "prop": 14,
+            "dry": 2.359090909090909,
+            "wet": 16.35909090909091,
+            "count": 1,
+            "diameterM": 1.9883808646167214,
+            "thrustSL": 102.60000000000001,
+            "thrustVac": 114.00000000000001,
+            "ispSL": 297,
+            "ispVac": 353.1,
+            "solid": false
+          }
+        ],
+        "boosters": null,
+        "fairing": "standard",
+        "nose": "standard",
+        "side": [],
+        "fairingMass": 0.004000000000000001,
+        "lid": "cover",
+        "spin": 408.66775324529186,
+        "body": {
+          "top": 29.26829,
+          "noseD": 1.98838,
+          "noseLen": 5.71659,
+          "load": {
+            "y": 26.40999,
+            "len": 5.71659
+          },
+          "hulls": [
+            {
+              "y0": 2.00371,
+              "H": 13.24034,
+              "D": 3.39896,
+              "foot": 1.20222,
+              "eng": 3960,
+              "swing": 0.12217,
+              "roll": true
+            },
+            {
+              "y0": 17.47207,
+              "H": 6.07963,
+              "D": 1.98838,
+              "foot": 17.0387,
+              "eng": 270,
+              "swing": 0.10472,
+              "roll": false
+            }
+          ],
+          "parts": [],
+          "hold": 574.84953,
+          "boosters": null
+        }
+      },
+      "fm": {
+        "payload": 50,
+        "fairing": {
+          "mass": 4.000000000000001
+        },
+        "lid": "cover",
+        "dragK": 1,
+        "stages": [
+          {
+            "prop": 95000,
+            "dry": 19554.545454545456,
+            "thrustSL": 2462400,
+            "thrustVac": 2736000.0000000005,
+            "ispSL": 280.5,
+            "ispVac": 319,
+            "area": 9.073661015917063,
+            "side": 0,
+            "drop": null,
+            "solid": false
+          },
+          {
+            "prop": 14000,
+            "dry": 2359.090909090909,
+            "thrustSL": 102600.00000000001,
+            "thrustVac": 114000.00000000001,
+            "ispSL": 297,
+            "ispVac": 353.1,
+            "area": 3.105196095363431,
+            "side": 0,
+            "drop": null,
+            "solid": false
+          }
+        ],
+        "boosters": null
+      },
+      "body": {
+        "top": 29.26829,
+        "noseD": 1.98838,
+        "noseLen": 5.71659,
+        "load": {
+          "y": 26.40999,
+          "len": 5.71659
+        },
+        "hulls": [
+          {
+            "y0": 2.00371,
+            "H": 13.24034,
+            "D": 3.39896,
+            "foot": 1.20222,
+            "eng": 3960,
+            "swing": 0.12217,
+            "roll": true
+          },
+          {
+            "y0": 17.47207,
+            "H": 6.07963,
+            "D": 1.98838,
+            "foot": 17.0387,
+            "eng": 270,
+            "swing": 0.10472,
+            "roll": false
+          }
+        ],
+        "parts": [],
+        "hold": 574.84953,
+        "boosters": null
+      },
+      "stages": [
+        {
+          "index": 0,
+          "kind": "stage",
+          "engine": "kerolox_mk1",
+          "base": 0,
+          "browserTop": 15.244050847296663,
+          "thrustSL": 2462400,
+          "thrustVac": 2736000.0000000005,
+          "prop": 95000,
+          "dry": 19554.545454545456,
+          "ispSL": 280.5,
+          "ispVac": 319,
+          "diameter": 3.3989621976402495,
+          "swing": 0.12217,
+          "throttleMin": null,
+          "steering": {
+            "swing": true,
+            "push": false,
+            "fins": false,
+            "jets": false,
+            "spin": false
+          },
+          "steeringText": "its engine, 7°",
+          "nozzles": [
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                1.1485142817526066,
+                0,
+                0
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                0.5742571408763034,
+                0,
+                0.9946425446069956
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -0.5742571408763031,
+                0,
+                0.9946425446069957
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -1.1485142817526066,
+                0,
+                1.4065243389233512e-16
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -0.5742571408763039,
+                0,
+                -0.9946425446069955
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                0.5742571408763034,
+                0,
+                -0.9946425446069956
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "kind": "stage",
+          "engine": "hyper_storable",
+          "base": 16.388656776803288,
+          "browserTop": 23.55169519419053,
+          "thrustSL": 102600.00000000001,
+          "thrustVac": 114000.00000000001,
+          "prop": 14000,
+          "dry": 2359.090909090909,
+          "ispSL": 297,
+          "ispVac": 353.1,
+          "diameter": 1.9883808646167214,
+          "swing": 0.10472,
+          "throttleMin": null,
+          "steering": {
+            "swing": true,
+            "push": false,
+            "fins": false,
+            "jets": false,
+            "spin": false
+          },
+          "steeringText": "its engine, 6°",
+          "nozzles": [
+            {
+              "uid": "k2",
+              "engine": "hyper_storable",
+              "at": [
+                0,
+                16.388656776803288,
+                0
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.2340324953747519
+            }
+          ]
+        }
+      ],
+      "masses": [
+        {
+          "stage": 0,
+          "fraction": 1,
+          "hood": true,
+          "left": 95000,
+          "mass": 130967.63636363637,
+          "com": [
+            0,
+            9.923723485966182,
+            0
+          ],
+          "pitchInertia": 4146581.685753934,
+          "rollInertia": 192098.68768727136
+        },
+        {
+          "stage": 0,
+          "fraction": 1,
+          "hood": false,
+          "left": 95000,
+          "mass": 130963.63636363637,
+          "com": [
+            0,
+            9.923219948740986,
+            0
+          ],
+          "pitchInertia": 4145482.5830663517,
+          "rollInertia": 192096.71085975916
+        },
+        {
+          "stage": 0,
+          "fraction": 0.5,
+          "hood": true,
+          "left": 47500,
+          "mass": 83467.63636363637,
+          "com": [
+            0,
+            9.72158582037923,
+            0
+          ],
+          "pitchInertia": 3539068.9673770526,
+          "rollInertia": 123503.17126527132
+        },
+        {
+          "stage": 0,
+          "fraction": 0.5,
+          "hood": false,
+          "left": 47500,
+          "mass": 83463.63636363637,
+          "com": [
+            0,
+            9.720786027563738,
+            0
+          ],
+          "pitchInertia": 3537943.021104241,
+          "rollInertia": 123501.19443775911
+        },
+        {
+          "stage": 0,
+          "fraction": 0,
+          "hood": true,
+          "left": 0,
+          "mass": 35967.63636363637,
+          "com": [
+            0,
+            13.356952456542412,
+            0
+          ],
+          "pitchInertia": 2105678.153298718,
+          "rollInertia": 54907.654843271295
+        },
+        {
+          "stage": 0,
+          "fraction": 0,
+          "hood": false,
+          "left": 0,
+          "mass": 35963.63636363637,
+          "com": [
+            0,
+            13.355500652568924,
+            0
+          ],
+          "pitchInertia": 2104984.6687929668,
+          "rollInertia": 54905.6780157591
+        },
+        {
+          "stage": 1,
+          "fraction": 1,
+          "hood": true,
+          "left": 14000,
+          "mass": 16413.090909090908,
+          "com": [
+            0,
+            20.68987375441038,
+            0
+          ],
+          "pitchInertia": 75538.46799140237,
+          "rollInertia": 8705.302428458523
+        },
+        {
+          "stage": 1,
+          "fraction": 1,
+          "hood": false,
+          "left": 14000,
+          "mass": 16409.090909090908,
+          "com": [
+            0,
+            20.688479377043034,
+            0
+          ],
+          "pitchInertia": 75395.6756204497,
+          "rollInertia": 8703.325600946322
+        },
+        {
+          "stage": 1,
+          "fraction": 0.5,
+          "hood": true,
+          "left": 7000,
+          "mass": 9413.090909090908,
+          "com": [
+            0,
+            20.25709827094055,
+            0
+          ],
+          "pitchInertia": 52156.53888439853,
+          "rollInertia": 5245.854282108522
+        },
+        {
+          "stage": 1,
+          "fraction": 0.5,
+          "hood": false,
+          "left": 7000,
+          "mass": 9409.090909090908,
+          "com": [
+            0,
+            20.254482548852835,
+            0
+          ],
+          "pitchInertia": 51993.16065336205,
+          "rollInertia": 5243.877454596322
+        },
+        {
+          "stage": 1,
+          "fraction": 0,
+          "hood": true,
+          "left": 0,
+          "mass": 2413.090909090909,
+          "com": [
+            0,
+            21.72250893295163,
+            0
+          ],
+          "pitchInertia": 25940.117842938518,
+          "rollInertia": 1786.4061357585222
+        },
+        {
+          "stage": 1,
+          "fraction": 0,
+          "hood": false,
+          "left": 0,
+          "mass": 2409.090909090909,
+          "com": [
+            0,
+            21.71472594551955,
+            0
+          ],
+          "pitchInertia": 25840.200449998723,
+          "rollInertia": 1784.429308246322
+        }
+      ],
+      "payload": 50,
+      "hood": 4.000000000000001,
+      "launchMass": 130967.63636363638,
+      "twr": 1.91657405815121,
+      "meshCount": 39,
+      "triangleCount": 20378,
+      "vertexCount": 35238,
+      "textureCount": 3,
+      "parts": [
+        {
+          "id": "k5",
+          "stage": 0,
+          "kind": "engine",
+          "def": "engine_a4",
+          "label": "Rocketdyne S-3D",
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "k4",
+          "stage": 0,
+          "kind": "tank",
+          "def": "tank_std",
+          "label": "Propellant Tank",
+          "anchor": [
+            0,
+            2.0037068441040082,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2.0037068441040082,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "k3",
+          "stage": 0,
+          "kind": "ring",
+          "def": "decoupler",
+          "label": "Stage Decoupler",
+          "anchor": [
+            0,
+            15.244050847296663,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            15.244050847296663,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "k2",
+          "stage": 1,
+          "kind": "engine",
+          "def": "engine_a4",
+          "label": "AJ10 Aerozine/N₂O₄",
+          "anchor": [
+            0,
+            16.388656776803288,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            16.388656776803288,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "k1",
+          "stage": 1,
+          "kind": "tank",
+          "def": "tank_std",
+          "label": "Propellant Tank",
+          "anchor": [
+            0,
+            17.472066068096026,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            17.472066068096026,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "k0",
+          "stage": 1,
+          "kind": "core",
+          "def": "probe_core",
+          "label": "Probe Guidance Core",
+          "anchor": [
+            0,
+            23.55169519419053,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            23.55169519419053,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 2
+        },
+        {
+          "id": "payload",
+          "stage": 1,
+          "kind": "payload",
+          "def": "payload",
+          "label": "payload",
+          "anchor": [
+            0,
+            24.148499931960124,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            24.148499931960128,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "fairing0",
+          "stage": 1,
+          "kind": "fairing",
+          "def": "ship:cover",
+          "label": "ship:cover",
+          "anchor": [
+            0,
+            24.098499931960124,
+            0
+          ],
+          "matrix": [
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            24.098499931960124,
+            0,
+            1
+          ],
+          "half": 0,
+          "surfaces": 8
+        },
+        {
+          "id": "fairing1",
+          "stage": 1,
+          "kind": "fairing",
+          "def": "ship:cover",
+          "label": "ship:cover",
+          "anchor": [
+            0,
+            24.098499931960124,
+            0
+          ],
+          "matrix": [
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            24.098499931960124,
+            0,
+            1
+          ],
+          "half": 1,
+          "surfaces": 8
+        }
+      ],
+      "sha256": "7aaf396d4c582e6705c19d6cd070105f0a8e379b0c67f38261e9db7389c32bf7",
+      "gzipSha256": "f745e315519ddc2d94c0c889dfb62728b815af6f05d4a7ed0216b65b1eba5de0"
+    },
+    {
+      "schema": 1,
+      "id": "asymmetric",
+      "name": "Asymmetric equipment test",
+      "source": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+      "mission": "first_sat",
+      "visualScale": 3,
+      "units": "SI; metres, kg, N, seconds, radians",
+      "model": "original browser hangar in SI; texture canvas rendered in Node",
+      "height": 29.268290179963603,
+      "radius": 1.6994810988201248,
+      "split": 16.388656776803288,
+      "baseBounds": {
+        "min": [
+          -1.7232738733291626,
+          0,
+          -2.085231065750122
+        ],
+        "max": [
+          3.9963297843933105,
+          29.2682901799636,
+          2.085231065750122
+        ]
+      },
+      "build": {
+        "parts": [
+          {
+            "uid": "k0",
+            "defId": "probe_core",
+            "sym": 1
+          },
+          {
+            "uid": "k1",
+            "defId": "tank_std",
+            "sym": 1,
+            "_propOverride": 14,
+            "_diaOverride": 0
+          },
+          {
+            "uid": "k2",
+            "defId": "engine_a4",
+            "sym": 1,
+            "_engOverride": "hyper_storable",
+            "_countOverride": 1
+          },
+          {
+            "uid": "k3",
+            "defId": "decoupler",
+            "sym": 1
+          },
+          {
+            "uid": "k4",
+            "defId": "tank_std",
+            "sym": 1,
+            "_propOverride": 95,
+            "_diaOverride": 0
+          },
+          {
+            "uid": "k5",
+            "defId": "engine_a4",
+            "sym": 1,
+            "_engOverride": "kerolox_mk1",
+            "_countOverride": 6
+          }
+        ],
+        "links": [
+          {
+            "parent": "k0",
+            "parentNode": "bot",
+            "child": "k1",
+            "childNode": "top"
+          },
+          {
+            "parent": "k1",
+            "parentNode": "bot",
+            "child": "k2",
+            "childNode": "top"
+          },
+          {
+            "parent": "k2",
+            "parentNode": "bot",
+            "child": "k3",
+            "childNode": "top"
+          },
+          {
+            "parent": "k3",
+            "parentNode": "bot",
+            "child": "k4",
+            "childNode": "top"
+          },
+          {
+            "parent": "k4",
+            "parentNode": "bot",
+            "child": "k5",
+            "childNode": "top"
+          }
+        ],
+        "root": "k0"
+      },
+      "design": {
+        "stages": [
+          {
+            "prop": 95,
+            "count": 6,
+            "dia": 0,
+            "eng": "kerolox_mk1"
+          },
+          {
+            "prop": 14,
+            "count": 1,
+            "dia": 0,
+            "eng": "hyper_storable"
+          }
+        ],
+        "outside": {
+          "parts": [
+            {
+              "uid": "external0",
+              "def": "tank_small",
+              "st": 0,
+              "a": 0,
+              "y": 0.5,
+              "n": 1,
+              "k": 1.5
+            },
+            {
+              "uid": "external1",
+              "def": "vernier",
+              "st": 0,
+              "a": 60,
+              "y": 0.5,
+              "n": 2,
+              "k": 1
+            },
+            {
+              "uid": "external2",
+              "def": "recorder",
+              "st": 1,
+              "a": 0,
+              "y": 0.5,
+              "n": 1,
+              "k": 0.8
+            }
+          ]
+        },
+        "livery": {
+          "body": "#d4dee4",
+          "accent": "#e0564f",
+          "nose": "auto",
+          "name": ""
+        }
+      },
+      "layout": [
+        {
+          "uid": "k0",
+          "defId": "probe_core",
+          "kind": "core",
+          "stage": 1,
+          "y": 23.55169519419053,
+          "h": 5.716594985773074,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k1",
+          "defId": "tank_std",
+          "kind": "tank",
+          "stage": 1,
+          "y": 17.472066068096026,
+          "h": 6.079629126094503,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 14,
+          "count": 1
+        },
+        {
+          "uid": "k2",
+          "defId": "engine_a4",
+          "kind": "engine",
+          "stage": 1,
+          "y": 16.388656776803288,
+          "h": 1.0834092912927407,
+          "r0": 0.9941904323083607,
+          "r1": 0.9941904323083607,
+          "engine": "hyper_storable",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k3",
+          "defId": "decoupler",
+          "kind": "ring",
+          "stage": 0,
+          "y": 15.244050847296663,
+          "h": 1.144605929506625,
+          "r0": 1.6994810988201248,
+          "r1": 0.9941904323083607,
+          "engine": "",
+          "prop": 0,
+          "count": 1
+        },
+        {
+          "uid": "k4",
+          "defId": "tank_std",
+          "kind": "tank",
+          "stage": 0,
+          "y": 2.0037068441040082,
+          "h": 13.240344003192655,
+          "r0": 1.6994810988201248,
+          "r1": 1.6994810988201248,
+          "engine": "",
+          "prop": 95,
+          "count": 1
+        },
+        {
+          "uid": "k5",
+          "defId": "engine_a4",
+          "kind": "engine",
+          "stage": 0,
+          "y": 0,
+          "h": 2.0037068441040082,
+          "r0": 1.6994810988201248,
+          "r1": 1.6994810988201248,
+          "engine": "kerolox_mk1",
+          "prop": 0,
+          "count": 6
+        }
+      ],
+      "extern": [
+        {
+          "uid": "external0",
+          "index": 0,
+          "def": "tank_small",
+          "stage": 0,
+          "angle": 0,
+          "anchor": [
+            1.6994810988201248,
+            8.623878845700336,
+            0
+          ],
+          "massCenter": [
+            2.872123057006011,
+            8.623878845700336,
+            0
+          ],
+          "dry": 1386.4425641875118,
+          "fuel": 22530.02647430589,
+          "scale": 5.098443296460374
+        },
+        {
+          "uid": "external1",
+          "index": 1,
+          "def": "vernier",
+          "stage": 0,
+          "angle": 60,
+          "anchor": [
+            0.8497405494100626,
+            8.623878845700336,
+            1.4717938048297199
+          ],
+          "massCenter": [
+            0.9517094153392701,
+            8.623878845700336,
+            1.6484090614092863
+          ],
+          "dry": 138.63532825184924,
+          "fuel": 0,
+          "scale": 3.3989621976402495
+        },
+        {
+          "uid": "external1",
+          "index": 2,
+          "def": "vernier",
+          "stage": 0,
+          "angle": 240,
+          "anchor": [
+            -0.8497405494100632,
+            8.623878845700336,
+            -1.4717938048297197
+          ],
+          "massCenter": [
+            -0.9517094153392708,
+            8.623878845700336,
+            -1.6484090614092861
+          ],
+          "dry": 138.63532825184924,
+          "fuel": 0,
+          "scale": 3.3989621976402495
+        },
+        {
+          "uid": "external2",
+          "index": 3,
+          "def": "recorder",
+          "stage": 1,
+          "angle": 0,
+          "anchor": [
+            0.9941904323083607,
+            20.511880631143278,
+            0
+          ],
+          "massCenter": [
+            1.0896327138099633,
+            20.511880631143278,
+            0
+          ],
+          "dry": 0.7591024248525967,
+          "fuel": 0,
+          "scale": 1.5907046916933771
+        }
+      ],
+      "physics": {
+        "payload": 0.054000000000000006,
+        "liftoff": 155.1621351610583,
+        "stages": [
+          {
+            "engine": "kerolox_mk1",
+            "prop": 117.53002647430588,
+            "dry": 21.218258675236665,
+            "wet": 138.74828514954254,
+            "count": 6,
+            "diameterM": 3.3989621976402495,
+            "thrustSL": 2462.4,
+            "thrustVac": 2736.0000000000005,
+            "ispSL": 280.5,
+            "ispVac": 319,
+            "solid": false
+          },
+          {
+            "engine": "hyper_storable",
+            "prop": 14,
+            "dry": 2.3598500115157615,
+            "wet": 16.35985001151576,
+            "count": 1,
+            "diameterM": 1.9883808646167214,
+            "thrustSL": 102.60000000000001,
+            "thrustVac": 114.00000000000001,
+            "ispSL": 297,
+            "ispVac": 353.1,
+            "solid": false
+          }
+        ],
+        "boosters": null,
+        "fairing": "standard",
+        "nose": "standard",
+        "side": [
+          0.705,
+          0.0066
+        ],
+        "fairingMass": 0.004000000000000001,
+        "lid": "cover",
+        "spin": 408.66775324529186,
+        "body": {
+          "top": 29.26829,
+          "noseD": 1.98838,
+          "noseLen": 5.71659,
+          "load": {
+            "y": 26.40999,
+            "len": 5.71659
+          },
+          "hulls": [
+            {
+              "y0": 2.00371,
+              "H": 13.24034,
+              "D": 3.39896,
+              "foot": 1.20222,
+              "eng": 3960,
+              "swing": 0.12217,
+              "roll": true
+            },
+            {
+              "y0": 17.47207,
+              "H": 6.07963,
+              "D": 1.98838,
+              "foot": 17.0387,
+              "eng": 270,
+              "swing": 0.10472,
+              "roll": false
+            }
+          ],
+          "parts": [
+            {
+              "st": 0,
+              "y": 8.62388,
+              "a": 3.14159,
+              "r": 2.87212,
+              "kg": 1386.44256,
+              "fuel": 22530.02647,
+              "push": 0,
+              "jets": 0,
+              "spin": false,
+              "fin": 0,
+              "what": "side tank",
+              "mount": 440162.87483,
+              "tough": 0
+            },
+            {
+              "st": 0,
+              "y": 8.62388,
+              "a": 2.0944,
+              "r": 1.90342,
+              "kg": 138.63533,
+              "fuel": 0,
+              "push": 103976.49619,
+              "jets": 0,
+              "spin": false,
+              "fin": 0,
+              "what": "vernier engine",
+              "mount": 0,
+              "tough": 320000
+            },
+            {
+              "st": 0,
+              "y": 8.62388,
+              "a": -1.0472,
+              "r": 1.90342,
+              "kg": 138.63533,
+              "fuel": 0,
+              "push": 103976.49619,
+              "jets": 0,
+              "spin": false,
+              "fin": 0,
+              "what": "vernier engine",
+              "mount": 0,
+              "tough": 320000
+            },
+            {
+              "st": 1,
+              "y": 20.51188,
+              "a": 3.14159,
+              "r": 1.08963,
+              "kg": 0.7591,
+              "fuel": 0,
+              "push": 0,
+              "jets": 0,
+              "spin": false,
+              "fin": 0,
+              "what": "flight data recorder",
+              "mount": 0,
+              "tough": 320000
+            }
+          ],
+          "hold": 574.84953,
+          "boosters": null
+        }
+      },
+      "fm": {
+        "payload": 50,
+        "fairing": {
+          "mass": 4.000000000000001
+        },
+        "lid": "cover",
+        "dragK": 1,
+        "stages": [
+          {
+            "prop": 117530.02647430588,
+            "dry": 21218.258675236666,
+            "thrustSL": 2462400,
+            "thrustVac": 2736000.0000000005,
+            "ispSL": 280.5,
+            "ispVac": 319,
+            "area": 9.073661015917063,
+            "side": 5.3307758468512745,
+            "drop": null,
+            "solid": false
+          },
+          {
+            "prop": 14000,
+            "dry": 2359.8500115157613,
+            "thrustSL": 102600.00000000001,
+            "thrustVac": 114000.00000000001,
+            "ispSL": 297,
+            "ispVac": 353.1,
+            "area": 3.105196095363431,
+            "side": 0.04990513558754385,
+            "drop": null,
+            "solid": false
+          }
+        ],
+        "boosters": null
+      },
+      "body": {
+        "top": 29.26829,
+        "noseD": 1.98838,
+        "noseLen": 5.71659,
+        "load": {
+          "y": 26.40999,
+          "len": 5.71659
+        },
+        "hulls": [
+          {
+            "y0": 2.00371,
+            "H": 13.24034,
+            "D": 3.39896,
+            "foot": 1.20222,
+            "eng": 3960,
+            "swing": 0.12217,
+            "roll": true
+          },
+          {
+            "y0": 17.47207,
+            "H": 6.07963,
+            "D": 1.98838,
+            "foot": 17.0387,
+            "eng": 270,
+            "swing": 0.10472,
+            "roll": false
+          }
+        ],
+        "parts": [
+          {
+            "st": 0,
+            "y": 8.62388,
+            "a": 3.14159,
+            "r": 2.87212,
+            "kg": 1386.44256,
+            "fuel": 22530.02647,
+            "push": 0,
+            "jets": 0,
+            "spin": false,
+            "fin": 0,
+            "what": "side tank",
+            "mount": 440162.87483,
+            "tough": 0
+          },
+          {
+            "st": 0,
+            "y": 8.62388,
+            "a": 2.0944,
+            "r": 1.90342,
+            "kg": 138.63533,
+            "fuel": 0,
+            "push": 103976.49619,
+            "jets": 0,
+            "spin": false,
+            "fin": 0,
+            "what": "vernier engine",
+            "mount": 0,
+            "tough": 320000
+          },
+          {
+            "st": 0,
+            "y": 8.62388,
+            "a": -1.0472,
+            "r": 1.90342,
+            "kg": 138.63533,
+            "fuel": 0,
+            "push": 103976.49619,
+            "jets": 0,
+            "spin": false,
+            "fin": 0,
+            "what": "vernier engine",
+            "mount": 0,
+            "tough": 320000
+          },
+          {
+            "st": 1,
+            "y": 20.51188,
+            "a": 3.14159,
+            "r": 1.08963,
+            "kg": 0.7591,
+            "fuel": 0,
+            "push": 0,
+            "jets": 0,
+            "spin": false,
+            "fin": 0,
+            "what": "flight data recorder",
+            "mount": 0,
+            "tough": 320000
+          }
+        ],
+        "hold": 574.84953,
+        "boosters": null
+      },
+      "stages": [
+        {
+          "index": 0,
+          "kind": "stage",
+          "engine": "kerolox_mk1",
+          "base": 0,
+          "browserTop": 15.244050847296663,
+          "thrustSL": 2462400,
+          "thrustVac": 2736000.0000000005,
+          "prop": 117530.02647430588,
+          "dry": 21218.258675236666,
+          "ispSL": 280.5,
+          "ispVac": 319,
+          "diameter": 3.3989621976402495,
+          "swing": 0.12217,
+          "throttleMin": null,
+          "steering": {
+            "swing": true,
+            "push": true,
+            "fins": false,
+            "jets": false,
+            "spin": false
+          },
+          "steeringText": "its engine, 7°, vernier engines",
+          "nozzles": [
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                1.1485142817526066,
+                0,
+                0
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                0.5742571408763034,
+                0,
+                0.9946425446069956
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -0.5742571408763031,
+                0,
+                0.9946425446069957
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -1.1485142817526066,
+                0,
+                1.4065243389233512e-16
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                -0.5742571408763039,
+                0,
+                -0.9946425446069955
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            },
+            {
+              "uid": "k5",
+              "engine": "kerolox_mk1",
+              "at": [
+                0.5742571408763034,
+                0,
+                -0.9946425446069956
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.4489979511383107
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "kind": "stage",
+          "engine": "hyper_storable",
+          "base": 16.388656776803288,
+          "browserTop": 23.55169519419053,
+          "thrustSL": 102600.00000000001,
+          "thrustVac": 114000.00000000001,
+          "prop": 14000,
+          "dry": 2359.8500115157613,
+          "ispSL": 297,
+          "ispVac": 353.1,
+          "diameter": 1.9883808646167214,
+          "swing": 0.10472,
+          "throttleMin": null,
+          "steering": {
+            "swing": true,
+            "push": false,
+            "fins": false,
+            "jets": false,
+            "spin": false
+          },
+          "steeringText": "its engine, 6°",
+          "nozzles": [
+            {
+              "uid": "k2",
+              "engine": "hyper_storable",
+              "at": [
+                0,
+                16.388656776803288,
+                0
+              ],
+              "direction": [
+                0,
+                -1,
+                0
+              ],
+              "radius": 0.2340324953747519
+            }
+          ]
+        }
+      ],
+      "masses": [
+        {
+          "stage": 0,
+          "fraction": 1,
+          "hood": true,
+          "left": 117530.02647430588,
+          "mass": 155162.1351610583,
+          "com": [
+            0.4427098001448033,
+            9.721104643825273,
+            0.000001168523215834572
+          ],
+          "pitchInertia": 4553309.805954637,
+          "rollInertia": 427706.0500563572
+        },
+        {
+          "stage": 0,
+          "fraction": 1,
+          "hood": false,
+          "left": 117530.02647430588,
+          "mass": 155158.1351610583,
+          "com": [
+            0.44272121326986275,
+            9.720674401857261,
+            0.0000011685533405383685
+          ],
+          "pitchInertia": 4552183.820108375,
+          "rollInertia": 427704.0732288451
+        },
+        {
+          "stage": 0,
+          "fraction": 0.5,
+          "hood": true,
+          "left": 58765.01323715294,
+          "mass": 96397.12192390538,
+          "com": [
+            0.3769544910633638,
+            9.381051195674564,
+            9.902273468878893e-7
+          ],
+          "pitchInertia": 3783921.545292426,
+          "rollInertia": 249916.6264174421
+        },
+        {
+          "stage": 0,
+          "fraction": 0.5,
+          "hood": false,
+          "left": 58765.01323715294,
+          "mass": 96393.12192390538,
+          "com": [
+            0.3769701334446267,
+            9.38034455028475,
+            9.902684380913745e-7
+          ],
+          "pitchInertia": 3782749.676584035,
+          "rollInertia": 249914.6495899299
+        },
+        {
+          "stage": 0,
+          "fraction": 0,
+          "hood": true,
+          "left": 0,
+          "mass": 37632.10868675243,
+          "com": [
+            0.10583670066319137,
+            13.147881562187052,
+            2.5509002183274854e-7
+          ],
+          "pitchInertia": 2168062.8726374684,
+          "rollInertia": 72127.2027785269
+        },
+        {
+          "stage": 0,
+          "fraction": 0,
+          "hood": false,
+          "left": 0,
+          "mass": 37628.10868675243,
+          "com": [
+            0.10584795147587975,
+            13.146471753520004,
+            2.551171387972451e-7
+          ],
+          "pitchInertia": 2167347.382220961,
+          "rollInertia": 72125.22595101471
+        },
+        {
+          "stage": 1,
+          "fraction": 1,
+          "hood": true,
+          "left": 14000,
+          "mass": 16413.850011515762,
+          "com": [
+            0.00005039269473138707,
+            20.689942608608646,
+            1.3372154039921943e-10
+          ],
+          "pitchInertia": 75546.96348366793,
+          "rollInertia": 8706.831001706687
+        },
+        {
+          "stage": 1,
+          "fraction": 1,
+          "hood": false,
+          "left": 14000,
+          "mass": 16409.850011515762,
+          "com": [
+            0.000050404978254928365,
+            20.68854831252736,
+            1.3375413583191513e-10
+          ],
+          "pitchInertia": 75404.17426577117,
+          "rollInertia": 8704.854174194486
+        },
+        {
+          "stage": 1,
+          "fraction": 0.5,
+          "hood": true,
+          "left": 7000,
+          "mass": 9413.850011515762,
+          "com": [
+            0.00008786395916498218,
+            20.257253221720532,
+            2.3315490524457864e-10
+          ],
+          "pitchInertia": 52166.154617486056,
+          "rollInertia": 5247.3828553566855
+        },
+        {
+          "stage": 1,
+          "fraction": 0.5,
+          "hood": false,
+          "left": 7000,
+          "mass": 9409.850011515762,
+          "com": [
+            0.00008790130894592766,
+            20.254637776513327,
+            2.3325401624207987e-10
+          ],
+          "pitchInertia": 52002.784021952655,
+          "rollInertia": 5245.406027844486
+        },
+        {
+          "stage": 1,
+          "fraction": 0,
+          "hood": true,
+          "left": 0,
+          "mass": 2413.8500115157613,
+          "com": [
+            0.000342663433540219,
+            21.722652391167085,
+            9.092881898007281e-10
+          ],
+          "pitchInertia": 25947.088730063755,
+          "rollInertia": 1787.9347090066858
+        },
+        {
+          "stage": 1,
+          "fraction": 0,
+          "hood": false,
+          "left": 0,
+          "mass": 2409.8500115157613,
+          "com": [
+            0.00034323220492748835,
+            21.714872093494726,
+            9.107974757487424e-10
+          ],
+          "pitchInertia": 25847.176771600498,
+          "rollInertia": 1785.9578814944857
+        }
+      ],
+      "payload": 50,
+      "hood": 4.000000000000001,
+      "launchMass": 155162.1351610583,
+      "twr": 1.6177218369119444,
+      "meshCount": 52,
+      "triangleCount": 22922,
+      "vertexCount": 37464,
+      "textureCount": 3,
+      "parts": [
+        {
+          "id": "k5",
+          "stage": 0,
+          "kind": "engine",
+          "def": "engine_a4",
+          "label": "Rocketdyne S-3D",
+          "anchor": [
+            0,
+            0,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "k4",
+          "stage": 0,
+          "kind": "tank",
+          "def": "tank_std",
+          "label": "Propellant Tank",
+          "anchor": [
+            0,
+            2.0037068441040082,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2.0037068441040082,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "k3",
+          "stage": 0,
+          "kind": "ring",
+          "def": "decoupler",
+          "label": "Stage Decoupler",
+          "anchor": [
+            0,
+            15.244050847296663,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            15.244050847296663,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "external0_0",
+          "stage": 0,
+          "kind": "external",
+          "def": "rocket:tank_small",
+          "label": "tank_small",
+          "anchor": [
+            1.6994810988201248,
+            8.623878845700336,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "attachmentMatrix": [
+            5.098443296460374,
+            0,
+            0,
+            0,
+            0,
+            5.098443296460374,
+            0,
+            0,
+            0,
+            0,
+            5.098443296460374,
+            0,
+            1.6994810988201248,
+            8.623878845700336,
+            0,
+            1
+          ],
+          "surfaces": 3
+        },
+        {
+          "id": "external1_1",
+          "stage": 0,
+          "kind": "external",
+          "def": "rocket:vernier",
+          "label": "vernier",
+          "anchor": [
+            0.8497405494100626,
+            8.623878845700336,
+            1.4717938048297199
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "attachmentMatrix": [
+            1.6994810988201252,
+            0,
+            2.9435876096594398,
+            0,
+            0,
+            3.3989621976402495,
+            0,
+            0,
+            -2.9435876096594398,
+            0,
+            1.6994810988201252,
+            0,
+            0.8497405494100626,
+            8.623878845700336,
+            1.4717938048297199,
+            1
+          ],
+          "surfaces": 3
+        },
+        {
+          "id": "external1_2",
+          "stage": 0,
+          "kind": "external",
+          "def": "rocket:vernier",
+          "label": "vernier",
+          "anchor": [
+            -0.8497405494100632,
+            8.623878845700336,
+            -1.4717938048297197
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "attachmentMatrix": [
+            -1.6994810988201263,
+            0,
+            -2.9435876096594393,
+            0,
+            0,
+            3.3989621976402495,
+            0,
+            0,
+            2.9435876096594393,
+            0,
+            -1.6994810988201263,
+            0,
+            -0.8497405494100632,
+            8.623878845700336,
+            -1.4717938048297197,
+            1
+          ],
+          "surfaces": 3
+        },
+        {
+          "id": "k2",
+          "stage": 1,
+          "kind": "engine",
+          "def": "engine_a4",
+          "label": "AJ10 Aerozine/N₂O₄",
+          "anchor": [
+            0,
+            16.388656776803288,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            16.388656776803288,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 3
+        },
+        {
+          "id": "k1",
+          "stage": 1,
+          "kind": "tank",
+          "def": "tank_std",
+          "label": "Propellant Tank",
+          "anchor": [
+            0,
+            17.472066068096026,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            17.472066068096026,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "k0",
+          "stage": 1,
+          "kind": "core",
+          "def": "probe_core",
+          "label": "Probe Guidance Core",
+          "anchor": [
+            0,
+            23.55169519419053,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            23.55169519419053,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 2
+        },
+        {
+          "id": "payload",
+          "stage": 1,
+          "kind": "payload",
+          "def": "payload",
+          "label": "payload",
+          "anchor": [
+            0,
+            24.148499931960124,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            24.148499931960128,
+            0,
+            1
+          ],
+          "half": -1,
+          "surfaces": 4
+        },
+        {
+          "id": "external2_3",
+          "stage": 1,
+          "kind": "external",
+          "def": "rocket:recorder",
+          "label": "recorder",
+          "anchor": [
+            0.9941904323083607,
+            20.511880631143278,
+            0
+          ],
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "half": -1,
+          "attachmentMatrix": [
+            1.5907046916933771,
+            0,
+            0,
+            0,
+            0,
+            1.5907046916933771,
+            0,
+            0,
+            0,
+            0,
+            1.5907046916933771,
+            0,
+            0.9941904323083607,
+            20.511880631143278,
+            0,
+            1
+          ],
+          "surfaces": 4
+        },
+        {
+          "id": "fairing0",
+          "stage": 1,
+          "kind": "fairing",
+          "def": "ship:cover",
+          "label": "ship:cover",
+          "anchor": [
+            0,
+            24.098499931960124,
+            0
+          ],
+          "matrix": [
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            24.098499931960124,
+            0,
+            1
+          ],
+          "half": 0,
+          "surfaces": 8
+        },
+        {
+          "id": "fairing1",
+          "stage": 1,
+          "kind": "fairing",
+          "def": "ship:cover",
+          "label": "ship:cover",
+          "anchor": [
+            0,
+            24.098499931960124,
+            0
+          ],
+          "matrix": [
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            0,
+            0,
+            0.3333333333333333,
+            0,
+            0,
+            24.098499931960124,
+            0,
+            1
+          ],
+          "half": 1,
+          "surfaces": 8
+        }
+      ],
+      "sha256": "59427ce12e5c4cc848cbf8895733f9898b40395ce0ff7f124bcdc7d6b7faf578",
+      "gzipSha256": "5a584ffbd4871ba751e62313e7fcc20338218d15c3b570921601f60adc74dd3b"
+    }
+  ]
+}

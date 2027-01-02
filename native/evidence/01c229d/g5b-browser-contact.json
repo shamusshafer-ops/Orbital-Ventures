@@ -1,0 +1,158 @@
+{
+  "revision": "01c229da6d460ff7797189dfcfc7f46462d09f23",
+  "tolerances": {
+    "fast": 0.35,
+    "slow": 0.03,
+    "offset": 0.25,
+    "slip": 0.1,
+    "tilt": 5,
+    "bend": 1,
+    "ring": 0.9
+  },
+  "geometry": {
+    "capsule": {
+      "nose": 2.67,
+      "wide": 1.32,
+      "boxes": [
+        [
+          -1.3,
+          1.3,
+          -1.3,
+          1.3,
+          -2.3,
+          2
+        ]
+      ]
+    },
+    "station": {
+      "nose": 4.62,
+      "wide": 1.7,
+      "boxes": [
+        [
+          -1.6,
+          1.6,
+          -1.6,
+          1.6,
+          -4.2,
+          4.4
+        ],
+        [
+          -1.2,
+          1.2,
+          1.4,
+          6.4,
+          -1.2,
+          1.2
+        ],
+        [
+          -13.8,
+          -4.4,
+          -3.5,
+          3.5,
+          2.5,
+          2.7
+        ],
+        [
+          4.4,
+          13.8,
+          -3.5,
+          3.5,
+          2.5,
+          2.7
+        ],
+        [
+          -4.5,
+          4.5,
+          -0.15,
+          0.15,
+          2.45,
+          2.75
+        ]
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "nominal",
+      "close": 0.15,
+      "wide": 0,
+      "tilt": 0,
+      "slip": 0,
+      "ok": true,
+      "why": ""
+    },
+    {
+      "name": "fast",
+      "close": 0.65,
+      "wide": 0,
+      "tilt": 0,
+      "slip": 0,
+      "ok": false,
+      "why": "Too fast: 0.65 m/s. The latches hold up to 0.35 m/s, so it bounced off."
+    },
+    {
+      "name": "damaged",
+      "close": 1.25,
+      "wide": 0,
+      "tilt": 0,
+      "slip": 0,
+      "ok": false,
+      "bend": true,
+      "why": "It hit the port at 1.25 m/s and bent its own."
+    },
+    {
+      "name": "offset",
+      "close": 0.15,
+      "wide": 0.4,
+      "tilt": 0,
+      "slip": 0,
+      "ok": false,
+      "why": "0.40 m off the middle. Within 0.25 m the latches catch."
+    },
+    {
+      "name": "tilted",
+      "close": 0.15,
+      "wide": 0,
+      "tilt": 11.459155902616464,
+      "slip": 0,
+      "ok": false,
+      "why": "Crooked by 11°. Up to 5° holds."
+    },
+    {
+      "name": "slip",
+      "close": 0.15,
+      "wide": 0,
+      "tilt": 0,
+      "slip": 0.2,
+      "ok": false,
+      "why": "Sliding sideways at 0.20 m/s. Up to 0.1 m/s holds."
+    },
+    {
+      "name": "slow",
+      "close": 0.015,
+      "wide": 0,
+      "tilt": 0,
+      "slip": 0,
+      "ok": false,
+      "why": "Too slow to push the latches in. It takes at least 0.03 m/s."
+    },
+    {
+      "name": "boundary_min",
+      "close": 0.03,
+      "wide": 0.25,
+      "tilt": 5,
+      "slip": 0.1,
+      "ok": true,
+      "why": ""
+    },
+    {
+      "name": "boundary_max",
+      "close": 0.35,
+      "wide": 0.25,
+      "tilt": 5,
+      "slip": 0.1,
+      "ok": true,
+      "why": ""
+    }
+  ]
+}
