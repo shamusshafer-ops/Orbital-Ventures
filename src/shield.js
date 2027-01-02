@@ -18,7 +18,7 @@ const partOpen=q=>!q.needs||!!state.research[q.needs], shieldOf=k=>SHIELDS[k]||S
 /* Kilo on each m² that so much heat asks for. */
 const shieldNeeds=(load,k)=>{ const q=shieldOf(k); return load/q.eats+q.soak; };
 const softKg=(kg,dv)=>dv>0?16+kg*(Math.exp(dv/2100)-1)*1.7:0;
-const shieldPick=(list,cur,act,off)=>`<div class="shop-tabs">${Object.entries(list).filter(([k,q])=>k===cur||partOpen(q)).map(([k,q])=>`<button type="button" class="${k===cur?'on':''}" aria-pressed="${k===cur}" data-info="air:${k}" title="${esc(q.about)}" ${off||''} onclick="${act}('${k}')">${q.name}</button>`).join('')}</div>`;
+const shieldPick=(list,cur,act,off)=>pickHTML(Object.entries(list).filter(([k,q])=>k===cur||partOpen(q)).map(([k,q])=>[k,q.name,{about:q.about}]),cur,`${act}(this.value)`,{label:list===SHIELDS?'Heat shield':'Parachutes of',info:'air',off:!!off});
 const shieldShut=list=>{ const L=Object.values(list).filter(q=>!partOpen(q)); return L.length?`<p class="dim">${L.map(q=>`${q.name}: needs ${RESEARCH.find(r=>r.id===q.needs).name.replace(/&amp;/g,'&')}`).join('. ')}.</p>`:''; };
 
 /* --- the capsule --- */

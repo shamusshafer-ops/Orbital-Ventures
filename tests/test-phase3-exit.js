@@ -9,7 +9,7 @@ const svc=()=>(state.contractOffers||[]).find(o=>o.service), FIRST='first_sat', 
 /* One bay, cash for one rocket at a time, a weather delivery due in 100 days and a rival close to the first satellite. */
 function save(rivalDays){
   newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); state.year=1955; state.month=0; startLedger(); state.money=60; state.rep=60; state.flights=6; state.successes=5; state.specialCooldown=999;
-  state.stages=[{eng:'kerolox_mk3',count:2,prop:60},{eng:'hydrolox_up',count:1,prop:12}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
+  state.stages=[{eng:'kerolox_mk3',count:2,prop:90},{eng:'hydrolox_up',count:1,prop:12}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
   for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='crew_capsule'&&r.id!=='modular_design'){ state.research[r.id]=true; for(const e of [].concat(r.effect.engine||[],r.effect.engines||[])) state.unlocked[e]=true; }
   for(const r of RIVALS) rivalStateFor(r).prevYear=9999; /* only the race being tested runs */
   state.completed[FIRST]=true; if(!signPassiveContract(C)) throw new Error('not signed'); delete state.completed[FIRST];

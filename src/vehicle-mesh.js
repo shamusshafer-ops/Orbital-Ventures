@@ -25,7 +25,7 @@ function vehicleExtras(m,s){
 }
 /* --- the drawing --- */
 function vehicleLayout(v){
-  const b=vehicleBuild(v); if(!b) return null; const l=hangarLayout(b,{transferProp:v.transferProp,crewed:v.crewed,fairing:!v.crewed&&v.fairing!=='none',cover:v.cover,adapter:v.adapter,tower:v.tower}); l.hulls=outHulls(l); return l;
+  const b=vehicleBuild(v); if(!b) return null; const l=hangarLayout(b,{transferProp:v.transferProp,transferEng:v.transferEng,crewed:v.crewed,fairing:!v.crewed&&v.fairing!=='none',cover:v.cover,adapter:v.adapter,tower:v.tower}); l.hulls=outHulls(l); return l;
 }
 /* What rides on top when it is not a craft of your own: a foil-wrapped satellite, r across at the foot. */
 function vehiclePayload(v,r,room,P){

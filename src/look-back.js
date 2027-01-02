@@ -180,8 +180,8 @@ function openLook(id){ _lookShown=id||null; historyTab='look'; if(modalOpen()&&h
 function keepLookNow(){ const v=keepLook({k:'now'}); announceAction('Kept.'); _lookShown=v.id; render(); return v; }
 function dropLook(id){ const s=lookState(); s.kept=s.kept.filter(v=>v.id!==id); _lookShown=null; render(); }
 function lookPageHTML(){
-  const kept=lookState().kept, v=_lookShown&&kept.find(x=>x.id===_lookShown), now=!v, show=v||lookBack(), pick=(id,label,on)=>`<button class="bench-tab${on?' active':''}" type="button" aria-pressed="${on}" onclick="openLook(${id?`'${esc(id)}'`:''})">${esc(label)}</button>`;
-  return `${kept.length?`<div class="bench-tabs" aria-label="Look backs">${pick('','Today',now)}${kept.map(x=>pick(x.id,`${x.year}: ${lookTitle(x)}`,!now&&x.id===v.id)).join('')}</div>`:''}
+  const kept=lookState().kept, v=_lookShown&&kept.find(x=>x.id===_lookShown), now=!v, show=v||lookBack();
+  return `${kept.length?`${pickHTML([['','Today'],...kept.map(x=>[x.id,`${x.year}: ${lookTitle(x)}`])],now?'':v.id,'openLook(this.value||undefined)',{label:'Look back from'})}`:''}
     <div class="card">${lookBackHTML(show,now)}<div class="page-actions">${now?pageButton('Keep this one','keepLookNow()'):pageButton('Remove this one',`dropLook('${esc(v.id)}')`)}${pageButton('Save as a page',`saveLookPage('${now?'':esc(v.id)}')`)}${pageButton('Past companies','showPastCompanies()')}</div>
     <p class="muted">${now?'A kept look back stays as it is, and is saved with the campaign.':'Kept as it was on that day.'} A saved page opens in any browser, so you can send it to someone.</p></div>`;
 }

@@ -12,9 +12,9 @@ Not checked by the agents, so look here first if something is odd: the right-cli
 
 ## What is next
 
-- **Newest (2027-01-02):** OV-G7, the small jets (`src/rcs.js`), and OV-G8, station and base modules modelled again and laid out at right angles (`src/outpost-art.js`, `src/outpost-plan.js`), built, for the owner to try. OV-F, real propellants, is scoped in ROADMAP.md and waits for his word; OV-P4f is split in four steps, not begun. Before that: the second group of goals, OV-X6; OV-P4d-4; The Slow Star.
+- **Newest (2027-01-02):** OV-F1, one table of fuels (`src/fuels.js`), and the choice of a fuel with drop-downs for every choice (`src/pick.js`), both on `main`, for the owner to try; next in that line is F2, the engines of the early years. Before it: OV-G7, the small jets, and OV-G8, stations and bases (`ccf14a1`). Known: a first stage on legs can land hard when it holds back too much propellant, and its tip is then wrong (`backFly` in `src/stage-home.js`).
 - **Before it (2027-01-01):** OV-G6, flames, smoke and the flame trench (`src/plume.js`), accepted by the owner and on `main`. Not checked: smoke at night, Firefox, drawing speed on a real graphics card.
-- **For the owner to try:** OV-G7 and OV-G8 (`Orbital-Ventures-Stations-and-Jets.html`), OV-X6 second group, OV-E2 to OV-E8 and OV-P4d-4.
+- **For the owner to try:** OV-F1 and the drop-downs (`Orbital-Ventures-Fuel-Choice.html`), OV-G7 and OV-G8 (`Orbital-Ventures-Stations-and-Jets.html`), OV-X6 second group, OV-E2 to OV-E8 and OV-P4d-4.
 - **Open in the roadmap:** re-entry (OV-E, comes before OV-X6, holds the old OV-P4c and OV-P4e), worlds with almost no gravity (OV-P4f, next: P4f-1), real propellants (OV-F, when he says yes), OV-C7.1 and C7.2, and the next chapters of The Quiet One and The Knock.
 - **Only the owner can do:** the exit checks OV-R2 and OV-R3, and the play-through of OV-C5.1.
 

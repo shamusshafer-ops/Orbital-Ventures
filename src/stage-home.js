@@ -14,7 +14,7 @@ const backBy=()=>state.landBy&&BACK_KITS[state.landBy.by]?state.landBy.by:state.
 function backMasses(st,dry){ if(!backFitted()) return null; const by=backBy(), e=ENGINES[st.eng]||{}; return {by,kit:dry*BACK_KITS[by].kit,keep:by==='legs'&&!e.solid?st.prop*clampA(state.landBy&&state.landBy.keep!=null?state.landBy.keep:.1,0,.6):0}; }
 
 /* --- the way down --- */
-function backLimits(st,by){ const K=BACK_KITS[by], z=hangarTankSize(st.prop+(st.home?st.home.keep:0),'small',1), slim=clampA(Math.sqrt(FELL_SLIM/Math.max(1,z.L/z.D)),.9,1.15), s=st.solid?BACK_STEEL:{push:slim,flux:1,touch:1}; return {push:K.push*s.push,flux:K.flux*s.flux,touch:K.touch*(by==='chute'?s.touch:1)}; }
+function backLimits(st,by){ const K=BACK_KITS[by], z=hangarTankSize(st.prop+(st.home?st.home.keep:0),'small',1,st.eng||st.engine), slim=clampA(Math.sqrt(FELL_SLIM/Math.max(1,z.L/z.D)),.9,1.15), s=st.solid?BACK_STEEL:{push:slim,flux:1,touch:1}; return {push:K.push*s.push,flux:K.flux*s.flux,touch:K.touch*(by==='chute'?s.touch:1)}; }
 /* How high it would stop if the engines lit now, in metres; below zero: too late. */
 function backStop(h,V,m,T,A,isp){ for(let i=0;i<400&&V>0;i++){ const d=V>300?.3:.1, air=fmAir(Math.max(0,h)), M=V/air.a, c=M>=2?1.5:M<=.8?1:1+.5*(M-.8)/1.2, a=(T+.5*air.rho*V*V*A*c)/m-FM_G0; if(a<=0) return -1; h-=V*d-.5*a*d*d; V-=a*d; m-=T/(isp*FM_G0)*d; if(h<-50) return h; } return h; }
 /* One way down. e: the separation as the flight record has it. target: m/s to which the first burn slows it, or null for none. free: the tanks never run dry. {points, end, t, touch, used, …} as enFly() gives it. */

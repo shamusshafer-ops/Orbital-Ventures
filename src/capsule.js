@@ -64,7 +64,7 @@ function capsuleSet(k,v){
 const capsulePilot=()=>`<label class="home-auto"><input type="checkbox" ${state.homeHand?'checked':''} onchange="homePref(this.checked)"> I fly the way home by hand</label>`;
 function capsuleHTML(m){
   if(!m||!(m.crew>0)) return ''; const head='<h3>The capsule</h3>'; if(!capsuleOpen(m)) return head+'<p class="dim">It comes home from too far, and too fast, for a capsule of your own. The stock capsule flies.</p>'+capsulePilot();
-  const d=state.capsule, h=homeWay(m), row=(k,x)=>`<div class="shop-row"><span>${k}</span><b>${x}</b></div>`, pick=(on,t,k)=>`<button type="button" class="${on?'on':''}" aria-pressed="${on}" onclick="capsuleSet('${k}')">${t}</button>`, tabs=`<div class="shop-tabs">${pick(!d,'Stock','stock')}${pick(!!d,'Your own','own')}</div>`;
+  const d=state.capsule, h=homeWay(m), row=(k,x)=>`<div class="shop-row"><span>${k}</span><b>${x}</b></div>`, tabs=pickHTML([['stock','The stock capsule'],['own','Your own']],d?'own':'stock','capsuleSet(this.value)',{label:'Which one flies'});
   if(!d) return `<div id="capsuleBox">${head}${tabs}<p class="dim">The stock capsule is fit for every job. Build your own to save weight, or to make the way home gentler.</p>${capsulePilot()}</div>`;
   const r=capsuleRead(m), w=capWeighs(d,m.crew), extra=Math.round(capsuleExtra(m)*1000), E=r.E, down=r.down, kg=x=>`${fI(Math.round(x))} kg`;
   const knob=k=>{ const q=CAP_KNOBS[k]; return `<div class="row"><label for="cap_${k}">${q.name}</label><input id="cap_${k}" type="range" min="${q.min}" max="${q.max}" step="${q.step}" value="${d[k]||0}" style="flex:1" onchange="capsuleSet('${k}',this.value)"><span class="val" style="min-width:118px;text-align:right">${+(d[k]||0)} ${q.unit} · ${kg(w[k])}</span></div>`; };

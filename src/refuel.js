@@ -3,8 +3,8 @@
    A ship can also go up with its tanks only part full (free.go.fill), and be filled up there by what follows.
    pumpWhy() is the only judge of whether it can be done and pumpRoom() of how much; the screens only show those. The fuel moves as it is pumped, so stopping half way loses nothing. */
 const PUMP_RATE=.02; // t a second
-const pumpKind=a=>String((ENGINES[a.resources.eng]||{}).prop||'').split(' ')[0];
-const pumpName=a=>({'RP-1/LOX':'kerosene and oxygen','LH₂/LOX':'hydrogen and oxygen','LH₂':'hydrogen','CH₄/LOX':'methane and oxygen','Aerozine/N₂O₄':'storable propellant','Alcohol/LOX':'alcohol and oxygen'}[pumpKind(a)]||'another propellant');
+const pumpKind=a=>fuelKey(a.resources.eng); // OV-F1
+const pumpName=a=>fuelOf(a.resources.eng).say;
 const pumpRoom=(from,to)=>Math.max(0,Math.min(from.resources.fuel||0,(to.resources.tank||0)-(to.resources.fuel||0)));
 /* Why nothing can be pumped from one to the other, or ''. */
 function pumpWhy(from,to){
@@ -36,7 +36,7 @@ function fullDv(a){ const R=a&&a.resources; return R&&R.tank>0&&R.tank-R.fuel>.5
 function pumpGoHTML(a){ const f=fullDv(a); return f==null?'':`<div class="shop-row"><span>With full tanks</span><b>${orbMs(f)}</b></div><p class="dim">There is room for ${(a.resources.tank-a.resources.fuel).toFixed(1)} t more. ${orbBtn('Send up a tanker',`tankerFor('${esc(a.id)}')`)}</p>`; }
 /* A ship without a crew that burns the same, with what is missing, bound for the same orbit. */
 function tankerFor(id){
-  const a=orbitAssetById(id); if(!a||!(a.resources.tank>0)||ownTrip(a)) return false; if(!guardOrdinaryAction('Planning a launch')) return false; const E=freeEngines(), e=E.find(x=>x.id===a.resources.eng)||E.find(x=>String(x.prop||'').split(' ')[0]===pumpKind(a)); if(!e){ announceAction(`You have no engine that burns ${pumpName(a)}.`); return false; }
+  const a=orbitAssetById(id); if(!a||!(a.resources.tank>0)||ownTrip(a)) return false; if(!guardOrdinaryAction('Planning a launch')) return false; const E=freeEngines(), e=E.find(x=>x.id===a.resources.eng)||E.find(x=>fuelKey(x.id)===pumpKind(a)); if(!e){ announceAction(`You have no engine that burns ${pumpName(a)}.`); return false; }
   if(orbView) closeOrbit(true); if(worldView) closeWorld(true); if(modalOpen()&&hideModal()===false) return false; const m=freeNew(`Tanker for ${a.name}`.slice(0,28)); m.free={go:{eng:e.id,prop:clampA(Math.ceil((a.resources.tank-a.resources.fuel)*2)/2,...FREE_PROP)},seats:0,days:1,aim:FREE_WITH+a.id}; freeSync(m); selectMission(m.id); capsuleShow(); render(); announceAction(`${m.name}: now give it a rocket.`); return m;
 }
 /* The plane of another craft's orbit, and when the pad passes under it today. Null when it is not there to be met. */

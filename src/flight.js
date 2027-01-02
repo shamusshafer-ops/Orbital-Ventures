@@ -44,6 +44,7 @@ const ENGINE_PLUME_STYLES={
   fusion:    {outer:0xb66cff,core:0xe1c1ff,hot:0xffffff,glow:0xc281ff,width:1.35,smoke:0},
 };
 function enginePlumeFamily(engineId,solid){
+  if(!solid&&ENGINES[engineId]) return fuelOf(engineId).flame; // OV-F1; the names below are for old records and craft without an engine of the table
   const id=String(engineId||'').toLowerCase();
   if(solid||id.includes('solid')||id.includes('srb')||id.includes('castor')||id.includes('scout')) return 'solid';
   if(id.includes('methalox')) return 'methalox';

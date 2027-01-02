@@ -90,7 +90,7 @@ function recordRowHTML(e,i){
 function recordCardHTML(){
   const all=state.annals||[]; if(!all.length) return '<div class="card" id="recordCard"><h3>The company record</h3><p class="muted">Empty so far. Your first flight will start it.</p></div>';
   const found=recordFind(_record), list=found.filter(e=>recordIs(e,_record.kind)).reverse(), page=list.slice(0,_record.shown), at=new Map(all.map((e,i)=>[e,i])); let year=null;
-  const chips=RECORD_FILTERS.map(([k,l])=>{ const n=found.filter(e=>recordIs(e,k)).length; return n||k==='all'||k===_record.kind?`<button class="bench-tab${_record.kind===k?' active':''}" type="button" aria-pressed="${_record.kind===k}" onclick="recordShow({kind:'${k}'})">${l} <span class="dim">${n}</span></button>`:''; }).join('');
+  const chips=pickHTML(RECORD_FILTERS.map(([k,l])=>[k,l,found.filter(e=>recordIs(e,k)).length]).filter(([k,,n])=>n||k==='all'||k===_record.kind).map(([k,l,n])=>[k,`${l} (${n})`]),_record.kind,'recordShow({kind:this.value})',{label:'Show'});
   const rows=page.map(e=>{ const head=e.y!==year?`<h4 class="record-year">${e.y||'Undated'}</h4>`:''; year=e.y; return head+recordRowHTML(e,at.get(e)); }).join('');
   return `<div class="card" id="recordCard"><h3>The company record</h3>${_record.about?recordAboutHTML(found):''}
     <input id="recordSearch" class="record-search" type="search" autocomplete="off" aria-label="Search the company record" placeholder="Search for a name, a rocket, a year…" value="${esc(_record.find)}" oninput="recordShow({find:this.value})">

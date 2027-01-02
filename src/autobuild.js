@@ -11,9 +11,9 @@ function autoPicks(top){
 }
 /* Fuel and engines for one split of the speed between the stages, worked out from the top down. */
 function autoStack(engs,split,dv,payload){
-  const out=[]; let above=payload; for(let i=engs.length-1;i>=0;i--){ const e=engs[i], isp=(i?e.ispVac:(e.ispSL+2*e.ispVac)/3)*ispMult(), k=Math.exp(dv*split[i]/(9.80665*isp)), sig=curSigma(); let n=1, prop=0;
-    for(let t=0;t<6;t++){ const fixed=above+e.mass*n, room=1-(k-1)*sig/(1-sig); if(room<=.03) return null; prop=(k-1)*fixed/room; const all=fixed+prop/(1-sig), need=Math.ceil(all*9.80665*AUTO_TWR[i]/(((i?e.thrustVac:e.thrustSL)||1)*thrustMult())); if(need>BENCH_MAX_ENGINES) return null; if(need===n) break; n=Math.max(1,need); }
-    if(prop>1000) return null; prop=Math.max(.3,prop); out.unshift({eng:e.id,count:n,prop:Math.round(prop*10)/10,dia:1}); above+=e.mass*n+prop/(1-sig); }
+  const out=[]; let above=payload; for(let i=engs.length-1;i>=0;i--){ const e=engs[i], isp=(i?e.ispVac:(e.ispSL+2*e.ispVac)/3)*ispMult(), k=Math.exp(dv*split[i]/(9.80665*isp)), sig=curSigma(), shell=sig/(1-sig)*fuelTank(e.id); let n=1, prop=0;
+    for(let t=0;t<6;t++){ const fixed=above+e.mass*n, room=1-(k-1)*shell; if(room<=.03) return null; prop=(k-1)*fixed/room; const all=fixed+prop*(1+shell), need=Math.ceil(all*9.80665*AUTO_TWR[i]/(((i?e.thrustVac:e.thrustSL)||1)*thrustMult())); if(need>BENCH_MAX_ENGINES) return null; if(need===n) break; n=Math.max(1,need); }
+    if(prop>1000) return null; prop=Math.max(.3,prop); out.unshift({eng:e.id,count:n,prop:Math.round(prop*10)/10,dia:1}); above+=e.mass*n+prop*(1+shell); }
   return out;
 }
 /* The smallest in-space loads that close their own legs, for the engines now fitted. False when they cannot. */
@@ -39,7 +39,7 @@ function rocketDesign(m,aim){
       if(!rides.length) return {ok:false,why:'No engine you have can make the burns in space, however much fuel it carries. It needs a better one.'}; rides.sort((a,b)=>a.mass-b.mass); rides.length=Math.min(2,rides.length); } else rides.push(null);
     const lv=multi?(m.profile.find(l=>l.by==='lv')||{dv:9400}).dv:m.tanker?m.reqDv:effectiveReqDv(m), low=autoPicks(false), top=autoPicks(true); if(!toOrbit&&!multi){ const mild=Object.values(ENGINES).filter(e=>state.unlocked[e.id]&&!e.solid&&e.swing&&e.thrustSL>=150).sort((x,y)=>x.thrustSL-y.thrustSL)[0]; if(mild&&!low.includes(mild)&&!low.includes(mild.id)) low.unshift(typeof low[0]==='string'?mild.id:mild); } // a short hop with a mighty engine leaves the pad like a shot, and flips
     for(const ride of rides){ if(ride) Object.assign(state,{transfer:ride.transfer,descent:ride.descent,ascent:ride.ascent,powerSource:ride.powerSource}); const load=lvPayload(m), tries=[];
-      for(const n of [1,2,3]){ if(n===1&&lv>7000) continue; if(n===3&&lv<7000) continue; const mids=n===3?top.slice(0,3):[null]; for(const a of low) for(const b of n>1?top:[null]) for(const c of mids){ const E=n===1?[a]:n===2?[a,b]:[a,c,b]; for(const s of AUTO_SPLITS[n]){ const st=autoStack(E,s,toOrbit?lv-ORBIT_DV+AUTO_ORBIT:lv*1.03,load); if(st&&autoSteer(st,crewed)) tries.push({st,rough:st.reduce((q,x)=>q+engCost(x.eng)*x.count+.02*x.prop+.35*x.count,0)}); } } }
+      for(const n of [1,2,3]){ if(n===1&&lv>7000) continue; if(n===3&&lv<7000) continue; const mids=n===3?top.slice(0,3):[null]; for(const a of low) for(const b of n>1?top:[null]) for(const c of mids){ const E=n===1?[a]:n===2?[a,b]:[a,c,b]; for(const s of AUTO_SPLITS[n]){ const st=autoStack(E,s,toOrbit?lv-ORBIT_DV+AUTO_ORBIT:lv*1.03,load); if(st&&autoSteer(st,crewed)) tries.push({st,rough:st.reduce((q,x)=>q+engCost(x.eng)*x.count+fuelPrice(x.eng,x.prop)+.35*x.count,0)}); } } }
       tries.sort((a,b)=>a.rough-b.rough); for(const {st} of tries.slice(0,aim==='safe'?40:28)){
         state.stages=st.map(s=>Object.assign({},s)); state.boosters={eng:null,count:0,prop:0}; const fins=autoSteer(st,crewed); if(!fins) continue; state.outside=fins.length?{parts:fins}:null; const base=st.map(s=>s.prop), scale=k=>state.stages.forEach((s,i)=>{ s.prop=Math.max(.3,Math.min(1000,Math.round(base[i]*k*10)/10)); });
         let r, k=1;

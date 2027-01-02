@@ -3477,7 +3477,7 @@ function cape3dFacilityGroup(d, materials){
 //   steel   stainless tankage with weld rings (Atlas balloon tanks, Starship)
 //   titan   bare aluminium/olive-drab storable stages (Titan II, Proton, R-7 lineage)
 //   solid   segmented motor casings with field joints (UA1205, Shuttle SRB)
-const CAPE3D_ENGINE_HULL={a4:'v2',kerolox_mk1:'white',kerolox_le:'white',kerolox_mk2:'steel',vernier_v:'white',kerolox_mk3:'saturn',f1_class:'saturn',hydrolox_up:'cryo',hydrolox_rl10:'cryo',hyper_storable:'titan',methalox:'steel',methalox_vac:'steel',solid_castor:'solid',solid_scout:'solid',solid_srb:'solid'};
+const CAPE3D_ENGINE_HULL={a4:'v2',kerolox_mk1:'white',kerolox_le:'white',kerolox_mk2:'steel',vernier_v:'titan',kerolox_mk3:'saturn',f1_class:'saturn',hydrolox_up:'cryo',hydrolox_rl10:'cryo',hyper_storable:'titan',methalox:'steel',methalox_vac:'steel',solid_castor:'solid',solid_scout:'solid',solid_srb:'solid'};
 function cape3dHullStyle(engineId){ return CAPE3D_ENGINE_HULL[String(engineId||'')]||'white'; }
 const _cape3dHullTextures={};
 /* OV-B2c: main tanks in the look of what they are made of. `ink` is for checks and lettering. Ordinary aluminium is painted, as it always was. */
@@ -5832,16 +5832,11 @@ function renderPower(){
     return;
   }
   const demand=powerDemand(m), src=powerSourceDef(state.powerSource), pv=powerViable(m), mass=powerSystemMass(m), flux=destSolarFlux(m), destination=missionDestination(m);
-  const sources=Object.values(POWER_SOURCES).map(s=>{
-    const locked=s.research && !state.research[s.research], sel=state.powerSource===s.id;
-    const sp=s.kwPerTonne*(s.distScaled?flux:1);
-    const note = (s.distScaled && flux<SOLAR_MIN_FLUX) ? 'unusable here' : (sp>0?`${(demand/sp).toFixed(2)} t`:'—');
-    return `<button class="btn" style="flex:1;${sel?'border-color:var(--ignite);color:var(--ignite)':''}" onclick="setPowerSource('${s.id}')" ${locked?'disabled':''}>${s.name}${locked?' 🔒':''}<br><span class="dim" style="font-size:11px">${note}</span></button>`;
-  }).join('');
+  const sources=pickHTML(Object.values(POWER_SOURCES).map(s=>{ const locked=s.research&&!state.research[s.research], sp=s.kwPerTonne*(s.distScaled?flux:1), need=locked&&RESEARCH.find(r=>r.id===s.research); return [s.id,`${s.name}: ${locked?'needs '+(need?need.name.replace(/&amp;/g,'&'):'research'):s.distScaled&&flux<SOLAR_MIN_FLUX?'unusable here':sp>0?`${(demand/sp).toFixed(2)} t`:'—'}`,{off:!!locked}]; }),state.powerSource,'setPowerSource(this.value)',{label:'Power source'});
   const base=1.5+(radEnvironment(m)>=4?1.5:0), eclss=m.crew>0?m.crew*eclssPowerPerCrew():0, prop=(usesTransfer(m)&&transferEng().powerDraw)?transferEng().powerDraw:0;
   card.innerHTML=`<h2>Power — supply vs demand</h2>
     <div class="sub" style="margin-bottom:8px">The spacecraft needs electrical power for avionics, life support, and any electric drive. The power plant is mass you must lift — pick the source that's viable at the destination for the least mass.</div>
-    <div class="row" style="gap:6px;align-items:stretch">${sources}</div>
+    ${sources}
     <div class="metrics" style="margin-top:12px">
       <div class="metric"><div class="k">Demand</div><div class="v" style="color:var(--ignite)">${demand.toFixed(1)} kW</div></div>
       <div class="metric"><div class="k">Source</div><div class="v">${src.name}</div></div>
@@ -5874,7 +5869,7 @@ function renderTransfer(){
   }
   card.innerHTML=`<h2>Transfer Stage — in-space propulsion</h2>
     <div class="sub" style="margin-bottom:8px">A separate vehicle, lit in vacuum. One tank must cover every deep-space burn while carrying the crew module.</div>
-    <div class="row"><label>Engine</label><select onchange="setTransferEng(this.value)" style="flex:1">${opts}</select></div>
+    ${fuelTransferHTML(m)}<div class="row"><label>Engine</label><select onchange="setTransferEng(this.value)" style="flex:1">${opts}</select></div>
     <div class="row"><label>Propellant</label>
       <input type="range" min="0.1" max="250" step="0.5" value="${state.transfer.prop}" oninput="setTransferProp(this.value)">
       <input type="number" min="0.1" max="400" step="0.1" value="${state.transfer.prop.toFixed(1)}" style="width:74px" onchange="setTransferProp(this.value)"><span class="muted" style="font-size:12px">t</span></div>

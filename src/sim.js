@@ -4120,7 +4120,7 @@ function engineIcon(engId){ const e=ENGINES[engId]||{};
   if(e.solid) return '🧨';                              // solid motor
   if(e.transferOnly && e.lowThrust) return '⚡';         // ion / Hall / NEP electric
   if(e.transferOnly) return '☢️';                       // nuclear-thermal (NERVA)
-  if(/LH₂/.test(e.prop||'')) return '❄️';               // cryogenic hydrolox upper
+  if(fuelOf(e.id).boil>=.9) return '❄️';               // cryogenic hydrolox upper
   return '🔥';                                          // chemical liquid (kerolox / hypergolic / methalox)
 }
 function engineBuildDays(){ return Math.max(ENGINE_BUILD_DAYS_MIN, Math.round(ENGINE_BUILD_DAYS_BASE-ENGINE_BUILD_DAYS_PER_FOUNDRY*(prodLevel('foundry')-1))); }
@@ -5289,10 +5289,10 @@ function bodyPlan(bodyId){
 }
 
 /* ---------- physics ---------- */
-function tankStruct(prop, dia){const s=curSigma();return s/(1-s)*prop*geoStructMult(dia);} // BC3: diameter scales tank structure
+function tankStruct(prop, dia, eng){const s=curSigma();return s/(1-s)*prop*geoStructMult(dia)*(eng?fuelTank(eng):1);} // BC3: diameter scales tank structure
 function stageMasses(st,i){ // i: which stage of the rocket, for what is fixed to its outside (OV-B2)
   const e=ENGINES[st.eng], o=i>=0&&state.outside?outStage(i):null, prop=st.prop+(o?o.prop:0);
-  const dry=Math.max(e.mass*st.count, e.mass*st.count + tankStruct(st.prop, stageDia(st))+(o?o.dry:0));
+  const dry=Math.max(e.mass*st.count, e.mass*st.count + tankStruct(st.prop, stageDia(st), st.eng)+(o?o.dry:0));
   const h=i===0?backMasses(st,dry):null; if(h) return Object.assign({dry:dry+h.kit+h.keep,wet:dry+h.kit+prop,eng:e,prop:prop-h.keep,home:h},o&&o.drop?{drop:o.drop}:null); // OV-E7b: what brings it home, and the propellant held back for it
   return Object.assign({dry, wet:dry+prop, eng:e, prop},o&&o.drop?{drop:o.drop}:null); // OV-B2b: tanks that fall away before the stage is spent
 }
@@ -5303,7 +5303,7 @@ function boosterMasses(){
   const b=state.boosters;
   if(!boostersFitted()) return null;
   const e=ENGINES[b.eng];
-  const perDry=e.mass + tankStruct(b.prop);
+  const perDry=e.mass + tankStruct(b.prop, 1, b.eng);
   const dry=perDry*b.count, propTotal=b.prop*b.count;
   return {dry, wet:dry+propTotal, eng:e, count:b.count, propEach:b.prop, propTotal};
 }
@@ -5320,7 +5320,7 @@ function boosterRelPenalty(){
   return 1 - Math.min(BOOST_REL_CAP, state.boosters.count*perBooster);
 }
 /* ---------- M3: in-space modules & multi-leg missions ---------- */
-function inSpaceDry(mod){const e=ENGINES[mod.eng]||ENGINES.a4;const s=curSigma();return e.mass + s/(1-s)*mod.prop;}
+function inSpaceDry(mod){const e=ENGINES[mod.eng]||ENGINES.a4;const s=curSigma();return e.mass + s/(1-s)*mod.prop*fuelTank(mod.eng);}
 function inSpaceWet(mod){return inSpaceDry(mod)+mod.prop;}
 // The mass manifest is a fresh value object: simulations may consume and detach its entries
 // without mutating the selected mission or vehicle configuration.  The launch quote and profile
@@ -5909,7 +5909,7 @@ function simulateMission(m){
     if(!(months>0)) return;
     const rate=state.research.cryo_boiloff_control?BOILOFF_RATE_CONTROLLED:BOILOFF_RATE_BASE;
     for(const key in present){
-      const stage=present[key], prop=(ENGINES[stage.eng]||{}).prop||'', cryo=/LH₂/.test(prop)?1:(/CH₄|methal/i.test(prop)?0.5:0);
+      const stage=present[key], cryo=fuelOf(stage.eng).boil; // OV-F1
       if(!cryo) continue;
       // Fractional loss is applied to what remains after earlier burns.  Advancing the cumulative
       // fraction this way makes split coast phases equivalent to one uninterrupted coast and keeps
@@ -6205,15 +6205,15 @@ function solidInsertionTax(m){
 function buildCostBreakdown(m){
   if(!m) m=curMission();
   const rows=[];
-  let cost=state.stages.reduce((a,s)=>a+engCost(s.eng)*s.count+0.02*s.prop,0.1);
+  let cost=state.stages.reduce((a,s)=>a+engCost(s.eng)*s.count+fuelPrice(s.eng,s.prop),0.1);
   const bmCost=boosterMasses();
-  if(bmCost) cost+=engCost(bmCost.eng.id)*bmCost.count + 0.02*bmCost.propTotal;
-  if(m && m.tanker){ cost+=0.02*state.transfer.prop; }
+  if(bmCost) cost+=engCost(bmCost.eng.id)*bmCost.count + fuelPrice(bmCost.eng.id,bmCost.propTotal);
+  if(m && m.tanker){ cost+=fuelPrice(state.transfer.eng,state.transfer.prop); }
   else if(m && m.profile){
-    if(m.modules.includes('transfer')) cost+=engCost(state.transfer.eng)+0.02*state.transfer.prop;
+    if(m.modules.includes('transfer')) cost+=engCost(state.transfer.eng)+fuelPrice(state.transfer.eng,state.transfer.prop);
     if(m.modules.includes('lander')){
-      cost+=engCost(state.descent.eng)+0.02*state.descent.prop;
-      cost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;
+      cost+=engCost(state.descent.eng)+fuelPrice(state.descent.eng,state.descent.prop);
+      cost+=engCost(state.ascent.eng)+fuelPrice(state.ascent.eng,state.ascent.prop)+landerExtra(asFlown(m)).cost;
     }
   }
   cost+=freeCost(m)+capsuleCost(m)+outCost()+craftCost(m)+coverCost(m)+releaseCost(asFlown(m)); // OV-B2, OV-B3, OV-W5
@@ -6312,17 +6312,17 @@ function computeVehicle(){
   const perf=withAeroDrag(stackPerformance(state.stages, payload), m); // E3.7: aero drag is real flight physics
   const totalEng=state.stages.reduce((a,s)=>a+s.count,0);
   let totalProp=state.stages.reduce((a,s)=>a+s.prop,0);
-  let buildCost=state.stages.reduce((a,s)=>a+engCost(s.eng)*s.count+0.02*s.prop,0.1);
+  let buildCost=state.stages.reduce((a,s)=>a+engCost(s.eng)*s.count+fuelPrice(s.eng,s.prop),0.1);
   const bmCost=boosterMasses();
-  if(bmCost){ buildCost+=engCost(bmCost.eng.id)*bmCost.count + 0.02*bmCost.propTotal; totalProp+=bmCost.propTotal; }
+  if(bmCost){ buildCost+=engCost(bmCost.eng.id)*bmCost.count + fuelPrice(bmCost.eng.id,bmCost.propTotal); totalProp+=bmCost.propTotal; }
   if(m && m.tanker){
-    buildCost+=0.02*state.transfer.prop; // cost of the cargo propellant itself, no engine needed
+    buildCost+=fuelPrice(state.transfer.eng,state.transfer.prop); // cost of the cargo propellant itself, no engine needed
     totalProp+=state.transfer.prop;
   } else if(m && m.profile){
-    if(m.modules.includes('transfer')){ buildCost+=engCost(state.transfer.eng)+0.02*state.transfer.prop; totalProp+=state.transfer.prop; }
+    if(m.modules.includes('transfer')){ buildCost+=engCost(state.transfer.eng)+fuelPrice(state.transfer.eng,state.transfer.prop); totalProp+=state.transfer.prop; }
     if(m.modules.includes('lander')){
-      buildCost+=engCost(state.descent.eng)+0.02*state.descent.prop;
-      buildCost+=engCost(state.ascent.eng)+0.02*state.ascent.prop+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
+      buildCost+=engCost(state.descent.eng)+fuelPrice(state.descent.eng,state.descent.prop);
+      buildCost+=engCost(state.ascent.eng)+fuelPrice(state.ascent.eng,state.ascent.prop)+landerExtra(asFlown(m)).cost;   totalProp+=state.ascent.prop;
     }
   }
   buildCost+=partsBuildCost(crewed)+coverCost(m)+releaseCost(asFlown(m))+outCost()+craftCost(m)+freeCost(m)+capsuleCost(m); totalProp+=outProp()+freeProp(m); // BC2: avionics + fairing hardware cost. OV-B2: what is fixed outside
@@ -6362,9 +6362,9 @@ function flightPhysicsSpec(m, vehicle, flown){
   const v=vehicle||computeVehicle(), thrustK=thrustMult()*(flown&&flown.thrustK||1), ispK=ispMult()*(flown&&flown.ispK||1), cutoff=flown?flown.cutoff||0:cutoffCommand(m,v);
   const stages=state.stages.map((st,i)=>{
     const e=ENGINES[st.eng]||ENGINES.a4, masses=(v.sm&&v.sm[i])||stageMasses(st,i), dia=stageDia(st);
-    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),...(masses.home?{home:masses.home}:null),count:st.count,diameterM:hangarTankSize(st.prop,'small',dia).D,thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
+    return {engine:e.id,prop:masses.prop,dry:masses.dry,wet:masses.wet,...(masses.drop?{drop:masses.drop}:null),...(masses.home?{home:masses.home}:null),count:st.count,diameterM:hangarTankSize(st.prop,'small',dia,st.eng).D,thrustSL:e.thrustSL*st.count*thrustK,thrustVac:e.thrustVac*st.count*thrustK,ispSL:e.ispSL*ispK,ispVac:e.ispVac*ispK,solid:!!e.solid};
   });
-  const bm=boosterMasses(), boosters=bm?{engine:bm.eng.id,count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:hangarBoosterSize(bm.propEach).D,thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
+  const bm=boosterMasses(), boosters=bm?{engine:bm.eng.id,count:bm.count,prop:bm.propTotal,dry:bm.dry,wet:bm.wet,diameterM:hangarBoosterSize(bm.propEach,bm.eng.id).D,thrustSL:bm.eng.thrustSL*bm.count*thrustK,thrustVac:bm.eng.thrustVac*bm.count*thrustK,ispSL:bm.eng.ispSL*ispK,ispVac:bm.eng.ispVac*ispK,solid:!!bm.eng.solid}:null;
   // Presentation descriptor only (read by the 3D flight to draw/jettison the right shroud); no physics uses it.
   // Crewed flights fly a capsule, so they carry no payload fairing.
   const fairing=(m&&m.crew>0)?null:((typeof curParts==='function'&&curParts().fairing)||'standard');
@@ -8788,13 +8788,13 @@ const RESEARCH_HAZARD_FLOOR=0.5;
 const HAZARD_NODES=RESEARCH.filter(r=>r.effect&&r.effect.hazard);
 function hazardCondMet(when,m){
   if(!when) return true;
-  const p=((ENGINES[state.transfer&&state.transfer.eng]||{}).prop)||'', xfer=usesTransfer(m);
+  const p=((ENGINES[state.transfer&&state.transfer.eng]||{}).prop)||'', F=fuelKey(state.transfer&&state.transfer.eng), xfer=usesTransfer(m);
   if(when==='deep') return !!(m&&m.profile);
   if(when==='nuclear') return xfer&&/nuclear/.test(p);
   if(when==='ntr') return xfer&&/nuclear-thermal/.test(p);
   if(when==='solar_electric') return xfer&&/solar-electric/.test(p);
-  if(when==='hydrolox_transfer') return xfer&&/^LH₂\/LOX/.test(p);
-  if(when==='methalox_lv') return (state.stages||[]).some(st=>/^CH₄/.test((ENGINES[st.eng]||{}).prop||''));
+  if(when==='hydrolox_transfer') return xfer&&F==='hydrolox';
+  if(when==='methalox_lv') return (state.stages||[]).some(st=>fuelKey(st.eng)==='methalox');
   return false;
 }
 function researchHazardMult(sub,m){ let k=1; for(const r of HAZARD_NODES){ const h=r.effect.hazard; if(h.sub===sub&&state.research[r.id]&&hazardCondMet(h.when,m)) k*=h.mult; } return Math.max(RESEARCH_HAZARD_FLOOR,k); }
@@ -9086,26 +9086,23 @@ function renderParts(){
   const group=(slot, table, sel, opts)=>{
     const ignored=slot==='fairing'&&crewed;
     let o=null; try{ o=m&&!ignored?partOptions(slot,m):null; }catch(e){}
-    const btns=Object.keys(table).map(k=>{ const open=partUnlocked(slot,k), need=open?null:RESEARCH.find(r=>r.id===table[k].research);
-      return `<button class="btn ${sel===k?'':'ghost'}" ${open?'':'disabled'} title="${open?'':'Needs '+(need?need.name:table[k].research)}" style="font-size:12px;padding:4px 8px" onclick="setPart('${slot}','${k}')">${open?'':'🔒 '}${table[k].name}${open&&o&&o[k]?` · ${(o[k].odds*100).toFixed(1)}%`:''}</button>`; }).join(' ');
-    return `<div style="margin-top:8px"><div class="mission-tag" style="text-align:left">${opts.label}</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin:4px 0">${btns}</div>
+    const pick=pickHTML(Object.keys(table).map(k=>{ const open=partUnlocked(slot,k), need=open?null:RESEARCH.find(r=>r.id===table[k].research); return [k,`${table[k].name}${open?(o&&o[k]?`, odds ${(o[k].odds*100).toFixed(1)}%`:''):`: needs ${(need?need.name:table[k].research).replace(/&amp;/g,'&')}`}`,{off:!open}]; }),sel,`setPart('${slot}',this.value)`,{label:opts.label});
+    return `<div style="margin-top:8px">${pick}
       <div class="dim" style="font-size:12px">${table[sel].desc}${ignored?'':' '+partHazardText(slot,sel)}</div>${opts.note||''}</div>`;
   };
   el.innerHTML=`<h2>🔧 Performance Parts</h2>
-    ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material (structure σ) · odds with each'})}
-    ${group('avionics', AVIONICS, p.avionics, {label:'Avionics / guidance · odds with each'})}
+    ${group('tank', TANK_MATERIALS, p.tank, {label:'Tank material'})}
+    ${group('avionics', AVIONICS, p.avionics, {label:'Avionics and guidance'})}
     ${group('fairing', FAIRINGS, p.fairing, {label:'Payload fairing', note:crewed?`<div class="dim" style="font-size:12px;color:var(--warn)">Crewed flight — flies a capsule; fairing choice is ignored this mission.</div>`:coverNote(m)})}`;
 }
 function renderLivery(){
   const el=$('liveryCard'); if(!el) return;
   const l=curLivery();
-  const noseBtn=(id,label)=>`<button class="btn ${l.nose===id?'':'ghost'}" style="font-size:12px;padding:4px 9px" onclick="setLiveryNose('${id}')">${label}</button>`;
   el.innerHTML=`<h2>🎨 Livery</h2>
     <div class="row"><label>Name</label><input type="text" maxlength="24" value="${esc(l.name||'')}" placeholder="e.g. Vanguard" onchange="setLiveryName(this.value)" style="flex:1"></div>
     <div class="row"><label>Body</label><input type="color" value="${l.body}" onchange="setLiveryBody(this.value)" style="width:46px;padding:2px"><span class="dim" style="font-size:12px">hull color</span></div>
     <div class="row"><label>Accent</label><input type="color" value="${l.accent}" onchange="setLiveryAccent(this.value)" style="width:46px;padding:2px"><span class="dim" style="font-size:12px">stripe + roundel</span></div>
-    <div class="row"><label>Nose</label><div style="display:flex;gap:5px;flex-wrap:wrap">${noseBtn('auto','Ogive')}${noseBtn('cone','Cone')}${noseBtn('blunt','Blunt')}</div></div>
+    ${pickHTML([['auto','Ogive'],['cone','Cone'],['blunt','Blunt']],l.nose,'setLiveryNose(this.value)',{label:'Nose',row:true})}
     <div class="dim" style="font-size:12px;margin-top:2px">Nose style applies to uncrewed payload fairings; crewed flights fly a capsule.</div>`;
 }
 function setTransferEng(v){if(!guardOrdinaryAction('Vehicle redesign')) return false;state.transfer.eng=v;render();}

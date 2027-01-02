@@ -9856,3 +9856,20 @@ After his first look the owner asked for right angles and truer solar arrays. Ca
 
 Checked in Chrome with software drawing. Not checked: Firefox; speed on the owner's card; the puffs of a turn in a picture.
 
+### 2027-01-02 — OV-F1, what a fuel is (Claude)
+
+Before, a tonne was a tonne: hydrogen needed no more tank than kerosene, all fuel cost the same, and seven places guessed a fuel from a name. Now `src/fuels.js` has one table. Tank weight grows with the room a tonne takes, to the power .4, and is checked against the third stage of Saturn V (11 to 14 t empty) and Centaur (1.7 to 2.3 t). Tanks for light fuels are wider and longer.
+
+BEHAVIOR CHANGE: hydrogen stages are half as heavy again when empty and have three times the room, so they catch more wind; methane tanks 8% heavier; pure hydrogen (NERVA) almost three times. Stages with liquid oxygen lose some of it on long trips (.4 of hydrogen's rate; was none). Prices a tonne: storables $0.08M, acid $0.05M, hydrogen and oxygen $0.035M, solids $0.03M, xenon $0.5M; kerosene, alcohol and methane $0.02M as before. The Agena has another fuel and flame, the same figures. Solid stages are smaller. Nothing in the save changes.
+
+Measured with the automatic designer: First Satellite $2.2M to $2.3M, First Crewed Orbit $3.0M to $3.4M, Lunar Landing $16M to $19M, Mars Landing $39M to $53M; at most 5% of the pay. Three careers to 1985 (seeds 2, 3, 5): first satellite and first crewed orbit on the same date or earlier, cash at the end -12%, +23% and -36%, flights lost 20 to 28% (was 21 to 27%). Those careers ran on the build before tanks for light fuels got their last bit of width.
+
+Tests of ships with hydrogen stages close to their limit got sturdier rockets. Found, not changed: a first stage that lands on legs can hit hard when it holds back more than it needs, and the tip then says to hold back more (also before this change).
+
+### 2027-01-02 — Drop-downs, and choosing a fuel (Claude)
+
+The owner asked whether a player can choose a fuel and see what it costs and weighs, and for drop-downs in place of rows of buttons. Until now the fuel came with the engine and was compared nowhere. `src/pick.js` adds a Fuel drop-down with a comparison (tank size, weight empty, speed, cost, what boils away) in the hangar, on the transfer stage and on a ship of your own. Each fuel is shown with the best engine that gives about the push there is now. Figures are those of the whole rocket, and the suite takes every choice and compares.
+
+Now drop-downs: tank and part materials, cover, its size and nose, how the lander comes out, how many of a part, heat shields, parachutes, capsule, crew, orbit and lander of your own ship, part groups in all workshops, avionics and fairing on the bench, power source, livery nose, crew tours, tenants, supply line, meals, the record's filter, kept look backs. Still buttons: pages, cards with a picture, the speed of time, controls in flight, Design it for me.
+
+Full sweep 339 of 341, one known skip; `test-one-builder` runs out of time beside others and passes alone (94). Checked in Chrome: hangar, outside, payload, own ship; the station page was opened but its picture not looked at. Not checked: Firefox.

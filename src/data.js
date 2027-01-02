@@ -1467,33 +1467,33 @@ function supportDelta(key){ return (SUPPORT_DELTA[key]||0)*supportEraMult(); }
 /* swing: how many degrees an engine can lean to steer. No swing: a fixed nozzle, which cannot steer at all, like the plain solid motors.
    Looked up: the Agena's 2.5 and the F-1's 6. The V-2 kept its engine still and turned graphite vanes in the jet (vanes), so its 5 is the lean of the push, an estimate. The rest are estimates too. */
 const ENGINES = {
-  a4:          {id:'a4',          name:'V-2 (A-4) Powerplant',            prop:'Alcohol/LOX', ispSL:203, ispVac:215, thrustSL:245, thrustVac:265, mass:0.95, cost:0.30, rel:0.96, swing:5, vanes:true, base:true},
-  kerolox_mk1: {id:'kerolox_mk1', name:'Rocketdyne S-3D',  prop:'RP-1/LOX',    ispSL:255, ispVac:290, thrustSL:360, thrustVac:400, mass:1.10, cost:0.60, rel:0.96, swing:7},
-  vernier_v:   {id:'vernier_v',   name:'Bell Agena XLR81',      prop:'RP-1/LOX',    ispSL:200, ispVac:315, thrustSL:55,  thrustVac:70,  mass:0.30, cost:0.45, rel:0.97, swing:2.5},
-  kerolox_mk2: {id:'kerolox_mk2', name:'Rocketdyne MA-3 Sustainer',prop:'RP-1/LOX',    ispSL:265, ispVac:312, thrustSL:520, thrustVac:580, mass:1.35, cost:0.95, rel:0.95, swing:3},
-  kerolox_mk3: {id:'kerolox_mk3', name:'Rocketdyne H-1',    prop:'RP-1/LOX',    ispSL:285, ispVac:335, thrustSL:1300,thrustVac:1450, mass:3.00, cost:2.20, rel:0.94, swing:8},
-  hyper_storable:{id:'hyper_storable',name:'AJ10 Aerozine/N₂O₄',prop:'Aerozine/N₂O₄',ispSL:270,ispVac:321, thrustSL:90,  thrustVac:100,  mass:0.45, cost:0.70, rel:0.97, swing:6},
-  hydrolox_up: {id:'hydrolox_up', name:'Rocketdyne J-2', prop:'LH₂/LOX',     ispSL:360, ispVac:425, thrustSL:800, thrustVac:900,  mass:1.80, cost:1.80, rel:0.95, swing:7, minThrottle:.8},
-  f1_class:    {id:'f1_class',    name:'Rocketdyne F-1',  prop:'RP-1/LOX',    ispSL:263, ispVac:304, thrustSL:6700,thrustVac:7700, mass:8.40, cost:5.50, rel:0.93, swing:6},
+  a4:          {id:'a4',          name:'V-2 (A-4) Powerplant',            fuel:'alcolox', prop:'Alcohol/LOX', ispSL:203, ispVac:215, thrustSL:245, thrustVac:265, mass:0.95, cost:0.30, rel:0.96, swing:5, vanes:true, base:true},
+  kerolox_mk1: {id:'kerolox_mk1', name:'Rocketdyne S-3D',  fuel:'kerolox', prop:'RP-1/LOX',    ispSL:255, ispVac:290, thrustSL:360, thrustVac:400, mass:1.10, cost:0.60, rel:0.96, swing:7},
+  vernier_v:   {id:'vernier_v',   name:'Bell Agena XLR81',      fuel:'acid', prop:'UDMH/Nitric acid',ispSL:200, ispVac:315, thrustSL:55,  thrustVac:70,  mass:0.30, cost:0.45, rel:0.97, swing:2.5},
+  kerolox_mk2: {id:'kerolox_mk2', name:'Rocketdyne MA-3 Sustainer',fuel:'kerolox', prop:'RP-1/LOX',    ispSL:265, ispVac:312, thrustSL:520, thrustVac:580, mass:1.35, cost:0.95, rel:0.95, swing:3},
+  kerolox_mk3: {id:'kerolox_mk3', name:'Rocketdyne H-1',    fuel:'kerolox', prop:'RP-1/LOX',    ispSL:285, ispVac:335, thrustSL:1300,thrustVac:1450, mass:3.00, cost:2.20, rel:0.94, swing:8},
+  hyper_storable:{id:'hyper_storable',name:'AJ10 Aerozine/N₂O₄',fuel:'aerozine', prop:'Aerozine/N₂O₄',ispSL:270,ispVac:321, thrustSL:90,  thrustVac:100,  mass:0.45, cost:0.70, rel:0.97, swing:6},
+  hydrolox_up: {id:'hydrolox_up', name:'Rocketdyne J-2', fuel:'hydrolox', prop:'LH₂/LOX',     ispSL:360, ispVac:425, thrustSL:800, thrustVac:900,  mass:1.80, cost:1.80, rel:0.95, swing:7, minThrottle:.8},
+  f1_class:    {id:'f1_class',    name:'Rocketdyne F-1',  fuel:'kerolox', prop:'RP-1/LOX',    ispSL:263, ispVac:304, thrustSL:6700,thrustVac:7700, mass:8.40, cost:5.50, rel:0.93, swing:6},
   // BC4 sidegrade: high-thrust kerolox first-stage engine — more thrust, less Isp, cheaper, heavier than the S-3D
-  kerolox_le:  {id:'kerolox_le',  name:'Rocketdyne LR79',  prop:'RP-1/LOX',    ispSL:250, ispVac:278, thrustSL:480, thrustVac:520, mass:1.25, cost:0.55, rel:0.95, swing:7},
+  kerolox_le:  {id:'kerolox_le',  name:'Rocketdyne LR79',  fuel:'kerolox', prop:'RP-1/LOX',    ispSL:250, ispVac:278, thrustSL:480, thrustVac:520, mass:1.25, cost:0.55, rel:0.95, swing:7},
   // BC4 sidegrade: small high-Isp cryo upper (RL10-class) — far higher Isp but little thrust; light + cheap
-  hydrolox_rl10:{id:'hydrolox_rl10',name:'RL10-class Cryo Upper', prop:'LH₂/LOX', ispSL:150, ispVac:450, thrustSL:90, thrustVac:110, mass:0.55, cost:1.50, rel:0.96, swing:4, deepThrottle:.1},
+  hydrolox_rl10:{id:'hydrolox_rl10',name:'RL10-class Cryo Upper', fuel:'hydrolox', prop:'LH₂/LOX', ispSL:150, ispVac:450, thrustSL:90, thrustVac:110, mass:0.55, cost:1.50, rel:0.96, swing:4, deepThrottle:.1},
   // Propulsion expansion: methane (full-flow, reusable) — high Isp AND high thrust, usable on launch stages
-  methalox:    {id:'methalox',    name:'Methalox Full-Flow (Raptor-class)', prop:'CH₄/LOX', ispSL:330, ispVac:363, thrustSL:1850, thrustVac:2000, mass:1.60, cost:1.90, rel:0.95, swing:15, minThrottle:.4},
+  methalox:    {id:'methalox',    name:'Methalox Full-Flow (Raptor-class)', fuel:'methalox', prop:'CH₄/LOX', ispSL:330, ispVac:363, thrustSL:1850, thrustVac:2000, mass:1.60, cost:1.90, rel:0.95, swing:15, minThrottle:.4},
   // BC4 sidegrade: vacuum-optimized methalox upper — more vac Isp, much less thrust than the full-flow booster
-  methalox_vac:{id:'methalox_vac',name:'Methalox Vacuum (RL-class)', prop:'CH₄/LOX', ispSL:170, ispVac:385, thrustSL:600, thrustVac:750, mass:1.20, cost:1.70, rel:0.95, swing:4, minThrottle:.4},
+  methalox_vac:{id:'methalox_vac',name:'Methalox Vacuum (RL-class)', fuel:'methalox', prop:'CH₄/LOX', ispSL:170, ispVac:385, thrustSL:600, thrustVac:750, mass:1.20, cost:1.70, rel:0.95, swing:4, minThrottle:.4},
   // Solid motors: high thrust, low Isp (little altitude compensation → SL≈Vac), cheap, very reliable to
   // ignite but no throttle and no shutdown once lit (solid:true). Usable as launch stages + strap-on boosters.
-  solid_castor:{id:'solid_castor',name:'Castor Solid Motor', prop:'Solid (PBAN)', ispSL:235, ispVac:265, thrustSL:430, thrustVac:480, mass:1.10, cost:0.50, rel:0.975, solid:true, noThrottle:true},
-  solid_scout: {id:'solid_scout', name:'Scout-class Solid Stage', prop:'Solid (CTPB)', ispSL:250, ispVac:278, thrustSL:100, thrustVac:120, mass:0.50, cost:0.55, rel:0.975, solid:true, noThrottle:true},
-  solid_srb:   {id:'solid_srb',   name:'Segmented Solid Booster', prop:'Solid (APCP)', ispSL:242, ispVac:268, thrustSL:13000, thrustVac:14000, mass:11.0, cost:6.50, rel:0.965, swing:8, solid:true, noThrottle:true},
+  solid_castor:{id:'solid_castor',name:'Castor Solid Motor', fuel:'solid', prop:'Solid (PBAN)', ispSL:235, ispVac:265, thrustSL:430, thrustVac:480, mass:1.10, cost:0.50, rel:0.975, solid:true, noThrottle:true},
+  solid_scout: {id:'solid_scout', name:'Scout-class Solid Stage', fuel:'solid', prop:'Solid (CTPB)', ispSL:250, ispVac:278, thrustSL:100, thrustVac:120, mass:0.50, cost:0.55, rel:0.975, solid:true, noThrottle:true},
+  solid_srb:   {id:'solid_srb',   name:'Segmented Solid Booster', fuel:'solid', prop:'Solid (APCP)', ispSL:242, ispVac:268, thrustSL:13000, thrustVac:14000, mass:11.0, cost:6.50, rel:0.965, swing:8, solid:true, noThrottle:true},
   // M7 outer-system nuclear engines + solar-electric — in-space (transfer stage) only, blocked from launch-vehicle stages
-  ntr_nerva:   {id:'ntr_nerva',   name:'NERVA (NRX) NTR', prop:'LH₂ (nuclear-thermal)', ispSL:0, ispVac:825, thrustSL:0, thrustVac:330, mass:6.80, cost:7.00, rel:0.95, transferOnly:true},
-  nep_snap:    {id:'nep_snap',    name:'SNAP-derived NEP', prop:'Xe (nuclear-electric)', ispSL:0, ispVac:3000, thrustSL:0, thrustVac:5, mass:5.50, cost:9.00, rel:0.97, transferOnly:true, lowThrust:true, selfPowered:true},
-  hall_thruster:{id:'hall_thruster',name:'Hall-Effect Thruster', prop:'Xe (solar-electric)', ispSL:0, ispVac:1800, thrustSL:0, thrustVac:3, mass:1.20, cost:3.50, rel:0.98, transferOnly:true, lowThrust:true, solarElectric:true, powerDraw:15},
-  ion_xenon:   {id:'ion_xenon',   name:'Gridded Ion Thruster', prop:'Xe (solar-electric)', ispSL:0, ispVac:3600, thrustSL:0, thrustVac:0.5, mass:0.80, cost:4.00, rel:0.98, transferOnly:true, lowThrust:true, solarElectric:true, powerDraw:25},
-  fusion_torch:{id:'fusion_torch', name:'Daedalus-inspired Fusion Drive', prop:'D–He₃ plasma', ispSL:0, ispVac:6000, thrustSL:0, thrustVac:60, mass:9.0, cost:25.0, rel:0.92, transferOnly:true, truth:'speculative', sources:['daedalus_study'], modeledSpec:true},
+  ntr_nerva:   {id:'ntr_nerva',   name:'NERVA (NRX) NTR', fuel:'hydrogen', prop:'LH₂ (nuclear-thermal)', ispSL:0, ispVac:825, thrustSL:0, thrustVac:330, mass:6.80, cost:7.00, rel:0.95, transferOnly:true},
+  nep_snap:    {id:'nep_snap',    name:'SNAP-derived NEP', fuel:'xenon', prop:'Xe (nuclear-electric)', ispSL:0, ispVac:3000, thrustSL:0, thrustVac:5, mass:5.50, cost:9.00, rel:0.97, transferOnly:true, lowThrust:true, selfPowered:true},
+  hall_thruster:{id:'hall_thruster',name:'Hall-Effect Thruster', fuel:'xenon', prop:'Xe (solar-electric)', ispSL:0, ispVac:1800, thrustSL:0, thrustVac:3, mass:1.20, cost:3.50, rel:0.98, transferOnly:true, lowThrust:true, solarElectric:true, powerDraw:15},
+  ion_xenon:   {id:'ion_xenon',   name:'Gridded Ion Thruster', fuel:'xenon', prop:'Xe (solar-electric)', ispSL:0, ispVac:3600, thrustSL:0, thrustVac:0.5, mass:0.80, cost:4.00, rel:0.98, transferOnly:true, lowThrust:true, solarElectric:true, powerDraw:25},
+  fusion_torch:{id:'fusion_torch', name:'Daedalus-inspired Fusion Drive', fuel:'dhe3', prop:'D–He₃ plasma', ispSL:0, ispVac:6000, thrustSL:0, thrustVac:60, mass:9.0, cost:25.0, rel:0.92, transferOnly:true, truth:'speculative', sources:['daedalus_study'], modeledSpec:true},
 };
 
 const MISSIONS = [
@@ -2377,7 +2377,7 @@ function deleteBlueprint(id){
 
 const RESEARCH = [
   {id:'kerosene', track:'propulsion', eraMin:0,     name:'Kerosene Propulsion',           cost:2.0, months:3, req:[],          effect:{engines:['kerolox_mk1','kerolox_le']}, desc:'Unlocks the Rocketdyne S-3D (efficient) and the LR79 (more thrust, cheaper, lower Isp) — higher Isp than alcohol/LOX.<span class="hist"><span class="context-label">CONTEXT</span>↳ Refined kerosene (RP-1) replaced the V-2\'s alcohol in Rocketdyne\'s Atlas and Thor engines.</span>'},
-  {id:'vac_upper', track:'propulsion', eraMin:1,    name:'Vacuum-Optimized Upper Stage',  cost:2.5, months:3, req:[],          effect:{engine:'vernier_v'},   desc:'Unlocks the Bell Agena XLR81 upper stage engine (Isp 315 s in vacuum).<span class="hist"><span class="context-label">CONTEXT</span>↳ Restartable vacuum stages like the Agena turned launchers into orbit-and-beyond vehicles.</span>'},
+  {id:'vac_upper', track:'propulsion', eraMin:1,    name:'Vacuum-Optimized Upper Stage',  cost:2.5, months:3, req:[],          effect:{engine:'vernier_v'},   desc:'Unlocks the Bell Agena XLR81 upper stage engine (Isp 315 s in vacuum). It burns UDMH with nitric acid: the two catch fire when they meet, and they keep for months.<span class="hist"><span class="context-label">CONTEXT</span>↳ Restartable vacuum stages like the Agena turned launchers into orbit-and-beyond vehicles.</span>'},
   {id:'sustainer', track:'propulsion', eraMin:1,    name:'High-Thrust Sustainer',         cost:3.0, months:4, req:['turbopump'],effect:{engine:'kerolox_mk2'}, desc:'Unlocks the Rocketdyne MA-3 Sustainer — more thrust and Isp for first stages.<span class="hist"><span class="context-label">CONTEXT</span>↳ Atlas\'s sustainer kept firing to orbit after the boosters dropped away — &ldquo;stage-and-a-half.&rdquo;</span>'},
   {id:'alloy_tanks', track:'structures', eraMin:0,  name:'Welded Alloy Tanks',            cost:2.0, months:3, req:[],          effect:{sigma:0.09},           desc:'Lowers σ from 0.12 to 0.09. Lighter tanks, better mass ratio.<span class="hist"><span class="context-label">CONTEXT</span>↳ Welded aluminium alloy replaced the heavy riveted steel of the earliest airframes.</span>'},
   {id:'balloon_tanks', track:'structures', eraMin:1,name:'Stainless Balloon Tanks',       cost:3.0, months:3, req:['alloy_tanks'],effect:{sigma:0.07},        desc:'Lowers σ to 0.07. The mass-ratio edge that makes orbit reachable.<span class="hist"><span class="context-label">CONTEXT</span>↳ Atlas used pressure-stabilized stainless &ldquo;balloon&rdquo; tanks so thin they\'d crumple unless kept inflated.</span>'},

@@ -6,8 +6,8 @@ const shipKitArt=()=>typeof window!=='undefined'&&window.__OV_SHIP_KIT__||null;
 const SHIP_CAPS={1:[.95,.40,2.05],2:[1.15,.52,2.45],3:[1.95,.62,2.65],4:[2.45,.80,3.05]}; // of the capsule for so many: radius at the foot and at the top, height
 /* Engines: how far the mesh hangs down and how wide its mouth is. */
 const SHIP_ENGINES={storable:[1.83,.78],cold:[2.36,.92],warm:[1.81,.74],reactor:[3.96,.98],ion:[.53,.9],torch:[2.75,1.3],solid:[1.35,.62]};
-/* How a propellant is kept: kg a cubic metre, the skin of its tank, and its engine. */
-function shipFuel(id){ const p=String((ENGINES[id]||{}).prop||''), k=String(id); if(/fusion/.test(k)) return {rho:140,skin:'foam',eng:'torch'}; if(/ntr/.test(k)) return {rho:70,skin:'foam',eng:'reactor'}; if(/ion|hall|nep/.test(k)) return {rho:1500,skin:'gas',eng:'ion'}; if(/solid/.test(k)) return {rho:1750,skin:'steel',eng:'solid'}; if(/hydrolox|LH2/i.test(k+p)) return {rho:340,skin:'foam',eng:'cold'}; if(/kero|meth|a4/i.test(k)) return {rho:900,skin:'steel',eng:'warm'}; return {rho:1180,skin:'foil',eng:'storable'}; }
+/* How its propellant is kept: kg a cubic metre, the skin of its tank, and its engine. */
+function shipFuel(id){ const f=fuelOf(ENGINES[id]?id:'aerozine'); return {rho:fuelDense(ENGINES[id]?id:'aerozine'),skin:f.skin,eng:f.bell}; }
 const SHIP_FAR=/^(jupiter|saturn|titan|oort)/; // too dim out there for solar wings
 
 /* What shows of an order. `s` is the order as queueSpecSnapshot() keeps it. */

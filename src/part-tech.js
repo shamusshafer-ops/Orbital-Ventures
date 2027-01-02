@@ -40,7 +40,7 @@ const partNeeds=d=>`Needs ${((RESEARCH.find(r=>r.id===d.research)||{}).name||d.r
 /* The choice, for any workshop. `pick` is the name of a function that takes a material. */
 function partMatHTML(at,pick,title){
   at=partMat(at); const M=PART_MATERIALS[at], said=M.price===1?M.about:`${partPct(1-M.mass)} lighter, ${partPct(M.strong-1)} stronger, ${partPrice(at).toFixed(1)} times the price.`;
-  return `<h3>${title||'Made of'}</h3><div class="shop-tabs">${Object.entries(PART_MATERIALS).map(([id,M])=>{ const open=partKnown(M.research); return `<button type="button" class="${id===at?'on':''}" aria-pressed="${id===at}" ${open?'':'disabled'} title="${esc(open?M.about:partNeeds(M))}" onclick="${pick}('${id}')"><i class="made made-${id}"></i>${M.name}</button>`; }).join('')}</div><p class="dim part-tech" title="${esc(partMatText(at))}">${esc(said)}</p>`;
+  return `${pickHTML(Object.entries(PART_MATERIALS).map(([id,M])=>{ const open=partKnown(M.research); return [id,open?M.name:`${M.name}: n${partNeeds(M).slice(1,-1)}`,{off:!open,about:M.about}]; }),at,`${pick}(this.value)`,{label:title||'Made of'})}<p class="dim part-tech" title="${esc(partMatText(at))}">${esc(said)}</p>`;
 }
 function partWireHTML(){ const E=PART_ELECTRONICS[partWire()]; return `<p class="dim part-tech" style="margin-top:8px">Electronics: ${partLow(E.name)}${partWire()?`. Instruments weigh ${partPct(E.mass)} of what they first did and draw ${partPct(E.use)} of the power`:''}.</p>`;
 }

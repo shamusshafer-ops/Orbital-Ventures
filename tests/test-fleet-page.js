@@ -5,7 +5,7 @@ rollMissionEvents=()=>null; rollWeather=()=>({id:'clear',adverse:false,pen:0}); 
 const clear=()=>{ _pendingSetback=null; _pendingRivalDisaster=null; hideModal(); }, day=()=>{ advanceDays(1); clear(); }, near=(a,b,t)=>Math.abs(a-b)<=(t||0.011), text=h=>String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const reload=()=>applyLoadedSave(JSON.parse(JSON.stringify({v:SAVE_VERSION,state}))), leak=h=>(h.match(/.{40}(undefined|NaN|\[object|\$-|Infinity|null).{20}/)||[])[0];
 function fresh(){ newGame('engineer'); seedRNG(7); animEnabled=false; _gameStarted=true; hideModal(); state.money=400; state.rep=300; state.flights=20; state.successes=18; state.specialCooldown=999; state.uiLayer='advanced';
-  state.stages=[{eng:'kerolox_mk3',count:2,prop:80},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
+  state.stages=[{eng:'kerolox_mk3',count:2,prop:110},{eng:'hydrolox_up',count:1,prop:14.8}]; for(const m of ['first_flight','sounding']) state.completed[m]=true;
   for(const r of RESEARCH) if((r.eraMin||0)<=1&&r.id!=='modular_design'){ state.research[r.id]=true; for(const e of [].concat(r.effect.engine||[],r.effect.engines||[])) state.unlocked[e]=true; } state.activeMission='first_sat'; }
 const order=()=>{ state.money=Math.max(state.money,200); const o=queueBuild(true,'q'+(state.orderSeq||0)+absDay()); if(!o) throw new Error('no order: '+JSON.stringify(canQueue(curMission(),computeVehicle(),null))); return o; };
 const build=()=>{ const o=order(); let g=0; while(!hangarList().some(h=>h.id===o.id)&&g++<900) day(); return hangarList().find(h=>h.id===o.id); };
@@ -18,7 +18,7 @@ fresh(); check('an empty registry says so', /Nothing has been built yet/.test(te
 fresh(); saveBlueprint(); const bp=blueprints()[0], fam=saveAsFamily(), inRange=()=>{ state.stages[1].prop=15.4; };
 check('registering makes revision 1 and builds nothing', fam.revisions.length===1&&!hullList().length&&/Never flown/.test(text(fleetPageHTML())));
 const h1=build(), H1=hullById(h1.hullId); check('a rocket knows its order, price and revision', H1.builds.length===1&&H1.builds[0].order===h1.id&&near(H1.builds[0].cost,h1.cost)&&H1.builds[0].rev===1,H1.builds);
-{ const s=JSON.stringify([H1,h1]); state.stages[0].prop=99; bp.spec.stages[0].prop=5; check('editing the bench or a drawing never touches a built rocket', JSON.stringify([H1,h1])===s&&fam.revisions[0].config.stages[0].prop===80); loadFamily(fam.id); again(); }
+{ const s=JSON.stringify([H1,h1]); state.stages[0].prop=99; bp.spec.stages[0].prop=5; check('editing the bench or a drawing never touches a built rocket', JSON.stringify([H1,h1])===s&&fam.revisions[0].config.stages[0].prop===110); loadFamily(fam.id); again(); }
 { inRange(); const o=order(); check('an order does not make a revision, but says one is coming', fam.revisions.length===1&&/new revision/.test(text(fleetProductHTML(fam)))); check('the order is shown apart from the rockets', /On order/.test(fleetProductHTML(fam))&&hullList().length===1); let g=0; while(hangarList().length<2&&g++<900) day(); }
 const h2=hangarList().find(h=>h.id!==h1.id), H2=hullById(h2.hullId); check('building changed hardware makes revision 2', fam.revisions.length===2&&H2.builds[0].rev===2&&fam.revisions[1].config.stages[1].prop===15.4&&fam.revisions[0].config.stages[1].prop===14.8);
 state.livery=Object.assign(curLivery(),{name:'Bluebird'}); const h3=build(); check('paint alone is not a revision', fam.revisions.length===2&&hullById(h3.hullId).builds[0].rev===2);
@@ -47,8 +47,8 @@ fresh(); { const h=build(), S=hullById(h.hullId).serial; const seen=needsYouItem
 
 // one-off rockets, and refitting
 fresh(); state.research.propulsive_landing=true; state.recovery=true; { const a=build(), A=hullById(a.hullId); check('a one-off keeps its own hardware', !A.familyId&&A.config&&A.config.recovery===true&&A.builds[0].rev===null); fly(a); check('it comes back', A.status==='recovered',A.status);
-  state.stages=[{eng:'kerolox_mk1',count:7,prop:80},{eng:'hydrolox_up',count:1,prop:16}]; again(); const b=build(); check('a recovered rocket is not reused as a different one', b.hullId!==A.id&&A.status==='recovered',[b.hullId,A.id]); scrapHangar(b.id);
-  state.stages=[{eng:'kerolox_mk3',count:2,prop:80},{eng:'hydrolox_up',count:1,prop:14.8}]; again(); const c=build(); check('it is refitted as itself, with both costs', c.hullId===A.id&&A.builds.length===2&&/Refitted/.test(text(fleetRocketHTML(A)))); fly(c); check('each flight belongs to its own build', A.builds[0].flight!==A.builds[1].flight&&flightLog().filter(f=>f.hull===A.id).length===2); }
+  state.stages=[{eng:'kerolox_mk1',count:9,prop:130},{eng:'hydrolox_up',count:1,prop:20}]; again(); const b=build(); check('a recovered rocket is not reused as a different one', b.hullId!==A.id&&A.status==='recovered',[b.hullId,A.id]); scrapHangar(b.id);
+  state.stages=[{eng:'kerolox_mk3',count:2,prop:110},{eng:'hydrolox_up',count:1,prop:14.8}]; again(); const c=build(); check('it is refitted as itself, with both costs', c.hullId===A.id&&A.builds.length===2&&/Refitted/.test(text(fleetRocketHTML(A)))); fly(c); check('each flight belongs to its own build', A.builds[0].flight!==A.builds[1].flight&&flightLog().filter(f=>f.hull===A.id).length===2); }
 
 // a long flight, reloaded on the way
 fresh(); { state.activeMission='first_sat'; const h=build(), H=hullById(h.hullId), cut=DEFER_CRUISE_DAYS+30, m=missionById('first_sat'), d0=m.days; m.days=cut; _devForceOutcome='success'; launchFromHangar(h.id,h.hullId,'fx'); clear(); const f=flightLog()[0]; check('a flight under way has a record with no result', f&&f.kind===null&&/under way/.test(text(fleetRocketHTML(H)))&&/Flying First Satellite, arrives/.test(hullPlace(H)),[f,hullPlace(H)]);

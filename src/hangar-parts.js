@@ -3,18 +3,20 @@
    RULE: a part keeps its own size whatever else is on the stack, so a tank looks the same on the floor and on the rocket. */
 const HANGAR_CLASS_DIA={tiny:1.1,small:1.7,large:3,huge:5};
 const HANGAR_STAGE_TANK=8; // t: the standard tank, 1.7 m across
-function hangarTankSize(prop,cls,dia){
-  const p=Math.max(.05,Number(prop)||0), D=Math.max(HANGAR_CLASS_DIA[cls]||1.7,1.7*Math.pow(p/HANGAR_STAGE_TANK,.28))*Math.max(.7,Math.min(1.4,Number(dia)||1));
+/* fuel: what is in it, an engine or a row of FUELS (OV-F1); left out, kerosene and oxygen. */
+function hangarTankSize(prop,cls,dia,fuel){
+  const room=fuelRoom(fuel), p=Math.max(.05,Number(prop)||0)*room, D=Math.max(HANGAR_CLASS_DIA[cls]||1.7,1.7*Math.pow(p/HANGAR_STAGE_TANK,.28)*(room>1?Math.pow(room,.18):1)) /* a light fuel gets a wider tank, not only a longer one, as on the Saturns */*Math.max(.7,Math.min(1.4,Number(dia)||1));
   return {D,L:p/(Math.PI*D*D/4)*1.15+Math.min(1.2,D*.45)};
 }
-function hangarBoosterSize(prop){ const p=Math.max(.1,Number(prop)||0), D=.95*Math.pow(p/5,.36); return {D,L:p/(Math.PI*D*D/4*1.6)*1.1+D*1.3}; }
+function hangarBoosterSize(prop,fuel){ const p=Math.max(.1,Number(prop)||0)*(fuel?fuelRoom(fuel)/fuelRoom('solid'):1), D=.95*Math.pow(p/5,.36); return {D,L:p/(Math.PI*D*D/4*1.6)*1.1+D*1.3}; }
 function hangarBell(engId){ const e=ENGINES[engId]||{}; return .37*Math.pow(Math.max(20,e.thrustVac||265)/265,.47)*((e.ispVac||0)>400?1.5:1); }
 // Pure. opts: {transferProp, crewed, fairing} dress the payload; without them (a loose assembly) there is no dressing.
 function hangarLayout(build,opts){
   const o=opts||{}, col=partsAboveRoot(build).concat(stackSpine(build)), nominal=(d,at)=>{ const n=d.nodes.find(x=>x.at===at)||d.nodes[0]; return HANGAR_CLASS_DIA[n&&n.class]||1.7; };
   const items=col.map(p=>{ const d=partDef(p.defId), eng=p._engOverride||d.engId||'', prop=p._propOverride!=null?p._propOverride:d.phys.propMass||0, n=d.nodes[0], capsule=!!d.phys.crew;
     const kind=d.phys.isPayload?(capsule?'capsule':'core'):d.phys.isDecoupler?'ring':eng&&prop?'solid':eng?'engine':prop?'tank':d.nodes.length===1?'nose':'adapter';
-    const it={uid:p.uid,defId:p.defId,name:eng&&ENGINES[eng]&&kind==='engine'?ENGINES[eng].name:d.name,kind,eng,prop,count:p._countOverride||1,def:d}; if(kind==='tank'||kind==='solid') Object.assign(it,hangarTankSize(prop,n.class,p._diaOverride)); return it; });
+    const it={uid:p.uid,defId:p.defId,name:eng&&ENGINES[eng]&&kind==='engine'?ENGINES[eng].name:d.name,kind,eng,prop,count:p._countOverride||1,def:d}; if(kind==='tank'||kind==='solid'){ it.fuel=kind==='solid'?fuelKey(eng):p._fuel||''; it.cls=n.class; it.dia_=p._diaOverride; } return it; });
+  items.forEach((t,i)=>{ if(t.kind==='tank'){ const e=items.slice(i+1).find(x=>x.kind==='engine'||x.kind==='ring'); if(e&&e.kind==='engine') t.fuel=fuelKey(e.eng); } if(t.cls) Object.assign(t,hangarTankSize(t.prop,t.cls,t.dia_,t.fuel)); });
   const look=(i,s)=>{ for(let j=i+s;items[j];j+=s){ if(items[j].D&&/tank|solid/.test(items[j].kind)) return items[j].D; if(/capsule|core|nose/.test(items[j].kind)) return 0; } return 0; };
   items.forEach((t,i)=>{ const up=look(i,-1), dn=look(i,1), above=items[i-1]; t.r0=t.r1=(t.D||0)/2; // r1 top, r0 bottom
     if(t.kind==='tank'||t.kind==='solid'){ t.h=t.L; if(above&&/tank|solid/.test(above.kind)&&above.D<t.D-.05){ t.r1=above.D/2; t.shoulder=(t.D-above.D)*.45; t.h+=t.shoulder; } if(t.kind==='solid') t.bell=t.D*.3, t.h+=t.bell*2; }
@@ -22,23 +24,23 @@ function hangarLayout(build,opts){
     else if(t.kind==='ring'){ t.r1=(up||dn||1.7)/2; t.r0=(dn||up||1.7)/2; t.h=Math.max(.45,Math.max(t.r0,t.r1)*.3)+Math.abs(t.r0-t.r1)*.9; if(above&&above.kind==='engine') t.cage=above.h; }
     else if(t.kind==='adapter'){ t.r1=(up||nominal(t.def,'top'))/2; t.r0=(dn||nominal(t.def,'bottom'))/2; t.h=.5+Math.abs(t.r0-t.r1)*1.1; }
     else if(t.kind==='nose'){ t.r0=t.r1=(dn||look(i+1,1)||1.7)/2; t.h=t.r0*4.4; }
-    else { t.r0=(dn||1.7)/2; const tr=o.transferProp>0?hangarTankSize(o.transferProp,'small'):null; t.transfer=tr; const r=tr?tr.D/2:t.r0; t.h=0; if(tr){ t.join=Math.abs(tr.D/2-t.r0)*.9+tr.D*.3; if(o.adapter&&t.kind==='capsule'){ const z=o.adapter.z, a=adapterSizes(t.r0,tr.D/2,o.adapter.design,tr.D*.3); t.adapter={design:o.adapter.design,a}; t.join=a.top; } t.h+=t.join+tr.L; }
+    else { t.r0=(dn||1.7)/2; const tr=o.transferProp>0?hangarTankSize(o.transferProp,'small',1,o.transferEng):null; t.transfer=tr; const r=tr?tr.D/2:t.r0; t.h=0; if(tr){ t.join=Math.abs(tr.D/2-t.r0)*.9+tr.D*.3; if(o.adapter&&t.kind==='capsule'){ const z=o.adapter.z, a=adapterSizes(t.r0,tr.D/2,o.adapter.design,tr.D*.3); t.adapter={design:o.adapter.design,a}; t.join=a.top; } t.h+=t.join+tr.L; }
       if(t.kind==='capsule'){ t.cr=Math.max(.95,Math.min(2,r)); t.neck=Math.max(.25,Math.abs(r-t.cr)*1); t.r1=r; t.cone=t.cr*1.75; t.tower=!!o.tower; t.h+=t.neck+t.cone+t.cr*(t.tower?TOWER_H:.22); }
       else { t.r1=r; t.band=Math.max(.5,r*.55); t.h+=t.band; t.fairing=!!(o.fairing&&!(above&&above.kind==='nose')); if(t.fairing){ const c=t.cover=o.cover||null; t.h+=c?coverTail(c,r)+c.l+c.n:r*5.2; } } } });
   let y=0; for(let i=items.length-1;i>=0;i--){ items[i].y=y; y+=items[i].h; }
   const low=items.slice().reverse().find(t=>t.kind==='tank'); if(low&&y<24&&items[items.length-1].kind==='engine'&&cape3dHullStyle(items[items.length-1].eng)==='v2'){ low.fins=true; items[items.length-1].tail=true; }
   items.forEach((t,i)=>{ if(t.kind==='tank'){ const e=items.slice(i+1).find(x=>x.kind==='engine'||x.kind==='ring'); t.style=cape3dHullStyle(e&&e.kind==='engine'?e.eng:''); } });
   let R=Math.max(.5,...items.map(t=>Math.max(t.r0,t.r1,t.cr||0,t.cover?t.cover.r:0))); const column=items.slice();
-  for(const {link,part} of radialParts(build)){ const host=column.find(t=>t.uid===link.parent), d=partDef(part.defId); if(!host||!d) continue; const prop=part._propOverride!=null?part._propOverride:d.phys.propMass, s=hangarBoosterSize(prop), off=host.r0+s.D*.56;
+  for(const {link,part} of radialParts(build)){ const host=column.find(t=>t.uid===link.parent), d=partDef(part.defId); if(!host||!d) continue; const prop=part._propOverride!=null?part._propOverride:d.phys.propMass, s=hangarBoosterSize(prop,part._engOverride||d.engId), off=host.r0+s.D*.56;
     items.push({uid:part.uid,defId:part.defId,name:d.name,kind:'booster',eng:part._engOverride||d.engId,prop,def:d,n:part.sym||1,D:s.D,h:s.L,r0:s.D/2,r1:s.D/2,off,y:Math.max(.05,host.y-s.L*.12)}); R=Math.max(R,off+s.D/2); }
-  if(column.length===1&&column[0].def.nodes.every(n=>n.at==='radial')){ const t=column[0], s=hangarBoosterSize(t.prop); Object.assign(t,{kind:'booster',n:1,D:s.D,h:s.L,r0:s.D/2,r1:s.D/2,off:0,y:0}); y=s.L; R=s.D/2; }
+  if(column.length===1&&column[0].def.nodes.every(n=>n.at==='radial')){ const t=column[0], s=hangarBoosterSize(t.prop,t.eng); Object.assign(t,{kind:'booster',n:1,D:s.D,h:s.L,r0:s.D/2,r1:s.D/2,off:0,y:0}); y=s.L; R=s.D/2; }
   const root=column.find(t=>t.uid===build.root); return {items,height:Math.max(y,...items.map(t=>t.y+t.h)),R,span:Math.max(R,low&&low.fins?low.D*1.1:0),rootY:root?root.y:0,cover:(column.find(t=>t.cover)||{}).cover||null};
 }
 const TOWER_H=3.1, towerFitted=()=>!!(state.research&&state.research.launch_escape); /* the escape tower on a crew's capsule, in capsule radii */
-function hangarDress(){ const s=cape3dCurrentVehicleSpec(); return {transferProp:s.transferProp||0,crewed:!!s.crewed,fairing:!s.crewed&&curParts().fairing!=='none',cover:coverDrawn(curMission()),adapter:releaseAdapter(curMission()),tower:towerFitted()}; }
+function hangarDress(){ const s=cape3dCurrentVehicleSpec(); return {transferProp:s.transferProp||0,transferEng:s.transferEng||'',crewed:!!s.crewed,fairing:!s.crewed&&curParts().fairing!=='none',cover:coverDrawn(curMission()),adapter:releaseAdapter(curMission()),tower:towerFitted()}; }
 // Height of any design, metres: a V-2 class rocket about 12 m, a Saturn V class about 110 m.
 function hangarRocketHeight(spec){
-  try{ const st=((spec&&spec.stages)||[]).filter(s=>s&&Number(s.prop)>0); if(!st.length) return 5; const b=stateDesignToBuild({stages:st,boosters:spec.boosters}); return b?Math.max(3,Math.min(220,hangarLayout(b,{transferProp:spec.transferProp,fairing:true}).height)):5; }catch(e){ return 5; }
+  try{ const st=((spec&&spec.stages)||[]).filter(s=>s&&Number(s.prop)>0); if(!st.length) return 5; const b=stateDesignToBuild({stages:st,boosters:spec.boosters}); return b?Math.max(3,Math.min(220,hangarLayout(b,{transferProp:spec.transferProp,transferEng:spec.transferEng,fairing:true}).height)):5; }catch(e){ return 5; }
 }
 // The flown design in metres, for the bench's readout: the same figures as the rocket standing in the hall.
 function vehicleScale(){

@@ -17,7 +17,7 @@ function coverHigh(c,r){ if(r>c.r+1e-6) return -1; let a=0, b=1; for(let i=0;i<3
 const coverShape=(d,l,nose)=>{ const k=COVER_NOSES[nose]?nose:'ogive'; return {r:d/2,l,n:COVER_NOSES[k].n*d/2,nose:k}; };
 const coverSkin=c=>2*Math.PI*c.r*c.l+Math.PI*c.r*Math.hypot(c.r,c.n)*1.15;
 /* The radius of whatever the cover stands on. */
-function coverTopR(stages,transferProp){ const t=(stages||[]).filter(s=>s&&Number(s.prop)>0).pop(); return transferProp>0?hangarTankSize(transferProp,'small').D/2:t?hangarTankSize(t.prop,'small',stageDia(t)).D/2:.85; }
+function coverTopR(stages,transferProp,transferEng){ const t=(stages||[]).filter(s=>s&&Number(s.prop)>0).pop(); return transferProp>0?hangarTankSize(transferProp,'small',1,transferEng).D/2:t?hangarTankSize(t.prop,'small',stageDia(t),t.eng).D/2:.85; }
 const coverOwnShape=r=>({r:r*1.02,l:r*1.8,n:r*3.4,nose:'ogive'}); // the one that follows the rocket
 
 /* --- the cargo --- */
@@ -37,7 +37,7 @@ function coverShort(c,boxes){ let wide=0, tall=0; for(const [r,h] of boxes){ if(
 function coverAround(c,boxes){ let d=c.r*2, l=c.l; const need=2*(Math.max(...boxes.map(b=>b[0]))+COVER_GAP); if(need>d) d=Math.ceil(need*10-1e-6)/10; let s=coverShape(d,l,c.nose); for(let i=0;i<300&&coverShort(s,boxes);i++) s=coverShape(d,l+=.1,c.nose); return s; }
 
 /* --- the cover this design has --- */
-const coverStage=m=>coverTopR(state.stages,(rideStage(m)||{prop:0}).prop);
+const coverStage=m=>{ const r=rideStage(m); return coverTopR(state.stages,r?r.prop:0,r&&r.eng); };
 /* {own, c, chosen, custom, short, boxes}: own is the rocket's own cover, c the one it has, short what does not fit. Null when there is none. */
 function coverNow(m,size){
   if(!coverUsed(m)||curParts().fairing==='none') return null; const S=size===undefined?curParts().size||null:size, r=coverStage(m), own=coverOwnShape(r), cargo=cargoBoxes(m); if(cargo.theirs&&coverShort(own,cargo.list)){ const k=Math.min((own.r-COVER_GAP)/cargo.list[0][0],1), q=Math.max(.1,cargo.list[0][0]*k); cargo.list=[[q,Math.min(cargo.list[0][1],coverHigh(own,q+COVER_GAP))]]; }
@@ -59,7 +59,7 @@ function coverMore(m){ if(!curParts().size&&!(m&&(craftOf(m)||modCargo(m)||lande
 function coverHeavier(m){ if(!coverMore(m)) return 0; const v=computeVehicle(), c=coverIn(m,v.payload), load=v.payload-partsExtraMass(m)-(state.rider||0)-c; return c-(COVER_SHARE[curParts().fairing]||0)*load; }
 function coverCost(m,size){ const k=coverNow(m,size); if(!k||k.c===k.own) return 0; const more=Math.max(0,coverSkin(k.c)-coverSkin(k.own))*COVER_BIG; return round2(k.custom?COVER_OWN[0]+coverSkin(k.c)*COVER_OWN[1]+more:more); }
 /* Drag of the whole nose, against that of the rocket's own cover. */
-function coverDrag(m){ const k=coverNow(m); if(!k||k.c===k.own) return 1; const D=Math.max(2*k.own.r,...(state.stages||[]).map(s=>hangarTankSize(s.prop,'small',stageDia(s)).D)); return Math.round(COVER_NOSES[k.c.nose].drag*Math.pow(Math.max(1,2*k.c.r/D),2)*1e4)/1e4; }
+function coverDrag(m){ const k=coverNow(m); if(!k||k.c===k.own) return 1; const D=Math.max(2*k.own.r,...(state.stages||[]).map(s=>hangarTankSize(s.prop,'small',stageDia(s),s.eng).D)); return Math.round(COVER_NOSES[k.c.nose].drag*Math.pow(Math.max(1,2*k.c.r/D),2)*1e4)/1e4; }
 
 /* --- choosing it --- */
 function setCover(size){
@@ -75,15 +75,14 @@ const coverReady=(m,nose)=>{ const k=coverNow(m); return k&&Object.keys(COVER_SI
 function coverHTML(){
   const m=curMission(); if(!coverUsed(m)) return '<p class="dim">This flight stays low and short, so the rocket wears its own light nose.</p>'; if(designHasNose(m)) return '<p class="dim">A nosecone is fitted on top. Take it off to choose a fairing.</p>'; if(curParts().fairing==='none') return '<p class="dim">With no fairing the cargo rides in the open.</p>';
   const k=coverNow(m), S=curParts().size||null, L=k.cargo.list, wide=2*Math.max(...L.map(b=>b[0])), tall=Math.max(...L.map(b=>b[1])), size=c=>`${(2*c.r).toFixed(1)} m across, ${(c.l+c.n).toFixed(1)} m tall`, more=coverHeavier(m), row=(a,b)=>`<div class="shop-row"><span>${a}</span><b>${b}</b></div>`, nose=k.c.nose;
-  const card=(on,f,name,sub,bad)=>`<button type="button" class="hangar-card out-nose${on?' on':''}" aria-pressed="${on}" onclick="${f}">${name}<span${bad?' class="cover-bad"':''}>${sub}</span></button>`;
   return `<h3>How big</h3>${row(k.cargo.what,`${wide.toFixed(1)} × ${tall.toFixed(1)} m`)}${row('The fairing',size(k.c))}${Math.abs(more)>.0005?row('Weight',`${more<0?'−':'+'}${Math.abs(more)<1?Math.round(Math.abs(more)*1000)+' kg':Math.abs(more).toFixed(1)+' t'}`):''}${coverCost(m)?row('Price','+'+fM(coverCost(m))):''}${coverDrag(m)!==1?row('Drag of the nose',Math.round(coverDrag(m)*100)+'%'):''}
     ${k.short?`<p class="shop-warn bad">${esc(k.cargo.what)} does not fit: ${coverSays(k.short)}. It cannot fly like this.</p>`:`<p class="dim">${k.grown?'It grew past the rocket to take your cargo.':k.chosen?'It fits.':'It follows the rocket.'}</p>`}
-    ${card(!S,'setCover(null)','As the rocket needs','follows your design')}${Object.entries(COVER_SIZES).map(([id,z])=>{ const s=coverShort(coverShape(z.d,z.l,nose),L), c=coverCost(m,Object.assign({nose,id},z)); return card(!!S&&S.id===id,`coverPick('${id}')`,z.name,`${z.d.toFixed(1)} × ${z.l.toFixed(1)} m · ${s?coverSays(s):c?'+'+fM(c):'no extra cost'}`,s); }).join('')}
+    ${pickHTML([['','As the rocket needs it'],...(S&&!S.id?[['own','Your own size, below']]:[]),...Object.entries(COVER_SIZES).map(([id,z])=>{ const s=coverShort(coverShape(z.d,z.l,nose),L), c=coverCost(m,Object.assign({nose,id},z)); return [id,`${z.name}: ${z.d.toFixed(1)} × ${z.l.toFixed(1)} m, ${s?coverSays(s):c?'+'+fM(c):'no extra cost'}`]; })],!S?'':S.id||'own',"this.value===''?setCover(null):this.value!=='own'&&coverPick(this.value)",{label:'Size'})}
     <h3>Your own size</h3><p class="dim">Made to order: ${fM(COVER_OWN[0])} and more for a bigger one. A snug one saves weight.</p>
     <label class="shop-row"><span>Across</span><b>${(2*k.c.r).toFixed(1)} m</b><input type="range" min="${COVER_MIN[0]}" max="${COVER_MAX[0]}" step=".1" value="${(2*k.c.r).toFixed(1)}" oninput="this.previousElementSibling.textContent=(+this.value).toFixed(1)+' m'" onchange="coverSet({d:+this.value})"></label>
     <label class="shop-row"><span>Straight part</span><b>${k.c.l.toFixed(1)} m</b><input type="range" min="${COVER_MIN[1]}" max="${COVER_MAX[1]}" step=".1" value="${k.c.l.toFixed(1)}" oninput="this.previousElementSibling.textContent=(+this.value).toFixed(1)+' m'" onchange="coverSet({l:+this.value})"></label>
     <div class="hangar-row"><button class="btn ghost" type="button" onclick="coverSnug()">Make it snug</button></div>
-    <h3>Nose</h3><div class="shop-tabs">${Object.entries(COVER_NOSES).map(([id,n])=>`<button type="button" class="${nose===id?'on':''}" aria-pressed="${nose===id}" title="${n.about}" onclick="coverSet({nose:'${id}'})">${n.name}</button>`).join('')}</div><p class="dim">${COVER_NOSES[nose].about}</p>`;
+    ${pickHTML(Object.entries(COVER_NOSES).map(([id,n])=>[id,n.name,{about:n.about}]),nose,'coverSet({nose:this.value})',{label:'Nose'})}<p class="dim">${COVER_NOSES[nose].about}</p>`;
 }
 
 /* A line on the bench, for whoever does not go to the hangar. */
