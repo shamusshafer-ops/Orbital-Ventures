@@ -8165,30 +8165,9 @@ function assembly3dPanel(w,h,texture){
   return g;
 }
 // Each leaf deploys on local +X from a fixed hinge beside the docking lane.
-function assembly3dSolarWings(g,{L,R,mode,textures,trim,kind}){
-  const truss=kind==='truss', span=1.6*(truss?Math.max(5,L*1.65):Math.max(5.4,L*1.42));
-  const hingeX=truss?.89:1.04, leafWidth=span/2-hingeX, depth=truss?1.12:1.02;
-  const rootY=truss?.1:R*.46, rootZ=truss?.23:R*.80;
-  const hingeY=truss?.70:R*.72, hingeZ=truss?.84:R*.98;
-  const panelY=truss?1.05:R+(mode==='base'?.46:.92), panelZ=truss?1.72:R+1.02;
-  for(const side of [-1,1]) for(const end of [-1,1]){
-    const hinge={x:end*hingeX,y:hingeY,z:side*hingeZ};
-    g.add(assembly3dTube({x:hinge.x,y:rootY,z:side*rootZ},hinge,.052,trim));
-    const pin=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),trim);
-    pin.position.set(hinge.x,hinge.y,hinge.z); g.add(pin);
-    const wing=new THREE.Group();
-    wing.name='assemblySolarWing'; wing.position.copy(pin.position);
-    if(end<0) wing.rotation.y=Math.PI;
-    const rise=panelY-hingeY, offset=end*side*(panelZ-hingeZ);
-    wing.add(assembly3dTube({x:0,y:0,z:0},{x:leafWidth*.5,y:rise,z:offset},.032,trim));
-    const panel=assembly3dPanel(leafWidth,depth,textures.cells);
-    panel.position.set(leafWidth*.5,rise,offset); wing.add(panel);
-    g.add(wing);
-  }
-}
 function assembly3dModule(d,mode,textures,dead){
   const own=d.design&&modInScene(d,mode==='base',dead); if(own){ assembly3dAddCollars(own,d,mode,assembly3dMat('#25343e',.48,.48),assembly3dMat('#aebbc3',.56,.38)); return own; } // OV-B5: your own, as built
-  const id=d.id, g=new THREE.Group(), L=Math.max(2.2,(d.len||150)/48), R=Math.max(.62,(d.dia||80)/78);
+  const id=d.id, ready=readyModule(d,mode), g=ready||new THREE.Group(), L=Math.max(2.2,(d.len||150)/48), R=Math.max(.62,(d.dia||80)/78); /* OV-G8: outpost-art.js */
   const hull=assembly3dMat(d.color||'#b8c0c7',.34,.5,{map:textures.panels,bumpMap:textures.panels,bumpScale:.025});
   const dark=assembly3dMat('#25343e',.48,.48), trim=assembly3dMat('#aebbc3',.56,.38);
   const radiator=assembly3dMat('#afb9be',.28,.63,{map:textures.ribs,bumpMap:textures.ribs,bumpScale:.035});
@@ -8204,7 +8183,8 @@ function assembly3dModule(d,mode,textures,dead){
       flange.rotation.y=Math.PI/2; flange.position.x=x+end*offset; g.add(flange);
     }
   };
-  if(mode==='base'&&id==='hab_dome'){
+  if(ready){ if(id==='power_truss') outpostAddWings(g,id,mode,textures,trim); else if(id==='can_std'&&mode==='station') outpostAddWings(g,id,mode,textures,trim); }
+  else if(mode==='base'&&id==='hab_dome'){
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1.55,28,18,0,Math.PI*2,0,Math.PI/2),hull); dome.scale.y=.72; dome.position.y=.05; g.add(dome);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,28),trim); ring.rotation.x=Math.PI/2; g.add(ring);
     const skirt=new THREE.Mesh(new THREE.CylinderGeometry(1.54,1.54,.18,28),radiator);
@@ -8284,7 +8264,7 @@ function assembly3dModule(d,mode,textures,dead){
       brace.rotation.y=i%2?.64:-.64; g.add(brace);
     }
     g.add(assembly3dBox(.55,.28,.54,gold,0,.1,0));
-    assembly3dSolarWings(g,{L,R,mode,textures,trim,kind:'truss'});
+    outpostAddWings(g,id,mode,textures,trim);
   } else {
     g.add(assembly3dCylinderX(R,L,hull,24)); addDock(-L/2-.02); addDock(L/2+.02);
     for(let x=-L*.32;x<=L*.32;x+=Math.max(.62,L/4)){ const ring=new THREE.Mesh(new THREE.TorusGeometry(R*.99,.035,6,24),trim); ring.rotation.y=Math.PI/2; ring.position.x=x; g.add(ring); }
@@ -8306,9 +8286,9 @@ function assembly3dModule(d,mode,textures,dead){
       // stanchions remain on the shoulders too, leaving the radial faces unobstructed.
       g.add(assembly3dBox(.46,.27,.43,radiator,-L*.31,R*.98,-R*.63));
     }
-    if(id==='can_std'&&mode==='station') assembly3dSolarWings(g,{L,R,mode,textures,trim,kind:'hab'});
+    if(id==='can_std'&&mode==='station') outpostAddWings(g,id,mode,textures,trim);
   }
-  if(mode==='base'&&id==='can_std') assembly3dSolarWings(g,{L,R,mode,textures,trim,kind:'hab'});
+  if(mode==='base'&&id==='can_std') outpostAddWings(g,id,mode,textures,trim);
   assembly3dAddCollars(g,d,mode,dark,trim);
   const label=assembly3dLabel(d.name||id,d.color);
   label.position.y=mode==='base'?3.25:R+1.25;
@@ -8325,6 +8305,7 @@ function assembly3dStars(scene,count,radius,seed){
   scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xdcecff,size:.12,sizeAttenuation:true,transparent:true,opacity:.85})));
 }
 function assembly3dConnectionMaterials(mode){
+  if(outpostKitArt()){ const at=n=>outpostMats()[outpostKitArt().mats.findIndex(m=>m[0]===n)]; return {shell:at('cloth'),rim:at('alu'),seam:at('dark')}; } /* OV-G8: the tunnels are made of what the modules are */
   return {
     shell:assembly3dMat(mode==='station'?'#53626c':'#8d9da6',.35,.53),
     rim:assembly3dMat('#bdc9cd',.48,.39),
@@ -8401,11 +8382,9 @@ function assembly3dDisposeLinks(group){
   group.clear();
 }
 const ASSEMBLY_PORT_AXES={east:[1,0,0],west:[-1,0,0],north:[0,0,-1],south:[0,0,1],top:[0,1,0],bottom:[0,-1,0]};
+const OUTPOST_MOUNT={hab_dome:.4,isru_plant:.65,reactor_pad:.65,rover_garage:.78,power_truss:.1}; // how far a module's ports are above its own zero
 function assembly3dSiteLift(id,R){
-  if(ownModuleDef(id)) return .03;
-  if(['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(id)) return .15;
-  if(id==='power_truss') return .64;
-  return (id==='depot_mod'?R*.45+.10:R)+.18;
+  return OUTPOST_LEVEL-(ownModuleDef(id)?.65:OUTPOST_MOUNT[id]||0); // OV-G8b: every port at one height, so that tunnels lie level
 }
 // Socket face in module coordinates, shared by the model, target guides and docking math.
 function assembly3dPortRadius(node,mode,portId){
@@ -8429,8 +8408,7 @@ function assembly3dPortPose(node,portId,mode){
   const [x,ny,z]=ASSEMBLY_PORT_AXES[portId], yaw=node.yaw||0;
   const nx=x*Math.cos(yaw)+z*Math.sin(yaw), nz=-x*Math.sin(yaw)+z*Math.cos(yaw);
   const d=stationModuleDef(node.id)||stationModuleDef('can_std'), R=Math.max(.62,(d.dia||80)/78);
-  const mountY={hab_dome:.4,isru_plant:.65,reactor_pad:.65,rover_garage:.78,power_truss:.1};
-  const height=mode==='base'?assembly3dSiteLift(d.id,R)+(d.design?.65:mountY[d.id]||0):(node.y||0)+(d.id==='power_truss'?.1:0);
+  const height=mode==='base'?assembly3dSiteLift(d.id,R)+(d.design?.65:OUTPOST_MOUNT[d.id]||0):(node.y||0)+(d.id==='power_truss'?.1:0);
   const reach=assembly3dPortRadius(node,mode,portId);
   return {x:node.x+nx*reach,y:height+ny*reach,z:node.z+nz*reach,nx,ny,nz};
 }
@@ -8440,10 +8418,10 @@ function assembly3dAddCollars(group,d,mode,dark,trim){
   const groundModule=mode==='base'&&(d.design||['hab_dome','isru_plant','reactor_pad','rover_garage'].includes(d.id));
   for(const port of assembly3dDockPorts(mode)){
     // Cylindrical hulls already have both axial flanges.
-    if(!groundModule&&d.id!=='power_truss'&&(port==='east'||port==='west')) continue;
+    const kit=!d.design&&outpostKitArt(); if(!kit&&!groundModule&&d.id!=='power_truss'&&(port==='east'||port==='west')) continue;
     const p=assembly3dPortPose({id:d.id,x:0,y:0,z:0},port,mode);
     const axis=new THREE.Vector3(p.nx,p.ny,p.nz), face=new THREE.Vector3(p.x,p.y-lift,p.z);
-    const collarRadius=d.id==='power_truss'?.25:.38;
+    const collarRadius=d.id==='power_truss'?.25:.38; if(kit){ group.add(outpostPort(face,axis,collarRadius)); continue; } /* OV-G8 */
     // Reactor ports are flanged outside the radiator-fin envelope; their longer
     // sleeve returns to the core rather than leaving a collar floating at a fin tip.
     const sleeve=d.id==='reactor_pad'?1.05:.55;
@@ -8680,7 +8658,7 @@ function assembly3dConnectSelected(sceneId){
 /* A base module may also stand on open ground; a corridor then joins it to its neighbour. Null when there is no room there. */
 function assembly3dGroundSpot(data,index,pos,start){
   if(data.mode!=='base'||Math.hypot(pos.x-start.x,pos.z-start.z)<1.5) return null;
-  const spot={x:pos.x,y:0,z:pos.z,dockTargetPort:null,dockOwnPort:null};
+  const spot=outpostSquare(data,data.nodes[index],{x:pos.x,y:0,z:pos.z,dockTargetPort:null,dockOwnPort:null}); // OV-G8b
   return assembly3dPlacementClear(data,index,Object.assign({},data.nodes[index],spot))?spot:null;
 }
 function assembly3dRefreshPortGuides(){
@@ -8737,7 +8715,7 @@ function assembly3dHardwareBounds(root){
 function assembly3dSolarHardware(group,node,mode){
   const wings=[];
   group.traverse(part=>{
-    if(part.name==='assemblySolarWing') wings.push({part,box:assembly3dHardwareBounds(part)});
+    const S=part.userData.span; if(part.name==='assemblySolarWing') wings.push({part,box:S?new THREE.Box3(new THREE.Vector3(S.arm*.85,-S.w/2,-S.w/2),new THREE.Vector3(S.len,S.w/2,S.w/2)):assembly3dHardwareBounds(part)}); /* all that it sweeps as it turns */
   });
   const def=stationModuleDef(node.id)||stationModuleDef('can_std');
   const blockers=[{box:assembly3dHardwareBounds(group),hull:true}];
@@ -8791,6 +8769,7 @@ function assembly3dDeploySolar(data){
       obstacles.push({box,matrix:part.matrixWorld,owner:site});
     }
   }
+  for(const site of data.solarHardware) wingsAim(site.group,OUTPOST_SUN[data.mode]); // OV-G8b
 }
 function assembly3dRefreshLinks(){
   if(!assembly3d||!assembly3d.scene) return;
@@ -8802,6 +8781,9 @@ function assembly3dRefreshLinks(){
     if(n.hidden||n.parent<0) continue;
     const p=data.nodes[n.parent];
     if(!p||p.hidden) continue;
+    const way=data.mode==='base'&&outpostTunnel(data,p,n); /* OV-G8b: square corners */
+    if(way&&(p.id==='reactor_pad'||n.id==='reactor_pad')&&Math.hypot(way.points[0].x-way.points[way.points.length-1].x,way.points[0].z-way.points[way.points.length-1].z)>2.6){ const c=outpostCable(way.points,data.materials); c.userData.parentIndex=n.parent; c.userData.childIndex=n.index; links.add(c); continue; }
+    if(way){ for(let i=1;i<way.points.length;i++){ const a=way.points[i-1], b=way.points[i], u=new THREE.Vector3(a.x,a.y,a.z), v=new THREE.Vector3(b.x,b.y,b.z), link=assembly3dLink(u,v,v.clone().sub(u).normalize(),'base',data.materials); link.userData.parentIndex=n.parent; link.userData.childIndex=n.index; links.add(link); if(i>1){ const k=outpostCorner(a,data.materials); k.userData.parentIndex=n.parent; k.userData.childIndex=n.index; links.add(k); } } continue; }
     const targetPort=n.dockTargetPort||assembly3dFacingPort(data,p,n);
     const ownPort=n.dockOwnPort||assembly3dFacingPort(data,n,p);
     const start=assembly3dPortPose(p,targetPort,data.mode), end=assembly3dPortPose(n,ownPort,data.mode);
@@ -8825,7 +8807,7 @@ function assembly3dNodeRoot(group,node,mode){
 function assembly3dBuildStation(scene,spec){
   scene.background=new THREE.Color(0x02060b); assembly3dStars(scene,420,95,4177);
   scene.add(new THREE.HemisphereLight(0x8db9dc,0x080b12,.72));
-  const sun=new THREE.DirectionalLight(0xffe6ba,3.6); sun.position.set(-18,22,14); sun.castShadow=true; scene.add(sun);
+  const sun=new THREE.DirectionalLight(0xffe6ba,3.6); sun.position.set(...OUTPOST_SUN.station); sun.castShadow=true; scene.add(sun);
   const earthMat=assembly3dMat('#327bb5',.05,.78);
   try{ const earth=BODIES.find(b=>b.id==='earth'), tx=earth&&map3dSurfaceTexture(earth); if(tx) earthMat.map=tx; }catch(e){}
   const earth=new THREE.Mesh(new THREE.SphereGeometry(9,42,28),earthMat); earth.position.set(4,-22,-18); earth.rotation.z=-.35; scene.add(earth);
@@ -8860,7 +8842,7 @@ function assembly3dBuildBase(scene,spec){
   const mars=spec.body==='mars', sky=mars?0xa8683f:0x02050a;
   scene.background=new THREE.Color(sky); if(mars) scene.fog=new THREE.Fog(0xa8683f,38,150); else assembly3dStars(scene,520,190,7711);
   scene.add(new THREE.HemisphereLight(mars?0xf4bd86:0x91b7d8,mars?0x3a160c:0x080a0d,mars?1.45:.72));
-  const sun=new THREE.DirectionalLight(mars?0xffd0a1:0xf4f7ff,mars?3.1:4.1); sun.position.set(-18,28,12); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+  const sun=new THREE.DirectionalLight(mars?0xffd0a1:0xf4f7ff,mars?3.1:4.1); sun.position.set(...OUTPOST_SUN.base); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); { const c=sun.shadow.camera; c.left=c.bottom=-30; c.right=c.top=30; c.near=1; c.far=90; } sun.shadow.bias=-.0008; sun.shadow.normalBias=.06; /* wide enough for the whole base, and no speckles on thin plates */ scene.add(sun);
   // A wide apron of terrain that rises into low hills hides the old hard plane edge; the build
   // zone in the middle stays flat so module placement and snapping are untouched.
   const geo=new THREE.PlaneGeometry(360,360,120,120); geo.rotateX(-Math.PI/2);
@@ -8875,9 +8857,9 @@ function assembly3dBuildBase(scene,spec){
     const halo=new THREE.Mesh(new THREE.SphereGeometry(7.9,36,24),new THREE.MeshBasicMaterial({color:0x78bfff,transparent:true,opacity:.14,side:THREE.BackSide})); halo.position.copy(home.position); scene.add(halo); }catch(e){} }
   const feet=assembly3dMat(mars?'#806b61':'#6b7277',.12,.86), textures=assembly3dModuleTextures(scene), groups=[];
   for(const n of spec.nodes){
-    const site=new THREE.Group(), d=stationModuleDef(n.id)||stationModuleDef('can_std');
+    const site=new THREE.Group(), d=stationModuleDef(n.id)||stationModuleDef('can_std'), mound=(d.design||READY_GROUND.includes(n.id))&&outpostMound(d,soil); if(mound) site.add(mound);
     const foundationWidth=Math.min(2.8,(d.dia||80)/38), foundationLength=Math.max(2.25,(d.len||150)/53);
-    for(const z of [-foundationWidth*.32,foundationWidth*.32]){
+    if(!mound) for(const z of [-foundationWidth*.32,foundationWidth*.32]){
       const skid=assembly3dBox(foundationLength,.18,.32,feet,0,.09,z);
       skid.receiveShadow=true; site.add(skid);
     }
@@ -9236,7 +9218,7 @@ function startAssembly3D(sceneId,cur){
       assembly3d.hoverIndex=undefined;
       assembly3d.scene=new THREE.Scene(); assembly3d.sceneId=sceneId; assembly3d.signature=signature;
       if(sceneId==='station') assembly3dBuildStation(assembly3d.scene,spec); else assembly3dBuildBase(assembly3d.scene,spec);
-      const d=assembly3dCameraDefault(sceneId,spec.ids.length); assembly3d.yaw=d.yaw;assembly3d.pitch=d.pitch;assembly3d.dist=assembly3d.defaultDist=d.dist;assembly3d.target.set(0,d.targetY,0);
+      const d=assembly3dCameraDefault(sceneId,spec.ids.length); assembly3d.yaw=d.yaw;assembly3d.pitch=d.pitch;assembly3d.dist=assembly3d.defaultDist=d.dist;{ const o=outpostLook(assembly3d.spec.nodes,d.dist); assembly3d.target.set(o.x,d.targetY,o.z); assembly3d.dist=assembly3d.defaultDist=o.dist; } /* OV-G8b */
       assembly3d.width=assembly3d.height=0; fresh=true;
     }
     assembly3dResize(); assembly3dApplyCamera();
@@ -9254,7 +9236,7 @@ function resumeAssembly3D(){ if(assembly3d&&!assembly3d.raf&&(state.tab==='stati
 function zoomAssembly3D(f){ if(!assembly3d)return; assembly3d.dist=clampA(assembly3d.dist/(Number(f)||1),7,120); assembly3dApplyCamera(); }
 function resetAssembly3DView(sceneId){
   if(!assembly3d||assembly3d.sceneId!==sceneId) return;
-  const d=assembly3dCameraDefault(sceneId,(assembly3d.signature||'').split(',').length); assembly3d.yaw=d.yaw;assembly3d.pitch=d.pitch;assembly3d.dist=assembly3d.defaultDist=d.dist;assembly3d.target.set(0,d.targetY,0);assembly3dApplyCamera();
+  const d=assembly3dCameraDefault(sceneId,(assembly3d.signature||'').split(',').length); assembly3d.yaw=d.yaw;assembly3d.pitch=d.pitch;assembly3d.dist=assembly3d.defaultDist=d.dist;{ const o=outpostLook(assembly3d.spec.nodes,d.dist); assembly3d.target.set(o.x,d.targetY,o.z); assembly3d.dist=assembly3d.defaultDist=o.dist; } /* OV-G8b */assembly3dApplyCamera();
 }
 /* ---------- Station blueprint mode (pre-facility drawing board) ----------
    Before any facility exists, the Station Bench is a free design sandbox: assemble a

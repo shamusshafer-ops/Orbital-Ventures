@@ -17,7 +17,7 @@ const stationBefore=JSON.stringify(stationCur.fs.moduleList);
 const orbital=assembly3dSceneSpec('station',stationCur);
 check('orbital spec preserves every module in order', JSON.stringify(orbital.ids)===stationBefore);
 check('orbital core is centered', orbital.nodes[0].x===0&&orbital.nodes[0].z===0&&orbital.nodes[0].parent===-1);
-check('first four orbital branches attach to the core', orbital.nodes.slice(1,5).every(n=>n.parent===0));
+check('every orbital module is docked to an earlier one, port to port', orbital.nodes.slice(1).every(n=>n.parent>=0&&n.parent<n.index&&n.dockTargetPort&&n.dockOwnPort));
 check('orbital layout occupies both axes', new Set(orbital.nodes.map(n=>n.x)).size>2&&new Set(orbital.nodes.map(n=>n.z)).size>2);
 check('orbital scene modelling does not mutate state input', JSON.stringify(stationCur.fs.moduleList)===stationBefore);
 
@@ -27,7 +27,7 @@ const surface=assembly3dSceneSpec('base',baseCur);
 check('surface spec carries the facility body', surface.body==='moon');
 check('surface modules all sit on the ground datum', surface.nodes.every(n=>n.y===0));
 check('surface layout wraps into more than one site row', new Set(surface.nodes.map(n=>n.z)).size>2);
-check('surface connections form one ordered site chain', surface.nodes[0].parent===-1&&surface.nodes.slice(1).every((n,i)=>n.parent===i));
+check('every surface module is joined to an earlier one', surface.nodes[0].parent===-1&&surface.nodes.slice(1).every(n=>n.parent>=0&&n.parent<n.index));
 
 const oc=assembly3dCameraDefault('station',6), bc=assembly3dCameraDefault('base',7);
 check('camera defaults are finite and positive', [oc.yaw,oc.pitch,oc.dist,bc.yaw,bc.pitch,bc.dist].every(Number.isFinite)&&oc.dist>0&&bc.dist>0);

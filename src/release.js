@@ -119,7 +119,7 @@ function holdMesh(kind,r,h,liv){
 }
 /* The thruster blocks a lander with `jets` carries round its foot, and their puffs. */
 function jetsMesh(G,design,liv){ const s=landerSizes(design,true), r=LANDER_BASES[(design||ROBOT_STOCK).base].r(45), m=relMats(liv.body,liv.accent); for(let i=0;i<4;i++){ const a=Math.PI*(i/2+.25), o=new THREE.Mesh(relShape('quad'),m); o.position.set(Math.cos(a)*r,s.base+.3,Math.sin(a)*r); o.rotation.y=-a; G.add(o); } return G; }
-function puffsOn(G,on,y,r){ let p=G.userData.puffs; if(!p){ if(!on) return; p=G.userData.puffs=new THREE.Group(); const m=new THREE.MeshBasicMaterial({color:0xdfefff,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}); for(let i=0;i<4;i++){ const a=Math.PI*(i/2+.25), c=new THREE.Mesh(new THREE.ConeGeometry(.16,.9,12,1,true),m); c.position.set(Math.cos(a)*r,y,Math.sin(a)*r); p.add(c); } G.add(p); } p.visible=!!on; }
+function puffsOn(G,on,y,r){ if(!on&&!G.userData.rcs) return; rcsDraw(G,'ring',{y:Math.round(y*100)/100,r:Math.round(r*100)/100,k:1},{push:on?new THREE.Vector3(0,RCS_FULL,0).applyQuaternion(G.quaternion):null,lit:1,now:typeof performance!=='undefined'?performance.now():0}); } /* rcs.js */
 const relLiv=S=>({body:S&&S.body||DEFAULT_LIVERY.body,accent:S&&S.accent||DEFAULT_LIVERY.accent});
 /* A robot lander on its stage: where it stands above the stage, and what holds it. */
 function seatOf(S){ const z=landerSizes(S.lander.design,true); return {z,h:.05-z.low+z.base,y:.05-z.low}; }

@@ -9845,3 +9845,14 @@ Known: the bench's "projected loss" for a ship of your own leaves the goal out; 
 Also fixed: The Slow Star's screen was missing from ROUTES.md, so `test-route-inventory` failed on `main` after 88e4f5c.
 
 Checked in Chrome with software drawing. Not checked: Firefox, a career played with it.
+
+### 2027-01-02 — OV-G7, the small jets, and OV-G8, stations and bases modelled again (Claude)
+
+OV-G7 (`src/rcs.js`): the maneuvering thrusters of capsules, pods, tugs, landers and jet packs blow gas where their nozzles really are. Which ones fire follows from the push and the turn asked for; small pushes come in short pulses, and a turn blows only as it begins and ends. The fan is drawn in the shader as gas spreading into a vacuum. The old puffs of the orbit screen, the space walk, the lander's release and the Moon landing are gone.
+
+OV-G8: eighteen Blender models (`outpost_kit.py`, `assets/outpost-kit.js`, 9 MB) after the owner's pictures of Mir, the Space Station, Kibo and Tiangong: crumpled blankets, plates, handrails, hatches, coolers, tanks, a greenhouse with plants. They are used on the station and base pages, on the map and when docking.
+
+After his first look the owner asked for right angles and truer solar arrays. Cause of the slants: modules stood on a loose grid and tunnels ran between the nearest ports, which were also at different heights. Now `src/outpost-plan.js` docks each module square to a real port, a truss across the top as on the Space Station, a hub with modules round it as on Mir; on the ground it lays streets with more room, level tunnels and square corners, and the reactor stands 12 units off on a cable run. Wings stand straight out from hull or truss on a turning joint and follow the Sun, also from space; on the ground they stand on masts, after NASA's Vertical Solar Array Technology. Layouts the player made keep their places; *Reset layout* gives the new one. BEHAVIOR CHANGE: presentation only, but the room a station takes up when docking follows its real wings.
+
+Checked in Chrome with software drawing. Not checked: Firefox; speed on the owner's card; the puffs of a turn in a picture.
+

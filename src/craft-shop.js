@@ -1,9 +1,9 @@
 /* ---------- OV-B3: the satellite workshop ----------
    Works like the lander workshop: pick a part, point, click. Station modules (module-shop.js) use it too: what differs is in S.K. The rules and every number live in craft.js; this file shows and edits the design for one job.
    craftMesh() also puts the design under the nose cover in flight, so what stands here is what flies. */
-function craftKitArt(){ const k=typeof window!=='undefined'&&window.__OV_CRAFT_KIT__||null; if(k&&!k.ready){ k.ready=true; for(const id of Object.keys(CRAFT_PARTS)) if(!k.thumbs[id]) k.thumbs[id]=k.thumbs[id+'_up']||''; const m=window.__OV_STATION_KIT__; if(m){ Object.assign(k.parts,m.parts); Object.assign(k.thumbs,m.thumbs); k.mats=m.mats; } } return k; }
+function craftKitArt(){ const k=typeof window!=='undefined'&&window.__OV_CRAFT_KIT__||null; if(k&&!k.ready){ k.ready=true; for(const id of Object.keys(CRAFT_PARTS)) if(!k.thumbs[id]) k.thumbs[id]=k.thumbs[id+'_up']||''; const m=window.__OV_STATION_KIT__; if(m){ Object.assign(k.parts,m.parts); Object.assign(k.thumbs,m.thumbs); k.mats=m.mats; outpostHulls(k); } } return k; }
 const craftMake=([,r,g,b,rough,metal])=>new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(r,g,b),roughness:rough,metalness:metal,side:THREE.DoubleSide});
-function craftMats(mat,env){ const kit=craftKitArt().mats, make=i=>{ const m=craftMake(kit[i]); if(!env) m.metalness=Math.min(.35,m.metalness); return m; }, base=kit.map((_,i)=>make(i)); return {base,frame:partSkinned(kit.map(m=>m[0]),base,make,mat,1)}; }
+function craftMats(mat,env){ const kit=craftKitArt().mats, make=i=>{ const m=kitSkin(craftMake(kit[i]),kit[i][0]); if(!env) m.metalness=Math.min(.35,m.metalness); return m; }, base=kit.map((_,i)=>make(i)); return {base,frame:partSkinned(kit.map(m=>m[0]),base,make,mat,1)}; }
 /* The mesh of a part: fixed on top it has its own shape, or the side one stood on its back. */
 function craftGeo(def,on,open){ const K=craftKitArt().parts, up=on==='top', a=def+(up?'_up':''), id=!open&&K[a+'_fold']?a+'_fold':K[a]?a:!open&&K[def+'_fold']?def+'_fold':def, g=landGeo(K[id]); if(up&&!K[a]) g.applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI/2)); return g; }
 /* Where the drawn body really is at this angle and height. */

@@ -1871,29 +1871,8 @@ function facilityModuleList(fs){
 // Shared renderer-neutral facility scene. The assembly editor supplies its
 // saved layout; flight settlement freezes these exact nodes for playback.
 function facilityAssemblySceneSpec(sceneId,cur,saved){
-  const ids=facilityModuleList(cur.fs).slice(), layout=saved||{};
-  if(sceneId==='station'){
-    const nodes=ids.map((id,i)=>{
-      const slot=STATION_LAYOUT_SLOTS[i]||[i%5-2,Math.floor(i/5)+1], p=layout[i];
-      const parent=i===0?-1:(i<=4?0:Math.max(0,Math.floor((i-1)/4)));
-      return {id,index:i,parent:p&&Number.isInteger(p.parent)?p.parent:parent,x:p&&Number.isFinite(p.x)?p.x:slot[0]*5.2,
-        y:p&&Number.isFinite(p.y)?p.y:(i%3-1)*0.28,z:p&&Number.isFinite(p.z)?p.z:slot[1]*5.2,
-        yaw:p&&Number.isFinite(p.yaw)?p.yaw:0,dockTargetPort:p&&p.dockTargetPort,dockOwnPort:p&&p.dockOwnPort,hidden:!!(p&&p.hidden)};
-    });
-    for(const n of nodes){
-      const parent=nodes[n.parent];
-      if(parent&&!Number.isFinite(layout[n.index]?.yaw)) n.yaw=-Math.atan2(n.z-parent.z,n.x-parent.x);
-    }
-    return {sceneId,body:'earth',ids,nodes};
-  }
-  const cols=Math.min(5,Math.max(1,Math.ceil(Math.sqrt(ids.length*1.5))));
-  const nodes=ids.map((id,i)=>{
-    const row=Math.floor(i/cols), col=i%cols, inRow=Math.min(cols,ids.length-row*cols), p=layout[i];
-    return {id,index:i,parent:p&&Number.isInteger(p.parent)?p.parent:(i?i-1:-1),x:p&&Number.isFinite(p.x)?p.x:(col-(inRow-1)/2)*5.5,
-      y:0,z:p&&Number.isFinite(p.z)?p.z:(row-(Math.ceil(ids.length/cols)-1)/2)*6.0+(col%2?0.45:-0.45),
-      yaw:p&&Number.isFinite(p.yaw)?p.yaw:0,dockTargetPort:p&&p.dockTargetPort,dockOwnPort:p&&p.dockOwnPort,hidden:!!(p&&p.hidden)};
-  });
-  return {sceneId,body:(cur.def&&cur.def.body)||'moon',ids,nodes};
+  const ids=facilityModuleList(cur.fs).slice(), mode=sceneId==='station'?'station':'base'; // OV-G8b: outpost-plan.js
+  return {sceneId,body:mode==='station'?'earth':(cur.def&&cur.def.body)||'moon',ids,nodes:outpostNodes(ids,mode,saved)};
 }
 function dockingVehicleSnapshot(launchSpec,kind){
   const src=launchSpec||{};
