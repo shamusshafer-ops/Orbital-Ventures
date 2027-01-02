@@ -9761,3 +9761,17 @@ BEHAVIOR CHANGE: a ship of your own needs the brake to slow down in the air; a c
 Not modelled: steering sideways, days on which the air is thinner or thicker, the brake on the orbit screen round the Earth.
 
 Checked in Chrome with software drawing: Mars, Venus and Saturn, and by hand at Mars and Venus. Not checked: a real graphics card, Firefox, the sound, Uranus and Neptune in the picture.
+
+### 2027-01-01 — OV-E7a: what becomes of dropped stages
+
+Until now a dropped stage was gone after nine kilometres. Now every piece is flown on from the second it was let go, by the same forces as a capsule, to the sea or until nothing is left. The last-flight card says what became of each, and Watch shows it on the orbit screen over the real place.
+
+What the sums say, without being told: an empty kerosene stage let go at 2.4 to 3.3 km/s climbs on, falls back turning over and over, and its tanks break 28 to 46 km up. It is the push of the air that breaks them: the skin is only 200 to 300 °C. The engines fall on alone and hit the sea at about 100 m/s. Solid casings come down whole. Half a cover sails down at 16 m/s.
+
+Jobs that fly to an orbit tilted 65° drop their first stage on Virginia or the Carolinas. That is true to the path the game flies, and it is why real launches from the Cape stay farther east. Nothing in the game minds it yet.
+
+Nothing in the company depends on any of this: money, odds and the calendar are untouched.
+
+Not modelled: cooling in slow thick air, wind, side tanks (they fall but are not listed), and the last stage, which stays in orbit (OV-P4d-4). A first stage with recovery still flies home as it always did (E7b).
+
+Checked in Chrome with software drawing: six kinds of pieces, a real settlement, and one fall watched to its end. Not checked: a real graphics card, Firefox, the sound.

@@ -95,6 +95,7 @@ function stationMesh(fid){
 
 /* Any craft on the map or in the orbit screen: a name for its looks, and the mesh. */
 function hullLook(x,t){
+  if(x.fell) return fellLook(x); // OV-E7a
   const site=String(x.id||'').startsWith('site:')&&x.id.slice(5); if(site&&x.kind==='station'){ const p=stationPlan(site); if(p) return {key:'site|'+site+JSON.stringify(p.spec.nodes.map(n=>[n.id,n.x,n.y,n.z,n.yaw,n.hidden])),size:p.len,make:()=>stationMesh(site)}; }
   if(x.craft&&x.craft.design&&craftKitArt()){ const c=x.craft, d=craftWithout(c.design,c.lost||[]), B=bodyOf(d.body), tall=B.topY, wide=B.wide+Math.max(0,...d.parts.filter(p=>p.on==='side').map(p=>(partOf(p.def)||{}).out||0)); return {key:'craft|'+JSON.stringify(d),size:Math.max(1.3,tall*1.4,wide*1.8),make:()=>{ const G=new THREE.Group(), m=craftMesh(d,true,craftMats(partMat(d.mat))); m.position.y=-tall/2; G.add(m); return G; }}; }
   const kind=x.kind, S=shipOf(x); if(/capsule|pod|tug/.test(kind)&&shipKitArt()){ const p=shipPlan(S,kind), P=x.rec&&moonOf(x.rec); const half=!S||!S.lander?null:S.lander.own?'':P?shipHalf(P,t):''; return {key:'ship|'+kind+'|'+half+'|'+JSON.stringify(S),size:p.len+(half==null?P&&pullWaits(P)?14:0:half?3:6),make:()=>{ const G=shipMesh(S,kind); if(half==null&&S&&S.lander&&S.lander.bot&&S.rel&&releaseKitArt()&&landerKitArt()&&coverKitArt()) shipHold(G,S); return half!=null?shipCarry(G,S,half):G; }}; }

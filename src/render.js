@@ -7271,13 +7271,13 @@ function lastFlightCardHTML(atHQ){
   if(inv&&inv.status==='open'){ /* Phase 2: compact while its investigation is open — the investigation carries the detail */
     return `<div id="lastFlightCard" class="last-flight compact" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:12px" title="${esc((d.story||'')+' · flew at '+Math.round((d.rel||0)*100)+'% reliability')}">
       <div style="display:flex;justify-content:space-between;gap:6px"><b style="color:${col}">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</b><button class="btn ghost" style="padding:0 5px;font-size:11px;align-self:flex-start" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
-      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${lostAt}${flownLine}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}</div>`;
+      ${d.story?`<div class="dim" style="font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.story)}</div>`:''}${lostAt}${flownLine}${followUp||esc(settlementSummary(d))}${lastFlightComebackHTML(d)}${fellHTML(d)}</div>`;
   }
   return `<div id="lastFlightCard" class="last-flight" style="border:1px solid ${col};border-left-width:3px;background:var(--panel2);border-radius:4px;padding:8px 10px;margin-bottom:8px;text-align:left">
     <div style="display:flex;justify-content:space-between;align-items:center;font:11px var(--mono);letter-spacing:.08em;color:var(--dim)">LAST FLIGHT · ${dayToDate(d.abs)}<button class="btn ghost" style="padding:0 6px;font-size:11px" onclick="dismissDebrief()" title="Dismiss">✕</button></div>
     <div style="font-weight:700;color:${col};margin-top:2px">${d.success?'✓':soft?'△':'✗'} ${esc(d.name)} — ${verdict}</div>
     <div class="dim" style="font:11px var(--mono);margin-top:2px">flew at ${Math.round((d.rel||0)*100)}% shown odds${gains?' · '+gains:''}${atHQ?' · cash now '+fM(state.money):''}</div>
-    ${why}${lostAt}${flownLine}${invLine}${lastFlightComebackHTML(d)}${followUp}
+    ${why}${lostAt}${flownLine}${invLine}${lastFlightComebackHTML(d)}${fellHTML(d)}${followUp}
     ${moves.length&&!busy&&!guided?`<div style="font:11px var(--mono);letter-spacing:.08em;color:var(--dim);margin-top:7px">NEXT MOVE</div>${moveBtns}`:''}
   </div>`;
 }

@@ -620,7 +620,7 @@ function flightReportCard(spec, final){
   const rows=[['STATUS',final?(spec.success?'MISSION COMPLETE':String(r.outcome||'flight failure').toUpperCase()):'LAUNCH IN PROGRESS'],['PAYLOAD',r.payload!=null?(r.payload>=1?r.payload.toFixed(2)+' t':Math.round(r.payload*1000)+' kg'):'—'],['LIFTOFF',r.liftoff?r.liftoff.toFixed(1)+' t':'—'],['ΔV',r.totalDv?Math.round(r.totalDv).toLocaleString()+' m/s':'—'],['TWR',r.twr?r.twr.toFixed(2):'—'],['DURATION',r.days?r.days+' d':'launch-day'],...(failed&&r.lost?[['ENDED AT','T+'+Math.round(r.lost.t)+' s'],['HEIGHT',kmText(r.lost.altitudeKm)],['DISTANCE',kmText(r.lost.distanceKm)]]:[[final&&(!failed||r.flown)?'DISTANCE':'PLANNED DISTANCE',(x=>x?x.toLocaleString()+' km':'—')(final||!r.planKm?r.distanceKm:r.planKm)]])];
   if(final&&r.torn) rows.push(['TORN OFF',r.torn]);
   if(final&&r.flown&&!r.lost){ rows.splice(-1,0,['PLANNED',r.planKm.toLocaleString()+' km']); if(r.flown.aim) rows.push(['RECOVERY SHIP',r.flown.aim+' km'+(r.flown.hit?' ✓':'')]); }
-  if(final&&spec.success) rows.push(...homeRows(spec));
+  if(final) rows.push(...fellRows(spec)); if(final&&spec.success) rows.push(...homeRows(spec));
   if(r.docking&&r.docking.count) rows.push(['DOCKING',r.docking.count+' operation'+(r.docking.count===1?'':'s')+' · '+r.docking.guidance]);
   if(final&&failed) rows.push(['FAILURE',r.subsystem||'mission anomaly']);
   host.classList.toggle('failure',failed); host.innerHTML='<div class="fr-title">'+(final?'FLIGHT DEBRIEF':'FLIGHT CARD')+'</div>'+rows.map(x=>'<div class="fr-row"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>').join(''); host.classList.remove('hidden'); return true;

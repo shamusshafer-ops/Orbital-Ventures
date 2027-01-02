@@ -40,8 +40,8 @@ function heatRun(B,L,H,t){
     if(q>0&&b.T>=b.most) b.left-=q*H; else b.T=Math.min(b.most,Math.max(-60,b.T+q*H/b.c)); if(!hot||b.T>hot.T) hot=b;
     if(b.fuel>0&&b.T>HEAT_BURST){ go(b,'burst'); B.burstAt=t; } else if(b.left<=0) go(b,'heat'); else if(L.q*b.face*2.4>b.bears*soft) go(b,'push'); }
   const has=id=>B.pieces.some(b=>b.id===id&&!b.gone), had=id=>B.pieces.some(b=>b.id===id), free=id=>{ const b=B.pieces.find(x=>x.id===id&&!x.gone); if(b) go(b,'loose'); };
-  if(had('tank')&&!has('tank')){ free('eng'); free('neck'); } if(B.burstAt!=null&&t-B.burstAt>1.5) end=true; // a tank that bursts takes the rest with it
-  if(!has('core')) end=true; else if(had('home')&&!has('home')&&!has('neck')) free('tank');
+  if(B.root){ for(const [id,list] of B.tied) if(had(id)&&!has(id)) list.forEach(free); end=!has(B.root); } /* a dropped stage: stage-fall.js */ else { if(had('tank')&&!has('tank')){ free('eng'); free('neck'); } if(B.burstAt!=null&&t-B.burstAt>1.5) end=true; // a tank that bursts takes the rest with it
+  if(!has('core')) end=true; else if(had('home')&&!has('home')&&!has('neck')) free('tank'); }
   if(t-(B.noted==null?-9:B.noted)>=1||end){ B.noted=t; B.heat.push({t,T:B.pieces.map(b=>b.gone?null:b.T)}); } if(end) for(const b of B.pieces) if(!b.gone) go(b,'end'); return end;
 }
 /* How hot each piece is at second t of a fall: [{id, T}], and the hottest. */

@@ -8563,6 +8563,7 @@ function finalizeLaunch(ctx, ops){
     rng: { wind:(rnd()-0.5)*0.9, windFreq:1.4+rnd()*1.6, windPhase:rnd()*6.283,
            pitchJitter:(rnd()-0.5)*0.16, sep:state.stages.map(()=>(rnd()-0.5)*0.06),
            apogee:0.86+rnd()*0.28, bow:(rnd()-0.5)*0.9 } };
+  if(state.lastDebrief&&state.lastDebrief.flight===(ctx.transactionId||null)&&animEnabled) try{ state.lastDebrief.fell=fellOf(spec); }catch(e){} // OV-E7a: what it dropped, and where
   const actorVehicle=dockingVehicleSnapshot(Object.assign({},spec,{livery:launchSpec.livery||curLivery()}),m.stationVisit&&m.stationVisit.actorKind||m.vehicleDocking&&m.vehicleDocking.actorKind||'pod');
   // D2: the terminal card consumes one generalized, frozen actor/target/
   // interface/transfer spec. Surface-base module flights retain their visual

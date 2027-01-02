@@ -21,6 +21,10 @@ Two things still apply:
   should warn rather than silently misread — that protects against the two-agent workflow, not an
   install base.
 
+## v150: what a rocket dropped (OV-E7a)
+
+- `lastDebrief.fell` {night, spin, vehicle, list}: where each stage, strap-on, half of the cover and escape tower was let go on the last flight, and what the rocket looked like. What became of it is worked out from that. Missing on older flights.
+
 ## v149: slowing down in the air to stay (OV-E6b)
 
 - `free.brake`: a ship of your own carries a brake shield; in orbit that is `resources.brake` {wide, kg}. Without it, it slows down with its engine.
