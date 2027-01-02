@@ -1,0 +1,560 @@
+{
+  "gate": "I1b",
+  "date": "2027-01-02",
+  "parent": "9c498b1dde49d4c702c55024448a52f400517387",
+  "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+  "source_save_version": 154,
+  "manifest": {
+    "protocol": "ov-integration-manifest-v1",
+    "sourceCommit": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+    "sourceSaveVersion": 154,
+    "catalogSha256": "fdecf94409f8611dd8c3583ea6c9fbb0d11c4b4ff522aa8749c6edf3b4d0ed90",
+    "thermalSha256": "ac7a64a48908eb9f9af7bcbb8825e2858db906c9df88d2b25188953287c65e8c",
+    "counts": {
+      "resolvedReferences": 2,
+      "research": 119,
+      "tankMaterials": 4,
+      "tankWalls": 8,
+      "tankDomes": 2,
+      "propellants": 14,
+      "engines": 36,
+      "benchParts": 42,
+      "outsideParts": 31,
+      "thermalMaterials": 5,
+      "thermalPieces": 17,
+      "shields": 4,
+      "canopies": 2,
+      "rcsLayouts": 5,
+      "nozzles": 80,
+      "thermalCases": 3,
+      "thermalSteps": 4115
+    }
+  },
+  "prior_archive_sha256": "70529096c4df1c94d4e32c2f4e1c54ca375741e0b477d7bb96b2389e58b7d815",
+  "windows_gui_executed": false,
+  "browser_gui_executed": false,
+  "linux_windows_pck_dll_equal": true,
+  "editor_export_records_identical": 10,
+  "owner_reference_tests": {
+    "fuels": "167/167 checks passed",
+    "engines": "210/210 checks passed",
+    "shared-ids": "40/40 checks passed",
+    "heat": "63/63 checks passed",
+    "shield": "72/72 checks passed",
+    "rcs": "106/106 checks passed",
+    "research-effect-gates": "12/12 checks passed",
+    "research-era-gate": "25/25 checks passed"
+  },
+  "owner_checks_total": 695,
+  "export_verify": {
+    "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+    "retainedIds": 87,
+    "repeatFiles": 3,
+    "thermalRcsAndCasesIdentical": true,
+    "counts": {
+      "resolvedReferences": 2,
+      "research": 119,
+      "tankMaterials": 4,
+      "tankWalls": 8,
+      "tankDomes": 2,
+      "propellants": 14,
+      "engines": 36,
+      "benchParts": 42,
+      "outsideParts": 31,
+      "thermalMaterials": 5,
+      "thermalPieces": 17,
+      "shields": 4,
+      "canopies": 2,
+      "rcsLayouts": 5,
+      "nozzles": 80,
+      "thermalCases": 3,
+      "thermalSteps": 4115
+    },
+    "resolvedReferences": [
+      {
+        "id": "basic_rd107",
+        "thrustMultiplier": 1.09,
+        "ispMultiplier": 1,
+        "tank": {
+          "structuralMassFactor": 1,
+          "costFactor": 1
+        },
+        "stage0": {
+          "engineId": "rd107",
+          "engineCount": 2,
+          "propellantKg": 80000,
+          "dryKg": 13289.09090909091,
+          "wetKg": 93289.0909090909,
+          "diameterM": 3.23928322053752,
+          "resolvedThrustSeaLevelN": 1765800.0000000002,
+          "resolvedThrustVacuumN": 2180000,
+          "resolvedIspSeaLevelS": 256,
+          "resolvedIspVacuumS": 313
+        }
+      },
+      {
+        "id": "advanced_rd107",
+        "thrustMultiplier": 1.1400000000000001,
+        "ispMultiplier": 1.1,
+        "tank": {
+          "structuralMassFactor": 0.68816,
+          "costFactor": 1.5151500000000004
+        },
+        "stage0": {
+          "engineId": "rd107",
+          "engineCount": 2,
+          "propellantKg": 80000,
+          "dryKg": 9580.987812789943,
+          "wetKg": 89580.98781278994,
+          "diameterM": 3.23928322053752,
+          "resolvedThrustSeaLevelN": 1846800.0000000002,
+          "resolvedThrustVacuumN": 2280000.0000000005,
+          "resolvedIspSeaLevelS": 281.6,
+          "resolvedIspVacuumS": 344.3
+        }
+      }
+    ]
+  },
+  "ui_check": "I1B_UI PASS 14 categories, 3 thermal summaries, nameplate, tank and resolved fixtures, read-only",
+  "legacy_i1_check": "I1B_LEGACY PASS original v153 catalog and 6749 temperatures",
+  "windows_exe_sha256": "d5d52e21721b9e49ad3ce770e65fe28b280daebc5b13c8cd29f396d522c0d60b",
+  "pck_sha256": "b3159debafac21b13a8da65828994c76f2bf369047e773f0962ac41d4da86421",
+  "dll_sha256": "82b2484a5a9f524327aa64d10e77ef5740a5abe5aec3668c826b905cf4bca670",
+  "companion_html_sha256": "71d4afd35c5df9c67a36c658e9ad7f413cf0922db4362c5fd49b8c512a41aa31",
+  "numerical_checks": [
+    {
+      "check": "I1_CATALOG",
+      "record": {
+        "source": "ff408161fbd5a8a16f6616670725a273dfe15d93",
+        "save": 154,
+        "digest": "fdecf94409f8611dd8c3583ea6c9fbb0d11c4b4ff522aa8749c6edf3b4d0ed90",
+        "counts": {
+          "resolvedReferences": 2,
+          "research": 119,
+          "tankMaterials": 4,
+          "tankWalls": 8,
+          "tankDomes": 2,
+          "propellants": 14,
+          "engines": 36,
+          "benchParts": 42,
+          "outsideParts": 31,
+          "thermalMaterials": 5,
+          "thermalPieces": 17,
+          "shields": 4,
+          "canopies": 2,
+          "rcsLayouts": 5,
+          "nozzles": 80,
+          "thermalCases": 3,
+          "thermalSteps": 4115
+        }
+      }
+    },
+    {
+      "check": "I1_HEAT",
+      "record": {
+        "Id": "wet_pod",
+        "Steps": 1382,
+        "Events": 7,
+        "Samples": 347,
+        "Temperatures": 2303,
+        "MaxTemperatureError": 0
+      }
+    },
+    {
+      "check": "I1_HEAT",
+      "record": {
+        "Id": "dry_pod",
+        "Steps": 1478,
+        "Events": 7,
+        "Samples": 371,
+        "Temperatures": 2421,
+        "MaxTemperatureError": 0
+      }
+    },
+    {
+      "check": "I1_HEAT",
+      "record": {
+        "Id": "capsule_service",
+        "Steps": 1255,
+        "Events": 7,
+        "Samples": 315,
+        "Temperatures": 2025,
+        "MaxTemperatureError": 0
+      }
+    },
+    {
+      "check": "I1B_RESOLVED",
+      "record": {
+        "id": "basic_rd107",
+        "missionId": "first_sat",
+        "researchIds": [
+          "clustered_chambers",
+          "kerosene",
+          "turbopump"
+        ],
+        "tankChoice": {
+          "material": "standard",
+          "wall": "stringer",
+          "dome": "separate"
+        },
+        "tankResolved": {
+          "structuralMassFactor": 1,
+          "costFactor": 1
+        },
+        "thrustMultiplier": 1.09,
+        "ispMultiplier": 1,
+        "liftoffKg": 107387.45454545454,
+        "payloadKg": 54.00000000000001,
+        "stages": [
+          {
+            "engineId": "rd107",
+            "engineCount": 2,
+            "propellantKg": 80000,
+            "dryKg": 13289.09090909091,
+            "wetKg": 93289.0909090909,
+            "diameterM": 3.23928322053752,
+            "resolvedThrustSeaLevelN": 1765800.0000000002,
+            "resolvedThrustVacuumN": 2180000,
+            "resolvedIspSeaLevelS": 256,
+            "resolvedIspVacuumS": 313
+          },
+          {
+            "engineId": "rd0110",
+            "engineCount": 1,
+            "propellantKg": 12000,
+            "dryKg": 2044.3636363636363,
+            "wetKg": 14044.363636363636,
+            "diameterM": 1.9043837802832828,
+            "resolvedThrustSeaLevelN": 136250,
+            "resolvedThrustVacuumN": 324820.00000000006,
+            "resolvedIspSeaLevelS": 137,
+            "resolvedIspVacuumS": 326
+          }
+        ]
+      }
+    },
+    {
+      "check": "I1B_RESOLVED",
+      "record": {
+        "id": "advanced_rd107",
+        "missionId": "first_sat",
+        "researchIds": [
+          "additive_manufacturing",
+          "advanced_composite_structures",
+          "advanced_cryo_upper",
+          "advanced_research_institutes",
+          "aerocapture",
+          "ai_mission_management",
+          "alcohol_boosters",
+          "alloy_tanks",
+          "artificial_gravity",
+          "assembly_line",
+          "astrobiology",
+          "atmospheric_isru",
+          "auto_rendezvous",
+          "automated_factory",
+          "autonomous_navigation",
+          "autonomous_operations",
+          "autonomous_test_program",
+          "balloon_tanks",
+          "belt_volatiles",
+          "bimodal_ntr",
+          "cad_manufacturing",
+          "chamber_pressure",
+          "closed_ecology",
+          "clustered_chambers",
+          "common_bulkhead",
+          "composite_isogrid_structures",
+          "concrete_pads",
+          "crew_capsule",
+          "cryo_boiloff_control",
+          "cryo_ground_systems",
+          "cryo_upper",
+          "deep_atmosphere",
+          "deep_space",
+          "deep_throttling",
+          "digital_computer",
+          "dual_launch_pads",
+          "earth_observation",
+          "eclss_closed",
+          "eclss_partial",
+          "electrolysis_scaleup",
+          "engine_test_stands",
+          "exoplanet_survey",
+          "expander_cycle",
+          "flame_trenches",
+          "fleet_autonomy",
+          "flight_automation",
+          "flight_qualification",
+          "fuel_rich_staged",
+          "full_flow_staged",
+          "full_vehicle_reuse",
+          "fusion_propulsion_research",
+          "gravity_assist_planning",
+          "hall_effect",
+          "heavy_booster",
+          "heavy_lift_infrastructure",
+          "high_gain_antenna",
+          "high_power_sep",
+          "hydrogen_storage",
+          "hypergolic",
+          "inflatable_shields",
+          "ion_propulsion",
+          "isogrid_walls",
+          "jet_pack",
+          "jet_pack_2",
+          "jet_pack_3",
+          "kerosene",
+          "landing_motors",
+          "large_space_stations",
+          "launch_escape",
+          "long_duration_hab",
+          "low_cost_engines",
+          "lunar_isru",
+          "lunar_lander",
+          "machined_walls",
+          "mars_isru",
+          "mars_traj",
+          "megastructure_construction",
+          "megawatt_electric",
+          "methane_propulsion",
+          "mobile_service_tower",
+          "modular_design",
+          "nitric_acid",
+          "nitrogen_tetroxide",
+          "nuclear_electric",
+          "nuclear_thermal",
+          "onorbit_servicing",
+          "orbital_assembly",
+          "orbital_depot",
+          "orbital_eva",
+          "orbital_shipyards",
+          "ox_rich_staged",
+          "parachute_recovery",
+          "peroxide_engines",
+          "planetary_science",
+          "precision_edl",
+          "propulsive_landing",
+          "qa_program",
+          "quantum_navigation",
+          "rad_shielding",
+          "radiation_countermeasures",
+          "rapid_inspection",
+          "reactor_materials",
+          "redundant_avionics",
+          "reusable_upper_stage",
+          "sample_return_science",
+          "segmented_srb",
+          "solid_propellant",
+          "station_keeping",
+          "storable_staged",
+          "strapon_integration",
+          "super_heavy",
+          "surface_cooling",
+          "surface_fission_power",
+          "surface_thermal",
+          "sustainer",
+          "test_program",
+          "turbopump",
+          "udmh_lox",
+          "vac_upper"
+        ],
+        "tankChoice": {
+          "material": "alli",
+          "wall": "isogrid",
+          "dome": "common"
+        },
+        "tankResolved": {
+          "structuralMassFactor": 0.68816,
+          "costFactor": 1.5151500000000004
+        },
+        "thrustMultiplier": 1.1400000000000001,
+        "ispMultiplier": 1.1,
+        "liftoffKg": 103123.13598470844,
+        "payloadKg": 54.00000000000001,
+        "stages": [
+          {
+            "engineId": "rd107",
+            "engineCount": 2,
+            "propellantKg": 80000,
+            "dryKg": 9580.987812789943,
+            "wetKg": 89580.98781278994,
+            "diameterM": 3.23928322053752,
+            "resolvedThrustSeaLevelN": 1846800.0000000002,
+            "resolvedThrustVacuumN": 2280000.0000000005,
+            "resolvedIspSeaLevelS": 281.6,
+            "resolvedIspVacuumS": 344.3
+          },
+          {
+            "engineId": "rd0110",
+            "engineCount": 1,
+            "propellantKg": 12000,
+            "dryKg": 1488.1481719184912,
+            "wetKg": 13488.14817191849,
+            "diameterM": 1.9043837802832828,
+            "resolvedThrustSeaLevelN": 142500.00000000003,
+            "resolvedThrustVacuumN": 339720,
+            "resolvedIspSeaLevelS": 150.70000000000002,
+            "resolvedIspVacuumS": 358.6
+          }
+        ]
+      }
+    }
+  ],
+  "prior_regressions": {
+    "g5b-check": {
+      "matching_records": 15,
+      "sha256": "a457aff50816b12be596a738f72c370c1f51169a323838c7d0df7b9cecc73297"
+    },
+    "g5b-ui-check": {
+      "matching_records": 2,
+      "sha256": "81e27515b06a7d8071c97935392df69e4ed914e4a2b17ef8e799afebc010b682"
+    },
+    "g5-ui-check": {
+      "matching_records": 1,
+      "sha256": "4fee333a3b250ae4c590854aaa0604bf216e747087d5b504e65cac5f3c29655a"
+    },
+    "g5b-handoff-check": {
+      "matching_records": 2,
+      "sha256": "a27d45c692f5ff741c3cadcce17555550dcdc43f922721ad0744812c9757957c"
+    },
+    "g5-launch-ui-check": {
+      "matching_records": 2,
+      "sha256": "dfbeecdcd3ac27bb1a2552b1d4ce498ae74326845d0cb32ce6b44b3f6f12b636"
+    },
+    "g4b-ui-check": {
+      "matching_records": 1,
+      "sha256": "cd3278d0e5c893cc4f6b80639a75535c4802dad776cafaf09d4977f52911394c"
+    },
+    "g4a-check": {
+      "matching_records": 3,
+      "sha256": "df78ee824cfe1d77e0cb1813623a7bd9da9a4597767b9c5152081501c42fd7e6"
+    },
+    "g7-ui-check": {
+      "matching_records": 1,
+      "sha256": "757981d89bf4922f2f3f0fe142bbd2b5220adb579bdb6232111fc54f10bfdf47"
+    },
+    "g5-check": {
+      "matching_records": 10,
+      "sha256": "500bce79351705eab3fda94f7288a15e7cccf1005c71e001e9ad490a867b818b"
+    },
+    "g4b-check": {
+      "matching_records": 8,
+      "sha256": "74524ec0c37b002c48c77a40b5c598504f91d4a3c0395b54e50ee5f6304003f6"
+    },
+    "custom": {
+      "matching_records": 1,
+      "sha256": "50b88065a15801f3765c547d41e53b6e50e8c257734f4d2bf3397d5d409ffe57"
+    },
+    "g7b-ui-check": {
+      "matching_records": 1,
+      "sha256": "84459cb4663ffb5546f5273f6f5409bd78a7be507f5b3c3d4cd015ccd35b37b4"
+    },
+    "g01": {
+      "matching_records": 1,
+      "sha256": "30c6832a00aa3010cd3c459872874266d74b4844c281debc877b3c721de5ae69"
+    },
+    "g2": {
+      "matching_records": 7,
+      "sha256": "4b8fa05cb174088e24dd0c677a11c160ab7c41f70a1b02f13c1ff0f428f1c8ca"
+    },
+    "g7a": {
+      "matching_records": 13,
+      "sha256": "f324aa4712d137d6bccac6c168f1fa28913fbef0e1c4350939bf81a6fe0c6caa"
+    },
+    "g7b": {
+      "matching_records": 24,
+      "sha256": "af708f9cb829b58b4f76332107c0d56f22c666fcc6d6dbbb6d7da9655131a84c"
+    },
+    "g7c-ui": {
+      "matching_records": 1,
+      "sha256": "8dd2b0d93753b6962c95097ec7c06e52d63f623f4158ab39688f167440c11778"
+    },
+    "g7c": {
+      "matching_records": 13,
+      "sha256": "a8827dcfd4582e6ab70c309ec862b98dd4102eac614630269c7d0c9687c3587c"
+    },
+    "g7d": {
+      "matching_records": 17,
+      "sha256": "93ffaa16102b8ce0752c883d5e2f0f9bb29f920408418a8813aadbeddcb0ed2c"
+    },
+    "g7d-ui": {
+      "matching_records": 1,
+      "sha256": "411f69e6e710d53cb5cc41d2c8916b688b4a773e33fdccd1caff598c8cde8b11"
+    },
+    "g7e": {
+      "matching_records": 9,
+      "sha256": "2a5535b1b67638b65a7666174193e3ddf6fdbdf51ed5fe310831e568ef25da36"
+    },
+    "g7e-ui": {
+      "matching_records": 1,
+      "sha256": "4d96b8f5b0d19c8e9c2e4da2f9dc0fb55355c012397d2c4275eb244e7d676dd9"
+    },
+    "g7f-ui": {
+      "matching_records": 1,
+      "sha256": "b22f1f602c97276e2475b59816c770909e4819ac70a1aa7bc97b45d9f2db70f4"
+    },
+    "g7f": {
+      "matching_records": 8,
+      "sha256": "a520922d1ed675e89c38a67e468d5e9698f5f23f00a02a0ea53e1f616a42e12a"
+    },
+    "g7g-ui": {
+      "matching_records": 1,
+      "sha256": "e626dbda8e0fa12c7c61af42af70f5c6d7534289f42a0ee46239329ce38687f3"
+    },
+    "g7g": {
+      "matching_records": 8,
+      "sha256": "9f34925578abe58d39fcc10c81c415a89460a60f08eae62a730a679fee4d4c4b"
+    },
+    "g7h-ui": {
+      "matching_records": 1,
+      "sha256": "5b77b2a7ea4959bc290ddfafc6336b393e8669e7e9b3a8f0c2ca8ed89587a82a"
+    },
+    "g7h": {
+      "matching_records": 17,
+      "sha256": "94bbcdee7ce51be978cf1dbab08e81e05ab7868c2c20012452459fc3fe00b930"
+    },
+    "g3": {
+      "matching_records": 17,
+      "sha256": "0494352c6d2208a08499dc3894b8922b7c8af84caeeef55706f1042903613c86"
+    }
+  },
+  "legacy_results_byte_identical": [
+    "Examples/G6a/nominal.ovjob",
+    "Examples/G6a/upper-cutoff.ovjob",
+    "Examples/G6b/01-stock-cutoff.ovjob",
+    "Examples/G6b/02-asymmetric-nominal.ovjob",
+    "Examples/G6c/ordinary.ovjob",
+    "Examples/G6c/pump-failure.ovjob",
+    "Examples/G6c/strong-wind.ovjob",
+    "Examples/G6d/123/123-1.ovjob",
+    "Examples/G6d/123/123-2.ovjob",
+    "Examples/G6d/123/123-3.ovjob",
+    "Examples/G6d/132/132-1.ovjob",
+    "Examples/G6d/132/132-2.ovjob",
+    "Examples/G6d/132/132-3.ovjob",
+    "Examples/G6d/213/213-1.ovjob",
+    "Examples/G6d/213/213-2.ovjob",
+    "Examples/G6d/213/213-3.ovjob",
+    "Examples/G6d/231/231-1.ovjob",
+    "Examples/G6d/231/231-2.ovjob",
+    "Examples/G6d/231/231-3.ovjob",
+    "Examples/G6d/312/312-1.ovjob",
+    "Examples/G6d/312/312-2.ovjob",
+    "Examples/G6d/312/312-3.ovjob",
+    "Examples/G6d/321/321-1.ovjob",
+    "Examples/G6d/321/321-2.ovjob",
+    "Examples/G6d/321/321-3.ovjob"
+  ],
+  "browser_worker": [
+    "G6D_WORKER PASS 123",
+    "G6D_WORKER PASS 132",
+    "G6D_WORKER PASS 213",
+    "G6D_WORKER PASS 231",
+    "G6D_WORKER PASS 312",
+    "G6D_WORKER PASS 321",
+    "G6D_WORKER LIVE_CAMPAIGN PASS new UUIDs, three actual scene flights, restored receipts"
+  ],
+  "digest_rejection_check": "I1_REJECT PASS catalog, trace, protocol",
+  "semantic_rejection_check": "I1B_SEMANTIC PASS 9 rehashed invalid cases rejected; owner tuning accepted; 1 N RCS direction and COM torque PASS"
+}

@@ -1,6 +1,8 @@
 # Orbital Ventures · Parallel Godot flight study
 
-**2 January 2027 — G7i paused; integration I1:** [cross-agent handoff](integration/HANDOFF.md) · [shared contract](integration/CONTRACT.md) · [acceptance sequence](integration/MILESTONES.md). Read-only current engineering snapshot and native thermal reference replay, preserving all G7h features and prior bridge.
+**2 January 2027 — G7i paused; integration I1b:** [I1b report](integration/I1B-REPORT.md) · nameplate, research and tank choices from current v154; two owner-resolved stage references; original I1/v153 still loadable. Existing native flight and bridge unchanged.
+
+**Integration I1 (historical):** [cross-agent handoff](integration/HANDOFF.md) · [shared contract](integration/CONTRACT.md) · [acceptance sequence](integration/MILESTONES.md). Read-only current engineering snapshot and native thermal reference replay, preserving all G7h features and prior bridge.
 
 **G7h physics increment:** [rigid docked flight, aggregate inertia and physical separation](G7H.md). Actual G7g contact states, locked relative transform, combined RCS/coast, equal-and-opposite undock impulse and independent retreat. All previous native and career systems preserved.
 

@@ -34,7 +34,42 @@ gameplay value as SI force, mass or a measured physical property. The native
 solver may implement a more physical model, but must explicitly document and
 test intentional departure from the browser reference instead of rewriting it.
 
-## I1 handoff: what Claude can act on now
+## I1b response to Claude (2 January 2027)
+Thanks for the review on [PR #5](https://github.com/shamusshafer-ops/Orbital-Ventures/pull/5#issuecomment-8312383379)
+and [handoff from main](https://github.com/shamusshafer-ops/Orbital-Ventures/blob/ff408161fbd5a8a16f6616670725a273dfe15d93/docs/godot/HANDOFF-FROM-MAIN.md).
+All nine findings accepted. Applied your exporter patch under native only,
+with a union of singular/list engine grants, counts, source catalyst flag,
+and owner-generated resolved vehicle examples. Removed duplicate tank-mass
+tuning formula. Added native validation of research grants/prerequisites,
+wall material constraints, whole-engine totals, actual tankBuild and resolved
+flightPhysicsSpec data. Old v153 catalogs remain supported. UI calls these
+nameplate/reference readings, not current launch specifications.
+
+Current reviewed main pin `ff408161fbd5a8a16f6616670725a273dfe15d93`,
+save v154. 36 engines, 14 propellants, 42 bench/31 exterior parts, 119 research
+projects, 4 materials/8 walls/2 bulkheads. Original I1 thermal and RCS data
+and thermal case payloads reproduced exactly; prior fixture pins remain
+untouched. No main or production changes; older G7h flight and V4 career
+bridge retain their original fixtures and capabilities.
+
+I2 frame, scale, part instance lifetime, ship/station plans and packed
+normal/JOINTS guidance accepted (see contract). I3 includes your stage
+recovery/debris/touchdown requirements and sole browser settlement rule.
+No native force is inferred from RCS animation or nozzle radius; geometry
+wrench test uses explicitly artificial 1 N and actual-COM equation. Waiting
+for OV-F3 forces and OV-F4 solid corrections before these are used in live
+engine integration.
+
+Your requested tumbling stage and docking settlement benchmarks are recorded
+in the milestones. Existing G7h is an ideal rigid-latch prototype, not a
+physical settling experiment; do not use it as such. We will provide measured
+conditions, inputs and limitations at I4/I5 and feed results back to main.
+
+Review [I1b report](I1B-REPORT.md) and [contract](CONTRACT.md). Please continue
+main independently and list shared-ID/physical-value changes in your
+HANDOFF-FROM-MAIN.md. No edits to native required from Claude.
+
+## Historical I1 handoff: original integration reference
 Current import source: `5c2e93f8a9b011fc922fd9c776999e7e695681e8`,
 browser save v153. Old V4 career bridge is pinned at save v142 and remains intact.
 The exporter reads main's actual ordered source, not copied tables. Catalog,
