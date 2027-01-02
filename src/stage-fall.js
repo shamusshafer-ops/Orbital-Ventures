@@ -72,6 +72,6 @@ function fellRows(spec){
 }
 /* On the last-flight card. */
 function fellHTML(d){
-  const R=d&&d.fell; if(!R||!R.list||!R.list.length) return ''; try{ return `<details class="fell" ${fellOpen?'open':''} ontoggle="fellOpen=this.open"><summary>What fell: ${R.list.map(fellName).join(', ')}</summary>${R.list.map((x,n)=>{ const f=fellFate(R,n,d.abs); return `<div class="cb-line">${esc(fellLine(R,n,d.abs))}${!f.stays?` <button class="link-btn" type="button" onclick="openFell(${n})">Watch</button>`:''}</div>`; }).join('')}</details>`; }catch(e){ return ''; }
+  const R=d&&d.fell; if(!R||!R.list||!R.list.length) return ''; try{ return `<details class="fell" ${fellOpen?'open':''} ontoggle="fellOpen=this.open"><summary>What fell: ${R.list.map(fellName).join(', ')}</summary>${R.list.map((x,n)=>{ const f=fellFate(R,n,d.abs); return `<div class="cb-line">${esc(fellLine(R,n,d.abs))}${!f.stays?` <button class="link-btn" type="button" onclick="openFell(${n})">Watch</button>`:''}</div>${starHTML(f,n)}`; }).join('')}</details>`; }catch(e){ return ''; }
 }
 let fellOpen=false;

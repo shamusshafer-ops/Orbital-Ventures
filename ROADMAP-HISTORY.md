@@ -9821,3 +9821,9 @@ BEHAVIOR CHANGE. Anything in a low orbit used to stay there for good. Now thin a
 Not modelled: the Sun, which makes this air several times thicker in some years; a picture of a station breaking up; the wreck of a station given up for want of supplies.
 
 Checked in Chrome with software drawing. Not checked: a real graphics card, Firefox, a long campaign by hand.
+
+### 2027-01-01 — The Slow Star, a small touch (Claude)
+
+Under a last stage on the last-flight card stands who was below it as it burned: a real town where it was night, or the plain word that it came down in daylight or where nobody could see it. **Look up** shows that sky for the minutes it lasted, at four times the speed. The town, the darkness, the path and the bright stars are true; the roofs and the faint stars are invented. In 120 varied flights 28 were seen at night, 50 came down in daylight, 42 past any town on the list. No reward, nothing saved, nothing depends on it.
+
+Checked in Chrome with software drawing. Not checked: Firefox; the full sweep was not run with it.
