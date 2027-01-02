@@ -69,7 +69,7 @@ public partial class G7StagingRange : Node3D
         var canvas=new CanvasLayer();AddChild(canvas);var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};canvas.AddChild(root);root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var top=Panel();root.AddChild(top);top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);top.OffsetLeft=12;top.OffsetRight=-12;top.OffsetTop=8;
         var tc=new VBoxContainer();top.AddChild(tc);var title=new HBoxContainer();tc.AddChild(title);
-        title.AddChild(L("ORBITAL VENTURES  /  3D STAGING LAB",22,Ink));title.AddChild(Spacer());title.AddChild(L("G7b · SANDBOX",16,Cyan));title.AddChild(B("G7a first-stage lab",()=>GetTree().ChangeSceneToFile("res://G7Range.tscn")));title.AddChild(B("Return to career launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));
+        title.AddChild(L("ORBITAL VENTURES  /  3D STAGING LAB",22,Ink));title.AddChild(Spacer());title.AddChild(L("G7b · SANDBOX",16,Cyan));title.AddChild(B("G7c orbit lab",()=>GetTree().ChangeSceneToFile("res://G7OrbitRange.tscn")));title.AddChild(B("G7a first-stage lab",()=>GetTree().ChangeSceneToFile("res://G7Range.tscn")));title.AddChild(B("Return to career launch",()=>GetTree().ChangeSceneToFile("res://OrbitLaunch.tscn")));
         var row=new HBoxContainer();tc.AddChild(row);
         hull=O("First satellite","Asymmetric test");weather=O("Calm","Frozen career wind","25 m/s crosswind");fault=O("All engines","Engine 1 out at 20 s");
         eventMode=O("Automatic staging","Manual staging");

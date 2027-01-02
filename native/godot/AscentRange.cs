@@ -34,6 +34,7 @@ public partial class AscentRange : Node3D
     public override void _Ready(){
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         var args=OS.GetCmdlineUserArgs();
+        if(args.Contains("--g7c")||args.Contains("--g7c-ui-check")||args.Contains("--g7c-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7OrbitRange.tscn");return;}
         if(args.Contains("--g7b")||args.Contains("--g7b-ui-check")||args.Contains("--g7b-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7StagingRange.tscn");return;}
         if(args.Contains("--g7")||args.Contains("--g7-ui-check")||args.Contains("--g7-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://G7Range.tscn");return;}
         if(args.Contains("--g5b")||args.Contains("--g5b-ui-check")){GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile,"res://RendezvousRange.tscn");return;}
@@ -100,7 +101,7 @@ public partial class AscentRange : Node3D
         var canvas=new CanvasLayer();AddChild(canvas);var root=new Control{MouseFilter=Control.MouseFilterEnum.Ignore};canvas.AddChild(root);root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         var top=Panel();root.AddChild(top);top.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);top.OffsetLeft=12;top.OffsetRight=-12;top.OffsetTop=10;
         var tc=new VBoxContainer();top.AddChild(tc);var title=new HBoxContainer();tc.AddChild(title);
-        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);var g7=Btn("3D flight lab",()=>GetTree().ChangeSceneToFile("res://G7StagingRange.tscn"));g7.AddToGroup("career-block");title.AddChild(g7);careerExit=Btn("Next job",NextCareer);careerExit.Visible=false;title.AddChild(careerExit);}
+        title.AddChild(Label(OrbitalTarget?"ORBITAL VENTURES  /  ORBITAL LAUNCH":"ORBITAL VENTURES  /  ASCENT RANGE",22,Ink));title.AddChild(Spacer());title.AddChild(Label(OrbitalTarget?"G5 · 200 KM TARGET":"G4b · PLANAR FLIGHT STUDY",16,Cyan));if(OrbitalTarget){careerButton=Btn("Career job",CareerDialog);title.AddChild(careerButton);var g7=Btn("3D flight lab",()=>GetTree().ChangeSceneToFile("res://G7OrbitRange.tscn"));g7.AddToGroup("career-block");title.AddChild(g7);careerExit=Btn("Next job",NextCareer);careerExit.Visible=false;title.AddChild(careerExit);}
         var tr=new HBoxContainer();tc.AddChild(tr);
         select=Opt("First satellite","Asymmetric test");select.ItemSelected+=i=>{selected=(int)i;Reset(true);};tr.AddChild(select);
         weather=Opt("Calm","Wind along track");weather.ItemSelected+=i=>Reset(false);tr.AddChild(weather);

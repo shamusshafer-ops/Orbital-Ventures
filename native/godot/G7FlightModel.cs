@@ -131,6 +131,8 @@ internal sealed class G7FlightModel
     internal int Failed=-1;
     internal string Status="On pad · ready";
     internal D3[] Deflections;
+    // Optional isolated G7c guidance. Existing G7a/b paths are unchanged when null.
+    internal Func<G7State,D3>? OrbitalAim;
     internal G7FlightModel(VehiclePackage p,Func<double,(double,double)>? weather=null,bool fixedEarth=false,bool reference=false,int stage=0,G7State? initial=null,double initialTime=0){
         Vehicle=p;Assembly=new(p,stage);Deflections=new D3[Assembly.Nozzles.Length];
         this.reference=reference;wind=weather??(_=>(0,0));Spin=fixedEarth?default:new D3(0,Math.Sin(28.5*Deg),-Math.Cos(28.5*Deg))*AscentAir.Spin;
@@ -190,7 +192,7 @@ internal sealed class G7FlightModel
         // Attitude command: hold a relative pitch/crossrange tilt and roll, or
         // use a gravity-turn programme limited by aerodynamic incidence.
         double pitch=PitchCommand,yaw=YawCommand;
-        if(Auto){
+        if(Auto&&OrbitalAim==null){
             double path=Math.Atan2(ground.Dot(east),Math.Max(1,ground.Dot(up)));
             pitch=alt<150?0:alt<1500?Math.Clamp((alt-150)/1350*7,0,7)*Deg:Math.Clamp(path+1.2*Deg,0,65*Deg);
             yaw=0;
@@ -201,7 +203,7 @@ internal sealed class G7FlightModel
         }
         // Construct a local frame from pad radial to target nose, with fixed
         // launch-frame roll reference (parallel-transport approximation).
-        var desired=(up+east*Math.Tan(pitch)+south*Math.Tan(yaw)).Unit;
+        var desired=Auto&&OrbitalAim!=null?OrbitalAim(s).Unit:(up+east*Math.Tan(pitch)+south*Math.Tan(yaw)).Unit;
         var target=G7Q.FromTo(Up,desired)*G7Q.Axis(Up,RollCommand);
         var error=q.Conj*target;if(error.W<0)error=error*(-1);
         var wRel=s.W-q.Conj.Rotate(Spin);

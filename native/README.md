@@ -1,5 +1,7 @@
 # Orbital Ventures · Parallel Godot flight study
 
+**G7c physics increment:** [live 3D orbital insertion and continuous vacuum coast](G7C.md). G7a/b and G6d remain available.
+
 **G7b physics increment:** [3D staging, fairing and debris lab](G7B.md). G7a and G6d remain available.
 
 **G7a physics-only increment:** [3D first-stage flight lab](G7A.md), alongside the unchanged [G6d career bridge](G6D.md).
